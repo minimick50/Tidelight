@@ -167,8 +167,13 @@ def cracked(p, dome, seeds, mats, thick=0.1, gap=0.025, sub=3, keep=None, rough=
 					bm.faces.new((low[a], low[b], foot[b], foot[a]))
 		bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 		# plates are open underneath, so check they face out
-		big = max(bm.faces, key=lambda f: f.calc_area())
-		if big.normal.dot(dome.n(big.calc_center_median())) < 0:
+		big = max((f for f in bm.faces if len(f.verts) == 3), key=lambda f: f.calc_area())
+		wrong = big.normal.dot(dome.n(big.calc_center_median())) < 0
+		if os.environ.get("TL_FLIPS"):
+			was = max(bm.faces, key=lambda f: f.calc_area())
+			if (was.normal.dot(dome.n(was.calc_center_median())) < 0) != wrong:
+				print("INSIDE OUT", mat, len(faces))
+		if wrong:
 			bmesh.ops.reverse_faces(bm, faces=bm.faces)
 		kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), rnd(0.78, 1.18), False)
 		if smooth:

@@ -17,6 +17,9 @@ var master := ""                 # which masterwork it is, if it is one (G.MASTE
 var grabbed = null               # the Anchor Squid that has hold of it
 var targets: Array = []          # who a Prism Tower's beams are on
 var tune := 0                    # how many times Rook has tuned it
+var aims := "front"              # what it goes for first (G.AIMS)
+var sung := 0.0                  # how much faster a Singing Stone is making it
+var hum_t := 0.0
 var burning := 0.0               # set alight by raiders: does nothing until it is put out or burns out
 var wet := 0.0                   # too wet to catch fire: a good while after a bucket, a moment after burning out
 var flames: Node3D
@@ -98,6 +101,10 @@ func stun(secs: float) -> void:
 		dir.fx.text(top() + Vector3(0, 0.5, 0), "stunned", Color(0.75, 0.6, 1.0), 20)
 	disabled = maxf(disabled, secs)
 
+# hit by something heavy: rammed, or slammed
+func knock(secs: float) -> void:
+	stun(secs * (0.5 if G.built("shoring") else 1.0))
+
 func _exit_tree() -> void:
 	# the whole island leaves the tree during a boat trip and comes back: only clean up when really removed
 	if not is_queued_for_deletion():
@@ -120,7 +127,7 @@ func stat(n: String) -> float:
 
 # reach tonight: fog cuts it, a storm carries the bells, a lit road lantern beside it helps
 func range_now() -> float:
-	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0)
+	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * (1.33 if master == "choir" else 1.0)
 
 var _lan_epoch := -1
 var _lan_near := false
@@ -154,6 +161,12 @@ func dmg_now() -> float:
 			d *= 1.08
 		if G.has_relic("firstlamp"):
 			d *= 1.24 if G.woken("firstlamp") else 1.12
+	if kind in ["lamp", "prism"]:
+		d *= 1.0 + sung
+	if master == "breaker":
+		d *= 3.0
+	if kind == "bell" and G.has_relic("tongue"):
+		d *= 1.8 if G.woken("tongue") else 1.4
 	if master == "long":
 		d *= 1.15
 	elif master == "white":
@@ -161,11 +174,12 @@ func dmg_now() -> float:
 	return d
 
 func reload() -> float:
-	return stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
+	return (stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
+		* (0.75 if kind == "wave" and G.built("valves") else 1.0) * (0.92 if G.built("mainspring") else 1.0) / (1.0 + sung))
 
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
-	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8, "prism": 5.6}[kind]
+	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8, "prism": 5.6, "wave": 4.8, "sing": 5.4}[kind]
 	# the glow of its lanterns, held a little towards the camera so the side we see is lit
 	world.set_light("tw%d" % int(pad.index), position + Vector3(0.25, pup.metres() * 0.55 + 0.55, 1.35), lr, 2.6 if not kind in ["lamp", "prism"] else 3.6, Color(1.0, 0.76, 0.47))
 	if master != "" and pennant == null:
@@ -195,6 +209,12 @@ func set_tune(n: int) -> void:
 	dir.fx.build_dust(position)
 	dir.fx.ring(position, 2.2, Color(1.0, 0.75, 0.35, 1.0), 0.6)
 
+func set_aims(a: String) -> void:
+	aims = a
+	aim = null
+	aim2 = null
+	targets.clear()
+
 func show_range(on: bool) -> void:
 	ring.visible = on
 
@@ -207,9 +227,11 @@ static func flat_dist(a: Vector3, b: Vector3) -> float:
 func _can_hit(e: Enemy) -> bool:
 	if e.dead or not e.visible or e.fuse > 0.0:
 		return false
-	if e.sunk and kind != "bell" and not (e.kind == "graveeel" and kind in ["lamp", "prism"]):
+	if e.fallen > 0.0 and not kind in ["lamp", "prism"]:
 		return false
-	if e.misted and not kind in ["lamp", "prism", "bell"]:
+	if e.sunk and not kind in ["bell", "wave"] and not (e.kind == "graveeel" and kind in ["lamp", "prism"]):
+		return false
+	if e.misted and not kind in ["lamp", "prism", "bell", "wave"]:
 		return false
 	if not e.low_down() and not G.TOWERS[kind].air:
 		return false
@@ -226,9 +248,9 @@ func _pick(but: Enemy = null) -> Enemy:
 	for e in dir.enemies:
 		if e == but or not is_instance_valid(e) or not _can_hit(e):
 			continue
-		var v: float = e.remaining()
-		if kind == "watch" and e.low_down():
-			v += 1000.0
+		var v := worth(e)
+		if kind == "watch" and e.low_down() and not e.tall:
+			v += 100000.0
 		elif kind == "mortar":
 			# a ship if there is one, otherwise wherever the most of them are standing together
 			v = v * 0.2 - 100.0 * dir.around(e.global_position, blast()).size() - (400.0 if e.ship else 0.0)
@@ -241,8 +263,17 @@ func _pick(but: Enemy = null) -> Enemy:
 			best = e
 	return best
 
+# how little it wants this one: the least goes first
+func worth(e: Enemy) -> float:
+	match aims:
+		"tough":
+			return -e.hp
+		"weak":
+			return e.hp
+	return e.remaining()
+
 func blast() -> float:
-	return float(G.TOWERS.mortar.splash[level]) * (1.3 if master == "heavy" else 1.0)
+	return float(G.TOWERS.mortar.splash[level]) * (1.3 if master == "heavy" else 1.0) * (1.25 if G.built("grapnel") else 1.0)
 
 # ---------- fire ----------
 func can_burn() -> bool:
@@ -291,7 +322,7 @@ func _physics_process(delta: float) -> void:
 	if disabled > 0.0 or grabbed != null:
 		if grabbed != null and (not is_instance_valid(grabbed) or grabbed.dead):
 			grabbed = null
-		disabled = maxf(0.0, disabled - delta)
+		disabled = maxf(0.0, disabled - delta * (1.0 + 2.0 * sung))
 		pup.set_param("tint", Color(0.6, 0.6, 0.78, 1.0))
 		_beam_off()
 		return
@@ -309,6 +340,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if kind == "prism":
 		_split(delta)
+		return
+	if kind == "sing":
+		_hum(delta)
 		return
 	if echo_t > 0.0:
 		echo_t -= delta
@@ -341,7 +375,7 @@ func _physics_process(delta: float) -> void:
 			dir.fx.bolt(top(), aim, dmg_now(), "harpoon", 1 if master == "chain" else 0)
 			Audio.sfx("harpoon")
 		"watch":
-			var dmg := dmg_now() * (0.5 if aim.low_down() else 1.0)
+			var dmg := dmg_now() * (0.5 if aim.low_down() and not aim.tall else 1.0)
 			alt = not alt
 			var off := Vector3(0.25 if alt else -0.25, 0, 0)
 			dir.fx.shell(top() + off, aim, dmg, "watch", 1.9 if master == "flak" else 0.0)
@@ -354,6 +388,8 @@ func _physics_process(delta: float) -> void:
 				_throw_anchor(other if other else aim, 0.7)
 		"net":
 			_throw_net(aim)
+		"wave":
+			_throw_wave(aim)
 
 func _ring_out(k: float) -> void:
 	recoil = 1.0
@@ -365,6 +401,24 @@ func _ring_out(k: float) -> void:
 		if is_instance_valid(e) and _can_hit(e):
 			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0)) * k)
 			e.hurt(dmg_now() * k, "bell")
+
+# ---------- chapter 4 ----------
+# the Tide Engine: everything in an arc towards the nearest creature is carried back the way it came
+func _throw_wave(e: Enemy) -> void:
+	var at := e.global_position
+	var way := Vector2(at.x - position.x, at.z - position.z).normalized()
+	Audio.sfx("wave")
+	dir.fx.puff(_muzzle(), Color(0.80, 0.95, 0.97, 0.8), 12, 0.8)
+	dir.fx.wave(Vector3(position.x, minf(position.y, at.y + 0.6), position.z), at, range_now())
+	dir.wave_goes(self, way)
+
+# the Singing Stone: a ring goes out from it now and then. What it does is worked out in Director._sings
+func _hum(delta: float) -> void:
+	hum_t -= delta
+	if hum_t <= 0.0:
+		hum_t = 3.2
+		dir.fx.ring(position, range_now(), Color(0.55, 0.92, 1.0, 0.45), 1.1)
+		world.flash_light(top(), 5.0, 2.0, Color(0.5, 0.88, 1.0), 0.9)
 
 func _muzzle() -> Vector3:
 	var m := pup.model.find_child("muzzle", true, false) if pup.model else null
@@ -420,7 +474,7 @@ func _split(delta: float) -> void:
 		for e in dir.enemies:
 			if is_instance_valid(e) and _can_hit(e):
 				targets.append(e)
-		targets.sort_custom(func(a, b): return a.remaining() < b.remaining())
+		targets.sort_custom(func(a, b): return worth(a) < worth(b))
 		if targets.size() > beams.size():
 			targets.resize(beams.size())
 	targets = targets.filter(func(e): return is_instance_valid(e) and not e.dead)

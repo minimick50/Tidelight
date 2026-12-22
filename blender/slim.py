@@ -23,8 +23,8 @@ NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 CELL = 12.0
 
 # things that stand still, and how far they are turned
-FIXED = {"island": 0, "road_road": 0, "road_west": 0, "road_gale": 0, "plaza": 0, "west_platform": 0, "dock": 0, "pad": 0, "pad_platform": 0, "lighthouse_1": 0,
-	"lighthouse_2": 0, "lighthouse_3": 0, "cottage": 0, "workshop": 10, "lamppost": 0, "lamppost_wood": 0, "bollard": 0, "carto_hut": -24, "station": 0, "tidepool": 0,
+FIXED = {"north_gate": 0, "north_pillars": 0, "north_crystals": 0, "island": 0, "road_road": 0, "road_west": 0, "road_gale": 0, "road_north": 0, "plaza": 0, "west_platform": 0, "dock": 0, "pad": 0, "pad_platform": 0, "lighthouse_1": 0,
+	"lighthouse_2": 0, "lighthouse_3": 0, "lighthouse_4": 0, "cottage": 0, "workshop": 10, "lamppost": 0, "lamppost_wood": 0, "bollard": 0, "carto_hut": -24, "station": 0, "tidepool": 0,
 	"goldtree": 0, "stones": 0, "bench": 0}
 SOFT = ("leaf", "petal", "fall", "still")                          # these hide nothing and are never cut; nor do flames
 

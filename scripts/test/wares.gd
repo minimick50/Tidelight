@@ -3,6 +3,7 @@ extends Node3D
 #   godot --path . res://scripts/test/wares.tscn      (writes art/sprites/ware_*.png and deco_*.png)
 #   godot --path . res://scripts/test/wares.tscn -- --chapter2      (the creatures, defences and friends of chapter 2)
 #   godot --path . res://scripts/test/wares.tscn -- --chapter3      (and of chapter 3)
+#   godot --path . res://scripts/test/wares.tscn -- --chapter4      (and of chapter 4)
 #   ... -- --only=mortar_1,net_1                                    (just these)
 # A creature's picture is called <kind>_main; "corrupt" gives it the violet glow it has in the game.
 const LIST := ["ware_oil", "ware_tank", "ware_shell", "ware_rack", "ware_heads", "ware_rope", "ware_glass", "ware_shutters", "ware_chart", "ware_bait", "ware_rumour", "ware_fittings",
@@ -12,7 +13,10 @@ const CH2 := {"skipper": "corrupt", "buoy": "corrupt", "stalker": "corrupt", "wr
 	"mortar_1": "own", "mortar_2": "own", "mortar_3": "own", "net_1": "own", "net_2": "own", "net_3": "own", "navigator": "own", "carto_hut": "own", "wild_otter": "own", "wild_tideeel": "own"}
 const CH3 := {"stormwing": "corrupt", "saltback": "corrupt", "mistbuoy": "corrupt", "ragwing": "corrupt", "graveeel": "corrupt", "squid": "corrupt", "hollow": "corrupt",
 	"prism_1": "own", "prism_2": "own", "prism_3": "own", "engineer": "own", "helmcrab": "own", "wild_jelly": "own"}
-const TURN := {"stormwing": 26.0, "saltback": 24.0, "mistbuoy": 24.0, "ragwing": 24.0, "graveeel": -42.0, "squid": 16.0, "hollow": 20.0, "prism_1": 18.0, "prism_2": 18.0, "prism_3": 18.0, "engineer": 14.0, "helmcrab": 22.0,
+const CH4 := {"ramhead": "corrupt", "glassback": "corrupt", "splinter": "corrupt", "suit": "corrupt", "tern": "corrupt", "kelpwife": "corrupt", "strider": "corrupt", "firstkeeper": "corrupt",
+	"wave_1": "own", "wave_2": "own", "wave_3": "own", "sing_1": "own", "sing_2": "own", "sing_3": "own", "diver": "own", "bellguard": "own", "wild_ray": "own", "wild_angler": "own", "lighthouse_4": "own"}
+const TURN := {"ramhead": -30.0, "glassback": 24.0, "splinter": 20.0, "suit": 18.0, "tern": 30.0, "kelpwife": 16.0, "strider": 20.0, "firstkeeper": 14.0, "wave_1": 26.0, "wave_2": 26.0, "wave_3": 26.0,
+	"diver": -14.0, "bellguard": 22.0, "wild_ray": 24.0, "wild_angler": 26.0, "lighthouse_4": 0.0, "stormwing": 26.0, "saltback": 24.0, "mistbuoy": 24.0, "ragwing": 24.0, "graveeel": -42.0, "squid": 16.0, "hollow": 20.0, "prism_1": 18.0, "prism_2": 18.0, "prism_3": 18.0, "engineer": 14.0, "helmcrab": 22.0,
 	"brig": -28.0, "flagship": -28.0, "rowboat": -28.0, "wreckback": 32.0, "stalker": 12.0, "skipper": 24.0, "buoy": 24.0, "raider": 14.0, "captain": 14.0, "navigator": 12.0, "carto_hut": -14.0, "wild_otter": -32.0, "wild_tideeel": -50.0}
 
 func _ready() -> void:
@@ -21,7 +25,9 @@ func _ready() -> void:
 		list = CH2.keys()
 	elif "--chapter3" in OS.get_cmdline_user_args():
 		list = CH3.keys()
-	var kinds := CH2.merged(CH3)
+	elif "--chapter4" in OS.get_cmdline_user_args():
+		list = CH4.keys()
+	var kinds := CH2.merged(CH3).merged(CH4)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			list = a.substr(7).split(",")
@@ -62,7 +68,7 @@ func _ready() -> void:
 		if kinds.get(n, "") == "corrupt":
 			ModelLib.set_all(m, "corrupt", 1.0)
 		for ap in m.find_children("*", "AnimationPlayer", true, false):
-			var act := "fly" if n in ["stormwing", "ragwing", "hollow"] else "idle"
+			var act := "fly" if n in ["stormwing", "ragwing", "hollow", "tern"] else "idle"
 			if ap.has_animation(act):
 				ap.play(act)
 				ap.advance(0.3)

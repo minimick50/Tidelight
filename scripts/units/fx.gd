@@ -310,6 +310,56 @@ func ray(a: Vector3, b: Vector3, c: Color, dur: float) -> void:
 	tw.tween_callback(n.queue_free)
 
 static var _soft: Texture2D
+# a wave going out from a Tide Engine: a curl of water in an arc, growing until it breaks
+static var _wave_mesh: ArrayMesh
+static func _wave_arc() -> ArrayMesh:
+	if _wave_mesh:
+		return _wave_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# across the wave from behind to in front: how far out, how high, and its colour
+	var rows := [[0.72, 0.02, Color(0.35, 0.80, 0.85, 0.0)], [0.86, 0.30, Color(0.28, 0.74, 0.80, 0.45)], [0.95, 0.80, Color(0.55, 0.92, 0.94, 0.80)],
+		[1.01, 0.98, Color(1.0, 1.0, 1.0, 0.98)], [1.04, 0.78, Color(0.92, 1.0, 1.0, 0.90)], [1.00, 0.0, Color(0.30, 0.76, 0.82, 0.60)]]
+	var n := 26
+	for i in n:
+		for j in rows.size() - 1:
+			var q := []
+			for k in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+				var u: float = float(k[0]) / n * 2.0 - 1.0
+				var a := u * 0.95
+				var r: Array = rows[k[1]]
+				var low := 1.0 - 0.75 * absf(u) ** 3.0
+				var wob := 1.0 + 0.10 * sin(k[0] * 1.9) * float(k[1] > 1)
+				q.append([Vector3(sin(a) * r[0], r[1] * low * wob, cos(a) * r[0]), Color(r[2].r, r[2].g, r[2].b, r[2].a * clampf((1.0 - absf(u)) * 5.0, 0.0, 1.0))])
+			for t in [0, 1, 2, 0, 2, 3]:
+				st.set_color(q[t][1])
+				st.add_vertex(q[t][0])
+	_wave_mesh = st.commit()
+	return _wave_mesh
+
+func wave(from: Vector3, toward: Vector3, reach: float) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = _wave_arc()
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.vertex_color_use_as_albedo = true
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var dim := lerpf(1.0, 0.72, float(world.night) if "night" in world else 0.0)
+	sm.albedo_color = Color(dim, dim, dim, 1.0)
+	m.material_override = sm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = from
+	m.rotation.y = atan2(toward.x - from.x, toward.z - from.z)
+	m.scale = Vector3(1.2, 0.7, 1.2)
+	world.fx_root.add_child(m)
+	var tw := m.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "scale", Vector3(reach, 1.25, reach), 0.62).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sm, "albedo_color:a", 0.0, 0.26).set_delay(0.40)
+	tw.tween_property(m, "position:y", from.y - 0.35, 0.3).set_delay(0.36)
+	tw.chain().tween_callback(m.queue_free)
+
 static func soft_tex() -> Texture2D:
 	if _soft == null:
 		var g := Gradient.new()

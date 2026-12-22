@@ -28,7 +28,7 @@ func _ready() -> void:
 	for q in MapData.PADS:
 		pads.append([q[0].x, q[0].y, q[0].z, int(q[1]), q.size() > 2])
 	var lanes := {}
-	for k in ["flats", "sea", "channel", "landing", "swell"]:
+	for k in ["flats", "sea", "channel", "landing", "swell", "wade"]:
 		var ln := []
 		for q in Geo.spline(MapData.LANES[k].pts, 0.6):
 			ln.append([q.x, q.y, q.z])
@@ -39,7 +39,8 @@ func _ready() -> void:
 	# buildings, people and anything else plants must keep clear of: [x, z, radius]
 	var keep := []
 	for q in [[MapData.LH, 2.6], [MapData.COTTAGE, 2.4], [MapData.WORKSHOP, 2.8], [MapData.STATION, 1.7], [MapData.POOL, 1.8], [MapData.DOOR, 1.4],
-			[MapData.KEEPER_HOME, 1.0], [MapData.GIRL_HOME, 1.2], [MapData.HUT, 2.0], [MapData.TREE, 1.7], [MapData.STONES, 3.5], [MapData.BENCH + Vector3(0.1, 0, 0.7), 1.7]]:
+			[MapData.KEEPER_HOME, 1.0], [MapData.GIRL_HOME, 1.2], [MapData.HUT, 2.0], [MapData.TREE, 1.7], [MapData.STONES, 3.5], [MapData.BENCH + Vector3(0.1, 0, 0.7), 1.7],
+			[MapData.ARCH + Vector3(-3.0, 0, 0), 1.6], [MapData.ARCH + Vector3(3.0, 0, 0), 1.6], [MapData.CRYSTALS, 2.7]]:
 		keep.append([q[0].x, q[0].z, q[1]])
 	var out := {"land": {"h": hl, "nx": land.nx, "nz": land.nz, "ox": o.x, "oz": o.y, "step": land.step},
 		"roads": roads, "pads": pads, "lanes": lanes, "mud": mud, "keep": keep, "seabed": Geo.SEABED, "plateau": MapData.PLATEAU,

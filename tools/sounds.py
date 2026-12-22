@@ -1,4 +1,4 @@
-"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2, and the wind and wings of chapter 3: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
+"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2, the wind and wings of chapter 3, and the bell, water and glass of chapter 4: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
 import numpy as np, subprocess, wave, os, sys
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio")
@@ -236,9 +236,74 @@ def wake():
 		x += (np.sin(2 * np.pi * f * u) + 0.4 * np.sin(2 * np.pi * f * 2.01 * u) + 0.16 * np.sin(2 * np.pi * f * 3.98 * u)) * np.exp(-u * (2.0 + 0.4 * k)) * np.clip(u / 0.012, 0, 1) * (0.9 - 0.12 * k)
 	save("wake", room(x, 1.6, 0.6), 0.6)
 
+# ---------- chapter 4
+# the bell of the drowned town: a very big bell a long way down, with the water round it
+def toll():
+	d = 4.2
+	t = T(d)
+	f = 73.4
+	x = np.zeros_like(t)
+	for m, a, k in ((0.5, .55, 0.55), (1.0, 1.0, 0.75), (1.19, .62, 0.95), (1.5, .40, 1.2), (2.0, .55, 1.4), (2.51, .22, 2.0), (3.01, .18, 2.6), (4.1, .10, 3.6)):
+		x += a * np.sin(2 * np.pi * f * m * t * (1 + 0.0009 * np.sin(2 * np.pi * 0.9 * t)) + m) * np.exp(-t * k)
+	x += 0.35 * low(R.normal(size=len(t)), 260, 2) * np.exp(-t * 9)
+	x *= 1 + 0.16 * np.sin(2 * np.pi * 1.35 * t)
+	x = low(x, 520 + 1500 * np.exp(-t * 7), 2) * np.clip(t / 0.012, 0, 1)
+	save("toll", room(x, 1.6, 0.55), 0.85)
+
+# a Tide Engine letting go: a gulp, then a wave going away over stones
+def wave_():
+	d = 1.5
+	t = T(d)
+	gulp = np.sin(2 * np.pi * (95 + 130 * np.exp(-t * 14)) * t) * np.exp(-t * 11) * 0.9
+	n = R.normal(size=len(t))
+	body = low(n, 420 + 2600 * np.exp(-((t - 0.28) / 0.22) ** 2), 1) - low(n, 130, 1)
+	body *= np.clip(t / 0.16, 0, 1) * np.exp(-np.maximum(0, t - 0.25) * 3.4)
+	fizz = (n - low(n, 3800, 1)) * 0.20 * np.clip((t - 0.2) / 0.3, 0, 1) * np.exp(-np.maximum(0, t - 0.4) * 4.2)
+	save("wave", room(gulp + body * 1.5 + fizz, 0.5, 0.25), 0.62)
+
+# glass: growing out of the ground, and breaking
+def shard():
+	out = np.zeros(int(SR * 1.0))
+	for k in range(16):
+		at = 0.03 * k + R.uniform(0, 0.02)
+		t = T(0.35)
+		f = 700 * 1.105 ** k * R.uniform(0.97, 1.03)
+		x = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 2.76 * t)) * np.exp(-t * 16)
+		i = int(at * SR); out[i:i + len(x)] += x[:len(out) - i] * (0.3 + 0.045 * k)
+	t = T(1.0)
+	out += 0.5 * low(R.normal(size=len(t)), 340, 2) * np.clip(t / 0.05, 0, 1) * np.exp(-t * 5)
+	save("shard", room(out, 0.8, 0.4), 0.5)
+
+def shatter():
+	d = 1.0
+	t = T(d)
+	out = np.zeros(len(t))
+	out += (R.normal(size=len(t)) - low(R.normal(size=len(t)), 1800, 1)) * np.exp(-t * 26) * 0.8
+	for k in range(30):
+		at = R.exponential(0.12) if k > 5 else R.uniform(0, 0.02)
+		if at > 0.7:
+			continue
+		q = T(0.28)
+		f = R.uniform(2100, 6400)
+		x = sum(a * np.sin(2 * np.pi * f * m * q + R.uniform(0, 6)) * np.exp(-q * dd) for m, a, dd in ((1, 1, 24), (1.63, .6, 34), (2.41, .3, 46)))
+		i = int(at * SR); e = min(len(out), i + len(x)); out[i:e] += x[:e - i] * R.uniform(0.15, 0.6)
+	save("shatter", room(out, 0.4, 0.22), 0.6)
+
+# under water: a breath let go, bubbles going up past the ears
+def bubbles():
+	out = np.zeros(int(SR * 1.8))
+	for k in range(26):
+		at = 0.02 + 1.35 * (k / 26) ** 1.3 + R.uniform(0, 0.05)
+		q = T(R.uniform(0.05, 0.13))
+		f = R.uniform(260, 780) * (1 + 1.4 * q / q[-1])
+		x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * q / q[-1]) ** 0.8
+		i = int(at * SR); out[i:i + len(x)] += x * R.uniform(0.25, 0.9) * (1 - 0.5 * k / 26)
+	save("bubbles", low(room(out, 0.5, 0.35), 1900, 1), 0.5)
+
 ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
 	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
-	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake}
+	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake,
+	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

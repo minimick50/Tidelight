@@ -124,3 +124,24 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
   hollow_light, kite_cliffs, stormhead and stormhead_lit were taken in the game with the shooter's `eye` step.
 - Balance is only honest over an unbroken run (`--test-play=60,<seed>,normal,41,3000`, about 40 minutes): dropped cold into day 53 a player has none of the inventions and loses.
 - tools/finish.sh, mk.sh and mki.sh share one oven: never run two of them at once.
+
+
+## Chapter 4, The Drowned North (days 61 to 80): the plan
+Tick things off here as they are done; when it is all in, turn this into a description like the ones above.
+- Story: the last of the cloud lifts off the north (day 62). There is a broken arch, a stair, and crystal growing out of the rock: what is left above the water of the
+  town of the First Keepers. Pell, the Diver (day 61), has been down to the rest of it: streets, a bell tower, and a statue of the First Keeper holding a lamp.
+  The town drowned because its people followed a light that was not theirs (that is chapter 6's False Light, never named yet). The First Keeper went down with it, still
+  looking for the lamp that was stolen. Glass from his crystals lit every lighthouse on the coast. On day 76 the statue's plinth is empty. On day 80 he comes for the lamp.
+  He is not evil: when he falls to his knees the girl puts a flame in his lamp, and he stays there, kneeling, a light in the north.
+- Night rules: `toll` (the drowned bell rings and everything hurries for a few seconds), `shards` (dark crystals grow beside the roads and shield what is near them: click
+  one to send the Keeper with a hammer).
+- Ground: zone 9 (day 62). Lane `north` (through the arch, down the stair, over a bridge past the hut, joins the sea lane at the dock steps). Lane `wade` (day 75: long-legged
+  things and the boss wade round from the north by the west and step over the causeway). Pads 27 to 31. Crystals to pick sea glass from every day.
+- Creatures: ramhead 61 (charges and knocks defences out; a bell trips it), glassback 64 (light runs off it; breaks into three splinters), suit 66 (an empty diving suit: gets up
+  again unless light finishes it), tern 69 (small flyers in flocks), kelpwife 72 (mends what is near her), strider 75 (as tall as a house, wades straight in, carries crabs).
+  Boss: the First Keeper (day 80), a stone statue nine metres tall under a crust of dark crystal.
+- Defences: Tide Engine (day 62: a wave that pushes things back, slows them and puts out fires), Singing Stone (day 68: defences near it work faster and wake sooner).
+- Lighthouse stage 4 (day 66): take the beam in your own hands for a few seconds. Every defence gets a choice of what to aim at (all chapters).
+- Islands: the Drowned Town (day 63, under water, in a diving helmet) and the Keepers' Stair (day 71, mirrors that turn a beam of light).
+- Pets: the Bell Guard (Drowned Town: throws the first thing at the door back each wave), Sea Ray (fishing, day 74), Little Angler (Keepers' Stair).
+- Rook's inventions go on (days 63, 67, 71, 75), Wen comes six more times, letters 26 to 32, two more relics, six requests, nine named creatures.

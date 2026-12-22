@@ -28,6 +28,7 @@ var beam: MeshInstance3D
 var beam_mat: ShaderMaterial
 var beam_spot: SpotLight3D
 var beam_angle := 0.0
+var beam_to := Vector3.INF       # where somebody is pointing it by hand
 var units: Node3D
 var fx_root: Node3D
 var land: Dictionary              # the terrain heightfield (Geo.terrain result)
@@ -50,6 +51,7 @@ func build() -> void:
 	_dock()
 	_west_platform()
 	_golden_isle()
+	_north_isle()
 	_pads()
 	# shore boulders are part of the Blender island
 	_clouds()
@@ -165,7 +167,7 @@ func set_daylight(n: float, d: float) -> void:
 	for id in lights:
 		if lights[id].has_meta("full"):
 			lights[id].light_energy = float(lights[id].get_meta("full")) * lit
-			lights[id].visible = lit > 0.01 and (id is not String or id != "stones" or zone_open.get(10, false))
+			lights[id].visible = lit > 0.01 and zone_open.get(int(lights[id].get_meta("zone", 0)), false)
 	for c in edge_clouds + _all_clouds():
 		(c.material_override as ShaderMaterial).set_shader_parameter("night", n)
 		(c.material_override as ShaderMaterial).set_shader_parameter("dusk", d)
@@ -211,7 +213,7 @@ func _land() -> void:
 		if pd.size() < 3 and pos.y < MapData.PLATEAU - 0.05:
 			blobs.append({"c": Vector2(pos.x, pos.z), "r": Vector2(1.9, 1.7), "h": pos.y - 0.18, "seed": 70 + i, "flat": 0.2, "rot": i * 0.7})
 		i += 1
-	land = Geo.terrain(blobs, MapData.MUD, MapData.MUD_Y, Rect2(-50, -32, 96, 76), 0.4)
+	land = Geo.terrain(blobs, MapData.MUD, MapData.MUD_Y, Rect2(-50, -42, 96, 86), 0.4)
 	# the heights stay here for the game; the island you see was built in Blender on the same heights
 	var m := ModelLib.make("island")
 	m.name = "Land"
@@ -294,7 +296,9 @@ func _roads() -> void:
 		# cobbles, walls and the arched causeway were laid in Blender along this same path
 		var rm := ModelLib.make("road_" + str(r.lane))
 		add_child(rm)
-		_zone_add(int(r.zone), rm)
+		# the old bridge to the north has always been there: it runs off into the cloud
+		if r.lane != "north":
+			_zone_add(int(r.zone), rm)
 		var dist: PackedFloat32Array = rd.dist
 		# lanterns along the walls, rope between short posts
 		var left: PackedVector3Array = rd.left
@@ -526,7 +530,26 @@ func _golden_isle() -> void:
 	l.position = stones.position + Vector3(0, 1.3, 0)
 	add_child(l)
 	l.set_meta("full", 3.4)
+	l.set_meta("zone", 10)
 	lights["stones"] = l
+
+# the north: the arch, the pillars, and the crystals with their light
+func _north_isle() -> void:
+	for q in [["north_gate", MapData.ARCH], ["north_pillars", MapData.ARCH], ["north_crystals", MapData.CRYSTALS]]:
+		var m := ModelLib.make(q[0])
+		m.position = q[1]
+		add_child(m)
+		_zone_add(9, m)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.35, 0.80, 1.0)
+	l.omni_range = 9.0
+	l.omni_attenuation = 1.1
+	l.shadow_enabled = false
+	l.position = MapData.CRYSTALS + Vector3(0, 2.0, 1.4)
+	add_child(l)
+	l.set_meta("full", 4.2)
+	l.set_meta("zone", 9)
+	lights["crystals"] = l
 
 # ---------- build pads ----------
 func _pads() -> void:
@@ -589,9 +612,9 @@ func _zone_add(z: int, n: Node3D) -> void:
 		zone_nodes[z] = []
 	zone_nodes[z].append(n)
 
-# What stands on the island of the golden tree is not even drawn while the cloud is over it
+# What stands on the island of the golden tree and in the north is not even drawn while the cloud is over it
 func _show_ground(z: int, on: bool) -> void:
-	if z == 10:
+	if z in [9, 10]:
 		for n in zone_nodes.get(z, []):
 			n.visible = on
 
@@ -677,8 +700,11 @@ func _process(delta: float) -> void:
 		_apply_tide()
 	var lit := clampf(night + dusk * 0.5, 0.0, 1.0)
 	var beam_on := lit > 0.2
-	beam_angle = fmod(beam_angle + delta * (0.5 if beam_on else 0.15), TAU)
+	if beam_to != Vector3.INF:
+		beam_angle = lerp_angle(beam_angle, atan2(-(beam_to.x - MapData.LH.x), -(beam_to.z - MapData.LH.z)), 1.0 - exp(-9.0 * delta))
+	else:
+		beam_angle = fmod(beam_angle + delta * (0.5 if beam_on else 0.15), TAU)
 	beam.get_parent().rotation.y = beam_angle
-	beam_mat.set_shader_parameter("strength", lit)
+	beam_mat.set_shader_parameter("strength", lit * (1.0 if beam_to == Vector3.INF else 1.8))
 	beam.visible = lit > 0.05
-	beam_spot.light_energy = 6.0 * lit
+	beam_spot.light_energy = 6.0 * lit * (1.0 if beam_to == Vector3.INF else 2.2)

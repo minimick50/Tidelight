@@ -3,9 +3,9 @@ extends Node
 signal changed
 signal toast(text)
 
-const VERSION := "0.8-chapter3"
+const VERSION := "0.9-chapter4"
 const CHAPTER_DAYS := 20
-const LAST_DAY := 60              # the last day there is so far
+const LAST_DAY := 80              # the last day there is so far
 
 const SPRITE_H := {
 	"keeper": 2.3, "girl": 2.1, "seal": 1.15,
@@ -15,7 +15,7 @@ const SPRITE_H := {
 	"lamp_1": 3.1, "lamp_2": 3.4, "lamp_3": 3.7,
 	"watch_1": 3.2, "watch_2": 3.6, "watch_3": 3.9, "watch_4": 4.3,
 	"navigator": 2.3, "carto_hut": 3.9, "wild_otter": 0.9, "wild_tideeel": 0.9,
-	"lighthouse_2": 9.6, "lighthouse_3": 9.6, "shed_1": 2.5, "prop_lantern": 0.7,
+	"lighthouse_2": 9.6, "lighthouse_3": 9.6, "lighthouse_4": 9.6, "crystal_bud": 1.0, "shed_1": 2.5, "prop_lantern": 0.7,
 	"prop_sign": 1.4, "prop_tidepool": 0.9, "prop_gauge": 1.5,
 	"gull": 1.1, "wild_urchin": 0.8, "wild_hermit": 0.85, "wild_heron": 1.4, "wild_kelpeel": 0.9,
 	"wild_spearcrab": 0.9, "wild_puffer": 0.8, "pet_pebble_puffin": 0.8, "wavecrab": 0.9,
@@ -24,6 +24,8 @@ const SPRITE_H := {
 	"boat_sail": 3.0,
 	"prism_1": 2.7, "prism_2": 3.1, "prism_3": 3.6,
 	"stormwing": 2.9, "saltback": 4.0, "mistbuoy": 3.1, "ragwing": 4.4, "graveeel": 2.5, "squid": 3.6, "hollow": 8.4,
+	"ramhead": 3.3, "glassback": 2.7, "splinter": 1.35, "suit": 2.5, "tern": 1.1, "kelpwife": 3.1, "strider": 7.0, "firstkeeper": 9.4,
+	"wave_1": 2.4, "wave_2": 2.7, "wave_3": 3.0, "sing_1": 2.6, "sing_2": 2.9, "sing_3": 3.3, "diver": 2.35, "bellguard": 1.05, "wild_ray": 0.7, "wild_angler": 0.75,
 	"engineer": 2.25, "bench": 2.4, "helmcrab": 0.95, "wild_jelly": 1.0,
 }
 
@@ -44,7 +46,16 @@ const TOWERS := {
 	# chapter 3
 	"prism": {"name": "Prism Tower", "desc": "Splits one light into several beams, each on a different creature. Air and ground. Burns through mist.", "cost": [190, 230, 330], "range": [7.4, 8.0, 8.8],
 		"dmg": [21.0, 34.0, 54.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 48, "beams": [2, 3, 4]},
+	# chapter 4
+	"wave": {"name": "Tide Engine", "desc": "Throws a wave: pushes creatures back the way they came, slows them, and puts out fires. Ground only.", "cost": [170, 210, 300], "range": [5.8, 6.3, 6.9],
+		"dmg": [26.0, 42.0, 66.0], "rate": [5.4, 5.0, 4.6], "air": false, "ground": true, "unlock": 62, "push": [2.2, 2.8, 3.5]},
+	"sing": {"name": "Singing Stone", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [4.8, 5.3, 5.9],
+		"dmg": [0.0, 0.0, 0.0], "rate": [0.0, 0.0, 0.0], "air": false, "ground": false, "unlock": 68, "boost": [0.14, 0.19, 0.25]},
 }
+# what a defence that picks one creature goes for, chosen at the pad
+const AIMS := {"front": "Nearest the door", "tough": "The toughest", "weak": "The weakest"}
+const AIMERS := ["harpoon", "lamp", "watch", "prism"]
+const AIM_DAY := 6
 # A defence at its highest level can be made a masterwork, one of two ways, from day 24
 const MASTER_DAY := 24
 const MASTER_COST := {"brass": 450, "glass": 6}
@@ -56,6 +67,8 @@ const MASTER := {
 	"mortar": [{"id": "heavy", "name": "Heavy Anchor", "desc": "Lands wider, and stuns what it hits."}, {"id": "pair", "name": "Second Barrel", "desc": "Every other shot throws two."}],
 	"net": [{"id": "wide", "name": "Wide Net", "desc": "Catches two more at once."}, {"id": "tar", "name": "Tarred Net", "desc": "What is netted takes 40% more damage from everything."}],
 	"prism": [{"id": "fan", "name": "Wide Fan", "desc": "Two more beams."}, {"id": "focus", "name": "Gathered Light", "desc": "When there are fewer creatures than beams, the spare beams all turn on the nearest one."}],
+	"wave": [{"id": "breaker", "name": "Breaker", "desc": "The wave hits three times as hard."}, {"id": "riptide", "name": "Riptide", "desc": "What it soaks stays slow twice as long, and takes 20% more damage until it dries."}],
+	"sing": [{"id": "choir", "name": "Choir", "desc": "Carries a third further."}, {"id": "hush", "name": "Hush", "desc": "Creatures it can reach walk a quarter slower."}],
 }
 # From day 45 Rook can tune a masterwork, three times over, for brass alone
 const TUNE_DAY := 45
@@ -87,12 +100,22 @@ const ENEMIES := {
 	"graveeel": {"name": "Gravesail Eel", "hp": 720.0, "speed": 1.75, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 6.4, "fly": false, "h": "graveeel"},
 	"squid": {"name": "Anchor Squid", "hp": 640.0, "speed": 3.2, "armor": 0.15, "reward": 32, "dmg": 4, "pts": 7.6, "fly": false, "h": "squid"},
 	"hollow": {"name": "The Hollow Light", "hp": 26000.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
+	# chapter 4. Terns are counted by the flock
+	"ramhead": {"name": "Ramhead", "hp": 1050.0, "speed": 0.95, "armor": 0.35, "reward": 38, "dmg": 6, "pts": 9.5, "fly": false, "h": "ramhead"},
+	"glassback": {"name": "Glassback", "hp": 820.0, "speed": 0.9, "armor": 0.25, "reward": 26, "dmg": 4, "pts": 8.0, "fly": false, "h": "glassback"},
+	"splinter": {"name": "Splinter", "hp": 120.0, "speed": 2.2, "armor": 0.0, "reward": 4, "dmg": 1, "pts": 1.3, "fly": false, "h": "splinter"},
+	"suit": {"name": "Empty Suit", "hp": 480.0, "speed": 1.0, "armor": 0.2, "reward": 18, "dmg": 3, "pts": 5.4, "fly": false, "h": "suit"},
+	"tern": {"name": "Shard Tern", "hp": 88.0, "speed": 2.8, "armor": 0.0, "reward": 4, "dmg": 1, "pts": 6.4, "fly": true, "h": "tern"},
+	"kelpwife": {"name": "Kelpwife", "hp": 740.0, "speed": 0.85, "armor": 0.1, "reward": 34, "dmg": 4, "pts": 8.0, "fly": false, "h": "kelpwife"},
+	"strider": {"name": "Arch Strider", "hp": 2400.0, "speed": 1.05, "armor": 0.3, "reward": 70, "dmg": 10, "pts": 18.0, "fly": false, "h": "strider"},
+	"firstkeeper": {"name": "The First Keeper", "hp": 40000.0, "speed": 0.55, "armor": 0.2, "reward": 1200, "dmg": 80, "pts": 0.0, "fly": false, "h": "firstkeeper"},
 }
 
 const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,
-	"stormwing": 43, "saltback": 45, "mistbuoy": 47, "ragwing": 50, "graveeel": 53, "squid": 56}
+	"stormwing": 43, "saltback": 45, "mistbuoy": 47, "ragwing": 50, "graveeel": 53, "squid": 56,
+	"ramhead": 61, "glassback": 64, "suit": 66, "tern": 69, "kelpwife": 72, "strider": 75}
 
-const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10, 8: 22, 10: 42}
+const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10, 8: 22, 10: 42, 9: 62}
 
 const PETS := {
 	"seal": {"name": "The Seal", "desc": "Explores with the girl. Digs faster, sniffs out buried things, +20% brass from trips.", "home": "station", "sprite": "seal_34", "model": "seal"},
@@ -108,13 +131,16 @@ const PETS := {
 	"otter": {"name": "Scout Otter", "desc": "Carries water in its bags. Fires on your defences burn out in just over half the time.", "home": "station", "sprite": "wild_otter", "model": "wild_otter", "catch": 7, "from": 31},
 	"jelly": {"name": "Lantern Jelly", "desc": "Its lamp drifts over the tide pool. Beacon Lamps and Prism Towers burn 8% hotter.", "home": "pool", "sprite": "wild_jelly", "model": "wild_jelly", "fish": true, "from": 44},
 	"helmcrab": {"name": "Helmet Crab", "desc": "Nothing gets through that helmet. Stunned defences wake up in two thirds of the time.", "home": "station", "sprite": "helmcrab", "model": "helmcrab", "catch": 9, "from": 51},
+	"bellguard": {"name": "Bell Guard", "desc": "Stands at the door all night. Once every wave it throws whatever gets there back down the road.", "home": "station", "sprite": "bellguard", "model": "bellguard", "catch": 9, "from": 63},
+	"ray": {"name": "Sea Ray", "desc": "Glides round the tide pool, and pulls at the boat's rope. Boat trips last a minute longer.", "home": "pool", "sprite": "wild_ray", "model": "wild_ray", "fish": true, "from": 74},
+	"angler": {"name": "Little Angler", "desc": "Very small, very fierce, and it carries its own lamp. One more signal flare every night.", "home": "pool", "sprite": "wild_angler", "model": "wild_angler", "catch": 8, "from": 71},
 }
 
 # where each pet is found, for the Pets list
 const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by boat", "wavecrab": "the Wreck Shallows, by boat",
 	"puffer": "Fishing, once the Tide Pool is dug", "kelpeel": "Fishing, once the Tide Pool is dug", "puffin": "Gull Rocks, from day 16",
 	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17", "tideeel": "Fishing, from day 24", "otter": "Raiders' Cove, from day 31",
-	"jelly": "Fishing, from day 44", "helmcrab": "Stormhead, from day 51"}
+	"jelly": "Fishing, from day 44", "helmcrab": "Stormhead, from day 51", "bellguard": "the Drowned Town, from day 63", "ray": "Fishing, from day 74", "angler": "the Keepers' Stair, from day 71"}
 
 # What the Engineer can build at her bench: one of each pair, from the day it says
 const INVENT := [
@@ -136,6 +162,18 @@ const INVENT := [
 	{"day": 57, "cost": {"brass": 1300, "glass": 16}, "two": [
 		{"id": "battery", "name": "Storm Battery", "desc": "The lighthouse beam burns twice as hot."},
 		{"id": "boom", "name": "Harbour Boom", "desc": "The first 8 Light you would lose each night is not lost."}]},
+	{"day": 63, "cost": {"brass": 1400, "glass": 18}, "two": [
+		{"id": "valves", "name": "Pressure Valves", "desc": "Tide Engines fill a quarter faster."},
+		{"id": "shoring", "name": "Shoring", "desc": "A defence that is rammed or slammed is out for half as long."}]},
+	{"day": 67, "cost": {"brass": 1500, "glass": 20}, "two": [
+		{"id": "glasses", "name": "Long Glasses", "desc": "Harpoons and Watchtowers reach 12% further."},
+		{"id": "grapnel", "name": "Grapnel Shot", "desc": "Anchor Mortars land a quarter wider."}]},
+	{"day": 71, "cost": {"brass": 1600, "glass": 22}, "two": [
+		{"id": "fork", "name": "Second Fork", "desc": "Singing Stones make everything near them another 8% faster."},
+		{"id": "hammer", "name": "Clockwork Hammer", "desc": "Dark crystals beside the road break by themselves after ten seconds."}]},
+	{"day": 75, "cost": {"brass": 1800, "glass": 24}, "two": [
+		{"id": "crank", "name": "Beam Crank", "desc": "You can hold the lighthouse beam for twice as long."},
+		{"id": "mainspring", "name": "Mainspring", "desc": "Every defence reloads 8% faster."}]},
 ]
 
 var state := {}
@@ -275,7 +313,7 @@ func save_name(s: Dictionary) -> String:
 
 # how much Light there is each morning
 func light_full() -> int:
-	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light()
+	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5))
 
 # the chapter just finished is the last there is so far
 func finished() -> bool:

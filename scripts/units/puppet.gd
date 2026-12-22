@@ -11,9 +11,9 @@ const POSES := {"hide": "hide", "roll": "roll", "fix": "fix", "cheer": "cheer", 
 	"sleep": "sleep", "float": "swim"}
 const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": "boat"}
 # models kept at the size they were built (defences and buildings sit on fixed pads and plots)
-const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar": 1.1, "net": 1.1, "prism": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
+const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar": 1.1, "net": 1.1, "prism": 1.1, "wave": 1.1, "sing": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
 # shelled creatures scuttle sideways, turned so their faces show: how far round from the way they go
-const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0, "skipper": 1.1, "buoy": 1.2, "wreckback": 0.7, "saltback": 0.9, "mistbuoy": 1.2}
+const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0, "skipper": 1.1, "buoy": 1.2, "wreckback": 0.7, "saltback": 0.9, "mistbuoy": 1.2, "glassback": 1.0, "splinter": 0.9}
 # ships are built bow to the left
 const BOW := {"rowboat": PI * 0.5, "brig": PI * 0.5, "flagship": PI * 0.5}
 const ONCE := ["ring", "hide", "throw"]

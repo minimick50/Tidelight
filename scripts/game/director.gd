@@ -16,6 +16,11 @@ signal ship_came(e)
 signal lantern_relit(l)
 signal grabbed(tw)           # an Anchor Squid has hold of a defence
 signal hollow_comes_down(e)
+signal tolled()              # the drowned bell has rung
+signal shard_grew(s)         # dark crystal beside a road
+signal shard_broke(s)
+signal crust_gone(e)         # a piece has come off the First Keeper
+signal knelt(p, yaw)         # ...and he has come to the end of it
 
 var world: World
 var fx: Fx
@@ -54,11 +59,23 @@ const FLARE_LIGHT := 6.0
 const FLARE_R := 4.5
 const DARK_R := 3.6
 const AFLOAT := ["skipper", "buoy", "stalker", "wreckback"]      # what comes by the Landing rather than the roads
-const AT_ONCE := {"brig": 1, "wreckback": 2, "rowboat": 5, "saltback": 2, "ragwing": 1, "graveeel": 2, "squid": 1, "mistbuoy": 3}      # no more than this many of the big ones in a wave (one more near the end)
+const AT_ONCE := {"brig": 1, "wreckback": 2, "rowboat": 5, "saltback": 2, "ragwing": 1, "graveeel": 2, "squid": 1, "mistbuoy": 3, "ramhead": 2, "glassback": 3, "suit": 5, "tern": 3, "kelpwife": 2, "strider": 1}      # no more than this many of the big ones in a wave (one more near the end)
+const FLOCK := 5                 # Shard Terns come this many at a time
+const SHARD_R := 4.6             # how far a dark crystal shields things
+const BEAM_HOLD := 6.0           # seconds the beam can be held by hand, and how long until it can be again
+const BEAM_REST := 32.0
+const HELD_K := 2.6              # how much hotter it burns while somebody is holding it
 const MIST_R := 3.0              # how far a Mist Buoy's mist reaches
 const BOOM := 8                  # Light the Harbour Boom saves in a night
 var gust_t := 0.0                # until the gale blows the next lantern out
 var boom := 0
+var toll_t := 0.0                # until the drowned bell rings again
+var hurry := 0.0                 # ...and how much longer everything hurries because of it
+var shards: Array = []           # dark crystals beside the roads: [{pos, node, t, light}]
+var guard := false               # the Bell Guard has not used its strength this wave
+var beam_left := 0.0             # how much longer the beam can be held
+var beam_rest := 0.0
+var holding := false
 var beach_d := 0.0              # how far along the Landing the boats run aground
 
 func setup(w: World, f: Fx, c: Cam3D) -> void:
@@ -153,7 +170,7 @@ static func plan(d: int) -> Array:
 					var wt: float = weights.get(k, 1.0)
 					if mix.is_empty() and d >= int(G.ENEMY_UNLOCK[k]) + 3:
 						wt *= 1.3
-					if w == 0 and k in ["bellcrab", "wreckback", "brig", "saltback", "ragwing"]:
+					if w == 0 and k in ["bellcrab", "wreckback", "brig", "saltback", "ragwing", "ramhead", "strider"]:
 						wt *= 0.4
 					opts.append([k, wt])
 					tot += wt
@@ -173,19 +190,25 @@ static func plan(d: int) -> Array:
 		if must != "" and w == last and not must in list:
 			list.append(must)
 		if G.is_boss(d) and w == last:
-			list.append({20: "boss", 40: "flagship"}.get(d, "hollow"))
+			list.append({20: "boss", 40: "flagship", 60: "hollow"}.get(d, "firstkeeper"))
 		out.append(list)
 	return out
 
-# how much of the night each wave is: three of them in chapter 1, four in chapter 2, five after that
+# how much of the night each wave is: three of them in chapter 1, then one more in each chapter
 static func waves_of(d: int) -> Array:
+	if d > 3 * G.CHAPTER_DAYS:
+		return [0.11, 0.13, 0.15, 0.17, 0.20, 0.24]
 	return [0.27, 0.33, 0.40] if d <= G.CHAPTER_DAYS else ([0.19, 0.24, 0.26, 0.31] if d <= 2 * G.CHAPTER_DAYS else [0.14, 0.17, 0.20, 0.22, 0.27])
+
+# the wave the tide turns on: the third, or the fourth when there are six
+static func flips(d: int) -> int:
+	return 3 if waves_of(d).size() > 5 else 2
 
 static func preview(d: int) -> Dictionary:
 	var c := {}
 	for w in plan(d):
 		for k in w:
-			c[k] = int(c.get(k, 0)) + 1
+			c[k] = int(c.get(k, 0)) + (FLOCK if k == "tern" else 1)
 	return c
 
 func start_night(d: int) -> void:
@@ -212,6 +235,13 @@ func start_night(d: int) -> void:
 	sea_strike_t = 1.5
 	gust_t = randf_range(9.0, 14.0)
 	boom = BOOM if G.built("boom") else 0
+	toll_t = randf_range(13.0, 18.0)
+	hurry = 0.0
+	beam_left = hold_max()
+	beam_rest = 0.0
+	holding = false
+	guard = G.has_pet("bellguard")
+	_sings()
 	flare_zones.clear()
 	dark.clear()
 	_snuff_turn = 0
@@ -220,6 +250,9 @@ func start_night(d: int) -> void:
 
 func end_night() -> void:
 	mods = []
+	let_beam_go()
+	for s in shards.duplicate():
+		break_shard(s, true)
 	sky.end()
 	flare_zones.clear()
 	for l in dark:
@@ -232,14 +265,15 @@ func end_night() -> void:
 
 static func flares_max(d: int) -> int:
 	return (1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(d, "swarm") else 0) + Trader.flares() + (1 if G.has_relic("mirror") else 0)
-		+ (1 if G.woken("mirror") else 0) + (1 if G.built("rocket") else 0))
+		+ (1 if G.woken("mirror") else 0) + (1 if G.built("rocket") else 0) + (1 if G.has_pet("angler") else 0))
 
 static func flare_r() -> float:
 	return FLARE_R * (1.5 if G.built("rocket") else 1.0)
 
 func _next_wave() -> void:
 	wave += 1
-	if wave == 2:
+	guard = G.has_pet("bellguard")
+	if wave == flips(day):
 		low = not low
 		world.set_tide(World.LOW_TIDE if low else World.HIGH_TIDE)
 		for e in enemies.duplicate():
@@ -252,6 +286,8 @@ func _next_wave() -> void:
 		spawn_list.append("named")
 	if has_mod("swarm") and wave == 0:
 		Audio.sfx("clatter")
+	if has_mod("shards"):
+		_grow_shards(2 if wave < 3 else 3)
 	spawn_t = 0.0
 	wave_started.emit(wave, waves.size())
 
@@ -262,6 +298,9 @@ func _physics_process(delta: float) -> void:
 	stat_tick += 1
 	if stat_tick % 6 == 0:
 		_mists()
+		_shields()
+	if stat_tick % 20 == 0:
+		_sings()
 		for e in enemies:
 			if is_instance_valid(e) and not e.fly and e.kind != "squid":
 				min_rem = minf(min_rem, e.remaining())
@@ -288,11 +327,12 @@ func _physics_process(delta: float) -> void:
 			spawn_t = maxf(0.55, 1.35 - day * 0.035)
 			if k == "bellcrab":
 				spawn_t += 0.6
-			elif k in ["rowboat", "brig", "wreckback", "flagship", "saltback", "ragwing", "squid"]:
+			elif k in ["rowboat", "brig", "wreckback", "flagship", "saltback", "ragwing", "squid", "ramhead", "strider", "tern", "kelpwife"]:
 				spawn_t += 1.6
 			if k == "crab" and has_mod("swarm"):
 				spawn_t *= 0.5
 	_beam(delta)
+	_chapter4(delta)
 	for z in flare_zones.duplicate():
 		z.t -= delta
 		if z.t <= 0.0:
@@ -328,6 +368,14 @@ func _pick_lane(k: String) -> String:
 	if k == "ragwing":
 		_sea_turn += 1
 		return ["gale", "road", "west"][_sea_turn % 3]
+	if k in ["strider", "firstkeeper"]:
+		return "wade" if world.lane_open("wade", low) or k == "firstkeeper" else "west"
+	if k == "ramhead":
+		_sea_turn += 1
+		return ["road", "north", "west", "gale"][_sea_turn % 4]
+	if k == "suit":
+		_sea_turn += 1
+		return ["swell", "landing", "north", "sea" if not low else "road"][_sea_turn % 4]
 	if k == "graveeel":
 		_sea_turn += 1
 		return ["swell", "landing", "swell", "sea" if not low else "swell"][_sea_turn % 4]
@@ -346,6 +394,8 @@ func _pick_lane(k: String) -> String:
 		side.append("west")
 	if G.zone_open(10):
 		side.append("gale")
+	if G.zone_open(9):
+		side.append("north")
 	if side.is_empty():
 		return "road"
 	_lane_turn += 1
@@ -353,6 +403,8 @@ func _pick_lane(k: String) -> String:
 	return side[(_lane_turn / 2) % side.size()] if _lane_turn % 2 == 0 else "road"
 
 func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
+	if k == "tern" and at_lane != "one":
+		return _flock()
 	var e := Enemy.new()
 	world.units.add_child(e)
 	e.setup(k, self, day)
@@ -362,7 +414,7 @@ func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
 		e.make_small()
 	if has_mod("ironshell") and not e.fly and not e.human and k != "boss":
 		e.armor = minf(0.8, e.armor + 0.15)
-		e.pup.set_param("tint", Color(0.82, 0.86, 1.0, 1.0))
+		e.paint(Color(0.82, 0.86, 1.0, 1.0))
 	stats.spawned = int(stats.get("spawned", 0)) + 1
 	if e.over_lane:
 		e.start_on_lane(at_lane if at_lane != "" else _pick_lane(k), maxf(0.0, at_dist))
@@ -375,7 +427,7 @@ func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
 		var from: Vector3 = starts[randi() % (3 if G.zone_open(3) else 2)]
 		from.y = MapData.PLATEAU
 		var l = null
-		if has_mod("snuffers"):
+		if has_mod("snuffers") and k != "tern":
 			_snuff_turn += 1
 			if _snuff_turn % 2 == 1:
 				l = _lantern_for(from)
@@ -383,7 +435,7 @@ func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
 			# a snuffer: it goes for a road lantern first, puts it out, then heads for the lighthouse
 			e.snuff_target = l
 			e.start_flying(from, (l.pos as Vector3) + Vector3(0, 0.5, 0))
-			e.pup.set_param("tint", Color(0.7, 0.55, 0.9, 1.0))
+			e.paint(Color(0.7, 0.55, 0.9, 1.0))
 		else:
 			e.start_flying(from, MapData.DOOR + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.4, 0.4)))
 	else:
@@ -442,6 +494,10 @@ func _on_died(e: Enemy) -> void:
 		Audio.sfx("creak")
 	if e.kind == "buoy":
 		_burst(e.global_position, false)
+	if e.kind == "glassback":
+		_shatters(e)
+	elif e.kind == "firstkeeper":
+		_kneels(e)
 	fx.death(e.global_position, not e.human)
 	fx.text(e.hit_point() + Vector3(0, 0.6, 0), "+%d" % r, Color(1.0, 0.82, 0.38))
 	Audio.sfx("pop")
@@ -470,9 +526,11 @@ func _on_leaked(e: Enemy) -> void:
 	var c := Color(1.0, 0.45, 0.15) if e.human else Color(0.6, 0.3, 1.0)
 	fx.ring(MapData.DOOR, 4.0, c, 0.7)
 	world.flash_light(MapData.DOOR + Vector3(0, 1.0, 0), 7.0, 4.0, c, 0.6)
-	if not e.kind in Enemy.BOSSES:
+	var none := "The shutters held"
+	if not e.kind in Enemy.BOSSES and dmg > 0:
 		dmg = _boomed(dmg)
-	_lose_light(dmg, "The boom held" if boom > 0 else "The shutters held")
+		none = "The boom held"
+	_lose_light(dmg, none)
 
 # the Harbour Boom takes the first of it
 func _boomed(dmg: int) -> int:
@@ -513,6 +571,9 @@ func anchor_lands(at: Vector3, r: float, dmg: float, stuns: bool) -> void:
 	fx.ring(at, r, Color(1.0, 0.86, 0.55, 0.9), 0.35)
 	cam.shake = maxf(cam.shake, 0.12)
 	Audio.sfx("thud")
+	for s in shards.duplicate():
+		if Tower.flat_dist(s.pos, at) < r + 0.6:
+			break_shard(s)
 	for e in around(at, r):
 		if not e.low_down() or e.sunk:
 			continue
@@ -536,7 +597,7 @@ func net_lands(at: Vector3, n: int, secs: float, dmg: float, tar: bool, meant) -
 			e.net(secs, tar)
 			stats.netted = int(stats.get("netted", 0)) + 1
 
-# half way through, whatever was living in the Wreckback's hull climbs out
+# half way through, whatever was living in the Wreckback's hull climbs out, or the Strider's net gives way
 func spill(b: Enemy) -> void:
 	for i in 4:
 		var e := spawn("crab", b.lane, maxf(0.0, b.dist + randf_range(-1.4, 1.0)))
@@ -673,7 +734,7 @@ func _captain_swims() -> void:
 	_land_captain(0.75)
 
 func _beam(delta: float) -> void:
-	if has_mod("blackout"):
+	if has_mod("blackout") and not holding:
 		return
 	beam_tick -= delta
 	if beam_tick > 0.0:
@@ -688,6 +749,9 @@ func _beam(delta: float) -> void:
 		reach += 6.0 if G.woken("lens") else 3.0
 	if G.built("battery"):
 		dps *= 2.0
+	if holding:
+		dps *= HELD_K
+		reach += 14.0
 	for e in enemies.duplicate():
 		if not is_instance_valid(e) or e.dead or not e.visible:
 			continue
@@ -748,6 +812,12 @@ func note_dmg(src: String, amount: float) -> void:
 # ---------- what slows or speeds a creature tonight ----------
 func speed_k(e: Enemy) -> float:
 	var k := 1.0
+	if hurry > 0.0 and not e.ship and not e.kind in Enemy.BOSSES:
+		k *= 1.6
+	for tw in hushers:
+		if is_instance_valid(tw) and tw.disabled <= 0.0 and not e.fly and Tower.flat_dist(tw.position, e.position) < tw.range_now():
+			k *= 0.75
+			break
 	if e.fly and G.has_relic("windrose"):
 		k *= 0.8 if G.woken("windrose") else 0.9
 	if has_mod("gale"):
@@ -805,6 +875,9 @@ func _flare_land(at: Vector3) -> void:
 			if is_instance_valid(e) and not e.dead and not e.fly:
 				e.stagger(1.2)
 	stats.flare_best = maxi(int(stats.get("flare_best", 0)), caught)
+	for s in shards.duplicate():
+		if Tower.flat_dist(s.pos, at) < flare_r():
+			break_shard(s)
 	flare_zones.append({"pos": at, "t": FLARE_LIGHT})
 	Audio.sfx("pop")
 
@@ -899,7 +972,7 @@ func _mists() -> void:
 					e.misted = true
 					break
 		if e.misted != was and not e.kind in Enemy.BOSSES:
-			e.pup.set_param("tint", Color(0.62, 0.70, 0.86, 1.0) if e.misted else Color(1, 1, 1, 1))
+			e.pup.set_param("tint", e.tint * Color(0.62, 0.70, 0.86, 1.0) if e.misted else e.tint)
 
 # the shadow of something big overhead puts a lantern out
 func shade(at: Vector3, r: float) -> bool:
@@ -970,3 +1043,254 @@ func hollow_calls(e: Enemy) -> void:
 		from.y = MapData.PLATEAU
 		w.start_flying(from, MapData.DOOR + Vector3(randf_range(-0.8, 0.8), 0, 0))
 	Audio.sfx("screech")
+
+# ---------- chapter 4: waves, singing stones, the drowned bell, dark crystals and the First Keeper ----------
+func _chapter4(delta: float) -> void:
+	hurry = maxf(0.0, hurry - delta)
+	if has_mod("toll"):
+		toll_t -= delta
+		if toll_t <= 0.0:
+			toll_t = randf_range(19.0, 25.0)
+			toll()
+	if G.built("hammer"):
+		for s in shards.duplicate():
+			s.t += delta
+			if s.t > 10.0:
+				break_shard(s)
+	if holding:
+		beam_left -= delta
+		if beam_left <= 0.0:
+			let_beam_go()
+	elif beam_rest > 0.0:
+		beam_rest -= delta
+		if beam_rest <= 0.0:
+			beam_left = hold_max()
+
+static func hold_max() -> float:
+	return BEAM_HOLD * (2.0 if G.built("crank") else 1.0)
+
+# from the fourth lighthouse on, somebody can take the great lamp in their own hands for a while
+func can_hold() -> bool:
+	return int(G.state.lighthouse) >= 4 and phase == "night" and not holding and beam_rest <= 0.0
+
+func hold_beam() -> void:
+	if not can_hold():
+		return
+	holding = true
+	stats.held_beam = int(stats.get("held_beam", 0)) + 1
+	Audio.sfx("light")
+
+func let_beam_go() -> void:
+	if not holding:
+		return
+	holding = false
+	world.beam_to = Vector3.INF
+	# what was not used is not lost: a short turn at it takes less time to recover from
+	beam_rest = BEAM_REST * clampf(1.0 - beam_left / hold_max(), 0.15, 1.0)
+	beam_left = 0.0
+
+# a flock: one of them leads, the rest spread out behind it
+func _flock() -> Enemy:
+	var lead: Enemy = null
+	var from: Vector3 = [Vector3(randf_range(-44, -30), 0, -30.0), Vector3(randf_range(-6, 14), 0, -40.0), Vector3(-48.0, 0, randf_range(-6, 10)), Vector3(40.0, 0, randf_range(-24, -10))][randi() % 4]
+	from.y = MapData.PLATEAU
+	var to := MapData.DOOR
+	var way := (to - from).normalized()
+	var side := Vector3(-way.z, 0, way.x)
+	for i in FLOCK:
+		var e := spawn("tern", "one")
+		var row := (i + 1) / 2
+		e.start_flying(from - way * 1.25 * row + side * (1.0 if i % 2 == 0 else -1.0) * 1.15 * row, to + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.4, 0.4)))
+		if lead == null:
+			lead = e
+		else:
+			e.fly_wave = lead.fly_wave
+	return lead
+
+# the Tide Engine's wave has gone out
+func wave_goes(tw: Tower, way: Vector2) -> void:
+	var metres := float(G.TOWERS.wave.push[tw.level])
+	var rip := tw.master == "riptide"
+	var dmg := tw.dmg_now()
+	var got := 0
+	for e in enemies.duplicate():
+		if not is_instance_valid(e) or e.dead or not e.visible or not e.low_down():
+			continue
+		var v := Vector2(e.global_position.x - tw.position.x, e.global_position.z - tw.position.z)
+		var far: float = v.length() - e.girth
+		if far > tw.range_now() or (far > 1.2 and way.dot(v.normalized()) < 0.52):
+			continue
+		got += 1
+		e.shove(metres, 5.0 if rip else 2.5, rip)
+		e.hurt(dmg, "wave")
+	stats.washed = int(stats.get("washed", 0)) + got
+	for other in towers.values():
+		if other.burning > 0.0 and Tower.flat_dist(other.position, tw.position) < tw.range_now() + 0.5:
+			other.douse(true)
+			stats.hosed = int(stats.get("hosed", 0)) + 1
+
+# which defences a Singing Stone is helping, and how much. Two stones do not add up: the better one counts
+var hushers: Array = []
+func _sings() -> void:
+	hushers.clear()
+	for tw in towers.values():
+		tw.sung = 0.0
+	for s in towers.values():
+		if s.kind != "sing" or s.disabled > 0.0 or s.grabbed != null or s.burning > 0.0:
+			continue
+		if s.master == "hush":
+			hushers.append(s)
+		var by: float = float(G.TOWERS.sing.boost[s.level]) + (0.08 if G.built("fork") else 0.0) + G.TUNE * 0.5 * s.tune
+		for tw in towers.values():
+			if tw != s and tw.kind != "sing" and Tower.flat_dist(tw.position, s.position) <= s.range_now():
+				tw.sung = maxf(tw.sung, by)
+
+# the bell of the drowned town, somewhere under the sea
+func toll() -> void:
+	stats.tolls = int(stats.get("tolls", 0)) + 1
+	Audio.sfx("toll")
+	cam.shake = maxf(cam.shake, 0.25)
+	tolled.emit()
+	if G.woken("tongue"):
+		return
+	hurry = 2.2 if G.has_relic("tongue") else 4.4
+	for e in enemies:
+		if is_instance_valid(e) and not e.dead and not e.ship and not e.sunk:
+			fx.ring(e.global_position, 1.1, Color(0.62, 0.36, 1.0, 0.8), 0.5)
+
+# dark crystal comes up beside the roads. Nothing near it is hurt as much until it is broken
+func _grow_shards(n: int) -> void:
+	var open: Array = world.lanes.keys().filter(func(k): return k in ["road", "west", "gale", "north"] and world.lane_open(k, low))
+	var tries := 0
+	while n > 0 and shards.size() < 5 and tries < 60:
+		tries += 1
+		var k: String = open[randi() % open.size()]
+		var lp := world.lane_point(k, world.lanes[k].len * randf_range(0.25, 0.78))
+		var side := Vector3(-lp.dir.z, 0, lp.dir.x).normalized() * (0.95 if randf() < 0.5 else -0.95)
+		var at: Vector3 = lp.pos + side
+		if shards.any(func(s): return Tower.flat_dist(s.pos, at) < 7.0) or Tower.flat_dist(at, MapData.DOOR) < 6.5:
+			continue
+		if world.pads.any(func(p): return Tower.flat_dist(p.pos, at) < 1.9) or lp.pos.y < 0.8:
+			continue
+		n -= 1
+		var m := ModelLib.make("dark_shard")
+		m.position = at
+		m.scale = Vector3.ONE * 0.05
+		m.rotation.y = randf() * TAU
+		world.units.add_child(m)
+		ModelLib.set_all(m, "corrupt", 1.0)
+		m.create_tween().tween_property(m, "scale", Vector3.ONE * 0.95, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var s := {"pos": at, "node": m, "t": 0.0, "ring": fx.range_ring(at, SHARD_R, Color(0.62, 0.36, 1.0, 0.55))}
+		shards.append(s)
+		fx.puff(at, Color(0.35, 0.22, 0.55, 0.85), 12, 0.9)
+		Audio.sfx("shard", 0.7)
+		stats.shards = int(stats.get("shards", 0)) + 1
+		shard_grew.emit(s)
+
+func break_shard(s: Dictionary, quietly := false) -> void:
+	if not s in shards:
+		return
+	shards.erase(s)
+	if is_instance_valid(s.ring):
+		s.ring.queue_free()
+	if is_instance_valid(s.node):
+		s.node.queue_free()
+	if quietly:
+		shard_broke.emit(s)
+		return
+	stats.shards_broken = int(stats.get("shards_broken", 0)) + 1
+	fx.sparks(s.pos + Vector3(0, 0.8, 0), Color(0.75, 0.6, 1.0))
+	fx.puff(s.pos + Vector3(0, 0.6, 0), Color(0.45, 0.30, 0.75, 0.9), 14, 0.9)
+	fx.ring(s.pos, 2.6, Color(0.85, 0.75, 1.0, 1.0), 0.4)
+	Audio.sfx("shatter")
+	shard_broke.emit(s)
+
+func _shields() -> void:
+	for e in enemies:
+		if is_instance_valid(e):
+			e.shielded = false
+			if not e.fly:
+				for s in shards:
+					if Tower.flat_dist(e.position, s.pos) < SHARD_R:
+						e.shielded = true
+						break
+
+# a Glassback breaks, and the pieces get up
+func _shatters(e: Enemy) -> void:
+	Audio.sfx("shatter")
+	fx.sparks(e.hit_point(), Color(0.75, 0.6, 1.0))
+	for i in 3:
+		var s := spawn("splinter", e.lane, maxf(0.0, e.dist - 0.7 + 0.7 * i))
+		s.lateral = clampf(e.lateral + (i - 1) * 0.6, -0.9, 0.9)
+
+# the Bell Guard takes the first of each wave to get that far, and throws it back down the road
+func turned_back(e: Enemy) -> bool:
+	if not guard or e.fly or e.ship or e.kind in Enemy.BOSSES or e.kind == "squid" or e.title != "":
+		return false
+	guard = false
+	stats.guarded = int(stats.get("guarded", 0)) + 1
+	e.dist = maxf(0.0, e.lane_len() - 11.0)
+	e._place()
+	e.last_pos = e.position
+	e.stagger(2.5)
+	fx.ring(MapData.DOOR, 3.0, Color(1.0, 0.85, 0.5, 1.0), 0.5)
+	fx.text(MapData.DOOR + Vector3(0, 2.0, 0), "The Bell Guard threw it back", Color(1.0, 0.88, 0.55), 24)
+	Audio.sfx("bell", 1.2)
+	guarded.emit()
+	return true
+
+signal guarded()
+
+# ---------- the First Keeper ----------
+func crust_breaks(e: Enemy) -> void:
+	stats.crusts = int(stats.get("crusts", 0)) + 1
+	cam.shake = maxf(cam.shake, 1.0)
+	var at := e.global_position + Vector3(0, e.pup.metres() * 0.7, 0)
+	fx.puff(at, Color(0.45, 0.30, 0.75, 0.9), 26, 1.8)
+	for i in 4:
+		fx.sparks(at + Vector3(randf_range(-1.2, 1.2), randf_range(-1, 1), randf_range(-0.6, 0.6)), Color(0.75, 0.6, 1.0))
+	world.flash_light(at, 14.0, 6.0, Color(0.65, 0.42, 1.0), 0.6)
+	Audio.sfx("shatter", 1.3)
+	for i in 3:
+		var s := spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)))
+		s.lateral = (i - 1) * 0.8
+	crust_gone.emit(e)
+
+func giant_slam(e: Enemy) -> void:
+	var ahead := e.ahead(2.2)
+	fx.ring(ahead, 8.0, Color(0.85, 0.8, 0.7, 1.0), 0.7)
+	fx.puff(ahead, Color(0.70, 0.66, 0.58, 0.9), 26, 1.6)
+	cam.shake = 1.4
+	Audio.sfx("slam", 1.2)
+	for tw in towers.values():
+		if Tower.flat_dist(tw.position, ahead) < 8.2:
+			tw.knock(4.0)
+
+# he holds his lamp up to look for the one that was stolen. Nothing else burns while he does
+func dark_lamp(e: Enemy) -> void:
+	var m := e.pup.model.find_child("lamp_at", true, false) if e.pup.model else null
+	var at: Vector3 = (m as Node3D).global_position if m else e.hit_point()
+	fx.ring(e.position, 15.0, Color(0.55, 0.32, 1.0, 1.0), 1.1)
+	world.flash_light(at, 18.0, 7.0, Color(0.55, 0.32, 1.0), 1.0)
+	Audio.sfx("horn", 0.6)
+	var out := 0
+	for l in world.lanterns:
+		if out < 5 and l.get("on", true) and not l.get("snuffed", false) and int(l.zone) != 0 and Tower.flat_dist(l.pos, e.position) < 15.0:
+			snuff_lantern(l)
+			out += 1
+	toll()
+
+# it does not break. It stops, and goes down on one knee
+func _kneels(e: Enemy) -> void:
+	var p := Puppet.new()
+	p.position = e.position
+	world.units.add_child(p)
+	p.setup(world, "firstkeeper", e.h, 0.9)
+	p.face_moves = false
+	p.body.rotation.y = e.pup.body.rotation.y
+	p.pose = "kneel"
+	for n in ["crust1", "crust2", "crust3", "flame"]:
+		var m := p.model.find_child(n, true, false)
+		if m:
+			(m as Node3D).visible = false
+	knelt.emit(p, p.body.rotation.y)

@@ -1,5 +1,5 @@
 extends Node
-# Chapters 2 and 3 played by a simple player, a few nights at a time, so several can run side by side:
+# Chapters 2, 3 and 4 played by a simple player, a few nights at a time, so several can run side by side:
 #   --test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<gentle|normal|fierce>]]]]
 # Starts with the island a player usually has when chapter 1 ends (17 defences, most of them finished) plus what the
 # days since then would have paid for. Prints a line for every night.
@@ -9,6 +9,7 @@ var game: Game
 var tester
 
 const PLAN3 := ["watch", "lamp", "harpoon", "net", "mortar"]
+const PLAN4 := ["prism", "harpoon", "wave", "mortar", "mortar"]
 const HOME := ["harpoon", "bell", "harpoon", "lamp", "harpoon", "watch", "harpoon", "bell", "harpoon", "harpoon", "lamp", "harpoon", "watch", "harpoon", "bell", "harpoon", "harpoon"]
 
 func run(m, arg: String) -> void:
@@ -32,7 +33,7 @@ func run(m, arg: String) -> void:
 			G.state.zones.append(z)
 	for k in G.TOWERS:
 		G.state.unlock_seen[k] = true
-	for k in ["welcome", "flats", "dock", "west", "station", "pool", "lh2", "chapter2", "skerries", "master", "lh3", "fire_tip", "snuff_tip", "chapter3", "navigator", "engineer", "golden", "swell", "hold_tip"]:
+	for k in ["welcome", "flats", "dock", "west", "station", "pool", "lh2", "chapter2", "skerries", "master", "lh3", "fire_tip", "snuff_tip", "chapter3", "navigator", "engineer", "golden", "swell", "hold_tip", "chapter4", "diver", "north", "lh4", "deepway", "aims", "tune", "shard_tip", "toll_tip", "beam_tip"]:
 		G.state.unlock_seen[k] = true
 	for k in G.ENEMY_UNLOCK:
 		G.state.unlock_seen["e_" + k] = true
@@ -57,6 +58,21 @@ func run(m, arg: String) -> void:
 		G.state.pets = ["seal", "gull", "hermit", "wavecrab", "puffer", "puffin", "heron", "spearcrab", "tideeel", "otter"]
 		for i in clampi((first - 42) * 2, 0, 5):
 			t.append({"pad": 22 + i, "kind": PLAN3[i], "level": 2})
+		if first > 60:
+			# chapter 4: every defence a masterwork and most of them tuned once or twice, and the new ground from day 62
+			masters = 40
+			G.state.lighthouse = 3 if first < 67 else 4
+			G.state.pets += ["jelly", "helmcrab"] + (["bellguard"] if first > 63 else []) + (["angler"] if first > 71 else [])
+			G.state.relics += ["windrose", "firstlamp"].filter(func(r): return not r in G.state.relics) + (["tongue"] if first > 63 else []) + (["keystone"] if first > 72 else [])
+			G.state.woken = G.state.relics.slice(0, 5 + (first - 60) / 3)
+			if first > 61:
+				for i in 5:
+					t.append({"pad": 27 + i, "kind": PLAN4[i], "level": 2})
+			if first > 67:
+				t[14].kind = "sing"
+				t[14].level = 2
+			for i in t.size():
+				t[i].tune = clampi((first - 52 - i % 5) / 7, 0, 3)
 		for i in G.INVENT.size():
 			if int(G.INVENT[i].day) < first:
 				G.state.built.append(G.INVENT[i].two[randi() % 2].id)
@@ -109,7 +125,7 @@ func _night() -> bool:
 	var st: Dictionary = game.dir.stats
 	print("day %2d %-22s towers %2d (%d masterworks) brass %4d | came %3d stopped %3d leaked %2d | light %2d/%d | fires %d doused %d landed %d shelled %d away %d netted %d bursts %d | %s | most at once %d | closest %.1f | %.0fs%s%s" % [d, Nights.info(d).name, game.dir.towers.size(),
 		masters, brass, int(st.get("spawned", 0)), int(st.get("kills", 0)), int(st.get("leaked", 0)), int(G.state.light) if int(G.state.day) == d else int(G.state.light_max) - int(st.get("light_lost", 0)), int(G.state.light_max),
-		int(st.get("fires", 0)), int(st.get("doused", 0)), int(st.get("landed", 0)), int(st.get("shelled", 0)), int(st.get("away", 0)), int(st.get("netted", 0)), int(st.get("bursts", 0)), " ".join(["stooped", "squids", "mists", "shaded", "blown", "boomed"].filter(func(k): return st.has(k)).map(func(k): return "%s %d" % [k, int(st[k])])), most, game.dir.min_rem, game.dir.night_time,
+		int(st.get("fires", 0)), int(st.get("doused", 0)), int(st.get("landed", 0)), int(st.get("shelled", 0)), int(st.get("away", 0)), int(st.get("netted", 0)), int(st.get("bursts", 0)), " ".join(["stooped", "squids", "mists", "shaded", "blown", "boomed", "rammed", "tripped", "rose", "finished", "mended", "tolls", "shards_broken", "washed", "guarded", "crusts", "held_beam"].filter(func(k): return st.has(k)).map(func(k): return "%s %d" % [k, int(st[k])])), most, game.dir.min_rem, game.dir.night_time,
 		"  LOST" if game.dir.phase == "lost" else "", "  STUCK" if guard > 60000 else ""])
 	var dm: Dictionary = st.get("dmg", {})
 	var ks: Array = dm.keys()
@@ -132,7 +148,9 @@ func _build() -> void:
 	var d := int(G.state.day)
 	if d >= 28 and int(G.state.lighthouse) < 3 and G.spend({"brass": 520, "glass": 9}):
 		game._raise_lighthouse(3)
-	var plan := ["mortar", "harpoon", "mortar", "net", "mortar"] + PLAN3
+	if d >= 66 and int(G.state.lighthouse) < 4 and G.spend({"brass": 1600, "glass": 20}):
+		game._raise_lighthouse(4)
+	var plan := ["mortar", "harpoon", "mortar", "net", "mortar"] + PLAN3 + PLAN4
 	for i in G.INVENT.size():
 		if d >= int(G.INVENT[i].day) and G.invented(i) == "" and G.spend(G.INVENT[i].cost):
 			G.state.built.append(G.INVENT[i].two[randi() % 2].id)
@@ -146,6 +164,9 @@ func _build() -> void:
 				game.sell(i)
 				game.order_build(i, "prism")
 				break
+	if d >= 68 and game.world.pads[14].tower and game.world.pads[14].tower.kind != "sing" and int(G.state.brass) >= 400:
+		game.sell(14)
+		game.order_build(14, "sing")
 	# the Net Caster takes the place of two of the harpoons by the road
 	if d >= 25:
 		for i in [8, 13]:
@@ -179,6 +200,22 @@ func _at_night() -> void:
 		for i in game.dir.towers:
 			if game.dir.towers[i].burning > 3.0 and int(game.dir.towers[i].pad.zone) != 8:
 				game._send_keeper(i)
+		for s in game.dir.shards:
+			game._send_hammer(s)
+	# the beam in its own hands: on the boss, or on whatever is toughest and near enough
+	if game.dir.can_hold() or game.dir.holding:
+		var best: Enemy = null
+		for e in game.dir.enemies:
+			if is_instance_valid(e) and not e.dead and e.visible and not e.sunk and Tower.flat_dist(e.position, MapData.LH) < 34.0 and not e.kind in ["glassback", "splinter"]:
+				if best == null or e.hp > best.hp:
+					best = e
+		if best:
+			if not game.dir.holding and best.hp > 900.0:
+				game.toggle_beam()
+			var mm := InputEventMouseMotion.new()
+			mm.position = game.rig.unproject_position(best.global_position)
+			mm.global_position = mm.position
+			Input.parse_input_event(mm)
 	tester._ai_night(game)
 
 func _wait(s: float) -> void:

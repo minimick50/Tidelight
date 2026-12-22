@@ -41,6 +41,7 @@ var navigator: Puppet           # the chart-maker, from day 30
 var hut: Node3D                 # ...and her hut, once it is built
 var nav_t := 0.0
 var engineer: Puppet            # Rook, from day 41
+var diver: Puppet               # Pell, from day 61
 var bench: Node3D               # ...and her bench under the golden tree
 var awake: Node3D               # the ring that turns over the standing stones once a relic has been woken there
 
@@ -80,6 +81,11 @@ func _ready() -> void:
 	dir.lantern_relit.connect(_on_relit)
 	dir.grabbed.connect(_on_grabbed)
 	dir.hollow_comes_down.connect(_on_hollow_low)
+	dir.tolled.connect(_on_toll)
+	dir.shard_grew.connect(_on_shard)
+	dir.shard_broke.connect(_on_shard_gone)
+	dir.crust_gone.connect(_on_crust)
+	dir.knelt.connect(_on_knelt)
 	dir.burned.connect(_on_burned)
 	dir.unburned.connect(_on_unburned)
 	dir.ship_came.connect(_on_ship)
@@ -117,6 +123,8 @@ func look_home() -> void:
 	var wide := G.zone_open(8)
 	if G.zone_open(10):
 		rig.focus(HOME_VIEW + Vector3(-6.4, 0, -3.4), Cam3D.MAX_D)
+		if G.zone_open(9):
+			rig.focus(HOME_VIEW + Vector3(-3.6, 0, -6.4), Cam3D.FAR_D)
 		return
 	rig.focus(HOME_VIEW + (Vector3(4.4, 0, 0.8) if wide else Vector3.ZERO), HOME_DIST + (7.0 if wide else 0.0))
 
@@ -145,7 +153,9 @@ func _restore_from_state() -> void:
 		if int(tw.pad) >= world.pads.size():
 			continue
 		var p: Dictionary = world.pads[int(tw.pad)]
-		dir.place_tower(p, str(tw.kind), int(tw.level), str(tw.get("master", ""))).tune = int(tw.get("tune", 0))
+		dir.place_tower(p, str(tw.kind), int(tw.level), str(tw.get("master", "")))
+		p.tower.tune = int(tw.get("tune", 0))
+		p.tower.aims = str(tw.get("aims", "front"))
 	world.set_lighthouse_level(int(G.state.lighthouse))
 	_refresh_buildings()
 
@@ -153,7 +163,7 @@ func _sync_towers() -> void:
 	var arr: Array = []
 	for i in dir.towers:
 		var tw: Tower = dir.towers[i]
-		arr.append({"pad": i, "kind": tw.kind, "level": tw.level, "master": tw.master, "tune": tw.tune})
+		arr.append({"pad": i, "kind": tw.kind, "level": tw.level, "master": tw.master, "tune": tw.tune, "aims": tw.aims})
 	# defences paid for but not finished yet count too, so a save never loses them
 	for i in pending:
 		arr.append({"pad": i, "kind": pending[i], "level": 0})
@@ -162,6 +172,7 @@ func _sync_towers() -> void:
 func _refresh_buildings() -> void:
 	_refresh_navigator()
 	_refresh_engineer()
+	_refresh_diver()
 	station_node.visible = bool(G.state.station)
 	pool_node.visible = bool(G.state.pool)
 	if G.state.station:
@@ -177,8 +188,12 @@ func _refresh_buildings() -> void:
 		var info: Dictionary = G.PETS[p]
 		var in_pool: bool = info.home == "pool"
 		var home: Vector3 = POOL if in_pool else STATION + Vector3(0, 0, 1.0)
+		if p == "bellguard":
+			# it has a post, and it stays there
+			home = MapData.DOOR + Vector3(1.55, 0, 0.35)
 		var h: float = 0.55 if in_pool else 0.85
-		var b := _prop(info.sprite, home + Vector3(randf_range(-1.0, 1.0), 0, randf_range(0, 0.5)), h, 0.0 if in_pool else 0.5)
+		var b := _prop(info.sprite, home + (Vector3(randf_range(-1.0, 1.0), 0, randf_range(0, 0.5)) if p != "bellguard" else Vector3.ZERO), h if p != "bellguard" else 1.1, 0.0 if in_pool else 0.5)
+		b.set_meta("post", p == "bellguard")
 		b.set_meta("home", home)
 		b.set_meta("pool", in_pool)
 		b.set_meta("tgt", b.position)
@@ -217,6 +232,26 @@ const NAV_SAYS := {
 	58: "If you draw a line round everything that's coming, it makes a ring, and we're the dot in the middle. It's a very good dot.",
 	59: "Stormhead isn't where I drew it. I've rubbed it out. I'm leaving the space.",
 	60: "I've got my pencil ready. When you bring it down, tell me where, and I'll put it on the chart for good.",
+	61: "The cloud in the north has an edge this morning. It never had an edge. I've drawn it, and I've put a question mark inside.",
+	62: "Eleven pillars, one arch, one stair, all in the wrong place for a harbour. Unless the harbour was at the top of it. Unless the sea came up.",
+	63: "Pell gives me depths in \"Pells\". One Pell is Pell with his arm up. It's surprisingly consistent.",
+	64: "There's no such thing as black glass. I've looked it up. I've looked at it, too, and I've closed the book.",
+	65: "It rings every twenty seconds or so. I've been timing it against my pulse, which was a mistake.",
+	66: "I asked Pell how many diving suits were lost on this coast. He said none. He said they were all handed back.",
+	67: "Wind west, four. Ships west, three. Rams, any direction they like. I'm running out of arrows.",
+	68: "I've moved my table nearer the Singing Stone. I drew the whole north shore in one go, and it's the best thing I've done.",
+	69: "They fly in fives. I drew them as one bird for a week. The chart has some very large birds on it.",
+	70: "Highest water of the year at a quarter past midnight. I've put everything I own on the top shelf. It's one shelf.",
+	71: "Every depth I took last month is a fathom out. The bottom is coming up, or the town is.",
+	72: "The old sailing directions say, 'Do not speak to the woman on the last rock.' They don't say why. They underline it.",
+	73: "No beam. I'll sit in the window with a candle again. I bought more candles this time.",
+	74: "Four ships. In the spring I counted forty. I ought to be glad, and I've been trying it on all morning.",
+	75: "It isn't on a road, so I've had to draw a new line. I called it the Deep Way. It comes straight at us. The deep generally does.",
+	76: "A statue doesn't leave. I've spent my life on the idea that rocks stay where you put them.",
+	77: "I walked out over the sand to where the chart says forty feet, and I sat on a roof, and had a sandwich.",
+	78: "Five ways in, and I drew every one of them. I keep telling myself they were there before I drew them.",
+	79: "I found the town on a chart from before charts. It's just a circle, with a little flame in it, and one word: Home.",
+	80: "Whatever happens tonight, I know where I am. I used not to. Good luck. Mind the step by my hut.",
 }
 const NAV_AT := Vector3(-3.0, MapData.PLATEAU, 1.3)      # on the plaza by day; indoors at night
 
@@ -269,6 +304,26 @@ const ROOK_SAYS := {
 	58: "I've tightened everything that turns and oiled everything that squeaks. If it still falls off, it wanted to.",
 	59: "The Keeper told me about Stormhead last night. All of it. I've been hitting this bracket ever since. It's a very flat bracket now.",
 	60: "If that thing has a lamp in it, it has a mounting. If it has a mounting, it has bolts. I'm bringing the big spanner.",
+	61: "That new man, Pell, let me try his helmet on. I couldn't lift my head for ten minutes. I want one.",
+	62: "The Tide Engine! It drinks the sea and spits it at people! It was a pump for the bilges until I gave it a face. Everything's better with a face.",
+	63: "Pell says there's a street down there with a shop in it. I've given him a list.",
+	64: "I hit one of those black crystals with a file and the FILE broke. That was my good file. It's personal now.",
+	65: "If I'd made that bell I'd be proud, and then I'd go and hide under something.",
+	66: "An empty suit that walks. I took one apart in my head all night. There's nothing in there to take out.",
+	67: "Ramming things is not engineering. It's just being heavy with a plan.",
+	68: "It hums an A, near enough. I tuned all my hammers to it. Now when I'm working I sound like a very slow church.",
+	69: "Five little wings of old sail and not one of them is stitched straight. I could fix them. They won't hold still.",
+	70: "My raft floated off by itself in the night. It'll be back. It likes me.",
+	71: "I've put springs under everything that can be hit. If I've got it right they'll wobble. If I've got it wrong they'll bounce.",
+	72: "She MENDS them. While we're still breaking them! It's the rudest thing I've ever seen, and I want to know how she does it.",
+	73: "The Keeper let me hold the lens while he cut. I didn't breathe for a quarter of an hour. I'm told that's too long.",
+	74: "I found one of their fire pots that hadn't gone off, and I've made it into a kettle. It's a bit keen.",
+	75: "I've always wanted to build something with legs that long. Seeing one, I'm less sure. Where would you even put the oil?",
+	76: "Pell came up white as a sheet this morning, and on Pell that's a lot of sheet. I made him tea in the kettle. He's all right now. Bit singed.",
+	77: "I can see the whole street from the tree! There's my shop! It's got a sign with a spanner on it. Somebody down there was one of me.",
+	78: "Everything's wound, everything's oiled, and I've painted a smile on the mortar. It's ready. I'm ready. I've been sick, but I'm ready.",
+	79: "He made the first lamp, didn't he? With no book, and nobody to ask. I'd have liked to hold the spanner for him.",
+	80: "Don't break him. All right? You can break everything else I ever made. Don't break him.",
 }
 
 func _rook_talks() -> void:
@@ -314,6 +369,50 @@ func _keep_playing(n: Node3D) -> void:
 		if ap.has_animation("idle"):
 			ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 			ap.play("idle")
+
+# ---------- Pell, the diver ----------
+const PELL_SAYS := {
+	61: "Morning. Pell. I walk about on the bottom of the sea. Somebody has to. I came up for a sandwich in that fog of yours last night, and there was a bridge over my head that I'd never seen before.",
+	62: "There's a town under there. Streets, steps, a well, which is a funny thing to have now. I walked in through a front door and wiped my feet. You do, don't you.",
+	63: "I've a spare helmet that'd fit the lass. It's heavy till you're under and then it's nothing. Send her down in the bell with me. Tell her not to run. You can't, but they always try.",
+	64: "The clear ones grow where the lamps used to be. The black ones grow where they went out. I've not told anybody that before. It didn't seem to help.",
+	65: "It's hung in a tower at the end of the high street. Nobody's pulling the rope. I looked. I didn't look for long.",
+	66: "We'd eight suits on the old crew, and we handed back eight. I know what I saw. I'd know my own patching anywhere.",
+	67: "Fire on the top of the water looks lovely from underneath. Like a sunset with legs.",
+	68: "You can hear your stone from the bottom, you know. All the little fish have turned to face it.",
+	69: "I don't hold with birds. Nothing should be up there. That's just my view.",
+	70: "King tide. I'll be going down in the big boots. If I'm not up by supper, start without me. If I'm not up by breakfast, eat mine.",
+	71: "Slow, isn't it, all this? You break them, they come back. That's the sea. She does the same to rocks, and she's winning.",
+	72: "Ah. Her. I always leave her half my sandwich, on the last step by the church. It's gone when I come back. I'll not hear a word against her. But stop her first.",
+	73: "Dark don't bother me. It's all dark, once you're down past the kelp. You just walk with your hands out and you're polite to whatever you touch.",
+	74: "Four ships went over my head this morning, going like the clappers. It wasn't us they were looking at.",
+	75: "That's the gate I go in by, that is. I'd just oiled the hinges.",
+	76: "I give him a wipe down on Tuesdays. Get the weed off his face. This morning there was no face. There was no him. There were wet footprints. Everything's wet down there. These were wetter.",
+	77: "First time I've ever seen it dry. It's smaller, isn't it? You could shout from one end to the other. You could shout, 'Tea's ready.'",
+	78: "I've been down in worse. No, I tell a lie. But I've been down in nearly this, and I came up.",
+	79: "There's names cut in the plinth, all the way round. Every soul in the town. And his at the bottom, very small, like he was sorry.",
+	80: "He's got the kindest face, once the weed's off it. You tell the lass to have a flame ready. I've a feeling that's all he's ever wanted.",
+}
+const PELL_AT := Vector3(11.8, 1.12, 1.9)       # on the dock by day
+
+func _refresh_diver() -> void:
+	var here := int(G.state.day) >= 61 and dir.phase == "day"
+	if here and diver == null:
+		diver = _prop("diver", PELL_AT, G.SPRITE_H.diver, 0.8)
+	if diver:
+		diver.visible = here
+
+func _pell_talks() -> void:
+	diver.play_once("cheer")
+	var v := hud.dialog("Pell", 620)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	v.add_child(h)
+	h.add_child(UI.sprite_rect("diver", Vector2(130, 190)))
+	var l := UI.ink("\"%s\"" % PELL_SAYS.get(int(G.state.day), PELL_SAYS[71]), 21)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	hud.button_row(v, [UI.button("Good day", func(): hud.close(v), true, 160)])
 
 func open_bench() -> void:
 	Bench.open(self)
@@ -436,6 +535,7 @@ func start_day(fresh: bool) -> void:
 	_spawn_wild()
 	_refresh_navigator()
 	_refresh_engineer()
+	_refresh_diver()
 	trader.dawn()
 	flotsam.dawn()
 	_update_actions()
@@ -447,7 +547,7 @@ func start_day(fresh: bool) -> void:
 		await _day_events()
 	dir.lantern_epoch += 1
 	if G.is_boss(d):
-		hud.set_hint({20: "Something huge stirs off the South Road. Prepare everything.", 40: "Three masts off the Skerries. Prepare everything."}.get(d, "A dark light in the west, and it is coming closer. Prepare everything."))
+		hud.set_hint({20: "Something huge stirs off the South Road. Prepare everything.", 40: "Three masts off the Skerries. Prepare everything.", 60: "A dark light in the west, and it is coming closer. Prepare everything."}.get(d, "Something very tall is standing in the sea to the north. Prepare everything."))
 	elif d == 1:
 		hud.set_hint("Click a glowing pad to build a defence, then light the lamps.")
 	else:
@@ -499,6 +599,21 @@ func _day_events() -> void:
 	if d == 46 and not G.state.unlock_seen.has("swell"):
 		G.state.unlock_seen["swell"] = true
 		await _scene_card("The Swell", "tides", "The wind has pushed deep water up the west side of the island. Things that swim can come in that way now, under the West Causeway's south side, and climb the ridge below the lighthouse. It is open at every tide.\n\nThe pad out in the water there was made for watching it.")
+	if d == 61 and not G.state.unlock_seen.has("diver"):
+		G.state.unlock_seen["diver"] = true
+		await _info_card("The Diver", "A brass helmet came up beside the dock this morning with a large man inside it. He took it off, said good morning, and asked if there was any chance of a cup of tea.\n\nHis name is Pell. He has walked along the bottom of every bay on this coast, and he has found something to the north that he would like somebody else to look at. Click him to hear what he thinks of tonight.", "diver", true)
+	if d == 62 and not G.state.unlock_seen.has("north"):
+		G.state.unlock_seen["north"] = true
+		await _scene_card("The North", "north_arch", "The last of the cloud has lifted, and the old bridge goes somewhere after all: up a stair to a broken arch, with crystals growing out of the rock beside it. It is all that is left above the water of a town nobody remembers.\n\nCreatures will come down the North Road every night from now on, and it ends right behind the lighthouse. There are five new places to build. The small crystals can be picked every day for sea glass.")
+	if d == 66 and not G.state.unlock_seen.has("lh4"):
+		G.state.unlock_seen["lh4"] = true
+		await _info_card("The Keepers' Lamp", "The Keeper has ground a new lens out of clear northern crystal. It is the kind they used to make here, and it turns as lightly as a door.\n\nBuild it (Buildings) for a stronger beam and more Light. And from then on you can take hold of the beam yourself at night, for a few seconds at a time, and point it wherever you like. Press B, or the Beam button.", "lighthouse_4", true)
+	if d == 75 and not G.state.unlock_seen.has("deepway"):
+		G.state.unlock_seen["deepway"] = true
+		await _scene_card("The Deep Way", "north_night", "Some of what lived in the town has legs long enough to walk on the bottom with its back in the air. It wades round from the north by the west side, and climbs onto the West Causeway beside the great round platform.\n\nEverything that can reach that water will be needed. A Watchtower can hit something that tall as if it were flying.")
+	if d == G.AIM_DAY and not G.state.unlock_seen.has("aims"):
+		G.state.unlock_seen["aims"] = true
+		await _info_card("Taking Aim", "The Keeper will tell each defence what to go for, if you ask him. Click a Harpoon, a Beacon Lamp or a Watchtower and press \"Aims at\" to change it: whatever is nearest the door, the toughest, or the weakest.\n\nNearest the door is safe. The toughest is for when one of them worries you.", "keeper_point", true)
 	if d == G.TUNE_DAY and not G.state.unlock_seen.has("tune"):
 		G.state.unlock_seen["tune"] = true
 		await _info_card("Rook's Spanner", "Rook has been up every defence on the island with a spanner between her teeth. She says she can make a masterwork hit harder: 8% each time, three times over, and all it costs is brass.\n\nClick a masterwork and choose Tune.", "engineer", true)
@@ -578,6 +693,12 @@ func _unlock_card(k: String, tower: bool) -> void:
 			"rowboat": "Rows to the beach and puts three raiders ashore. Sink it first and nobody lands. Raiders throw fire at the defences: a burning defence does nothing until it is put out. Click one to send the Keeper: what he puts out stays too wet to burn for a while.",
 			"buoy": "Bursts when it dies and hurts everything near it, its friends included. If it reaches a defence it bursts there, and that defence is stunned.",
 			"brig": "Drops anchor in the channel and fires on your defences. Every third shot is for the lighthouse. Anchor Mortars do double damage to ships.",
+			"ramhead": "Rears up, then runs at a defence and knocks it out. A Fog Bell or a Tide Engine catches it off balance: it falls over, and everything hurts it half as much again until it is up.",
+			"glassback": "Lamps and the lighthouse beam slide off it. Use harpoons and mortars. When it breaks, three splinters get up and run on.",
+			"suit": "Comes in under the water. The first time it is knocked down it lies there for a few seconds and then gets up again, unless a lamp, a flare or the beam finds it on the ground.",
+			"tern": "Small and very fast, and they come five at a time. Flak, Prism Towers and wide nets are the answer.",
+			"kelpwife": "Mends everything round her. Send her home first: set your Harpoons to go for the toughest.",
+			"strider": "As tall as the lighthouse door is wide, three times over. It wades in by the Deep Way, too big for bells and nets to stop. Every defence can hit it. When it is half beaten, the net under it gives way and four crabs fall out.",
 			"stalker": "Walks along the bottom of the sea. Nothing can aim at it until it climbs out, unless a Fog Bell or a flare shows where it is.",
 			"wreckback": "Slow and very tough. When it is half broken, four small crabs climb out of the hull."}[k]
 	tv.add_child(UI.ink(desc, 21))
@@ -633,7 +754,7 @@ func _update_actions() -> void:
 	if G.is_calm(d):
 		hud.main_btn.text = "Rest until Morning"
 	elif G.is_boss(d):
-		hud.main_btn.text = {20: "Face the Deep", 40: "Face the Queen"}.get(d, "Bring It Down")
+		hud.main_btn.text = {20: "Face the Deep", 40: "Face the Queen", 60: "Bring It Down"}.get(d, "Light the Way")
 	else:
 		hud.main_btn.text = "Light the Lamps"
 
@@ -658,13 +779,15 @@ func _spawn_wild() -> void:
 		["wild_heron", Vector3(-31.0, 0, 1.6), 3], ["wild_urchin", Vector3(-33.8, 0, 4.2), 3],
 		["wild_urchin", Vector3(24.9, 0, -2.5), 2], ["wild_spearcrab", Vector3(26.8, 0, -1.6), 2],
 		["wild_urchin", Vector3(-37.6, 0, -5.0), 10], ["wild_spearcrab", Vector3(-37.4, 0, -16.6), 10], ["wild_urchin", Vector3(-25.6, 0, -12.6), 10],
+		["crystal_bud", Vector3(8.0, 0, -20.4), 9], ["crystal_bud", Vector3(13.6, 0, -18.9), 9], ["crystal_bud", Vector3(-5.8, 0, -20.6), 9],
+		["wild_urchin", Vector3(17.6, 0, -24.0), 9], ["wild_spearcrab", Vector3(-6.2, 0, -26.4), 9],
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(G.state.day) * 31
 	for s in spots:
 		if not G.zone_open(int(s[2])):
 			continue
-		if rng.randf() < 0.3:
+		if rng.randf() < 0.3 and s[0] != "crystal_bud":
 			continue
 		var p: Vector3 = s[1] + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.3, 0.3))
 		p.y = world.ground_y(p.x, p.z)
@@ -722,6 +845,9 @@ func _gather(w: Dictionary) -> void:
 			else:
 				G.add("brass", 7)
 				r = "+7 brass (spines)"
+		"crystal_bud":
+			G.add("glass", 2)
+			r = "+2 sea glass"
 		"wild_heron":
 			r = "The heron flaps away, offended."
 	fx.puff(w.node.position + Vector3(0, 0.4, 0), Color(1, 0.95, 0.8, 0.8), 8, 0.5)
@@ -762,6 +888,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			if l != null:
 				_send_girl(l)
 				return
+			var sh = _pick_shard(e.position)
+			if sh != null:
+				_send_hammer(sh)
+				return
 		if dir.phase == "day":
 			if trader.hit(e.position):
 				trader.open()
@@ -773,6 +903,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				return
 			if engineer and engineer.visible and _sprite_rect(engineer.global_position, engineer.metres(), 0.34).has_point(e.position):
 				_rook_talks()
+				return
+			if diver and diver.visible and _sprite_rect(diver.global_position, diver.metres(), 0.36).has_point(e.position):
+				_pell_talks()
 				return
 			if G.zone_open(10):
 				if _sprite_rect(bench.global_position, 2.2, 0.5).has_point(e.position):
@@ -802,6 +935,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			toggle_speed()
 		elif e.keycode == KEY_F and dir.phase == "night":
 			toggle_flare()
+		elif e.keycode == KEY_B and dir.phase == "night":
+			toggle_beam()
 
 # a screen rectangle around a sprite standing at a ground point, for clicking on it
 func _sprite_rect(at: Vector3, h_m: float, wk: float) -> Rect2:
@@ -925,6 +1060,10 @@ func _build_ctx(p: Dictionary) -> void:
 			box.add_child(ub)
 		else:
 			_ctx_master(box, tw, int(p.index))
+		if tw.kind in G.AIMERS and int(G.state.day) >= G.AIM_DAY:
+			var ab := UI.button("Aims at: " + str(G.AIMS[tw.aims]).to_lower(), func(): next_aim(int(p.index)))
+			ab.tooltip_text = "What it goes for first. Click to change it."
+			box.add_child(ab)
 		var refund := _refund(tw)
 		var sb := UI.button("Sell (+%d brass)" % refund, func(): sell(int(p.index)))
 		box.add_child(sb)
@@ -972,12 +1111,16 @@ func _ctx_master(box: VBoxContainer, tw: Tower, pad: int) -> void:
 # what comes after that: Rook and her spanner
 func _ctx_tune(box: VBoxContainer, tw: Tower, pad: int) -> void:
 	var by := roundi(G.TUNE * 100.0)
+	var what := "damage"
+	if tw.kind == "sing":
+		what = "speed for its neighbours"
+		by = roundi(G.TUNE * 50.0)
 	if tw.tune > 0:
-		box.add_child(UI.label("Tuned %d of %d: +%d%% damage" % [tw.tune, G.TUNE_COST.size(), by * tw.tune], 17, UI.GOLD, "AlegreyaSans-Bold"))
+		box.add_child(UI.label("Tuned %d of %d: +%d%% %s" % [tw.tune, G.TUNE_COST.size(), by * tw.tune, what], 17, UI.GOLD, "AlegreyaSans-Bold"))
 	if tw.tune >= G.TUNE_COST.size():
 		return
 	var cost := {"brass": G.TUNE_COST[tw.tune]}
-	var l := UI.label("Rook can tune it: %d%% more damage." % by if tw.tune == 0 else "Rook can tune it again: %d%% more." % by, 16, Color(0.8, 0.95, 0.85))
+	var l := UI.label("Rook can tune it: %d%% more %s." % [by, what] if tw.tune == 0 else "Rook can tune it again: %d%% more." % by, 16, Color(0.8, 0.95, 0.85))
 	box.add_child(l)
 	var h := HBoxContainer.new()
 	h.add_child(UI.cost_row(cost, 18))
@@ -985,6 +1128,16 @@ func _ctx_tune(box: VBoxContainer, tw: Tower, pad: int) -> void:
 	b.disabled = not G.can_afford(cost)
 	h.add_child(b)
 	box.add_child(h)
+
+func next_aim(i: int) -> void:
+	var tw: Tower = world.pads[i].tower
+	if tw == null:
+		return
+	var l: Array = G.AIMS.keys()
+	tw.set_aims(l[(l.find(tw.aims) + 1) % l.size()])
+	Audio.sfx("click")
+	_sync_towers()
+	select_pad(i)
 
 func order_tune(i: int) -> void:
 	var tw: Tower = world.pads[i].tower
@@ -1023,6 +1176,10 @@ func _stat_line(k: String, l: int) -> String:
 		s += "%d beams, %d dmg/sec each" % [int(info.beams[l]), int(info.dmg[l])]
 	elif k == "net":
 		s += "%d dmg, holds %d for %.1fs, every %.1fs" % [int(info.dmg[l]), int(info["catch"][l]), float(info.hold[l]), float(info.rate[l])]
+	elif k == "wave":
+		s += "%d dmg, pushes %.1fm, every %.1fs" % [int(info.dmg[l]), float(info.push[l]), float(info.rate[l])]
+	elif k == "sing":
+		s += "defences in reach work %d%% faster" % roundi(float(info.boost[l]) * 100.0)
 	elif k == "bell":
 		s += "%d dmg, stun %.1fs, every %.1fs" % [int(info.dmg[l]), float(info.stun[l]), float(info.rate[l])]
 	else:
@@ -1079,6 +1236,9 @@ func _run_jobs() -> void:
 	keeper_busy = true
 	while not jobs.is_empty():
 		var j: Dictionary = jobs.pop_front()
+		if j.type == "smash":
+			await _smash(j.shard)
+			continue
 		var p: Dictionary = world.pads[int(j.pad)]
 		keeper.speed = 3.6 if dir.phase != "night" else 6.0
 		var over_water := int(p.zone) == 8
@@ -1119,26 +1279,145 @@ func _run_jobs() -> void:
 	if not jobs.is_empty():
 		_run_jobs()
 
+# ---------- dark crystals, and the Keeper's hammer ----------
+var shard_marks := {}           # where a crystal stands -> Label3D "!" over it
+
+func _on_shard(s: Dictionary) -> void:
+	shard_marks[s.pos] = _mark(s.pos + Vector3(0, 2.1, 0), Color(0.80, 0.62, 1.0))
+	if not G.state.unlock_seen.has("shard_tip"):
+		G.state.unlock_seen["shard_tip"] = true
+		hud.show_banner("Dark Glass", "What stands near it is hurt a lot less. Click it to send the Keeper with his hammer", UI.VIOLET, 2.8)
+
+func _on_shard_gone(s: Dictionary) -> void:
+	var m = shard_marks.get(s.pos)
+	if m and is_instance_valid(m):
+		m.queue_free()
+	shard_marks.erase(s.pos)
+
+func _pick_shard(screen: Vector2):
+	var best = null
+	var bd := 44.0
+	for s in dir.shards:
+		for up in [0.6, 1.4, 2.1]:
+			var at: Vector3 = s.pos + Vector3(0, up, 0)
+			if rig.is_position_behind(at):
+				continue
+			var dd := rig.unproject_position(at).distance_to(screen)
+			if dd < bd:
+				bd = dd
+				best = s
+	return best
+
+func _send_hammer(s: Dictionary) -> void:
+	if jobs.any(func(j): return j.type == "smash" and j.shard == s):
+		return
+	var m = shard_marks.get(s.pos)
+	if m and is_instance_valid(m):
+		m.modulate = Color(0.6, 0.95, 1.0)
+	Audio.sfx("click")
+	# after the fires, before anything that is being built
+	var at := 0
+	while at < jobs.size() and jobs[at].type in ["douse", "smash"]:
+		at += 1
+	jobs.insert(at, {"type": "smash", "pad": -1, "shard": s})
+	if not keeper_busy:
+		_run_jobs()
+
+func _smash(s: Dictionary) -> void:
+	if not s in dir.shards:
+		return
+	if rowed:
+		await _row_home()
+	keeper.speed = 6.4
+	keeper.walk(road_route(keeper.position, road_pts[_nearest_road(s.pos)]))
+	await keeper.arrived
+	if s in dir.shards:
+		keeper.set_pose("keeper_fix", 0.7)
+		await get_tree().create_timer(0.45).timeout
+		dir.break_shard(s)
+		dir.stats.smashed = int(dir.stats.get("smashed", 0)) + 1
+
+# ---------- the great lamp, held by hand ----------
+func toggle_beam() -> void:
+	if dir.phase != "night" or busy:
+		return
+	if dir.holding:
+		dir.let_beam_go()
+	elif int(G.state.lighthouse) < 4:
+		return
+	elif dir.can_hold():
+		dir.hold_beam()
+		if not G.state.unlock_seen.has("beam_tip"):
+			G.state.unlock_seen["beam_tip"] = true
+			hud.show_banner("The Lamp Is Yours", "Move the mouse to point it", UI.GOLD, 2.0)
+	else:
+		G.toast.emit("The lamp needs a moment.")
+	hud.refresh_beam()
+
+func _hold_beam_there() -> void:
+	if not dir.holding:
+		return
+	if dir.phase != "night" or hud.has_dialog():
+		dir.let_beam_go()
+		return
+	var at := ground_pick(get_viewport().get_mouse_position())
+	if at != Vector3.INF:
+		world.beam_to = at
+
+# ---------- the drowned bell and the First Keeper ----------
+func _on_toll() -> void:
+	rig.shake = maxf(rig.shake, 0.3)
+	if not G.state.unlock_seen.has("toll_tip") and dir.has_mod("toll"):
+		G.state.unlock_seen["toll_tip"] = true
+		hud.show_banner("The Drowned Bell", "They hurry every time it rings", UI.VIOLET, 2.4)
+	elif dir.has_mod("toll"):
+		G.toast.emit("The drowned bell is ringing.")
+
+func _on_crust(e: Enemy) -> void:
+	hud.show_banner(["The Last of the Crystal Is Off Him", "The Crystal Is Breaking", "The Crystal Is Cracking"][clampi(e.crusts, 0, 2)],
+		"The light can reach him now" if e.crusts == 0 else "The lamps burn him more", UI.GOLD, 2.0)
+
+var kneeling: Puppet             # the First Keeper, once he has come to a stop
+func _on_knelt(p: Puppet, _yaw: float) -> void:
+	kneeling = p
+	hud.show_banner("He Has Stopped", "", Color(1.0, 0.9, 0.65), 2.4)
+	rig.shake = 1.0
+	# the girl brings him a flame
+	await get_tree().create_timer(2.6, false).timeout
+	if not is_instance_valid(p):
+		return
+	var f := p.model.find_child("flame", true, false)
+	if f:
+		(f as Node3D).visible = true
+	var m := p.model.find_child("lamp_at", true, false)
+	var at: Vector3 = (m as Node3D).global_position if m else p.position + Vector3(0, 2, 0)
+	world.set_light("firstlamp", at, 15.0, 6.0, Color(1.0, 0.72, 0.36))
+	fx.ring(p.position, 9.0, Color(1.0, 0.82, 0.45, 1.0), 1.4)
+	fx.sparks(at, Color(1.0, 0.85, 0.5))
+	Audio.sfx("light")
+
 # ---------- out to the Skerries by boat ----------
 var rowed := false              # the Keeper is out in the boat
-const MOORING := Vector3(12.8, 0.0, -0.7)
+const MOORING := Vector3(14.1, 0.0, -0.95)
+const DOCK_END := Vector3(17.8, 0.0, -0.8)       # round the end of the dock, not through it
 
 func _row_to(at: Vector3) -> void:
 	if not rowed:
-		keeper.walk(road_route(keeper.position, DOCK + Vector3(1.4, 0, 0)))
+		keeper.walk(road_route(keeper.position, DOCK + Vector3(2.6, 0, 0)))
 		await keeper.arrived
 		rowed = true
 	# round the near rocks, then alongside
 	var pts: Array = [boat.position]
 	if boat.position.distance_to(MOORING) < 1.0:
+		pts.append(DOCK_END)
 		pts.append(Vector3(18.6, 0, 3.0))
 	pts.append(Vector3(at.x, 0, at.z) + (Vector3(18.6, 0, 16.0) - Vector3(at.x, 0, at.z)).normalized() * 2.4)
 	await _sail(pts, 9.0, keeper)
 
 func _row_home() -> void:
-	await _sail([boat.position, Vector3(18.6, 0, 3.0), MOORING], 9.0, keeper)
+	await _sail([boat.position, Vector3(18.6, 0, 3.0), DOCK_END, MOORING], 9.0, keeper)
 	boat.rotation.y = 0.0
-	keeper.position = DOCK + Vector3(1.4, 0, 0)
+	keeper.position = DOCK + Vector3(2.6, 0, 0)
 	rowed = false
 
 func _alight(p: Dictionary) -> bool:
@@ -1260,7 +1539,7 @@ func begin_night() -> void:
 	busy = false
 
 func _indoors() -> void:
-	for p in [navigator, engineer]:
+	for p in [navigator, engineer, diver]:
 		if p:
 			p.visible = false
 
@@ -1281,15 +1560,17 @@ func _calm_night() -> void:
 
 func _on_wave(i: int, n: int) -> void:
 	hud.wave_lbl.text = "Wave %d / %d" % [i + 1, n]
-	if i > 0 and i != 2:
+	if i > 0 and i != Director.flips(int(G.state.day)):
 		hud.show_banner("Wave %d" % (i + 1), "", UI.PALE, 1.0)
 	if i == n - 1 and G.is_boss(int(G.state.day)):
 		if int(G.state.day) == 20:
 			hud.show_banner("The Deep Rises", "The One-Clawed Wreck comes ashore", UI.VIOLET, 2.0)
 		elif int(G.state.day) == 40:
 			hud.show_banner("The Cinder Queen", "She is coming up the channel", Color(1.0, 0.5, 0.2), 2.4)
-		else:
+		elif int(G.state.day) == 60:
 			hud.show_banner("The Hollow Light", "Stormhead has come down the Gale Road", Color(0.55, 0.98, 0.90), 2.6)
+		else:
+			hud.show_banner("The First Keeper", "He is wading in from the north, looking for a lamp", UI.VIOLET, 2.8)
 		rig.shake = 1.2
 
 func _on_midnight() -> void:
@@ -1555,6 +1836,8 @@ func open_buildings() -> void:
 	add_row.call("lighthouse_2", "Lighthouse: Lamp Room", "A stronger, longer beam and +10 Light.", {"brass": 250, "glass": 4}, int(G.state.lighthouse) >= 2, d >= 15, "Day 15", _raise_lighthouse.bind(2))
 	if d > G.CHAPTER_DAYS and int(G.state.lighthouse) >= 2:
 		add_row.call("lighthouse_3", "Lighthouse: Storm Gallery", "A stronger, longer beam and +10 Light.", {"brass": 520, "glass": 9}, int(G.state.lighthouse) >= 3, d >= 28, "Day 28", _raise_lighthouse.bind(3))
+	if d > 3 * G.CHAPTER_DAYS and int(G.state.lighthouse) >= 3:
+		add_row.call("lighthouse_4", "Lighthouse: the Keepers' Lamp", "+10 Light, a stronger beam, and at night you can hold it yourself (B).", {"brass": 1600, "glass": 20}, int(G.state.lighthouse) >= 4, d >= 66, "Day 66", _raise_lighthouse.bind(4))
 	if d >= 30:
 		add_row.call("carto_hut", "Cartographer's Hut", "A home for the Navigator. The boat can go out twice a day.", {"brass": 260, "glass": 6}, bool(G.state.get("hut", false)), true, "", func(): G.state.hut = true; G.state.boat_used = int(G.state.get("trips", 0)) >= 2; _built("hut"); _update_actions())
 	hud.button_row(v, [UI.button("Close", func(): hud.close(v), true)])
@@ -1867,6 +2150,9 @@ func _process(delta: float) -> void:
 				sp.modulate.a = 0.35 + 0.5 * k
 				sp.position.y = w.node.metres() + 0.35 + k * 0.15
 	_navigator_idles(delta)
+	_hold_beam_there()
+	if dir.phase == "night" and Engine.get_process_frames() % 8 == 0:
+		hud.refresh_beam()
 	if not hold_marks.is_empty():
 		_watch_holds()
 	life.set_light(world.night, world.dusk)
@@ -1874,7 +2160,7 @@ func _process(delta: float) -> void:
 	if Engine.get_process_frames() % 12 == 0:
 		life.set_walkers(([keeper, girl, seal] + pet_nodes).filter(is_instance_valid).map(func(n): return n.position))
 	for b in pet_nodes:
-		if not is_instance_valid(b):
+		if not is_instance_valid(b) or b.get_meta("post", false):
 			continue
 		var home: Vector3 = b.get_meta("home")
 		var tgt: Vector3 = b.get_meta("tgt")
@@ -2059,6 +2345,10 @@ func _clear_dark_marks() -> void:
 		if is_instance_valid(dark_marks[k]):
 			dark_marks[k].queue_free()
 	dark_marks.clear()
+	for k in shard_marks:
+		if is_instance_valid(shard_marks[k]):
+			shard_marks[k].queue_free()
+	shard_marks.clear()
 	relight_queue.clear()
 	if relighting:
 		relighting = false

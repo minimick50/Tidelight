@@ -30,7 +30,7 @@ STACKS = [
 	(11.4, 34.6, 2.5, 2.4), (14.6, 32.0, 1.2, 0.9), (11.2, 24.8, 1.3, 1.1), (12.2, 29.6, 1.0, 0.8), (9.6, 13.4, 1.3, 1.1),
 	(20.4, 26.6, 0.9, 0.7), (-18.6, 30.0, 1.6, 1.2), (-19.2, 18.6, 2.2, 1.7), (-24.6, 17.4, 1.2, 1.0), (25.6, 12.4, 1.3, 1.2),
 	(28.4, 9.8, 1.0, 0.8), (20.4, -8.6, 1.6, 1.4), (30.6, -7.4, 2.3, 2.0), (39.0, 29.6, 1.8, 1.4), (-28.6, 21.6, 2.6, 2.0),
-	(36.6, 28.2, 2.4, 1.9), (-32.8, -4.4, 1.2, 1.0), (4.2, -11.4, 1.5, 1.4), (9.6, -10.2, 1.8, 1.9), (-6.6, -12.6, 1.8, 1.7),
+	(36.6, 28.2, 2.4, 1.9), (-32.8, -4.4, 1.2, 1.0), (2.4, -12.6, 1.5, 1.4), (-6.6, -12.6, 1.8, 1.7), (15.8, -11.2, 1.7, 1.6), (21.6, -19.0, 2.6, 2.4), (24.6, -14.4, 1.4, 1.1), (-10.2, -25.6, 1.7, 1.5), (-9.6, -15.4, 1.3, 1.2), (19.4, -29.0, 2.2, 2.0), (-12.4, -30.6, 1.9, 1.6), (0.4, -16.6, 1.2, 1.0),
 	(5.0, 38.6, 1.3, 0.8), (-4.6, 39.0, 1.0, 0.6), (35.6, 15.0, 1.5, 1.2), (-37.4, 7.4, 1.9, 1.6), (-20.6, -12.4, 1.5, 1.4), (-41.8, -20.4, 1.9, 1.7), (-44.6, -9.0, 1.6, 1.2), (-42.6, 1.6, 2.2, 1.8), (-25.6, -22.6, 1.4, 1.2), (-34.6, 19.4, 1.4, 1.1), (-43.4, 20.4, 1.8, 1.5),
 ]
 
@@ -58,7 +58,7 @@ def world_ground():
 
 
 GROUND = world_ground()
-TAILS = {"road": [(0.13, 3.18, 4.30), (0.16, 3.16, 4.0), (0.16, 3.15, 3.66)], "west": [], "gale": []}      # the last steps up to the plaza's edge
+TAILS = {"road": [(0.13, 3.18, 4.30), (0.16, 3.16, 4.0), (0.16, 3.15, 3.66)], "west": [], "gale": [], "north": [(9.6, 2.25, -0.45)]}      # the last steps up to the plaza's edge
 ROADS = [(N.Path([tuple(q) for q in r["pts"]] + TAILS[r["lane"]], GROUND, smooth=False), r["width"], r["lane"]) for r in D["roads"]]
 LANES = {k: N.Path([tuple(q) for q in v], GROUND, smooth=False) for k, v in D["lanes"].items()}
 PL = D["plaza"]
@@ -164,7 +164,7 @@ def home(fast=False):
 		return lim
 
 	def free(x, z):
-		if LANES["sea"].near(x, z) < 2.3 or LANES["flats"].near(x, z) < 2.4 or LANES["channel"].near(x, z) < 4.6 or LANES["landing"].near(x, z) < 2.2 or LANES["swell"].near(x, z) < 2.6:
+		if LANES["sea"].near(x, z) < 2.3 or LANES["flats"].near(x, z) < 2.4 or LANES["channel"].near(x, z) < 4.6 or LANES["landing"].near(x, z) < 2.2 or LANES["swell"].near(x, z) < 2.6 or LANES["wade"].near(x, z) < 3.4:
 			return False
 		if 16.0 < x < 27.0 and 17.4 < z < 24.0:
 			return False      # where the ships drop anchor
@@ -213,7 +213,7 @@ def home(fast=False):
 	# everything that throws shade on the rock and stands in the water
 	part("casters")
 	for (p, w, lane) in ROADS:
-		build_road("casters", p, w, random.Random(600 + len(lane)))
+		build_road("casters", p, w, random.Random(600 + len(lane)), lane)
 	build_plaza("casters", random.Random(700))
 	build_west("casters", random.Random(710))
 	build_dock("casters", random.Random(720))
@@ -233,6 +233,9 @@ def home(fast=False):
 	N.soup_object(rock, "rock", "land_home", extra=join((sv, sp), (kv, kp)), ao_dist=1.4, ao_rays=rays)
 	# the falls
 	N.waterfall("fall_d", [(-36.0, 3.1, -9.6), (-36.1, 2.9, -8.9), (-36.2, 1.7, -8.3), (-36.3, 0.7, -7.9), (-36.3, -0.4, -7.7)], 0.9, g)
+	N.waterfall("fall_e", [(-4.0, 4.7, -23.4), (-4.0, 4.5, -22.4), (-4.0, 2.9, -21.7), (-3.9, 2.0, -20.6), (-3.8, 1.0, -19.4), (-3.7, -0.4, -18.8)], 1.3, g)
+	N.waterfall("fall_f", [(13.0, 4.7, -24.6), (13.2, 4.5, -23.6), (13.6, 3.2, -22.7), (14.8, 2.9, -21.6), (15.6, 1.2, -20.6), (15.9, -0.4, -20.2)], 1.5, g)
+	N.waterfall("fall_g", [(17.0, 2.3, -22.6), (17.2, 2.0, -21.7), (17.4, 0.8, -21.0), (17.5, -0.4, -20.7)], 1.1, g)
 	N.waterfall("fall_a", [(-12.4, 4.5, -6.2), (-12.1, 4.3, -5.2), (-11.9, 2.6, -4.6), (-11.8, 1.9, -4.2), (-11.7, 0.6, -3.9), (-11.7, -0.4, -3.8)], 1.1, g)
 	N.waterfall("fall_b", [(-15.8, 2.6, -5.0), (-15.7, 2.4, -4.2), (-15.6, 1.0, -3.8), (-15.6, -0.4, -3.6)], 0.8, g)
 	N.waterfall("fall_c", [(-7.6, 2.2, 2.9), (-8.0, 2.05, 3.5), (-8.25, 1.0, 3.9), (-8.3, -0.4, 4.0)], 0.7, g)
@@ -282,7 +285,7 @@ def home(fast=False):
 	for (x, y, z, r) in crag_spots:
 		if y > 2.6 and g.random() < 0.3:
 			F.plant(("pl_shrub_a", "pl_shrub_b"), x, z, (0.9, 1.4), room=0.5)
-	N.sea_garden(F, L, g, (-44, -24, 38, 40), coral=0.55, weed=0.8)
+	N.sea_garden(F, L, g, (-44, -34, 38, 40), coral=0.55, weed=0.8)
 	for (x, z, rx, rz) in POOLS:
 		N.pool_garden(F, x, z, rx, rz, L.at(x, z) + 0.24, g)
 	F.save()
@@ -372,7 +375,7 @@ def on_other(path, x, z, pad=0.0):
 	return False
 
 
-def build_road(p_, path, W, g):
+def build_road(p_, path, W, g, lane=""):
 	"""big uneven slabs between chunky pale kerbs, on walls of heavy coursed stone with an arch wherever the causeway stands clear"""
 	total = path.len
 	while total > 1.0 and on_other(path, path.at(total)[0][0], path.at(total)[0][2], -0.12):
@@ -385,7 +388,7 @@ def build_road(p_, path, W, g):
 	end = 0.0
 	while end < total and not on_plaza(path.at(end)[0][0], path.at(end)[0][2], -0.25):
 		end += 0.05
-	N.pave(kit, p_, flat, inner, g, d1=min(end, total), row=(0.52, 0.8), wide=(0.55, 1.0), thick=0.1, lift=0.0, steps=False)
+	N.pave(kit, p_, flat, inner, g, d1=min(end, total), row=(0.52, 0.8), wide=(0.55, 1.0), thick=0.1, lift=0.0, steps=lane == "north")
 
 	def skip(x, z):
 		"""no kerb where the road opens onto the plaza or a pad stands against it"""
@@ -505,7 +508,7 @@ def road(i):
 	reset(600 + i)
 	part("road")
 	p, W, lane = ROADS[i]
-	build_road("road", p, W, random.Random(600 + len(lane)))
+	build_road("road", p, W, random.Random(600 + len(lane)), lane)
 	build_objects()
 	colorize(ao=True, ao_dist=0.6, ao_rays=9, ao_k=0.8, moss_k=1.0)
 	export_raw("road_" + lane)

@@ -269,6 +269,13 @@ def lighthouse(lvl):
 		crate_on(p, V(-0.78, -1.32, z0), 0.27, -12)
 		rope(p, sag(around(rr(z0 + 3.9) + 0.03, FRONT - 0.9, z0 + 3.95), around(rr(z0 + 3.9) + 0.06, FRONT + 0.9, z0 + 3.75), 0.0, 2)[:1] + [around(rr(z0 + 3.6) + 0.05, FRONT - 0.9 + 1.8 * i / 10, z0 + 3.95 - 0.45 * math.sin(math.pi * i / 10)) for i in range(11)], 0.042)
 	if lvl >= 4:
+		# the northern crystal: a crown of it round the dome, and clear blades standing between the panes
+		from north import crystal
+		from north2 import CLEAR
+		for k in range(12):
+			a = (k + 0.5) * math.pi / 6
+			crystal(p, around(0.95, a, zd + 0.06), around(0.42, a, 1.0), 0.62 if k % 2 else 0.42, 0.088 if k % 2 else 0.070, CLEAR, core=False)
+			slab(p, "sea_glass_hi", [around(0.835, a, zl + 0.10), around(0.845, a, zl + lg * 0.5), around(0.835, a, zl + lg - 0.10)], around(1, a, 0), [0.05, 0.085, 0.05], 0.030, 0.0)
 		big_flag(p, around(gr - 0.05, math.pi * 0.36, zg), 2.75, 0.95)
 		# the hoist with a lantern, and the winch
 		q = around(1.60, FRONT + 1.15, z0)

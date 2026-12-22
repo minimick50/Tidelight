@@ -84,12 +84,34 @@ var spot := Vector3.INF      # the place in the water a squid is making for
 var low := false             # the Hollow Light has come down to where everything can reach it
 var dark_t := 9.0
 var call_t := 14.0
+# chapter 4
+var tall := false            # an Arch Strider or the First Keeper: anything can aim at it, guns for flyers too
+var shoved := 0.0            # how much further a wave is still carrying it back
+var braced := 0.0            # it has just been carried back, and the next wave does less
+var soaked := 0.0            # wet from a wave: slower
+var riptide := false         # ...and hurt more
+var ram_wind := 0.0          # a Ramhead rearing up
+var ram_run := 0.0           # ...and running: how many metres are left of it
+var ram_cd := 2.5
+var rammed := {}             # the defences it has already hit
+var tripped := 0.0           # caught by a bell while it was at it
+var fallen := 0.0            # an Empty Suit in a heap: only light can finish it now
+var falls := 0
+var singed := 0.0
+var mend_t := 1.0
+var crusts := 0              # how much dark crystal is still on the First Keeper
+var slam_t := 8.0
+var slam_at := -1.0
+var lamp_t := 14.0
+var still_for := 0.0         # standing still to do something
+var shielded := false        # beside a dark crystal
 var cargo := "raider"        # who a landing boat puts ashore
 var cargo_n := 3
 
 const FLY_ALT := 3.6
-const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, "saltback": 0.8, "ragwing": 1.4, "graveeel": 0.7, "squid": 0.8, "hollow": 3.2}
-const BOSSES := ["boss", "flagship", "captain", "hollow"]
+const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, "saltback": 0.8, "ragwing": 1.4, "graveeel": 0.7, "squid": 0.8, "hollow": 3.2, "ramhead": 0.8, "strider": 1.8, "firstkeeper": 2.2}
+const BOSSES := ["boss", "flagship", "captain", "hollow", "firstkeeper"]
+const LIGHT := ["lamp", "prism", "beam"]      # what light does it
 const DIVE := 1.5            # seconds from a Stormwing's stoop to its strike, and as long again to climb away
 const HOLD := 14.0           # an Anchor Squid lets go after this long and tries another
 const MIST := 3.4            # how long lamps have to burn on a Mist Buoy to be rid of its mist
@@ -149,6 +171,11 @@ func setup(k: String, director: Director, day: int) -> void:
 	elif k == "hollow":
 		over_lane = true
 		high = 6.4
+	elif k == "strider":
+		tall = true
+	elif k == "firstkeeper":
+		tall = true
+		crusts = 3
 	gun_t = randf_range(2.0, 3.5)
 	boat_t = 9.0
 	lateral = randf_range(-0.55, 0.55)
@@ -191,6 +218,12 @@ func setup(k: String, director: Director, day: int) -> void:
 	add_child(bar)
 	t = randf() * 10.0
 
+# its own colour, which it goes back to after anything that changes it for a while
+var tint := Color.WHITE
+func paint(c: Color) -> void:
+	tint = c
+	pup.set_param("tint", c)
+
 func make_small() -> void:
 	small = true
 	maxhp *= 0.5
@@ -205,7 +238,7 @@ func make_named(n: Dictionary) -> void:
 	speed *= 0.85
 	lateral = 0.0
 	pup.extra_scale = Vector2(n.size, n.size)
-	pup.set_param("tint", n.tint)
+	paint(n.tint)
 
 func start_on_lane(l: String, d0 := 0.0) -> void:
 	lane = l
@@ -250,14 +283,14 @@ func low_down() -> bool:
 func net(secs: float, tar: bool) -> void:
 	if dead:
 		return
-	if ship or kind in BOSSES or kind == "squid":
+	if ship or kind in BOSSES or kind in ["squid", "strider"]:
 		slow = maxf(slow, 0.45)
 		return
 	if held <= 0.0 and drape == null:
 		drape = ModelLib.make("net_drape")
 		add_child(drape)
 		var m := pup.metres()
-		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7}.get(kind, 0.85)
+		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7, "ramhead": 1.05, "glassback": 0.95, "suit": 0.5, "tern": 1.6, "kelpwife": 0.55}.get(kind, 0.85)
 		drape.scale = Vector3(w, m * 1.06, w)
 	held = maxf(held, secs * (0.5 if title != "" or kind in ["wreckback", "saltback", "ragwing"] else 1.0))
 	diving = 0.0
@@ -265,9 +298,41 @@ func net(secs: float, tar: bool) -> void:
 	shown = maxf(shown, held)
 
 func stagger(secs: float) -> void:
-	if ship or heavy or kind == "hollow":
+	if ship or heavy or kind in ["hollow", "strider", "firstkeeper"] or fallen > 0.0:
 		return
+	if ram_wind > 0.0 or ram_run > 0.0:
+		# caught off balance: down it goes, and everything hurts it more until it is up again
+		ram_wind = 0.0
+		ram_run = 0.0
+		ram_cd = 6.0
+		tripped = 3.0
+		secs = maxf(secs, 2.4)
+		pup.hold_pose = ""
+		dir.stats.tripped = int(dir.stats.get("tripped", 0)) + 1
+		dir.fx.text(hit_point() + Vector3(0, 1.0, 0), "tripped", Color(1.0, 0.92, 0.65), 24)
 	stun = maxf(stun, secs)
+
+# carried back along its way by a wave
+func shove(metres: float, wet: float, rip: bool) -> void:
+	if dead or held > 0.0 or swept > 0.0 or fuse > 0.0 or fallen > 0.0 or (fly and not over_lane) or kind == "squid":
+		return
+	soaked = maxf(soaked, wet)
+	riptide = riptide or rip
+	throw_cd = maxf(throw_cd, 3.5)
+	var k := 1.0
+	if kind in BOSSES:
+		k = 0.0
+	elif heavy or kind == "strider":
+		k = 0.25
+	elif kind in ["wreckback", "ramhead", "ragwing", "brig"]:
+		k = 0.45
+	if braced > 0.0:
+		k *= 0.35
+	if k > 0.0:
+		shoved = maxf(shoved, metres * k)
+		braced = 3.0
+	if ram_run > 0.0 or ram_wind > 0.0:
+		stagger(1.0)
 
 func lane_len() -> float:
 	return float(world.lanes[lane].len)
@@ -287,7 +352,7 @@ func on_tide_changed(_low: bool) -> void:
 		visible = false
 
 func _reach() -> void:
-	if dead:
+	if dead or dir.turned_back(self):
 		return
 	dead = true
 	leaked.emit(self)
@@ -311,6 +376,32 @@ func hurt(amount: float, src: String = "") -> void:
 		shown = 60.0 if src == "bell" and G.built("deepbell") else 4.0
 	if mist > 0.0 and src in ["lamp", "prism", "beam", "flare"]:
 		burn_mist(amount / 45.0 if src != "flare" else MIST)
+	if src in LIGHT:
+		if kind == "glassback" or kind == "splinter":
+			amount *= 0.2 if kind == "glassback" else 0.5
+			if kind == "glassback" and randf() < 0.05:
+				dir.fx.sparks(hit_point(), Color(0.72, 0.55, 1.0))
+		elif crusts > 0:
+			amount *= 1.0 - 0.25 * crusts
+	if fallen > 0.0:
+		# in a heap on the ground: light gets into it, nothing else does
+		if src in LIGHT or src in ["flare", "storm"]:
+			singed += amount
+			if singed > maxhp * 0.06:
+				dir.stats.finished = int(dir.stats.get("finished", 0)) + 1
+				dir.note_dmg(src, singed)
+				last_src = src
+				hp = 0.0
+				dead = true
+				died.emit(self)
+				queue_free()
+		return
+	if tripped > 0.0:
+		amount *= 1.5
+	if soaked > 0.0 and riptide:
+		amount *= 1.2
+	if shielded and src != "tide":
+		amount *= 0.55
 	var a := armor
 	if src == "lamp" or src == "tide" or src == "beam":
 		a *= 0.25
@@ -334,9 +425,26 @@ func hurt(amount: float, src: String = "") -> void:
 	if kind == "bellcrab" and hide_cd <= 0.0 and dmg > 12.0 and randf() < 0.35:
 		hide_t = 1.4
 		hide_cd = 5.0
-	if kind == "wreckback" and not spilled and hp < maxhp * 0.5 and hp > 0.0:
+	if kind in ["wreckback", "strider"] and not spilled and hp < maxhp * 0.5 and hp > 0.0:
 		spilled = true
 		dir.spill(self)
+		if kind == "strider":
+			_lose_part("net")
+	if crusts > 0 and hp < maxhp * 0.25 * crusts:
+		crusts -= 1
+		_lose_part("crust%d" % (3 - crusts))
+		still_for = maxf(still_for, 1.6)
+		dir.crust_breaks(self)
+	if kind == "suit" and hp <= 0.0 and falls == 0 and not src in LIGHT and not src in ["flare", "storm"]:
+		falls = 1
+		fallen = FALLEN
+		singed = 0.0
+		hp = maxhp * 0.5
+		stun = 0.0
+		pup.pose = "down"
+		dir.fx.puff(global_position + Vector3(0, 0.8, 0), Color(0.45, 0.42, 0.36, 0.8), 12, 0.9)
+		dir.fx.splash(position)
+		Audio.sfx("clatter", 0.8)
 	bar.visible = not kind in BOSSES and title == ""
 	bar_t = 2.2
 	bar.set_alpha(1.0)
@@ -348,6 +456,14 @@ func hurt(amount: float, src: String = "") -> void:
 			let_go()
 		died.emit(self)
 		queue_free()
+
+const FALLEN := 4.0          # an Empty Suit lies there this long before it gets up
+
+# a piece of the model comes off for good
+func _lose_part(n: String) -> void:
+	var m := pup.model.find_child(n, true, false) if pup.model else null
+	if m:
+		(m as Node3D).visible = false
 
 func remaining() -> float:
 	if kind == "squid":
@@ -417,6 +533,35 @@ func _physics_process(delta: float) -> void:
 				drape.queue_free()
 				drape = null
 		return
+	braced = maxf(0.0, braced - delta)
+	tripped = maxf(0.0, tripped - delta)
+	if soaked > 0.0:
+		soaked -= delta
+		if soaked <= 0.0:
+			riptide = false
+	if fallen > 0.0:
+		fallen -= delta
+		if fallen < 1.0:
+			pup.set_param("flash", 0.10 + 0.10 * sin(t * 26.0))
+		if fallen <= 0.0:
+			pup.pose = ""
+			dir.stats.rose = int(dir.stats.get("rose", 0)) + 1
+			dir.fx.ring(global_position, 1.8, Color(0.6, 0.35, 1.0, 0.9), 0.5)
+			Audio.sfx("creak", 0.7)
+		return
+	if shoved > 0.0:
+		# feet scrabbling, still facing the way it was going
+		var back := minf(shoved, delta * 8.5)
+		shoved -= back
+		dist = maxf(0.0, dist - back)
+		pup.face_moves = false
+		_place()
+		last_pos = position
+		if shoved <= 0.0:
+			pup.face_moves = true
+		if randf() < delta * 8.0:
+			dir.fx.splash(position)
+		return
 	if fuse > 0.0:
 		fuse -= delta
 		pup.set_param("flash", 0.35 + 0.35 * sin(t * (14.0 + 16.0 * (1.6 - fuse))))
@@ -430,7 +575,7 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		return
-	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self)
+	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self) * (0.68 if soaked > 0.0 and not heavy else 1.0)
 	slow = maxf(0.0, slow - delta * 0.5)
 	if rolling > 0.0:
 		rolling -= delta
@@ -450,6 +595,16 @@ func _physics_process(delta: float) -> void:
 		return
 	elif kind == "stormwing" and _stoop(delta):
 		return
+	elif kind == "ramhead":
+		if _ram(delta):
+			return
+		if ram_run > 0.0:
+			sp *= 3.4
+			ram_run -= sp * delta
+	elif kind == "kelpwife":
+		_mend(delta)
+	elif kind == "firstkeeper" and _keeper_acts(delta):
+		return
 	if over_lane:
 		_soar(sp, delta)
 		_face()
@@ -468,7 +623,7 @@ func _physics_process(delta: float) -> void:
 				var l = snuff_target
 				snuff_target = null
 				dir.snuff_lantern(l)
-				pup.set_param("tint", Color(1, 1, 1, 1))
+				paint(Color.WHITE)
 				var from := position
 				start_flying(from, MapData.DOOR + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.4, 0.4)))
 				lift = 0.0
@@ -492,7 +647,7 @@ func _physics_process(delta: float) -> void:
 			pup.hold_pose = "swim" if in_water > 0.1 else ""
 			if in_water > 0.1:
 				dist += sp * delta * 0.35
-		elif kind == "stalker" or kind == "graveeel":
+		elif kind in ["stalker", "graveeel", "suit"]:
 			var under := in_water > 0.12 and shown <= 0.0
 			if sunk and not under:
 				dir.fx.splash(position)
@@ -502,7 +657,7 @@ func _physics_process(delta: float) -> void:
 				# a sail showing above the water, then out of it and gliding along just over the ground
 				pup.hold_pose = "swim" if in_water > 0.12 else "fly"
 				bob = 0.0 if in_water > 0.12 else 0.75 + sin(t * 3.0) * 0.12
-			pup.alt = move_toward(alt_was, (-1.0 if eel else -0.62) if sunk else bob, delta * 2.6)
+			pup.alt = move_toward(alt_was, (-1.0 if eel else (-0.62 if kind == "stalker" else -1.35)) if sunk else bob, delta * 2.6)
 			alt_was = pup.alt
 		if pup.shadow:
 			pup.shadow.visible = in_water < 0.1
@@ -668,6 +823,108 @@ func _hollow(delta: float) -> void:
 		low = true
 		speed *= 0.8
 		dir.hollow_comes_down.emit(self)
+
+# ---------- chapter 4: rams, menders and the First Keeper ----------
+# a Ramhead picks a defence close to its way, rears up, and runs at it. True while it rears
+func _ram(delta: float) -> bool:
+	if ram_run > 0.0:
+		var hit = null
+		if is_instance_valid(prey) and Tower.flat_dist(prey.position, position) < 2.7:
+			hit = prey
+		if hit != null:
+			rammed[int(hit.pad.index)] = true
+			hit.knock(5.0)
+			dir.stats.rammed = int(dir.stats.get("rammed", 0)) + 1
+			dir.fx.puff(hit.position + Vector3(0, 0.9, 0), Color(0.72, 0.66, 0.56, 0.9), 18, 1.2)
+			dir.fx.ring(hit.position, 2.6, Color(1.0, 0.9, 0.7, 0.9), 0.4)
+			dir.cam.shake = maxf(dir.cam.shake, 0.5)
+			Audio.sfx("slam", 0.8)
+			ram_run = 0.0
+			stun = 0.7
+		if ram_run <= 0.0:
+			ram_cd = 6.0
+			pup.hold_pose = ""
+			prey = null
+		return false
+	if ram_wind > 0.0:
+		ram_wind -= delta
+		if ram_wind <= 0.0:
+			ram_run = 9.0
+			pup.hold_pose = "charge"
+			dir.fx.puff(position, Color(0.75, 0.70, 0.60, 0.7), 10, 0.8)
+		return true
+	ram_cd -= delta
+	if ram_cd > 0.0:
+		return false
+	ram_cd = 0.3
+	var best := 7.5
+	prey = null
+	for tw in dir.towers.values():
+		if tw.disabled > 0.0 or rammed.has(int(tw.pad.index)):
+			continue
+		var d := Tower.flat_dist(tw.position, position)
+		# only one it is walking towards, that its way goes close by
+		var on := _spot(minf(dist + d * 0.92, lane_len()))
+		if d < best and d > 2.2 and Tower.flat_dist(tw.position, on) < 2.7:
+			best = d
+			prey = tw
+	if prey == null:
+		return false
+	ram_wind = 1.25
+	pup.hold_pose = "rear"
+	dir.fx.text(hit_point() + Vector3(0, 1.0, 0), "!", Color(1.0, 0.5, 0.3), 34)
+	Audio.sfx("roar", 0.45)
+	return true
+
+# a Kelpwife knits whatever is beside her whole again
+const MEND_R := 4.2
+func _mend(delta: float) -> void:
+	mend_t -= delta
+	if mend_t > 0.0:
+		return
+	mend_t = 1.1
+	var n := 0
+	for e in dir.around(global_position, MEND_R):
+		if e == self or e.hp >= e.maxhp or e.human or e.fallen > 0.0 or e.kind in BOSSES or e.kind == "kelpwife" or e.sunk:
+			continue
+		var by: float = e.maxhp * (0.055 if e.title == "" else 0.02)
+		e.hp = minf(e.maxhp, e.hp + by)
+		e.bar.ratio = clampf(e.hp / e.maxhp, 0.0, 1.0)
+		e.bar.visible = true
+		e.bar_t = 1.6
+		e.bar.queue_redraw()
+		dir.stats.mended = float(dir.stats.get("mended", 0.0)) + by
+		n += 1
+		if n <= 4:
+			dir.fx.ray(hit_point() + Vector3(0, 0.9, 0), e.hit_point(), Color(0.62, 0.38, 0.95, 0.42), 0.5)
+	pup.hold_pose = "mend" if n > 0 else ""
+
+# the First Keeper stands to bring his fist down, and to hold his dark lamp up. True while he does
+func _keeper_acts(delta: float) -> bool:
+	slam_t -= delta
+	lamp_t -= delta
+	if still_for > 0.0:
+		still_for -= delta
+		if slam_at > 0.0:
+			slam_at -= delta
+			if slam_at <= 0.0:
+				dir.giant_slam(self)
+		if still_for <= 0.0:
+			pup.hold_pose = ""
+		return true
+	if slam_t <= 0.0 and in_water < 0.6:
+		slam_t = 9.0
+		still_for = 1.85
+		slam_at = 1.02
+		pup.hold_pose = "slam"
+		return true
+	if lamp_t <= 0.0:
+		lamp_t = 17.0
+		still_for = 2.6
+		pup.hold_pose = "look"
+		dir.dark_lamp(self)
+		return true
+	return false
 
 # ---------- raiders ----------
 # stops beside a defence and throws fire at it. True while it stands still to throw

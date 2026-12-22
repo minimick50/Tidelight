@@ -35,7 +35,8 @@ var save_scale := 1.0
 const BUILD_ORDER := [[0, "harpoon"], [3, "bell"], [5, "harpoon"], [9, "harpoon"], [11, "bell"], [2, "harpoon"], [10, "harpoon"],
 	[4, "lamp"], [13, "watch"], [14, "harpoon"], [1, "lamp"], [6, "bell"], [7, "harpoon"], [8, "harpoon"], [12, "watch"], [15, "harpoon"], [16, "bell"],
 	[17, "mortar"], [18, "harpoon"], [19, "mortar"], [20, "net"], [21, "mortar"],
-	[22, "watch"], [23, "lamp"], [24, "harpoon"], [25, "net"], [26, "mortar"]]
+	[22, "watch"], [23, "lamp"], [24, "harpoon"], [25, "net"], [26, "mortar"],
+	[27, "prism"], [28, "sing"], [29, "wave"], [30, "mortar"], [31, "harpoon"]]
 
 func run(m, spec: String) -> void:
 	main = m

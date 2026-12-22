@@ -18,6 +18,7 @@ var wave_lbl: Label
 var flare_btn: Button
 var mods_lbl: Label
 var speed_btn: Button
+var beam_btn: Button
 var ctx: PanelContainer
 var ctx_box: VBoxContainer
 var preview: PanelContainer
@@ -165,7 +166,7 @@ func refresh_tide() -> void:
 			parts.append("LOW tide opens %s." % game.world.lanes[lane_low].title)
 		if lane_high != "":
 			parts.append("HIGH tide opens %s." % game.world.lanes[lane_high].title)
-		tip = ("The South Road, the West Causeway and the Gale Road are always open. " if G.zone_open(10) else ("The South Road and the West Causeway are always open. " if G.zone_open(3) else "The South Road is always open. ")) + " ".join(parts)
+		tip = ("Four roads are always open: South, West, Gale and North. " if G.zone_open(9) else "The South Road, the West Causeway and the Gale Road are always open. " if G.zone_open(10) else ("The South Road and the West Causeway are always open. " if G.zone_open(3) else "The South Road is always open. ")) + " ".join(parts)
 	if G.is_spring(d):
 		tip += "\nSpring tide tonight: expect more creatures."
 	var l := UI.label(tip, 15, Color(0.82, 0.9, 0.9))
@@ -228,6 +229,13 @@ func _bottom() -> void:
 	flare_btn.add_theme_constant_override("icon_max_width", 24)
 	flare_btn.tooltip_text = "Fire a signal flare from the lamp room: it burns and stuns creatures where it lands,\nand its light makes them flinch and slow down for a few seconds."
 	night_box.add_child(flare_btn)
+	beam_btn = UI.button("Beam (B)", func(): game.toggle_beam())
+	beam_btn.custom_minimum_size.x = 138
+	beam_btn.icon = Art.tex("ui/icon_light")
+	beam_btn.add_theme_constant_override("icon_max_width", 24)
+	beam_btn.tooltip_text = "Take hold of the lighthouse beam and point it with the mouse for a few seconds.\nIt burns much hotter while somebody is holding it. Then it needs a while to recover."
+	beam_btn.visible = false
+	night_box.add_child(beam_btn)
 	speed_btn = UI.button("Speed x1", func(): game.toggle_speed())
 	speed_btn.custom_minimum_size.x = 120
 	night_box.add_child(speed_btn)
@@ -270,6 +278,21 @@ func refresh_night() -> void:
 	mods_lbl.visible = mods_lbl.text != ""
 	flare_btn.text = "Flare (F) x%d" % game.dir.flares
 	flare_btn.disabled = game.dir.flares <= 0
+
+# how long the beam can still be held, or how nearly it is ready again
+func refresh_beam() -> void:
+	var dir: Director = game.dir
+	beam_btn.visible = int(G.state.lighthouse) >= 4
+	if not beam_btn.visible:
+		return
+	var s := "Beam (B)"
+	if dir.holding:
+		s = "Let go %d" % ceili(dir.beam_left)
+	elif dir.beam_rest > 0.0:
+		s = "Beam %d%%" % clampi(int(100.0 * (1.0 - dir.beam_rest / Director.BEAM_REST)), 0, 99)
+	if beam_btn.text != s:
+		beam_btn.text = s
+	beam_btn.disabled = not dir.holding and dir.beam_rest > 0.0
 
 func set_night(on: bool) -> void:
 	preview.visible = not on
@@ -333,7 +356,7 @@ func refresh_preview() -> void:
 	var nl := UI.label(ni.name, 19, Color(1.0, 0.88, 0.6), "AlegreyaSans-Bold")
 	preview_box.add_child(nl)
 	for m in ni.mods:
-		if m in ["boss", "queen", "hollow"]:
+		if m in ["boss", "queen", "hollow", "keeper"]:
 			continue
 		var ml := UI.label("- " + Nights.MODS[m].name, 16, Color(0.75, 0.9, 0.95), "AlegreyaSans-Bold")
 		ml.tooltip_text = Nights.MODS[m].desc
@@ -367,7 +390,7 @@ func refresh_preview() -> void:
 		preview_box.add_child(wl)
 	var lanes_txt := "the South Road"
 	if G.zone_open(10):
-		lanes_txt += ", the West Causeway, the Gale Road" + (", the Swell" if d >= int(MapData.LANES.swell.from_day) else "")
+		lanes_txt += ", the West Causeway, the Gale Road" + (", the North Road" if G.zone_open(9) else "") + (", the Deep Way" if pv.has("strider") or pv.has("firstkeeper") else "") + (", the Swell" if d >= int(MapData.LANES.swell.from_day) else "")
 	elif G.zone_open(3):
 		lanes_txt += " and the West Causeway"
 	var tl1: String = game.dir.tide_lane_name(Director.dusk_low(d))

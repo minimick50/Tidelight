@@ -10,6 +10,7 @@ var dist_target := 74.0
 var target_goal := Vector3(0, 2.0, 14.6)
 const MIN_D := 18.0
 const MAX_D := 92.0
+const FAR_D := 102.0            # once the north is open
 var active := true
 var follow: Node3D = null
 var dragging := false
@@ -47,7 +48,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
 			dist_target = clampf(dist_target * 0.9, MIN_D, MAX_D)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
-			dist_target = clampf(dist_target * 1.1, MIN_D, MAX_D)
+			dist_target = clampf(dist_target * 1.1, MIN_D, FAR_D if G.zone_open(9) else MAX_D)
 		elif e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			dragging = e.pressed
 	elif e is InputEventMouseMotion and dragging:

@@ -37,7 +37,7 @@ static func cyl(r_top: float, r_bot: float, h: float, segs := 24) -> CylinderMes
 # ---------- the lighthouse ----------
 static func lighthouse(level: int) -> Dictionary:
 	# made in Blender from the lighthouse_stages board (blender/buildings.py)
-	var n := ModelLib.make("lighthouse_%d" % clampi(level, 1, 3))
+	var n := ModelLib.make("lighthouse_%d" % clampi(level, 1, 4))
 	var lamp: Node3D = n.find_child("lamp", true, false)
 	return {"node": n, "lamp_y": lamp.position.y if lamp else 6.0}
 

@@ -55,6 +55,7 @@ func run(m, first := 0, last := 99) -> void:
 			var was := G.state.duplicate(true)
 			var hits: Array = g.dir.towers.values().map(func(tw): return tw.dmg_now())
 			var cost := tr.cost_of(k)
+			var flares0: int = g._flares_tonight()
 			ok("day %d buys %s" % [d, k], tr.buy(k), str(cost))
 			ok("  paid once", int(G.state.glass) == int(was.glass) - int(cost.get("glass", 0)) + (6 if k == "cullet" else 0) and int(G.state.brass) == int(was.brass) - int(cost.get("brass", 0)))
 			ok("  not twice", not tr.buy(k))
@@ -62,8 +63,8 @@ func run(m, first := 0, last := 99) -> void:
 			glass_total += int(cost.get("glass", 0))
 			match k:
 				"tank": ok("  lamp holds more", int(G.state.light_max) == int(was.light_max) + 2 and int(G.state.light) == int(G.state.light_max))
-				"fittings": ok("  every defence hits harder", range(hits.size()).all(func(i): return absf(g.dir.towers.values()[i].dmg_now() / hits[i] - 1.06) < 0.001) and absf(Trader.dmg_k() - 1.06) < 0.001)
-				"rack", "shell": ok("  one more flare", g._flares_tonight() == Trader.flares() + 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(d, "swarm") else 0) and Trader.flares() >= 1)
+				"fittings": ok("  every defence hits harder", range(hits.size()).all(func(i): return hits[i] <= 0.0 or absf(g.dir.towers.values()[i].dmg_now() / hits[i] - 1.06) < 0.001) and absf(Trader.dmg_k() - 1.06) < 0.001)
+				"rack", "shell": ok("  one more flare", g._flares_tonight() == flares0 + 1 and Trader.flares() >= 1)
 				"chart": ok("  chart", int(G.state.charts) == int(was.charts) + 1)
 				"bait": ok("  casts", int(G.state.casts) == int(was.casts) + 2)
 				"flowers", "bunting", "lights": ok("  it stands on the island", tr.pretty.has(k) and is_instance_valid(tr.pretty[k][0]))

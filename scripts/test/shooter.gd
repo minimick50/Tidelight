@@ -12,6 +12,8 @@ extends Node
 #   put=model,x,y,z,size,yaw   stand a model somewhere, with a warm light in it if its name starts with lighthouse
 #   who=model,x,z,size,yaw[,pose]   stand somebody on the ground, alive (on a trip too)
 #   kneel=1              the First Keeper, wherever he has been put with spawn, goes down on one knee with his lamp lit
+#   heights=x0,x1,z0,z1   write the heights of the ground there, every half metre
+#   slay=1               everything out there drops, no more waves come, and the night is won
 #   bars=off             no health bars
 #   follow=girl|enemy|boss|none
 #   tday=0..1            time of day on a trip    tide=low|high
@@ -143,11 +145,29 @@ func _step(key: String, val: String) -> void:
 			p.body.rotation_degrees.y = float(a[4])
 			if a.size() > 5:
 				p.pose = a[5]
+		"heights":
+			for z in range(int(float(a[2]) * 2), int(float(a[3]) * 2) + 1):
+				var row := "%6.1f |" % (z * 0.5)
+				for x in range(int(float(a[0]) * 2), int(float(a[1]) * 2) + 1):
+					row += "%6.2f" % (_ex().height_at(x * 0.5, z * 0.5) if _ex() else game.world.ground_y(x * 0.5, z * 0.5))
+				print(row)
+		"slay":
+			game.dir.spawn_list.clear()
+			game.dir.wave = game.dir.waves.size() - 1
+			for e in game.dir.enemies.duplicate():
+				if is_instance_valid(e) and not e.dead:
+					e.hide_t = 0.0
+					e.falls = 1
+					e.hurt(1e9, "tide")
+			for e in game.dir.enemies.duplicate():
+				if is_instance_valid(e) and not e.dead:
+					e.hurt(1e9, "tide")
 		"kneel":
 			for e in game.dir.enemies.duplicate():
 				if e.kind == "firstkeeper":
 					e.pup.body.rotation_degrees.y = float(a[1]) if a.size() > 1 else e.pup.body.rotation_degrees.y
 					game.dir._kneels(e)
+					game.light_his_lamp(game.kneeling)
 					e.visible = false
 		"eye":
 			var e := Camera3D.new()

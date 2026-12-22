@@ -614,7 +614,8 @@ func _portrait(sz: Vector2) -> Control:
 		for n in a.get_animation_list():
 			a.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		a.play("wave")
-		get_tree().create_timer(2.2).timeout.connect(func(): if is_instance_valid(a): a.play("idle", 0.4))
+		var who: WeakRef = weakref(a)
+		get_tree().create_timer(2.2).timeout.connect(func(): if who.get_ref(): who.get_ref().play("idle", 0.4))
 	var cam := Camera3D.new()
 	cam.fov = 26.0
 	cam.position = Vector3(0.45, 2.05, 4.3)

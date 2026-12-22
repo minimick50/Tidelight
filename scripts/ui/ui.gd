@@ -122,22 +122,28 @@ static func ink(text: String, size := 20, f := "Alegreya") -> Label:
 # Keeps a page on the screen: text beside a picture stays on one line, and a page that is too tall
 # or too wide for the window is made smaller, so its buttons can always be reached.
 static func keep_on_screen(holder: Control, center: Control, page: Control) -> void:
-	var fit := func():
-		if not is_instance_valid(page) or not holder.is_inside_tree():
-			return
-		_one_line(page)
-		var room := holder.size
-		var need := page.get_combined_minimum_size()
-		if need.x < 1.0 or need.y < 1.0 or room.x < 1.0:
-			return
-		var k := minf(1.0, minf((room.x - 24.0) / need.x, (room.y - 24.0) / need.y))
-		center.size = (room / k).max(need)
-		center.scale = Vector2(k, k)
-		center.position = (room - center.size * k) * 0.5
+	# held loosely: this can still be waiting for its turn when the page has gone
+	var h: WeakRef = weakref(holder)
+	var c: WeakRef = weakref(center)
+	var p: WeakRef = weakref(page)
+	var fit := func(): _fit_page(h.get_ref(), c.get_ref(), p.get_ref())
 	center.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	holder.resized.connect(fit, CONNECT_DEFERRED)
 	page.minimum_size_changed.connect(fit, CONNECT_DEFERRED)
 	fit.call_deferred()
+
+static func _fit_page(holder, center, page) -> void:
+	if holder == null or center == null or page == null or not holder.is_inside_tree():
+		return
+	_one_line(page)
+	var room: Vector2 = holder.size
+	var need: Vector2 = page.get_combined_minimum_size()
+	if need.x < 1.0 or need.y < 1.0 or room.x < 1.0:
+		return
+	var k := minf(1.0, minf((room.x - 24.0) / need.x, (room.y - 24.0) / need.y))
+	center.size = (room / k).max(need)
+	center.scale = Vector2(k, k)
+	center.position = (room - center.size * k) * 0.5
 
 static func _one_line(n: Node) -> void:
 	for c in n.get_children():

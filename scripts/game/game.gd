@@ -1004,22 +1004,39 @@ func _build_ctx(p: Dictionary) -> void:
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(list)
 		box.add_child(sc)
-		for k in G.TOWERS:
+		var kinds: Array = G.TOWERS.keys().filter(func(q): return G.chapter(int(G.TOWERS[q].unlock)) <= G.chapter(int(G.state.day)))
+		# from chapter 3 there are too many to say much about each: a line will do, and the rest when the mouse is on it
+		var brief := kinds.size() > 6
+		for k in kinds:
 			var info: Dictionary = G.TOWERS[k]
-			if G.chapter(int(info.unlock)) > G.chapter(int(G.state.day)):
-				continue
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
+			row.tooltip_text = str(info.desc) if brief else ""
 			var unlocked := G.tower_unlocked(k)
-			var r := UI.sprite_rect(k + "_1", Vector2(64, 72))
+			var r := UI.sprite_rect(k + "_1", Vector2(64, 72) if not brief else Vector2(50, 50))
 			if not unlocked:
 				r.modulate = Color(0.25, 0.25, 0.3)
 			row.add_child(r)
 			var v := VBoxContainer.new()
 			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			v.add_theme_constant_override("separation", 2)
-			v.add_child(UI.label(info.name, 20, UI.GOLD if unlocked else Color(0.6, 0.6, 0.6), "AlegreyaSans-Bold"))
-			if unlocked:
+			if brief:
+				v.add_theme_constant_override("separation", -2)
+				v.alignment = BoxContainer.ALIGNMENT_CENTER
+				var top := HBoxContainer.new()
+				top.add_theme_constant_override("separation", 8)
+				var nm := UI.label(info.name, 19, UI.GOLD if unlocked else Color(0.6, 0.6, 0.6), "AlegreyaSans-Bold")
+				nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				top.add_child(nm)
+				if unlocked:
+					top.add_child(UI.cost_row({"brass": info.cost[0]}, 17))
+				v.add_child(top)
+				v.add_child(UI.label(str(info.short) if unlocked else "Unlocks on day %d" % int(info.unlock), 15, Color(0.8, 0.86, 0.86) if unlocked else Color(0.6, 0.6, 0.6)))
+			else:
+				v.add_child(UI.label(info.name, 20, UI.GOLD if unlocked else Color(0.6, 0.6, 0.6), "AlegreyaSans-Bold"))
+			if brief:
+				pass
+			elif unlocked:
 				var d := UI.label(info.desc, 15, Color(0.8, 0.86, 0.86))
 				d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				d.custom_minimum_size.x = 170
@@ -1035,7 +1052,7 @@ func _build_ctx(p: Dictionary) -> void:
 			list.add_child(row)
 		list.minimum_size_changed.connect(func(): sc.custom_minimum_size.y = minf(list.get_combined_minimum_size().y, hud.root.size.y - 330.0))
 		sc.custom_minimum_size.y = minf(list.get_combined_minimum_size().y, hud.root.size.y - 330.0)
-		sc.custom_minimum_size.x = 316
+		sc.custom_minimum_size.x = 316 if not brief else 360
 	else:
 		var tw: Tower = p.tower
 		var info: Dictionary = G.TOWERS[tw.kind]
@@ -1354,13 +1371,14 @@ func toggle_beam() -> void:
 		G.toast.emit("The lamp needs a moment.")
 	hud.refresh_beam()
 
+static var hand_at := Vector3.INF      # where the beam is pointed, for the tests: they have no real mouse
 func _hold_beam_there() -> void:
 	if not dir.holding:
 		return
 	if dir.phase != "night" or hud.has_dialog():
 		dir.let_beam_go()
 		return
-	var at := ground_pick(get_viewport().get_mouse_position())
+	var at := ground_pick(get_viewport().get_mouse_position()) if hand_at == Vector3.INF else hand_at
 	if at != Vector3.INF:
 		world.beam_to = at
 
@@ -1382,22 +1400,70 @@ func _on_knelt(p: Puppet, _yaw: float) -> void:
 	kneeling = p
 	hud.show_banner("He Has Stopped", "", Color(1.0, 0.9, 0.65), 2.4)
 	rig.shake = 1.0
-	# the girl brings him a flame
-	await get_tree().create_timer(2.6, false).timeout
+	# slowly round, until his face can be seen
+	var yaw := p.body.rotation.y
+	p.body.create_tween().tween_property(p.body, "rotation:y", yaw + angle_difference(yaw, 0.72), 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.5)
+
+# when the last of the night has gone the girl runs out to him with a flame, and the seal goes too
+func _girl_to_him() -> void:
+	var p := kneeling
 	if not is_instance_valid(p):
 		return
+	hud.root.visible = false
+	rig.follow = null
+	rig.focus(p.position + Vector3(1.4, 1.2, 0.6), 25.0)
+	# from a little way down the nearest road, so that nobody has to wait for her
+	var i := _nearest_road(p.position)
+	var at: Vector3 = road_pts[i]
+	var to_door := at
+	var best := 1e9
+	for q in road_pts:
+		var off := absf(Tower.flat_dist(q, at) - 8.5) + 0.35 * Tower.flat_dist(q, MapData.DOOR)
+		if off < best:
+			best = off
+			to_door = q
+	# she stops where the road is still hers
+	var way := road_route(to_door, at)
+	var stand := at
+	for q in way:
+		stand = q
+		if Tower.flat_dist(q, p.position) < 3.4:
+			break
+	for who in [girl, seal]:
+		who.visible = true
+		who.position = to_door + (Vector3.ZERO if who == girl else Vector3(-0.9, 0, 0.5))
+	seal.set_pose("seal")
+	girl.speed = 4.2
+	girl.walk(road_route(to_door, stand))
+	seal.walk(road_route(to_door, stand.lerp(to_door, 0.16)))
+	var guard := 0.0
+	while girl.walking and guard < 7.0:
+		await get_tree().process_frame
+		guard += get_process_delta_time()
+	girl.speed = 3.0
+	if not is_instance_valid(p):
+		hud.root.visible = true
+		return
+	girl.set_pose("girl_point", 2.0)
+	await get_tree().create_timer(0.9).timeout
+	light_his_lamp(p)
+	await get_tree().create_timer(4.0).timeout
+	hud.root.visible = true
+
+func light_his_lamp(p: Puppet) -> void:
 	for n in ["flame", "eyelight"]:
 		var f := p.model.find_child(n, true, false)
 		if f:
 			(f as Node3D).visible = true
 	var m := p.model.find_child("lamp_at", true, false)
 	var at: Vector3 = (m as Node3D).global_position if m else p.position + Vector3(0, 2, 0)
-	world.set_light("firstlamp", at, 15.0, 6.0, Color(1.0, 0.72, 0.36))
+	world.set_light("firstlamp", at + Vector3(0.3, 1.3, 1.7), 15.0, 7.0, Color(1.0, 0.74, 0.40))
 	# and the dark goes out of him
 	create_tween().tween_method(func(v: float): if is_instance_valid(p): p.dim(v, ["flame", "eyelight"]), 1.0, 0.0, 2.2)
 	fx.ring(p.position, 9.0, Color(1.0, 0.82, 0.45, 1.0), 1.4)
 	fx.sparks(at, Color(1.0, 0.85, 0.5))
 	Audio.sfx("light")
+	Audio.sfx("wake", 0.8)
 
 # ---------- out to the Skerries by boat ----------
 var rowed := false              # the Keeper is out in the boat
@@ -1521,7 +1587,8 @@ func begin_night() -> void:
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 2.0)
-	Audio.play_music("boss" if G.is_boss(int(G.state.day)) else "night")
+	# the west and the north have a night of their own
+	Audio.play_music(("boss" if G.is_boss(int(G.state.day)) else "night") + ("2" if int(G.state.day) > 40 else ""))
 	girl.walk(road_route(girl.position, GIRL_HOME))
 	seal.set_pose("seal_sleep")
 	if not keeper_busy:
@@ -1607,6 +1674,9 @@ func _on_night_won() -> void:
 	var income := 20 + 2 * d
 	G.state.nights_won = int(G.state.nights_won) + 1
 	await get_tree().create_timer(1.2).timeout
+	if is_instance_valid(kneeling):
+		Audio.play_music("")
+		await _girl_to_him()
 	if G.is_boss(d):
 		Audio.play_music("victory")
 	else:
@@ -2009,6 +2079,7 @@ func _boat_trip(lid: String, explore: bool) -> void:
 	rig.active = false
 	remove_child(world)
 	hud.set_explore(true)
+	Audio.play_music("under" if Levels.DEFS[lid].has("under") else ("dark" if Levels.DEFS[lid].get("danger", false) else "isle"))
 	var ex := Expedition.new()
 	add_child(ex)
 	ex.start(self, lid)
@@ -2032,6 +2103,7 @@ func _boat_trip(lid: String, explore: bool) -> void:
 		iv.add_child(il)
 		hud.button_row(iv, [UI.button("Go ashore", func(): hud.close(iv), true, 180)])
 	var res: Dictionary = await ex.finished
+	Audio.play_music("day")
 	await main._fade(1.0, 0.6)
 	ex.queue_free()
 	add_child(world)

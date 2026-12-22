@@ -46,6 +46,10 @@ func run(m, mode: String) -> void:
 		var cp = load("res://scripts/test/cpu.gd").new()
 		add_child(cp)
 		await cp.run(main, mode.substr("--test-cpu=".length()))
+	elif mode.begins_with("--test-sound="):
+		var so = load("res://scripts/test/soundtest.gd").new()
+		add_child(so)
+		await so.run(main, mode.substr("--test-sound=".length()))
 	elif mode.begins_with("--test-hitch"):
 		var hh = load("res://scripts/test/hitch.gd").new()
 		add_child(hh)
@@ -53,7 +57,7 @@ func run(m, mode: String) -> void:
 	elif mode.begins_with("--test-perf"):
 		var pf = load("res://scripts/test/perf.gd").new()
 		add_child(pf)
-		await pf.run(main)
+		await pf.run(main, mode.ends_with("=4"))
 	elif mode.begins_with("--test-clicks"):
 		var ck = load("res://scripts/test/clicker.gd").new()
 		add_child(ck)
@@ -68,7 +72,7 @@ func run(m, mode: String) -> void:
 	elif mode.begins_with("--test-daybreak"):
 		var db = load("res://scripts/test/daybreak.gd").new()
 		add_child(db)
-		await db.run(main)
+		await db.run(main, mode.get_slice("=", 1) if "=" in mode else "")
 	elif mode.begins_with("--test-trader"):
 		var tt = load("res://scripts/test/tradertest.gd").new()
 		add_child(tt)

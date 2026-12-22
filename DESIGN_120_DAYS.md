@@ -64,6 +64,7 @@
 - **Boss (day 60):** a giant Ragwing Manta, carrying a bigger broken lighthouse on its back.
 
 ### Chapter 4 — The Drowned North (days 61–80)
+*Built, with a different boss: the Captain's story ended in chapter 2, so the First Keeper himself comes on day 80, a stone giant looking for the lamp that was stolen from him. The rammer is the Ramhead (day 61). New here: the Tide Engine, the Singing Stone, the Drowned Town under water, the Keepers' Stair, Pell the Diver, and five more creatures. docs/WORKING.md has how it really is.*
 - **Map:** the **north road** opens. All four ways in are now open.
 - **Enemies:** Shipwreck crab rammer (day 61, can't be slowed), Anchor Squid (day 63, sea; grabs a tower near the water and stops it firing until the squid is killed), plus heavier mixes of everything so far.
 - **Pets and friends:** Lighthouse Protector bell crab (day 64, guards the lighthouse at night). Light guider jelly (day 70, guides the boats through thick fog). Manta (day 74, for the fish pool).

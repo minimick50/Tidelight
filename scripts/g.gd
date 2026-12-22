@@ -30,26 +30,26 @@ const SPRITE_H := {
 }
 
 const TOWERS := {
-	"harpoon": {"name": "Harpoon", "desc": "Long-range bolt at one target. Ground only.", "cost": [70, 95, 170], "range": [7.5, 8.2, 9.0],
+	"harpoon": {"name": "Harpoon", "short": "Long reach, one at a time", "desc": "Long-range bolt at one target. Ground only.", "cost": [70, 95, 170], "range": [7.5, 8.2, 9.0],
 		"dmg": [28.0, 46.0, 74.0], "rate": [1.05, 0.95, 0.85], "air": false, "ground": true, "unlock": 1},
-	"bell": {"name": "Fog Bell", "desc": "Rings a shock cone that stuns. Ground only.", "cost": [85, 105, 180], "range": [5.0, 5.4, 5.9],
+	"bell": {"name": "Fog Bell", "short": "Stuns everything near it", "desc": "Rings a shock cone that stuns. Ground only.", "cost": [85, 105, 180], "range": [5.0, 5.4, 5.9],
 		"dmg": [9.0, 15.0, 24.0], "rate": [2.6, 2.4, 2.2], "stun": [0.7, 0.9, 1.15], "air": false, "ground": true, "unlock": 4},
-	"lamp": {"name": "Beacon Lamp", "desc": "Burning beam. Hits air and ground; burns corruption.", "cost": [100, 120, 200], "range": [6.6, 7.1, 7.8],
+	"lamp": {"name": "Beacon Lamp", "short": "Burns air and ground", "desc": "Burning beam. Hits air and ground; burns corruption.", "cost": [100, 120, 200], "range": [6.6, 7.1, 7.8],
 		"dmg": [17.0, 28.0, 45.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 11},
-	"watch": {"name": "Storm Watchtower", "desc": "Rapid cannons for flyers. Half damage to ground.", "cost": [90, 110, 160, 220], "range": [9.0, 9.6, 10.3, 11.0],
+	"watch": {"name": "Storm Watchtower", "short": "Rapid. Best at flyers", "desc": "Rapid cannons for flyers. Half damage to ground.", "cost": [90, 110, 160, 220], "range": [9.0, 9.6, 10.3, 11.0],
 		"dmg": [20.0, 32.0, 50.0, 78.0], "rate": [0.7, 0.62, 0.55, 0.5], "air": true, "ground": true, "unlock": 13},
 	# chapter 2
-	"mortar": {"name": "Anchor Mortar", "desc": "Lobs an anchor a long way. Hits everything where it lands. Double damage to ships. Ground only.", "cost": [150, 180, 260], "range": [11.5, 12.5, 13.5],
+	"mortar": {"name": "Anchor Mortar", "short": "Far away, and into a crowd", "desc": "Lobs an anchor a long way. Hits everything where it lands. Double damage to ships. Ground only.", "cost": [150, 180, 260], "range": [11.5, 12.5, 13.5],
 		"dmg": [70.0, 112.0, 175.0], "rate": [3.6, 3.4, 3.2], "air": false, "ground": true, "unlock": 22, "splash": [2.0, 2.2, 2.5], "near": 3.5},
-	"net": {"name": "Net Caster", "desc": "Nets fast things and holds them. Pulls flyers down to where every defence can reach them.", "cost": [120, 140, 210], "range": [7.6, 8.2, 8.8],
+	"net": {"name": "Net Caster", "short": "Holds them. Brings flyers down", "desc": "Nets fast things and holds them. Pulls flyers down to where every defence can reach them.", "cost": [120, 140, 210], "range": [7.6, 8.2, 8.8],
 		"dmg": [14.0, 22.0, 34.0], "rate": [3.8, 3.5, 3.1], "air": true, "ground": true, "unlock": 25, "hold": [1.7, 2.1, 2.5], "catch": [1, 2, 3]},
 	# chapter 3
-	"prism": {"name": "Prism Tower", "desc": "Splits one light into several beams, each on a different creature. Air and ground. Burns through mist.", "cost": [190, 230, 330], "range": [7.4, 8.0, 8.8],
+	"prism": {"name": "Prism Tower", "short": "Several beams at once", "desc": "Splits one light into several beams, each on a different creature. Air and ground. Burns through mist.", "cost": [190, 230, 330], "range": [7.4, 8.0, 8.8],
 		"dmg": [21.0, 34.0, 54.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 48, "beams": [2, 3, 4]},
 	# chapter 4
-	"wave": {"name": "Tide Engine", "desc": "Throws a wave: pushes creatures back the way they came, slows them, and puts out fires. Ground only.", "cost": [170, 210, 300], "range": [5.8, 6.3, 6.9],
+	"wave": {"name": "Tide Engine", "short": "Pushes back. Puts out fires", "desc": "Throws a wave: pushes creatures back the way they came, slows them, and puts out fires. Ground only.", "cost": [170, 210, 300], "range": [5.8, 6.3, 6.9],
 		"dmg": [26.0, 42.0, 66.0], "rate": [5.4, 5.0, 4.6], "air": false, "ground": true, "unlock": 62, "push": [2.2, 2.8, 3.5]},
-	"sing": {"name": "Singing Stone", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [4.8, 5.3, 5.9],
+	"sing": {"name": "Singing Stone", "short": "Makes its neighbours faster", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [4.8, 5.3, 5.9],
 		"dmg": [0.0, 0.0, 0.0], "rate": [0.0, 0.0, 0.0], "air": false, "ground": false, "unlock": 68, "boost": [0.14, 0.19, 0.25]},
 }
 # what a defence that picks one creature goes for, chosen at the pad

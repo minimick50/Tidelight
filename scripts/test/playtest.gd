@@ -22,6 +22,14 @@ func buttons(root: Node) -> Array:
 	return l.filter(func(b): return not b.disabled)
 
 func hit(b: Button) -> void:
+	# scroll to it first, as anybody would
+	var up := b.get_parent()
+	while up and not up is ScrollContainer:
+		up = up.get_parent()
+	if up:
+		(up as ScrollContainer).ensure_control_visible(b)
+		await get_tree().process_frame
+		await get_tree().process_frame
 	await ck.click(b.get_global_transform() * (b.size * 0.5))
 	await wait(0.05)
 
@@ -83,6 +91,8 @@ func build(d: int) -> void:
 		plan = [19, 17, 21, 20, 18] + plan
 	if G.zone_open(10):
 		plan = [24, 23, 22, 25, 26] + plan
+	if G.zone_open(9):
+		plan = [27, 28, 29, 30, 31] + plan
 	var spare := 60 if d in [2, 3] else 20
 	for rounds in 4:
 		var tw := 0
@@ -114,9 +124,10 @@ func build(d: int) -> void:
 			if l.is_empty():
 				await press("Close")
 				continue
-			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6] if i < 17 and d < 25 else ([0, 4, 1, 4, 2, 3, 5][rng.randi() % 7] if d < 48 else [0, 4, 6, 6, 2, 3, 5][rng.randi() % 7])
+			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6] if i < 17 and d < 25 else ([0, 4, 1, 4, 2, 3, 5][rng.randi() % 7] if d < 48 else ([0, 4, 6, 6, 2, 3, 5][rng.randi() % 7] if d < 62 or not i in [27, 28, 29, 30, 31, 9, 24] else [7, 0, 4, 6, 8 if d >= 68 else 4][rng.randi() % 5]))
 			var had := int(G.state.brass)
-			await hit(l[mini(want, l.size() - 1)])
+			var b: Button = l[mini(want, l.size() - 1)]
+			await hit(b)
 			if int(G.state.brass) >= had:
 				problem("pressing %s on pad %d cost nothing" % ["Choose" if gild else ("Upgrade" if up else "Build"), i])
 			await ck.click(Vector2(900, 160))
@@ -128,7 +139,7 @@ func adapt() -> void:
 	if heed == "":
 		return
 	var g = main.game
-	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"]}.get(heed, ["mortar", "lamp"])
+	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"], "ramhead": ["bell", "wave"], "glassback": ["harpoon", "mortar"], "splinter": ["mortar", "net"], "suit": ["lamp", "prism"], "kelpwife": ["mortar", "wave"], "strider": ["lamp", "prism"]}.get(heed, ["mortar", "lamp"])
 	want = want.filter(func(k): return G.tower_unlocked(k))
 	var done := 0
 	for i in [0, 9, 2, 14, 15, 4, 24, 11, 6]:
@@ -273,6 +284,8 @@ func trip() -> String:
 	await settle()
 	var skip: Array = []
 	var did := 0
+	if ex.beams != null:
+		await _crystals(ex)
 	var last_pos := Vector3.INF
 	var still := 0
 	while is_instance_valid(ex) and not ex.ended and ex.tday < 0.8:
@@ -290,7 +303,7 @@ func trip() -> String:
 		var it = null
 		var bd := 1e9
 		for q in ex.items:
-			if q in skip or q.get("lit", false):
+			if q in skip or q.get("lit", false) or q.t == "turn" or q.get("receiver", false):
 				continue
 			var d: float = q.node.position.distance_to(ex.girl.position)
 			if d < bd:
@@ -325,13 +338,38 @@ func trip() -> String:
 		problem("hardly anything worked on " + place)
 	n = 0
 	while is_instance_valid(ex) and g.hud.exploring and n < 60:
-		await press("Sail Home")
+		await press("Sail Home" if not ex.under else "Go Up")
 		await wait(0.2)
-		await press("Sail home")
+		await press("Sail home" if not ex.under else "Go up")
 		await wait(0.4)
 		n += 1
 	await settle()
 	return r
+
+# a person looks at where the light goes and turns the next crystal until it lands on something
+func _crystals(ex) -> void:
+	var g = main.game
+	for s in ex.beams.from:
+		var want: Variant = get_parent()._beam_way(ex.beams, s.p, s.y, Beams.way(s.dir), null, [])
+		if want == null:
+			continue
+		for id in want:
+			var it = ex.items.filter(func(q): return q.get("id", "") == id)
+			if it.is_empty():
+				continue
+			it = it[0]
+			var tries := 0
+			while is_instance_valid(ex) and not ex.ended and int(it.dir) != int(want[id]) and tries < 90:
+				tries += 1
+				if g.hud.has_dialog():
+					await settle()
+					continue
+				if ex.action.is_empty() and ex.path.is_empty():
+					await ck.click(_toward(ex, it.node.position + Vector3(0, 0.6, 0)))
+				await wait(0.15)
+			if is_instance_valid(ex) and int(it.dir) != int(want[id]):
+				print("   gave up on the crystal ", id)
+				return
 
 # where to click to walk to a place: on it, or as far along the way there as the screen shows (a person sees the stairs)
 func _toward(ex, p: Vector3) -> Vector2:
@@ -352,10 +390,11 @@ func _toward(ex, p: Vector3) -> Vector2:
 	return best
 
 # ---------- by night ----------
+var beam_at = null
 func night() -> void:
 	var g = main.game
 	var d := int(G.state.day)
-	if not await press({true: "Rest until Morning", false: {20: "Face the Deep", 40: "Face the Queen"}.get(d, "Bring It Down") if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
+	if not await press({true: "Rest until Morning", false: {20: "Face the Deep", 40: "Face the Queen", 60: "Bring It Down"}.get(d, "Light the Way") if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
 		problem("no button to start the night")
 	await wait(0.3)
 	var boss := ""
@@ -397,6 +436,19 @@ func night() -> void:
 				if Rect2(320, 160, 1200, 600).has_point(fp) and not (g.keeper_busy and g.jobs.size() > 2):
 					await ck.click(fp)
 					doused += 1
+		for sh in g.dir.shards.duplicate():
+			if not g.jobs.any(func(j): return j.type == "smash" and j.get("shard") == sh):
+				var hp: Vector2 = g.rig.unproject_position((sh.pos as Vector3) + Vector3(0, 0.6, 0))
+				if Rect2(320, 160, 1200, 600).has_point(hp) and not (g.keeper_busy and g.jobs.size() > 2):
+					await ck.click(hp)
+		if g.dir.can_hold() and g.dir.enemies.size() > 9:
+			await _key(KEY_B)
+			var foes: Array = g.dir.enemies.filter(func(e): return is_instance_valid(e) and not e.dead and e.visible)
+			foes.sort_custom(func(a, b): return a.maxhp > b.maxhp)
+			if not foes.is_empty():
+				beam_at = foes[0]
+		if g.dir.holding and is_instance_valid(beam_at):
+			Game.hand_at = beam_at.global_position
 		for l in g.dir.dark.duplicate():
 			if not l in g.relight_queue and is_instance_valid(g):
 				var sp: Vector2 = g.rig.unproject_position((l.pos as Vector3) + Vector3(0, 0.8, 0))

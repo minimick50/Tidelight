@@ -1,0 +1,476 @@
+"""The music of Tidelight, played by nobody: every piece is written out below and made from sine waves.
+  python3 tools/music.py            all of it      python3 tools/music.py isle under      just these
+A piece is a Track (tempo, bars, beats in a bar) that notes are laid on. It loops without a seam, because what runs over the end comes in again at the start."""
+import numpy as np, subprocess, os, sys, tempfile
+from scipy import signal
+SR=44100
+OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'audio','')
+rng=np.random.default_rng(11)
+
+def mtof(m): return 440.0*2**((m-69)/12)
+NOTE={'C':0,'Db':1,'C#':1,'D#':3,'F#':6,'G#':8,'A#':10,'D':2,'Eb':3,'E':4,'F':5,'Gb':6,'G':7,'Ab':8,'A':9,'Bb':10,'B':11}
+def n(s):
+    # 'D5' 'Bb4'
+    name=s[:-1]; o=int(s[-1]); return 12*(o+1)+NOTE[name]
+
+def env_adsr(L,a,d,s,r,sus_len=None):
+    a=int(a*SR); d=int(d*SR); r=int(r*SR)
+    e=np.zeros(L)
+    if sus_len is None: sus_len=L-r
+    sus_len=max(sus_len,a+d)
+    e[:a]=np.linspace(0,1,a,endpoint=False) if a>0 else 0
+    e[a:a+d]=np.linspace(1,s,d,endpoint=False)
+    e[a+d:sus_len]=s
+    rl=min(r,L-sus_len)
+    if rl>0: e[sus_len:sus_len+rl]=np.linspace(s,0,rl)
+    return e
+
+def pluck(f,dur,bright=1.0,decay=1.6):
+    L=int((dur+decay*1.5)*SR); t=np.arange(L)/SR
+    y=np.zeros(L)
+    for h in range(1,9):
+        amp=(1/h**1.3)*(bright if h>2 else 1)
+        y+=amp*np.sin(2*np.pi*f*h*(1+0.0006*h*h)*t)*np.exp(-t*(1.2+h*0.9)/decay)
+    y*=np.minimum(1,t/0.004)
+    return y*0.35
+
+def bell(f,dur):
+    L=int((dur+2.5)*SR); t=np.arange(L)/SR
+    y=np.zeros(L)
+    for r,a,dk in [(1,1,1.2),(2.76,0.4,2.2),(5.4,0.2,3.5),(8.93,0.1,5)]:
+        y+=a*np.sin(2*np.pi*f*r*t)*np.exp(-t*dk)
+    return y*np.minimum(1,t/0.002)*0.25
+
+def flute(f,dur,vib=5.0):
+    L=int((dur+0.3)*SR); t=np.arange(L)/SR
+    v=1+0.004*np.sin(2*np.pi*vib*t)*np.minimum(1,t/0.4)
+    ph=np.cumsum(2*np.pi*f*v/SR)
+    y=np.sin(ph)+0.25*np.sin(2*ph)+0.08*np.sin(3*ph)
+    br=rng.standard_normal(L)*0.03
+    b,a=signal.butter(2,[f*0.8/(SR/2),min(0.99,f*3/(SR/2))],'band'); br=signal.lfilter(b,a,br)
+    e=env_adsr(L,0.06,0.1,0.8,0.25,int(dur*SR))
+    return (y+br*4)*e*0.22
+
+def saw(f,t):
+    return 2*((f*t)%1)-1
+
+def pad(freqs,dur,cut=1800,att=0.6,rel=1.2):
+    L=int((dur+rel)*SR); t=np.arange(L)/SR
+    y=np.zeros(L)
+    for f in freqs:
+        for det in (-0.006,0.0,0.007):
+            y+=saw(f*(1+det),t+rng.random())
+    b,a=signal.butter(2,cut/(SR/2)); y=signal.lfilter(b,a,y)
+    e=env_adsr(L,att,0.3,0.85,rel,int(dur*SR))
+    return y*e*0.05/len(freqs)**0.5
+
+def strings(f,dur,cut=1400):
+    L=int((dur+0.5)*SR); t=np.arange(L)/SR
+    v=1+0.003*np.sin(2*np.pi*5.5*t)
+    ph=np.cumsum(f*v/SR)
+    y=sum(2*((ph*(1+d)+rng.random())%1)-1 for d in (-0.004,0.004))
+    b,a=signal.butter(2,cut/(SR/2)); y=signal.lfilter(b,a,y)
+    e=env_adsr(L,0.15,0.2,0.8,0.4,int(dur*SR))
+    return y*e*0.08
+
+def bass(f,dur,stacc=False):
+    L=int((dur+0.2)*SR); t=np.arange(L)/SR
+    y=np.sin(2*np.pi*f*t)+0.3*np.sin(4*np.pi*f*t)+0.1*saw(f,t)
+    e=env_adsr(L,0.005,0.08 if stacc else 0.2,0.4 if stacc else 0.8,0.1,int(dur*SR*(0.5 if stacc else 0.95)))
+    return y*e*0.3
+
+def kick(level=1.0):
+    L=int(0.5*SR); t=np.arange(L)/SR
+    f=45+90*np.exp(-t*30)
+    y=np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t*7)
+    return y*0.7*level
+
+def timp(f=65,level=1.0):
+    L=int(1.4*SR); t=np.arange(L)/SR
+    y=(np.sin(2*np.pi*f*t)+0.5*np.sin(2*np.pi*f*1.5*t)+0.25*np.sin(2*np.pi*f*2.0*t))*np.exp(-t*3.2)
+    nz=rng.standard_normal(L)*np.exp(-t*40)*0.3
+    return (y+nz)*0.5*level
+
+def hat(level=1.0,open_=False):
+    L=int((0.25 if open_ else 0.06)*SR); t=np.arange(L)/SR
+    y=rng.standard_normal(L); b,a=signal.butter(2,6000/(SR/2),'high'); y=signal.lfilter(b,a,y)
+    return y*np.exp(-t*(12 if open_ else 60))*0.12*level
+
+def shaker(level=1.0):
+    L=int(0.09*SR); t=np.arange(L)/SR
+    y=rng.standard_normal(L); b,a=signal.butter(2,[3000/(SR/2),9000/(SR/2)],'band'); y=signal.lfilter(b,a,y)
+    return y*np.sin(np.pi*t/t[-1])*0.08*level
+
+def waves(L,level=1.0):
+    y=rng.standard_normal(L)
+    b,a=signal.butter(2,[200/(SR/2),2200/(SR/2)],'band'); y=signal.lfilter(b,a,y)
+    t=np.arange(L)/SR
+    period=L/SR/round(L/SR/7.0)
+    m=(0.5+0.5*np.sin(2*np.pi*t/period))**2
+    return y*m*0.05*level
+
+def reverb(x,secs=2.2,mix=0.25):
+    L=int(secs*SR); t=np.arange(L)/SR
+    ir=rng.standard_normal(L)*np.exp(-t*3.0/secs*2.3)
+    b,a=signal.butter(1,5000/(SR/2)); ir=signal.lfilter(b,a,ir)
+    ir/=np.sqrt((ir**2).sum())
+    out=np.zeros_like(x)
+    for ch in range(x.shape[1]):
+        N=len(x)
+        # circular convolution so the loop stays seamless
+        X=np.fft.rfft(x[:,ch]); I=np.fft.rfft(ir,N)
+        out[:,ch]=np.fft.irfft(X*I,N)
+    return x*(1-mix)+out*mix*1.4
+
+class Track:
+    def __init__(s,bpm,bars,beats_per_bar):
+        s.bpm=bpm; s.beat=60/bpm; s.bars=bars; s.bpb=beats_per_bar
+        s.L=int(round(bars*beats_per_bar*s.beat*SR)); s.buf=np.zeros((s.L,2))
+    def add(s,y,beat,pan=0.0,gain=1.0):
+        i=int(round(beat*s.beat*SR))%s.L
+        l=np.cos((pan+1)*np.pi/4); r=np.sin((pan+1)*np.pi/4)
+        n=len(y)
+        end=i+n
+        if end<=s.L:
+            s.buf[i:end,0]+=y*l*gain; s.buf[i:end,1]+=y*r*gain
+        else:
+            k=s.L-i
+            s.buf[i:,0]+=y[:k]*l*gain; s.buf[i:,1]+=y[:k]*r*gain
+            rest=y[k:]
+            while len(rest)>0:
+                m=min(len(rest),s.L)
+                s.buf[:m,0]+=rest[:m]*l*gain; s.buf[:m,1]+=rest[:m]*r*gain
+                rest=rest[m:]
+
+def write(name,buf,master=0.9,loud=None,q='5'):
+    """loud: how loud it is on the whole, in dB, instead of how high its highest point is"""
+    buf=buf/ (np.abs(buf).max()+1e-9)*master
+    if loud is not None:
+        buf=buf*10**((loud-20*np.log10(np.sqrt((buf**2).mean())))/20)
+        over=np.abs(buf).max()
+        if over>1.0: buf=np.tanh(buf/over*1.3)/np.tanh(1.3)*0.92
+    buf=np.tanh(buf*1.2)/np.tanh(1.2)
+    raw=os.path.join(tempfile.gettempdir(),'%s.f32'%name)
+    buf.astype(np.float32).tofile(raw)
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac',str(buf.shape[1]),'-i',raw,'-c:a','libvorbis','-q:a',q,OUT+name+'.ogg'],check=True)
+    os.remove(raw)
+
+def chord_notes(root,kind):
+    iv={'m':[0,3,7],'M':[0,4,7],'sus':[0,5,7],'m7':[0,3,7,10],'M7':[0,4,7,11]}[kind]
+    return [root+i for i in iv]
+
+def parse_mel(s):
+    out=[]
+    for tok in s.split():
+        if tok=='|': continue
+        nm,d=tok.split(':')
+        out.append((None if nm=='r' else n(nm),float(d)))
+    return out
+
+# ================= TITLE =================
+def title():
+    T=Track(78,32,3)
+    prog=[('D3','m'),('D3','m'),('Bb2','M'),('C3','M'),('D3','m'),('F3','M'),('C3','M'),('A2','M'),
+          ('D3','m'),('D3','m'),('Bb2','M'),('C3','M'),('F3','M'),('C3','M'),('D3','m'),('D3','m')]
+    mel=parse_mel("A4:1 D5:1 E5:1 | F5:2 E5:1 | D5:1 C5:1 Bb4:1 | C5:3 | D5:1 A4:1 D5:1 | F5:1 G5:1 A5:1 | G5:2 E5:1 | E5:3 |"
+                  " A5:1 G5:1 F5:1 | E5:1 D5:1 E5:1 | F5:1 E5:1 D5:1 | C5:2 A4:1 | C5:1 D5:1 F5:1 | E5:1.5 D5:0.5 C5:1 | D5:3 | r:3")
+    for rep in range(2):
+        b0=rep*16*3
+        for i,(r,k) in enumerate(prog):
+            notes=chord_notes(n(r),k)
+            T.add(pad([mtof(x) for x in notes],3*T.beat,cut=1500),b0+i*3,0,1.0 if rep else 0.8)
+            T.add(bass(mtof(n(r)-12),2.8*T.beat),b0+i*3,0,0.9)
+            arp=[notes[0]+12,notes[1]+12,notes[2]+12,notes[1]+12,notes[2]+12,notes[0]+24]
+            for j,a in enumerate(arp):
+                T.add(pluck(mtof(a),0.5*T.beat,0.6,1.1),b0+i*3+j*0.5,-0.4+0.15*(j%3),0.45)
+        b=b0
+        for m,d in mel:
+            if m is not None:
+                if rep==0:
+                    T.add(flute(mtof(m),d*T.beat*0.95),b,0.2,0.9)
+                else:
+                    T.add(flute(mtof(m),d*T.beat*0.95),b,0.2,0.8)
+                    T.add(bell(mtof(m+12),d*T.beat),b,-0.2,0.25)
+            b+=d
+    T.buf[:,0]+=waves(T.L,0.9); T.buf[:,1]+=waves(T.L,0.9)
+    write('music_title',reverb(T.buf,2.6,0.32))
+
+# ================= DAY =================
+def day():
+    T=Track(104,32,3)
+    prog=[('G3','M'),('G3','M'),('C3','M'),('D3','M'),('E3','m'),('C3','M'),('A2','m'),('D3','M'),
+          ('G3','M'),('B2','m'),('C3','M'),('G3','M'),('E3','m'),('A2','m'),('D3','sus'),('D3','M')]
+    mel=parse_mel("D5:1 G5:1 A5:1 | B5:2 A5:1 | G5:1 E5:1 G5:1 | A5:3 | B5:1 A5:1 G5:1 | E5:2 D5:1 | E5:1 G5:1 E5:1 | D5:3 |"
+                  " G5:1 A5:1 B5:1 | D6:2 B5:1 | C6:1 B5:1 A5:1 | G5:3 | E5:1 G5:1 A5:1 | C6:1 B5:1 A5:1 | A5:2 F#5:1 | G5:3")
+    for rep in range(2):
+        b0=rep*48
+        for i,(r,k) in enumerate(prog):
+            notes=chord_notes(n(r),k)
+            T.add(bass(mtof(n(r)-12),1.0*T.beat),b0+i*3,0,0.8)
+            T.add(bass(mtof(n(r)-5),0.8*T.beat,True),b0+i*3+2,0,0.5)
+            for j in (1,2):
+                for x in notes:
+                    T.add(pluck(mtof(x+12),0.3*T.beat,0.8,0.7),b0+i*3+j,-0.3,0.28)
+            if rep==1:
+                T.add(pad([mtof(x+12) for x in notes],3*T.beat,cut=2200,att=0.3),b0+i*3,0,0.6)
+            for j in range(6):
+                T.add(shaker(1.0 if j%2==0 else 0.6),b0+i*3+j*0.5,0.5)
+        b=b0
+        for m,d in mel:
+            if m is not None:
+                if rep==0:
+                    T.add(pluck(mtof(m),d*T.beat,1.0,1.4),b,0.15,0.9)
+                    T.add(bell(mtof(m+12),d*T.beat),b,-0.2,0.18)
+                else:
+                    T.add(flute(mtof(m),d*T.beat*0.92,5.5),b,0.15,0.85)
+            b+=d
+    T.buf[:,0]+=waves(T.L,0.6); T.buf[:,1]+=waves(T.L,0.6)
+    write('music_day',reverb(T.buf,2.0,0.22))
+
+# ================= NIGHT =================
+def night(name='music_night',bpm=96,boss=False):
+    bars=16
+    T=Track(bpm,bars,4)
+    prog=[('D2','m'),('D2','m'),('Bb1','M'),('A1','M'),('D2','m'),('F2','M'),('G2','m'),('A1','M'),
+          ('D2','m'),('D2','m'),('Bb1','M'),('C2','M'),('G2','m'),('Bb1','M'),('A1','M'),('A1','M')]
+    mel=parse_mel("r:4 | A3:2 Bb3:1 A3:1 | F3:3 G3:1 | E3:4 | r:2 D4:1 E4:1 | F4:2 E4:1 D4:1 | Bb3:2 C4:2 | A3:4 |"
+                  " r:4 | A3:2 Bb3:1 C4:1 | D4:3 E4:1 | F4:2 G4:2 | A4:2 G4:1 F4:1 | E4:2 D4:2 | C#4:4 | E4:4")
+    for i,(r,k) in enumerate(prog):
+        root=n(r)
+        notes=chord_notes(root,k if not (r=='A1') else 'M')
+        T.add(strings(mtof(root+12),4*T.beat,900),i*4,-0.3,1.0)
+        T.add(strings(mtof(notes[1]+24),4*T.beat,1100),i*4,0.3,0.7)
+        T.add(pad([mtof(x+24) for x in notes],4*T.beat,cut=900,att=1.0),i*4,0,0.7)
+        for j in range(8):
+            T.add(bass(mtof(root),0.45*T.beat,True),i*4+j*0.5,0,0.55 if j%2 else 0.75)
+        T.add(timp(mtof(root+12) if mtof(root+12)>50 else 60,1.0),i*4,0,0.9)
+        if boss:
+            T.add(timp(70,0.8),i*4+2.5,0,0.7)
+            T.add(kick(0.9),i*4+1,0)
+            T.add(kick(0.9),i*4+3,0)
+            T.add(timp(60,0.6),i*4+3.5,0,0.6)
+            if i%2==1:
+                for x in notes:
+                    T.add(strings(mtof(x+36),0.6*T.beat,2500),i*4+3,0,0.5)
+        else:
+            T.add(kick(0.6),i*4+2,0)
+        for j in range(8 if not boss else 16):
+            T.add(hat(0.8 if j%2==0 else 0.5),i*4+j*(0.5 if not boss else 0.25),0.4)
+    b=0
+    for m,d in mel:
+        if m is not None:
+            T.add(strings(mtof(m+(12 if boss else 0)),d*T.beat*0.95,1800),b,0.1,1.1)
+            T.add(bell(mtof(m+24),d*T.beat),b,-0.3,0.12)
+        b+=d
+    write(name,reverb(T.buf,2.4,0.28))
+
+# ================= VICTORY =================
+def victory():
+    T=Track(92,8,4)
+    prog=[('D3','M'),('G3','M'),('A3','M'),('D3','M'),('B2','m'),('G3','M'),('A3','M'),('D3','M')]
+    mel=parse_mel("A4:1 D5:1 F#5:1 A5:1 | B5:2 A5:1 G5:1 | F#5:1 E5:1 A5:2 | F#5:4 | D5:1 F#5:1 B5:2 | G5:1 B5:1 D6:2 | C#6:2 E6:2 | D6:4")
+    for i,(r,k) in enumerate(prog):
+        notes=chord_notes(n(r),k)
+        T.add(pad([mtof(x) for x in notes],4*T.beat,cut=2400,att=0.2),i*4,0,1.0)
+        T.add(bass(mtof(n(r)-12),3.8*T.beat),i*4,0,0.8)
+        T.add(timp(mtof(n(r)-12)+20,0.6),i*4,0)
+        for j in range(8):
+            T.add(pluck(mtof(notes[j%3]+12),0.5*T.beat,0.9,0.8),i*4+j*0.5,-0.3,0.35)
+    b=0
+    for m,d in mel:
+        if m is not None:
+            T.add(flute(mtof(m),d*T.beat*0.92),b,0.1,1.0)
+            T.add(bell(mtof(m),d*T.beat),b,-0.2,0.3)
+        b+=d
+    T.buf[:,0]+=waves(T.L,0.5); T.buf[:,1]+=waves(T.L,0.5)
+    write('music_victory',reverb(T.buf,2.4,0.3))
+
+# ================= OUT TO THE ISLANDS =================
+def isle():
+    T=Track(118,32,3)
+    prog=[('D3','M'),('D3','M'),('G3','M'),('A2','M'),('B2','m'),('G3','M'),('E3','m'),('A2','sus'),
+          ('D3','M'),('F#3','m'),('G3','M'),('D3','M'),('E3','m'),('G3','M'),('A2','M'),('D3','M')]
+    mel=parse_mel("F#5:1 A5:1 D6:1 | C#6:1.5 B5:0.5 A5:1 | B5:1 G5:1 B5:1 | A5:3 | D5:1 F#5:1 B5:1 | A5:1.5 G5:0.5 F#5:1 | G5:1 E5:1 B4:1 | C#5:2 E5:1 |"
+                  " F#5:1 A5:1 D6:1 | E6:1.5 D6:0.5 C#6:1 | D6:1 B5:1 G5:1 | F#5:3 | G5:1 B5:1 E5:1 | D5:1.5 E5:0.5 G5:1 | F#5:1 E5:1 C#5:1 | D5:3")
+    under=parse_mel("A4:3 | A4:3 | B4:3 | C#5:3 | D5:3 | B4:3 | B4:3 | A4:3 | A4:3 | C#5:3 | B4:3 | A4:3 | G4:3 | B4:3 | A4:3 | F#4:3")
+    for rep in range(2):
+        b0=rep*48
+        for i,(r,k) in enumerate(prog):
+            notes=chord_notes(n(r),k); b=b0+i*3
+            T.add(bass(mtof(n(r)-12),1.4*T.beat),b,0,0.75)
+            arp=[notes[0]+12,notes[1]+12,notes[2]+12,notes[0]+24,notes[2]+12,notes[1]+12]
+            for j,a in enumerate(arp):
+                T.add(pluck(mtof(a),0.4*T.beat,0.7,0.9),b+j*0.5,-0.45+0.12*j,0.42 if j else 0.55)
+            T.add(timp(82,0.35),b,0.1,0.6)
+            for j in (1,2,2.5):
+                T.add(shaker(0.9 if j<2.2 else 0.5),b+j,0.5)
+            if rep==1:
+                T.add(pad([mtof(x+12) for x in notes],3*T.beat,cut=2000,att=0.35),b,0,0.6)
+        b=b0
+        for m,d in mel:
+            if m is not None:
+                if rep==0:
+                    T.add(flute(mtof(m),d*T.beat*0.9,5.2),b,0.2,0.85)
+                else:
+                    T.add(pluck(mtof(m),d*T.beat,1.1,1.5),b,0.2,0.85)
+                    T.add(bell(mtof(m+12),d*T.beat),b,-0.25,0.16)
+            b+=d
+        if rep==1:
+            b=b0
+            for m,d in under:
+                T.add(flute(mtof(m),d*T.beat*0.95,4.6),b,-0.3,0.5)
+                b+=d
+    T.buf[:,0]+=waves(T.L,0.7); T.buf[:,1]+=waves(T.L,0.7)
+    write('music_isle',reverb(T.buf,2.0,0.24),loud=-17.0,q='4')
+
+# ================= WHERE THE LIGHT HAS GONE OUT =================
+def dark():
+    T=Track(74,16,4)
+    prog=[('D2','m'),('D2','m'),('Eb2','M'),('D2','m'),('Bb1','M'),('G2','m'),('A1','M'),('A1','M'),
+          ('D2','m'),('D2','m'),('Eb2','M'),('C2','m'),('Bb1','M'),('G2','m'),('A1','M'),('D2','m')]
+    mel=parse_mel("r:2 A4:2 | Bb4:3 A4:1 | G4:4 | r:4 | r:2 D5:2 | C#5:1 D5:1 Bb4:2 | A4:4 | r:4 |"
+                  " r:2 F5:2 | E5:3 D5:1 | Bb4:4 | r:2 C5:1 Eb5:1 | D5:4 | Bb4:2 G4:2 | A4:3 C#5:1 | D5:4")
+    drops=np.random.default_rng(4)
+    for i,(r,k) in enumerate(prog):
+        root=n(r); notes=chord_notes(root,k)
+        T.add(strings(mtof(root+12),4*T.beat,480),i*4,-0.2,1.1)
+        T.add(strings(mtof(root+19),4*T.beat,520),i*4,0.25,0.7)
+        T.add(pad([mtof(x+24) for x in notes],4*T.beat,cut=650,att=1.4),i*4,0,0.8)
+        if i%2==0:
+            T.add(timp(58,0.7),i*4,0,0.8)
+            T.add(timp(58,0.45),i*4+0.6,0,0.7)
+        for j in range(3):
+            if drops.random()<0.62:
+                m=notes[drops.integers(0,3)]+[36,48][drops.integers(0,2)]
+                at=i*4+[0.5,1.5,2.0,2.75,3.5][drops.integers(0,5)]
+                p=drops.uniform(-0.7,0.7)
+                T.add(bell(mtof(m),0.5),at,p,0.16)
+                T.add(bell(mtof(m),0.5),at+0.75,-p,0.07)
+        T.add(pluck(mtof(notes[2]+12),1.0,0.4,1.6),i*4+2,0.3,0.4)
+    b=0
+    for m,d in mel:
+        if m is not None: T.add(flute(mtof(m),d*T.beat*0.96,4.2),b,0.1,0.62)
+        b+=d
+    T.buf[:,0]+=waves(T.L,1.1); T.buf[:,1]+=waves(T.L,1.1)
+    write('music_dark',reverb(T.buf,3.2,0.38),loud=-21.0,q='4')
+
+# ================= FORTY FEET DOWN =================
+def glass(f,dur):
+    L=int((dur+1.6)*SR); t=np.arange(L)/SR
+    v=1+0.003*np.sin(2*np.pi*3.6*t)*np.minimum(1,t/1.2)
+    ph=np.cumsum(2*np.pi*f*v/SR)
+    y=np.sin(ph)+0.12*np.sin(2*ph)+0.05*np.sin(3.01*ph)
+    return y*env_adsr(L,0.7,0.4,0.8,1.5,int(dur*SR))*0.16
+
+def whale(pts,dur):
+    """a long call that slides from pitch to pitch"""
+    L=int((dur+0.6)*SR); t=np.arange(L)/SR
+    k=np.linspace(0,dur,len(pts)); f=np.exp(np.interp(t,k,np.log(pts)))
+    b,a=signal.butter(1,3.0/(SR/2)); f=signal.filtfilt(b,a,f)
+    f=f*(1+0.012*np.sin(2*np.pi*4.3*t)*np.minimum(1,t/1.0))
+    ph=np.cumsum(2*np.pi*f/SR)
+    y=np.sin(ph)+0.35*np.sin(2*ph)+0.12*np.sin(3*ph)
+    return y*np.sin(np.pi*np.minimum(1,t/(dur+0.5)))**1.3*0.16
+
+def under():
+    T=Track(60,16,4)
+    prog=[('D3','M7'),('A2','M'),('B2','m7'),('G2','M7'),('E3','m7'),('F#2','m'),('G2','M7'),('A2','sus')]
+    mel=parse_mel("F#5:4 | A5:3 G5:1 | E5:4 | r:4 | D5:3 F#5:1 | B5:4 | A5:2 F#5:2 | r:4 | G5:4 | F#5:1 E5:3 | C#5:4 | r:4 | D5:2 E5:2 | F#5:4 | E5:4 | r:4")
+    drops=np.random.default_rng(9)
+    for i,(r,k) in enumerate(prog):
+        root=n(r); notes=chord_notes(root,k); b=i*8
+        T.add(pad([mtof(x+12) for x in notes],8*T.beat,cut=900,att=2.6,rel=3.0),b,-0.15,1.0)
+        T.add(pad([mtof(x) for x in notes[:3]],8*T.beat,cut=520,att=2.2,rel=3.0),b,0.15,0.9)
+        low=root-12 if root-12>=n('E1') else root
+        L=int(8.5*SR); t=np.arange(L)/SR
+        T.add(np.sin(2*np.pi*mtof(low)*t)*env_adsr(L,1.6,0.5,0.8,2.0,int(6.4*SR))*0.22,b)
+        scale=[n(x) for x in ('D6','E6','F#6','A6','B6','D5','F#5','A5')]
+        for j in range(9):
+            if drops.random()<0.6:
+                m=scale[drops.integers(0,len(scale))]; at=b+drops.integers(0,16)*0.5; p=drops.uniform(-0.8,0.8)
+                T.add(bell(mtof(m),0.4),at,p,0.11)
+                T.add(bell(mtof(m),0.4),at+1.5,-p*0.7,0.05)
+    b=0
+    for m,d in mel:
+        if m is not None: T.add(glass(mtof(m),d*T.beat*0.97),b,0.1,0.8)
+        b+=d
+    for at,pts,p in ((13,(196,294,262,220),-0.6),(30,(247,330,494,370),0.5),(45,(165,220,196,147),-0.3),(60,(294,392,330),0.6)):
+        T.add(whale(pts,3.4),at,p,0.55)
+    nz=rng.standard_normal((T.L,2)); bb,aa=signal.butter(2,[60/(SR/2),420/(SR/2)],'band')
+    sw=0.55+0.45*np.sin(2*np.pi*np.arange(T.L)/SR*5/(T.L/SR))
+    T.buf+=signal.lfilter(bb,aa,nz,axis=0)*sw[:,None]*0.045
+    write('music_under',reverb(T.buf,4.5,0.5),loud=-21.5,q='4')
+
+# ================= THE LATER NIGHTS =================
+def horn(f,dur):
+    L=int((dur+0.35)*SR); t=np.arange(L)/SR
+    v=1+0.0025*np.sin(2*np.pi*5.0*t)*np.minimum(1,t/0.5)
+    ph=np.cumsum(2*np.pi*f*v/SR)
+    a=np.minimum(1,t/0.09)
+    y=sum(np.sin(h*ph)*(0.9**h)/h**0.8*a**(0.4*h) for h in range(1,8))
+    bb,aa=signal.butter(2,1500/(SR/2)); y=signal.lfilter(bb,aa,y)
+    return y*env_adsr(L,0.05,0.2,0.75,0.3,int(dur*SR))*0.15
+
+def night2():
+    T=Track(138,48,3)
+    prog=[('E2','m'),('E2','m'),('C2','M'),('D2','M'),('E2','m'),('G2','M'),('A2','m'),('B1','M'),
+          ('E2','m'),('E2','m'),('C2','M'),('D2','M'),('A2','m'),('C2','M'),('B1','M'),('B1','M')]
+    mel=parse_mel("B3:2 E4:1 | G4:2 F#4:1 | E4:2 D4:1 | F#4:3 | G4:2 A4:1 | B4:2 A4:1 | C5:2 A4:1 | B4:3 |"
+                  " E5:2 D5:1 | B4:2 G4:1 | A4:2 G4:1 | F#4:2 D4:1 | E4:2 C5:1 | B4:2 A4:1 | G4:1 F#4:1 D#4:1 | F#4:3")
+    for rep in range(3):
+        calm=rep==1
+        for i,(r,k) in enumerate(prog):
+            root=n(r); notes=chord_notes(root,k); b=rep*48+i*3
+            T.add(strings(mtof(root+12),3*T.beat,850),b,-0.3,0.9 if not calm else 0.5)
+            T.add(pad([mtof(x+24) for x in notes],3*T.beat,cut=950 if not calm else 1300,att=0.5),b,0,0.65)
+            if not calm:
+                for j,x in enumerate((0,2,1,2,0,2)):
+                    T.add(strings(mtof(notes[x]+24),0.36*T.beat,1700),b+j*0.5,0.35,0.55 if j else 0.8)
+                for j in range(3):
+                    T.add(bass(mtof(root),0.5*T.beat,True),b+j,0,0.8 if j==0 else 0.5)
+                T.add(timp(mtof(root+12) if mtof(root+12)>55 else 62,0.9),b,0,0.85)
+                T.add(kick(0.5),b+2,0)
+                for j in (1,2,2.5): T.add(hat(0.8 if j<2.2 else 0.45),b+j,0.4)
+            else:
+                for j,x in enumerate((0,1,2,0,2,1)):
+                    T.add(pluck(mtof(notes[x]+24+(12 if j==3 else 0)),0.4*T.beat,0.6,1.0),b+j*0.5,-0.4+0.15*j,0.5)
+                T.add(bass(mtof(root),2.6*T.beat),b,0,0.6)
+                if i%4==0: T.add(timp(60,0.5),b,0,0.6)
+        b=rep*48
+        for m,d in mel:
+            if calm: T.add(flute(mtof(m+12),d*T.beat*0.93,5.0),b,0.15,0.7)
+            else:
+                T.add(horn(mtof(m),d*T.beat*0.93),b,0.1,1.25)
+                if rep==2: T.add(strings(mtof(m+12),d*T.beat*0.95,2000),b,-0.15,0.8)
+            b+=d
+    write('music_night2',reverb(T.buf,2.4,0.26),loud=-17.0,q='4')
+
+# ================= WHAT COMES LAST, LATER ON =================
+def boss2():
+    T=Track(92,24,4)
+    prog=[('D2','m'),('D2','m'),('Bb1','M'),('Bb1','M'),('G2','m'),('G2','m'),('A1','M'),('A1','M')]*3
+    mel=parse_mel("D3:3 A3:1 | F3:2 E3:1 D3:1 | Bb3:3 A3:1 | F3:4 | G3:2 Bb3:2 | D4:3 C4:1 | C#4:2 E4:2 | A3:4 |"
+                  " D4:3 A4:1 | F4:2 E4:1 D4:1 | Bb4:3 A4:1 | F4:4 | G4:2 Bb4:2 | D5:3 C5:1 | C#5:2 E5:2 | A4:4 |"
+                  " F4:2 E4:2 | D4:4 | D4:2 C4:2 | Bb3:4 | Bb3:2 A3:2 | G3:2 Bb3:2 | A3:2 C#4:2 | D4:4")
+    for i,(r,k) in enumerate(prog):
+        root=n(r); notes=chord_notes(root,k); b=i*4; part=i//8
+        T.add(strings(mtof(root+12),4*T.beat,800),b,-0.3,1.1)
+        T.add(strings(mtof(root+19),4*T.beat,900),b,0.3,0.7)
+        # voices, or something like them, a long way off
+        T.add(pad([mtof(x+24) for x in notes]+[mtof(notes[0]+36)],4*T.beat,cut=1200+300*part,att=0.8),b,0,0.8+0.15*part)
+        T.add(timp(58,1.1),b,0,1.0); T.add(timp(64,0.8),b+2,0,0.8); T.add(timp(58,0.6),b+3.5,0,0.7)
+        T.add(kick(0.8),b,0); T.add(kick(0.6),b+2.5,0)
+        for j in range(8):
+            T.add(bass(mtof(root),0.42*T.beat,True),b+j*0.5,0,0.75 if j%4==0 else 0.5)
+            if part>0: T.add(strings(mtof(notes[(0,1,2,1)[j%4]]+24),0.4*T.beat,1500),b+j*0.5,0.4,0.55)
+        if i%2==1: T.add(bell(mtof(n('D4')),2.0),b,0.2,0.4)
+    b=0
+    for q,(m,d) in enumerate(mel):
+        T.add(horn(mtof(m),d*T.beat*0.95),b,0.0,1.4)
+        if b>=32: T.add(strings(mtof(m+12),d*T.beat*0.95,1800),b,-0.2,0.9)
+        b+=d
+    write('music_boss2',reverb(T.buf,3.0,0.32),loud=-18.0,q='4')
+
+ALL={'title':title,'day':day,'night':night,'boss':lambda:night('music_boss',124,True),'victory':victory,'isle':isle,'dark':dark,'under':under,'night2':night2,'boss2':boss2}
+if __name__=='__main__':
+    for k in sys.argv[1:] or ALL: ALL[k]()

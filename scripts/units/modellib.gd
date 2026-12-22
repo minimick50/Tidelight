@@ -55,6 +55,26 @@ static func make(name: String) -> Node3D:
 		first.free()
 	return ps.instantiate()
 
+# many copies of a model that has only one piece, drawn in one go
+static func many(name: String, at: Array) -> MultiMeshInstance3D:
+	var one := make(name)
+	var piece: MeshInstance3D = one if one is MeshInstance3D else one.find_children("*", "MeshInstance3D", true, false)[0]
+	var inner := piece.transform
+	var p := piece.get_parent()
+	while p is Node3D and piece != one:
+		inner = (p as Node3D).transform * inner
+		p = p.get_parent()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = piece.mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i] * inner)
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	one.free()
+	return n
+
 static func _mat(name: String) -> ShaderMaterial:
 	if _mats.has(name):
 		return _mats[name]

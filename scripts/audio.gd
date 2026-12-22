@@ -12,14 +12,43 @@ var last_play := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_buses()
 	music_a = AudioStreamPlayer.new()
 	music_b = AudioStreamPlayer.new()
+	music_a.bus = "Music"
+	music_b.bus = "Music"
 	add_child(music_a)
 	add_child(music_b)
-	for i in 14:
+	for i in 18:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Sfx"
 		add_child(p)
 		pool.append(p)
+
+# Music and effects each have a channel of their own. A pile of effects is pressed together a little, the music makes room for
+# them while it lasts, and nothing leaves the game louder than a sound card can play.
+func _buses() -> void:
+	for n in ["Music", "Sfx"]:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	var press := AudioEffectCompressor.new()
+	press.threshold = -7.0
+	press.ratio = 2.5
+	press.attack_us = 1500.0
+	press.release_ms = 140.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Sfx"), press)
+	var room := AudioEffectCompressor.new()
+	room.sidechain = "Sfx"
+	room.threshold = -11.0
+	room.ratio = 1.8
+	room.attack_us = 1900.0
+	room.release_ms = 400.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), room)
+	var top := AudioEffectHardLimiter.new()
+	top.ceiling_db = -0.8
+	top.release = 0.12
+	AudioServer.add_bus_effect(0, top)
 
 func _load(path: String) -> AudioStream:
 	if cache.has(path):
@@ -72,13 +101,24 @@ func sfx(n: String, v: float = 1.0) -> void:
 	var s := _load("sfx_%s.ogg" % n)
 	if s == null:
 		return
+	var free: AudioStreamPlayer = null
 	for p in pool:
 		if not p.playing:
-			p.stream = s
-			p.volume_db = linear_to_db(maxf(0.0001, v * sfx_vol))
-			p.pitch_scale = randf_range(0.95, 1.05)
-			p.play()
-			return
+			free = p
+			break
+	if free == null:
+		# all busy: whatever is nearest its end makes way
+		var left := 1e9
+		for p in pool:
+			var l: float = p.stream.get_length() - p.get_playback_position()
+			if l < left:
+				left = l
+				free = p
+	if free:
+		free.stream = s
+		free.volume_db = linear_to_db(maxf(0.0001, v * sfx_vol))
+		free.pitch_scale = randf_range(0.95, 1.05)
+		free.play()
 
 # ---------- ambient loops (rain, wind) ----------
 var amb := {}
@@ -94,6 +134,7 @@ func ambient(n: String, on: bool, v := 0.6) -> void:
 			if s is AudioStreamOggVorbis:
 				(s as AudioStreamOggVorbis).loop = true
 			p = AudioStreamPlayer.new()
+			p.bus = "Sfx"
 			p.stream = s
 			add_child(p)
 			amb[n] = p

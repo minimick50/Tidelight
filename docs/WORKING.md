@@ -40,17 +40,18 @@ high lie exactly at high water and turn into a sheet of white foam: keep them un
 ## Tests
 `godot --headless --path . -- <test>`, each with its own XDG_DATA_HOME so saves never mix:
 - `--test-flows` trip, fishing, saving, losing and retrying
-- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2` and `=3` the pages of chapters 2 and 3 and the panels at the pads
+- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2`, `=3` and `=4` the pages of chapters 2 to 4 and the panels at the pads
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
 - `--test-play=<days>[,<seed>[,gentle|normal|fierce[,<first day>[,<brass>]]]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
-- `--test-tide=<1|11|21|31|41|51>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
-- `--test-trader=<first visit>,<last visit>` (0 to 22; nothing = all) the trader's shop, every offer and effect, with the real mouse too
-- `--test-chapter=<1|2|3>` the end of a chapter: what is shown, what is saved, where it goes next
-- `--test-daybreak` the mornings on which something new opens, reached from the night before, and the new things used at once
+- `--test-tide=<1|11|21|31|41|51|61|71>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
+- `--test-trader=<first visit>,<last visit>` (0 to 24; nothing = all) the trader's shop, every offer and effect, with the real mouse too
+- `--test-chapter=<1|2|3|4>` the end of a chapter: what is shown, what is saved, where it goes next
+- `--test-daybreak[=1|3|4|rows]` the mornings on which something new opens, reached from the night before, and the new things used at once (rows = the panels of every day)
 - `--test-named=<from day>,<to day>` the creatures with names
-- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove|kites|stormhead>` a bot walks the island
-- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapters 2 and 3 played by a simple player from any day on; run four side by side (23,5  28,5  33,4  37,4; then 41 to 60)
+- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove|kites|stormhead|town|stair>` a bot walks the island
+- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapters 2 to 4 played by a simple player from any day on; run four side by side (23,5  28,5  33,4  37,4; then 41 to 80)
 - `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
+- `--test-sound=<steps>` how loud everything together gets; nothing may be cut off "as it leaves the game" (scripts/audio.gd has the channels and the limiter)
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
 
@@ -74,7 +75,7 @@ for with Trader.on("heads") and so on, in director.gd and tower.gd. State: G.sta
 the models by scripts/test/wares.tscn. `--test-trader` buys every offer on every visit and checks what it does.
 
 ## What the tide brings
-scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (18, shown in the Journal under Notes).
+scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (32, shown in the Journal under Notes).
 Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fetches everything with the real mouse.
 
 ## Creatures with names
@@ -90,7 +91,7 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 
 ## Still to do
 1. Nobody has listened to the new sounds yet.
-2. Chapter 4 (days 61 on) is only designed, in DESIGN_120_DAYS.md. The Anchor Squid and the Prism Tower planned for it came in chapter 3 already.
+2. Chapters 5 and 6 (days 81 on) are only designed, in DESIGN_120_DAYS.md.
 3. Half of the game's size is the Godot program itself. A build of Godot with only what the game uses would be about half as big, but it has to be tried on a real
    Windows computer before anyone is given it.
 
@@ -125,23 +126,23 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 - Balance is only honest over an unbroken run (`--test-play=60,<seed>,normal,41,3000`, about 40 minutes): dropped cold into day 53 a player has none of the inventions and loses.
 - tools/finish.sh, mk.sh and mki.sh share one oven: never run two of them at once.
 
-
-## Chapter 4, The Drowned North (days 61 to 80): the plan
-Tick things off here as they are done; when it is all in, turn this into a description like the ones above.
-- Story: the last of the cloud lifts off the north (day 62). There is a broken arch, a stair, and crystal growing out of the rock: what is left above the water of the
-  town of the First Keepers. Pell, the Diver (day 61), has been down to the rest of it: streets, a bell tower, and a statue of the First Keeper holding a lamp.
-  The town drowned because its people followed a light that was not theirs (that is chapter 6's False Light, never named yet). The First Keeper went down with it, still
-  looking for the lamp that was stolen. Glass from his crystals lit every lighthouse on the coast. On day 76 the statue's plinth is empty. On day 80 he comes for the lamp.
-  He is not evil: when he falls to his knees the girl puts a flame in his lamp, and he stays there, kneeling, a light in the north.
-- Night rules: `toll` (the drowned bell rings and everything hurries for a few seconds), `shards` (dark crystals grow beside the roads and shield what is near them: click
-  one to send the Keeper with a hammer).
-- Ground: zone 9 (day 62). Lane `north` (through the arch, down the stair, over a bridge past the hut, joins the sea lane at the dock steps). Lane `wade` (day 75: long-legged
-  things and the boss wade round from the north by the west and step over the causeway). Pads 27 to 31. Crystals to pick sea glass from every day.
-- Creatures: ramhead 61 (charges and knocks defences out; a bell trips it), glassback 64 (light runs off it; breaks into three splinters), suit 66 (an empty diving suit: gets up
-  again unless light finishes it), tern 69 (small flyers in flocks), kelpwife 72 (mends what is near her), strider 75 (as tall as a house, wades straight in, carries crabs).
-  Boss: the First Keeper (day 80), a stone statue nine metres tall under a crust of dark crystal.
-- Defences: Tide Engine (day 62: a wave that pushes things back, slows them and puts out fires), Singing Stone (day 68: defences near it work faster and wake sooner).
-- Lighthouse stage 4 (day 66): take the beam in your own hands for a few seconds. Every defence gets a choice of what to aim at (all chapters).
-- Islands: the Drowned Town (day 63, under water, in a diving helmet) and the Keepers' Stair (day 71, mirrors that turn a beam of light).
-- Pets: the Bell Guard (Drowned Town: throws the first thing at the door back each wave), Sea Ray (fishing, day 74), Little Angler (Keepers' Stair).
-- Rook's inventions go on (days 63, 67, 71, 75), Wen comes six more times, letters 26 to 32, two more relics, six requests, nine named creatures.
+## Chapter 4, The Drowned North (days 61 to 80)
+- Story: the last of the cloud lifts off the north (day 62). What stands there, the arch, the stair and the crystals, is what is left above the water of the town of
+  the First Keepers. Pell, the Diver (day 61, husband of Rook's Aunt Pell), has been down to the rest of it. The town drowned because its people rowed towards a second
+  lamp, out at sea, just like their own (chapter 6's False Light: it burns quite still, a true lamp flickers; the cook of letter 29 and the last cutscene have seen it,
+  nobody names it). The First Keeper went down with the town, still looking for the lamp he thinks was stolen. On day 76 his plinth is empty, on day 80 he comes for ours.
+  He is not evil: when he stops, the girl lights the lamp he carries.
+- Ground: zone 9 in map.gd, pads 27 to 31, World._north_isle. Lanes `north` (joins `sea`) and `wade` (the Deep Way, day 75, joins `west`; Arch Striders and the boss only).
+  Nothing of zones 9 and 10 is drawn before they open, but the old bridge going into the cloud always is (road_north).
+- Night rules: `toll` (Director.toll, `hurry`), `shards` (Director.shards, break_shard, the Keeper's `smash` jobs in game.gd), `keeper` (the last night).
+- Creatures: the "chapter 4" part of enemy.gd: `_ram`, `_mend`, `_keeper_acts`, `shove` (waves), `fallen` (Empty Suits), `crusts`, `shielded`. Shard Terns come five at a time
+  (Director.FLOCK). `turned_back` is the Bell Guard at the door. Director._kneels stands the kneeling statue there; Game._on_knelt lights his lamp and his eyes
+  (parts `flame` and `eyelight` of the model, hidden until then).
+- Defences: Tide Engine `wave` (`_throw_wave`, Director.wave_goes), Singing Stone `sing` (Director._sings sets `sung` on what is near). `aims` on every defence that aims
+  (G.AIMS, from day 6, saved with the defence). The beam by hand: Director.hold_beam, World.beam_to.
+- Under water: a level with `under` has no sea: air in place of daylight, scripts/explore/deep.gd (fish, light shafts, bubbles) and the shader global `g_under` (ripples of light
+  on the ground). Props in a level take from, until, hide, act, still, dim. The crystals of the Keepers' Stair: scripts/explore/beams.gd; `sources` in the level, `turn` items,
+  `receiver` lanterns. `--test-explore=stair` works out for itself which way they have to point, and says so when it cannot be done.
+- Models: blender/north.py (creatures), north2.py (defences, Pell, pets, arch, crystals), pieces4.py (the town, the stair, the diving bell, the girl's helmet), isle_town.py,
+  isle_stair.py. Portraits: wares.tscn `-- --chapter4`. The pictures north_arch, north_night, drowned_town, keepers_stair, first_keeper and first_keeper_lit were taken in
+  the game with the shooter's `eye`, `who` and `kneel` steps.

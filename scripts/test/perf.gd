@@ -1,6 +1,6 @@
 extends Node
 # What a frame costs: things drawn, triangles, lights, and the time the scripts take.
-#   godot --path . -- "--test-perf"
+#   godot --path . -- "--test-perf"        and "--test-perf=4" for chapter 4
 var main
 
 func _wait(s: float) -> void:
@@ -39,12 +39,13 @@ func report(t: String) -> void:
 	top.sort_custom(func(a, b): return d[a] > d[b])
 	print("   ", top.slice(0, 14).map(func(k): return "%s %d" % [k, d[k]]))
 
-func run(m) -> void:
+func run(m, late := false) -> void:
 	main = m
 	var sh = load("res://scripts/test/shooter.gd").new()
 	add_child(sh)
 	sh.main = main
-	for mode in ["home=1,none", "night=18", "night=40;spawn=flagship,channel,28;spawn=brig,channel,14;spawn=rowboat,landing,24;spawn=wreckback,road,10;spawn=stalker,road,6;spawn=buoy,road,14;spawn=skipper,landing,20;spawn=raider,landing,42;wait=1;cam=home", "home=60", "night=60;spawn=hollow,gale,30;spawn=ragwing,west,12;spawn=saltback,gale,22;spawn=mistbuoy,gale,24;spawn=crab,gale,23;spawn=stormwing,road,0;spawn=stormwing,road,0;spawn=graveeel,swell,50;spawn=squid,sea,0", "isle=kites,45", "isle=stormhead,52"]:
+	for mode in ["home=1,none", "night=18", "night=40;spawn=flagship,channel,28;spawn=brig,channel,14;spawn=rowboat,landing,24;spawn=wreckback,road,10;spawn=stalker,road,6;spawn=buoy,road,14;spawn=skipper,landing,20;spawn=raider,landing,42;wait=1;cam=home", "home=60", "night=60;spawn=hollow,gale,30;spawn=ragwing,west,12;spawn=saltback,gale,22;spawn=mistbuoy,gale,24;spawn=crab,gale,23;spawn=stormwing,road,0;spawn=stormwing,road,0;spawn=graveeel,swell,50;spawn=squid,sea,0", "isle=kites,45", "isle=stormhead,52"] if not late else ["home=80", "night=75;spawn=strider,wade,30;spawn=ramhead,north,20;spawn=glassback,road,20;spawn=splinter,road,18;spawn=suit,landing,60;spawn=kelpwife,road,24;spawn=tern,one,0;spawn=tern,one,0;spawn=crab,west,20",
+			"night=80;spawn=firstkeeper,wade,40;spawn=glassback,north,14;spawn=suit,landing,60;spawn=crab,road,20;spawn=tern,one,0", "isle=town,64", "isle=stair,72"]:
 		await sh.run(main, mode)
 		get_viewport().disable_3d = false
 		RenderingServer.render_loop_enabled = true

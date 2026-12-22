@@ -54,7 +54,7 @@ const SCRIPTS := {
 		{"scene": "west_winds", "text": "And far out, a light goes round and round that lights up nothing at all.", "sub": "Chapter 3: West Winds", "from": [1.15, 0.05, 0.0], "to": [1.04, -0.02, 0.0]},
 	],
 	"boss3": [
-		{"scene": "hollow_light", "text": "Stormhead. Two keepers lit it, once. One of them walked away. The other let it go out.", "from": [1.25, -0.05, 0.03], "to": [1.06, 0.03, 0.0], "music": "boss"},
+		{"scene": "hollow_light", "text": "Stormhead. Two keepers lit it, once. One of them walked away. The other let it go out.", "from": [1.25, -0.05, 0.03], "to": [1.06, 0.03, 0.0], "music": "boss2"},
 		{"scene": "hollow_light", "text": "It has been looking for the first one ever since.", "sub": "Bring it down. Then light it.", "from": [1.55, 0.10, 0.10], "to": [1.36, 0.0, 0.05]},
 	],
 	"chapter_end3": [
@@ -68,7 +68,7 @@ const SCRIPTS := {
 		{"scene": "north_night", "text": "Under the water beyond it something has begun to ring, and it is a bell, and nobody is pulling the rope.", "sub": "Chapter 4: The Drowned North", "from": [1.05, -0.04, 0.0], "to": [1.18, 0.03, 0.03]},
 	],
 	"boss4": [
-		{"scene": "first_keeper", "text": "He lit the first lamp on this coast. On the longest night of the year, somebody lit another one, out at sea, that looked just like it.", "from": [1.30, 0.02, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss"},
+		{"scene": "first_keeper", "text": "He lit the first lamp on this coast. On the longest night of the year, somebody lit another one, out at sea, that looked just like it.", "from": [1.30, 0.02, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss2"},
 		{"scene": "first_keeper", "text": "His whole town rowed towards the wrong one. He has been looking for his own light ever since.", "sub": "Break the dark off him. Make him look up.", "from": [1.60, 0.02, -0.12], "to": [1.42, 0.0, -0.06]},
 	],
 	"chapter_end4": [

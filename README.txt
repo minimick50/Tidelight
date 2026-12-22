@@ -1,5 +1,5 @@
-TIDELIGHT - Chapter 1: The Lone Light (days 1-20), Chapter 2: Sails in the Dark (days 21-40)
-            and Chapter 3: West Winds (days 41-60)
+TIDELIGHT - Chapter 1: The Lone Light (days 1-20), Chapter 2: Sails in the Dark (days 21-40),
+            Chapter 3: West Winds (days 41-60) and Chapter 4: The Drowned North (days 61-80)
 ============================================================================================
 
 How to run
@@ -9,8 +9,27 @@ Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).
 
-Carrying on: if you finished chapter 1 or 2 in an older copy, your last save now goes straight on into the next
+Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
+
+New in chapter 4
+----------------
+  - The north shore (day 62): the great arch, the crystals, and the North Road, which comes down behind the lighthouse.
+    Five new pads, and little crystals to pick for sea glass every day.
+  - Two new defences. The Tide Engine (day 62) throws a wave: it pushes creatures back, slows them and puts out fires.
+    The Singing Stone (day 68) hurts nothing, but every defence near it works faster and wakes sooner.
+  - Tell a defence what to aim at (from day 6, in every chapter): nearest the door, the toughest, or the weakest.
+    Click the defence and press "Aims at".
+  - The Keepers' Lamp, the fourth lighthouse (day 66): press B at night and hold the beam yourself for a few seconds.
+  - The drowned bell: when it rings, everything hurries. Dark crystal grows beside the roads and shields whatever walks
+    past it: click it and the Keeper comes with a hammer.
+  - New enemies: Ramheads that charge your defences, Glassbacks that light runs off, Empty Suits that get up again,
+    flocks of Shard Terns, the Kelpwife who mends the others, the Arch Strider that wades straight in and is as tall as a house,
+    eleven more creatures with names, and the First Keeper on night 80.
+  - Two new places. The Drowned Town (day 63) is on the sea bed: the girl goes down in a diving bell. At the Keepers' Stair
+    (day 71) you turn crystals to send a beam of light where it is needed.
+  - Pell the Diver, three new pets, two new relics, eight more inventions, seven more letters, six more visits from
+    Old Wen, and the story of who lit the first lamp.
 
 New in chapter 3
 ----------------
@@ -59,7 +78,7 @@ Day:
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
     while you are there, and you need to sail home before dark. Go back to an island you know and something
     new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind.
-  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, seven more in chapter 2 and six in chapter 3. Click her barge, or press Old Wen.
+  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, seven more in chapter 2 and six in each chapter after that. Click her barge, or press Old Wen.
     She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
     lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.
   - The Keeper asks for something each day. Do it for a reward.
@@ -69,7 +88,7 @@ Day:
     bottles with letters in them. Click one and the girl runs to fetch it. The letters are kept in the Journal.
   - Click the wildlife with a gold sparkle on the rocks to gather brass and sea glass. It comes back every day.
   - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15),
-    Storm Gallery (day 28), Cartographer's Hut (day 30).
+    Storm Gallery (day 28), Cartographer's Hut (day 30), the Keepers' Lamp (day 66).
   - Rook's Bench and the Stones have buttons of their own from day 42, or click them on the island.
   - Check "The Tide" and "Tonight" panels on the left, then press Light the Lamps.
 
@@ -77,7 +96,8 @@ Night:
   - Creatures come up the South Road to the lighthouse. Each one that reaches it drains the Light.
   - The tide opens a second lane. From day 3, LOW tide lets them cross the Tidal Flats.
     From day 5, HIGH tide lets them wade in from the East Sea onto the dock.
-    From day 10 the West Causeway is a third road, open every night, and from day 42 the Gale Road is a fourth.
+    From day 10 the West Causeway is a third road, open every night, from day 42 the Gale Road
+    is a fourth, and from day 62 the North Road is a fifth.
   - The tide turns at midnight (before the third wave), so the side lane swaps. Anything still in the
     water when its side closes is dragged back out, hurt, and has to come again by the road.
   - The lighthouse beam sweeps the island and burns what it passes over.
@@ -104,6 +124,7 @@ Controls
   Mouse wheel       zoom
   Space             night speed (x1, x2, x3)
   F                 aim a signal flare (night)
+  B                 hold the lighthouse beam yourself (night, from the fourth lighthouse)
   J                 journal
   On an island      WASD or click to walk, E to use things, hold Q or right mouse to raise the lantern
   Esc               menu

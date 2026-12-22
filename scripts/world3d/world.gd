@@ -306,6 +306,8 @@ func _roads() -> void:
 		var next_lamp := 2.5
 		var side_k := 0
 		var last_post := {}
+		var posts: Array = []
+		var ropes: Array = []
 		for i in pts.size():
 			if dist[i] >= next_lamp and i < pts.size() - 4:
 				# on alternate walls; where a terrace opens onto the road there is no wall, so try the other side
@@ -326,16 +328,14 @@ func _roads() -> void:
 					if not _has_wall(bp, r.lane):
 						last_post.erase(sgn)
 						continue
-					var b := ModelLib.make("bollard")
-					b.position = bp
-					add_child(b)
-					_zone_add(int(r.zone), b)
+					posts.append(Transform3D(Basis.IDENTITY, bp))
 					if last_post.has(sgn):
-						var hung := Node3D.new()
-						add_child(hung)
-						_zone_add(int(r.zone), hung)
-						Models.rope(last_post[sgn] + Vector3(0, 0.45, 0), bp + Vector3(0, 0.45, 0), hung)
+						ropes.append([last_post[sgn] + Vector3(0, 0.45, 0), bp + Vector3(0, 0.45, 0)])
 					last_post[sgn] = bp
+		# all the posts of a road are one drawing, and all its rope is another
+		for n in [ModelLib.many("bollard", posts), Models.ropes(ropes)]:
+			add_child(n)
+			_zone_add(int(r.zone), n)
 
 # is there a kerb wall at this place beside a road? Not where the plaza, the west platform or a gun platform joins it,
 # and not right beside another lantern

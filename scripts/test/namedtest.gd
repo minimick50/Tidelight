@@ -34,7 +34,7 @@ func run(m, from := 1, to := 99) -> void:
 					e.hurt(1e9, "tide")
 				elif is_instance_valid(e) and e.title != "":
 					bar = bar or (g.hud.boss_box.visible and g.hud.boss_lbl.text == e.title)
-					if e.remaining() < 18.0:
+					if e.remaining() < 18.0 or (e.kind == "squid" and bar):
 						e.hide_t = 0.0
 						e.hurt(1e9, "tide")
 			await get_tree().process_frame

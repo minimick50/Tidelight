@@ -504,11 +504,36 @@ def build_road(p_, path, W, g, lane=""):
 				strip(p_, "wall", [[rows[k][2], rows[-1 - k][2]] for k in range(len(rows) // 2 + 1)], 0.4)
 
 
+def gangway(p_):
+	"""the old bridge never quite reached the plaza. The Keeper has laid planks from the end of it to the terrace by the dock"""
+	g = random.Random(77)
+	a, b = (10.15, 2.30, -0.72), (8.05, 2.36, 0.62)
+	dx, dz = b[0] - a[0], b[2] - a[2]
+	L_ = math.hypot(dx, dz)
+	f, s_ = (dx / L_, dz / L_), (-dz / L_, dx / L_)
+	yaw = math.degrees(math.atan2(-f[1], f[0]))
+	for sg in (-1, 1):
+		box(p_, "wood_dark", (L_ + 0.5, 0.16, 0.17), G((a[0] + b[0]) / 2 + s_[0] * sg * 0.72, (a[1] + b[1]) / 2 - 0.16, (a[2] + b[2]) / 2 + s_[1] * sg * 0.72), (0, 0, yaw), bevel=0.02)
+	n = 11
+	for k in range(n):
+		t = (k + 0.5) / n
+		w = g.uniform(1.95, 2.25)
+		o = g.uniform(-0.06, 0.06)
+		box(p_, "wood", (L_ / n * 0.93, w, 0.075), G(a[0] + dx * t + s_[0] * o, a[1] + (b[1] - a[1]) * t - 0.045 + g.uniform(-0.008, 0.008), a[2] + dz * t + s_[1] * o), (g.uniform(-1.0, 1.0), g.uniform(-0.8, 0.8), yaw + g.uniform(-2.2, 2.2)), bevel=0.014, tint=g.uniform(0.80, 1.14))
+	# two short posts and a rope on the side over the water
+	for t in (0.08, 0.86):
+		x, z = a[0] + dx * t + s_[0] * 1.02, a[2] + dz * t + s_[1] * 1.02
+		y = a[1] + (b[1] - a[1]) * t
+		kit.tube(p_, "wood_dark", [G(x, y - 0.25, z), G(x, y + 0.62, z)], 0.055, n=8)
+
+
 def road(i):
 	reset(600 + i)
 	part("road")
 	p, W, lane = ROADS[i]
 	build_road("road", p, W, random.Random(600 + len(lane)), lane)
+	if lane == "north":
+		gangway("road")
 	build_objects()
 	colorize(ao=True, ao_dist=0.6, ao_rays=9, ao_k=0.8, moss_k=1.0)
 	export_raw("road_" + lane)

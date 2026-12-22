@@ -446,7 +446,9 @@ func _throw_net(e: Enemy) -> void:
 	var dmg := dmg_now()
 	var tar := master == "tar"
 	Audio.sfx("net")
-	dir.fx.lob(from, to, 0.42, "net_ball", 0.7, func(at: Vector3): dir.net_lands(at, n, secs, dmg, tar, e), 1.3, 9.0)
+	# it may well be gone before the net comes down
+	var who: WeakRef = weakref(e)
+	dir.fx.lob(from, to, 0.42, "net_ball", 0.7, func(at: Vector3): dir.net_lands(at, n, secs, dmg, tar, who.get_ref()), 1.3, 9.0)
 
 func _lamp(delta: float) -> void:
 	if aim == null or not is_instance_valid(aim) or not _can_hit(aim):

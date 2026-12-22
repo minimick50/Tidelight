@@ -47,15 +47,17 @@ static func lantern_post(stone := true) -> Dictionary:
 	var l: Node3D = n.find_child("light", true, false)
 	return {"node": n, "light_y": l.position.y if l else 0.8}
 
-static func rope(a: Vector3, b: Vector3, parent: Node) -> void:
-	var mid := (a + b) * 0.5 + Vector3(0, -0.14, 0)
-	for seg in [[a, mid], [mid, b]]:
-		var p: Vector3 = seg[0]
-		var q: Vector3 = seg[1]
-		var l := p.distance_to(q)
-		var c := mi(cyl(0.035, 0.035, l, 6), rope_mat(), (p + q) * 0.5, parent)
-		c.look_at_from_position((p + q) * 0.5, q, Vector3.UP if absf((q - p).normalized().y) < 0.95 else Vector3.RIGHT)
-		c.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+static func ropes(list: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	var c := cyl(0.035, 0.035, 1.0, 6)
+	for r in list:
+		var mid: Vector3 = (r[0] + r[1]) * 0.5 + Vector3(0, -0.14, 0)
+		for seg in [[r[0], mid], [mid, r[1]]]:
+			var v: Vector3 = seg[1] - seg[0]
+			var up := v.normalized()
+			var side := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+			st.append_from(c, 0, Transform3D(Basis(side, up * v.length(), side.cross(up)), (seg[0] + seg[1]) * 0.5))
+	return mi(st.commit(), rope_mat())
 
 static func crate(s := 0.6) -> Node3D:
 	var n := ModelLib.make("crate")

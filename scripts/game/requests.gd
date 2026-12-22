@@ -50,6 +50,8 @@ const LIST := {
 		"thanks": "Thirty years. Would you look at that."},
 	"explore": {"when": "trip", "goal": "Set foot on {place}",
 		"says": "Nobody has set foot on {place} since my knees were good. Go and see if it's still there.",
+		"says_town": "There's a whole town down there, and nobody has called on it in a very long time. It seems rude not to.",
+		"says_stair": "My teacher's teacher sat on those steps and was told to pay attention. Go and sit on one for me.",
 		"thanks": "Still there, then. Good."},
 	"daymark": {"when": "trip", "goal": "Light the day-mark on Gull Rocks",
 		"says": "There's a day-mark on Gull Rocks. I kept it lit for forty years. I would like to see it again.",
@@ -203,6 +205,11 @@ static func fill(text: String, q: Dictionary) -> String:
 		place = pet_place(what)
 	elif Levels.DEFS.has(what):
 		place = what
+	# you set foot on a rock, but in a town
+	if place in ["garden", "wreck", "cove", "town", "drowned"]:
+		text = text.replace("on {place}", ("at " if place == "drowned" else "in ") + "{place}")
+	elif place == "":
+		text = text.replace("on {place}", "ashore")
 	return text.replace("{n}", _word(int(q.get("n", 1)))) \
 		.replace("{what}", ONE.get(what, str(G.PETS[what].name) if G.PETS.has(what) else what)) \
 		.replace("{many}", MANY.get(what, what)) \
@@ -219,7 +226,7 @@ static func today() -> Dictionary:
 	var q: Dictionary = G.state.get("request", {})
 	if int(q.get("d", 0)) != int(G.state.get("day", 0)) or not LIST.has(q.get("id", "")):
 		return {}
-	return {"says": fill(str(LIST[q.id].says), q), "goal": goal_of(q), "thanks": str(LIST[q.id].thanks), "n": int(q.n), "have": int(q.have),
+	return {"says": fill(str(LIST[q.id].get("says_" + str(q.get("what", "")), LIST[q.id].says)), q), "goal": goal_of(q), "thanks": str(LIST[q.id].thanks), "n": int(q.n), "have": int(q.have),
 		"cap": LIST[q.id].has("cap"), "when": str(LIST[q.id].when), "pay": q.pay, "done": bool(q.done), "lost": bool(q.lost)}
 
 # this morning's request has been seen to, one way or another

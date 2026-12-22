@@ -133,9 +133,6 @@ func _line(i: int, a: Vector3, b: Vector3) -> void:
 			m.transform = Transform3D(Basis(side, up * v.length(), side.cross(up)), (a + b) * 0.5)
 
 func _process(delta: float) -> void:
+	# they breathe a little, all together
 	t += delta
-	for i in lines.size():
-		var k := 1.0 + 0.12 * sin(t * 5.0 + i)
-		for m in lines[i]:
-			(m.mesh as CylinderMesh).top_radius = (0.045 if m == lines[i][1] else 0.17) * k
-			(m.mesh as CylinderMesh).bottom_radius = (m.mesh as CylinderMesh).top_radius
+	_mat(false).albedo_color.a = 0.34 + 0.07 * sin(t * 4.0)

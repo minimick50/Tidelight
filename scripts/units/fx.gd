@@ -1,0 +1,242 @@
+class_name Fx
+extends Node3D
+# Short-lived effects in the 3D world: floating numbers, harpoon bolts, cannon shells,
+# shock rings on the ground, sparks, splashes, puffs and flashes of light.
+
+var world   # the World, or an Expedition: anything with fx_root and flash_light()
+var font: Font
+var _flyers: Array = []
+
+const RING_SHADER := preload("res://shaders/ring3d.gdshader")
+const BAR_SHADER := preload("res://shaders/bar3d.gdshader")
+
+class Ring:
+	extends MeshInstance3D
+	var radius := 1.0:
+		set(v):
+			radius = v
+			scale = Vector3(maxf(v, 0.01) * 2.0, 1, maxf(v, 0.01) * 2.0)
+	var m: ShaderMaterial
+	var dashed := false
+	var t := 0.0
+	func queue_redraw() -> void:
+		pass
+	func _process(d: float) -> void:
+		if dashed:
+			t += d
+			m.set_shader_parameter("t", t)
+
+class Bar:
+	extends MeshInstance3D
+	var ratio := 1.0
+	var m: ShaderMaterial
+	func queue_redraw() -> void:
+		m.set_shader_parameter("ratio", ratio)
+	func set_alpha(a: float) -> void:
+		m.set_shader_parameter("alpha", a)
+
+static func make_bar(w: float, h: float) -> Bar:
+	var b := Bar.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	b.mesh = q
+	b.scale = Vector3(w, h, 1)
+	b.m = ShaderMaterial.new()
+	b.m.shader = BAR_SHADER
+	b.material_override = b.m
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.sorting_offset = 10.0
+	return b
+
+func setup(w) -> void:
+	world = w
+	font = load("res://fonts/AlegreyaSans-Bold.ttf")
+
+func _make_ring(pos: Vector3, c: Color, width: float, fill: float, dashed: bool) -> Ring:
+	var r := Ring.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1, 1)
+	r.mesh = pm
+	r.m = ShaderMaterial.new()
+	r.m.shader = RING_SHADER
+	r.m.set_shader_parameter("col", c)
+	r.m.set_shader_parameter("width", width)
+	r.m.set_shader_parameter("fill", fill)
+	r.m.set_shader_parameter("dashed", 1.0 if dashed else 0.0)
+	r.material_override = r.m
+	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.dashed = dashed
+	r.position = pos + Vector3(0, 0.08, 0)
+	world.fx_root.add_child(r)
+	return r
+
+func ring(pos: Vector3, radius_m: float, c: Color, dur := 0.6) -> void:
+	var r := _make_ring(pos, c, 0.05, 0.16, false)
+	r.radius = 0.3
+	var tw := r.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(r, "radius", radius_m, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v): r.m.set_shader_parameter("col", Color(c.r, c.g, c.b, v)), c.a, 0.0, dur * 0.6).set_delay(dur * 0.4)
+	tw.chain().tween_callback(r.queue_free)
+
+func range_ring(pos: Vector3, radius_m: float, c: Color) -> Ring:
+	var r := _make_ring(pos, c, 0.035, 0.12, true)
+	r.radius = radius_m
+	return r
+
+func text(pos: Vector3, s: String, c: Color, size := 22) -> void:
+	var l := Label3D.new()
+	l.text = s
+	l.font = font
+	l.font_size = size * 3
+	l.pixel_size = 0.0075
+	l.modulate = c
+	l.outline_modulate = Color(0.04, 0.03, 0.05, 0.95)
+	l.outline_size = 18
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	l.shaded = false
+	l.position = pos
+	world.fx_root.add_child(l)
+	var tw := l.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(l, "position", pos + Vector3(randf_range(-0.3, 0.3), 1.4, 0), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 0.45).set_delay(0.6)
+	tw.tween_property(l, "outline_modulate:a", 0.0, 0.45).set_delay(0.6)
+	tw.chain().tween_callback(l.queue_free)
+
+static var _glow_mats := {}
+static func glow_mat(c: Color, e: float) -> StandardMaterial3D:
+	var k := "%s%.1f" % [c.to_html(), e]
+	if _glow_mats.has(k):
+		return _glow_mats[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = e
+	_glow_mats[k] = m
+	return m
+
+func bolt(from: Vector3, target, dmg: float, src: String) -> void:
+	var n := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.06, 0.06, 0.75)
+	n.mesh = b
+	n.material_override = glow_mat(Color(1.0, 0.82, 0.48), 2.0)
+	n.position = from
+	world.fx_root.add_child(n)
+	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 30.0, "shell": false})
+	world.flash_light(from, 3.0, 2.0, Color(1.0, 0.75, 0.4), 0.15)
+
+func shell(from: Vector3, target, dmg: float, src: String) -> void:
+	var n := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.12
+	s.height = 0.24
+	n.mesh = s
+	n.material_override = glow_mat(Color(1.0, 0.86, 0.55), 4.0)
+	n.position = from
+	world.fx_root.add_child(n)
+	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 34.0, "shell": true})
+	world.flash_light(from, 3.5, 2.5, Color(1.0, 0.8, 0.5), 0.12)
+
+func _process(delta: float) -> void:
+	for i in range(_flyers.size() - 1, -1, -1):
+		var d: Dictionary = _flyers[i]
+		var n: Node3D = d.n
+		var tgt = d.t
+		if is_instance_valid(tgt) and not tgt.dead:
+			d.last = tgt.hit_point()
+		var to: Vector3 = d.last - n.position
+		var step: float = d.speed * delta
+		if to.length() <= step:
+			if is_instance_valid(tgt) and not tgt.dead:
+				tgt.hurt(d.dmg, d.src)
+			if d.shell:
+				puff(d.last, Color(1.0, 0.8, 0.5, 0.9), 6, 0.6)
+				world.flash_light(d.last, 4.0, 2.5, Color(1.0, 0.7, 0.35), 0.2)
+			else:
+				sparks(d.last, Color(1.0, 0.85, 0.5))
+			n.queue_free()
+			_flyers.remove_at(i)
+			continue
+		n.position += to.normalized() * step
+		if to.length() > 0.01:
+			n.look_at(n.position + to, Vector3.UP if absf(to.normalized().y) < 0.98 else Vector3.RIGHT)
+
+static var _soft: Texture2D
+static func soft_tex() -> Texture2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 64
+		gt.height = 64
+		_soft = gt
+	return _soft
+
+func _particles(pos: Vector3, c: Color, n: int, spd: float, size: float, grav: float, life: float, additive := false, up := true) -> void:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = soft_tex()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	if additive:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.material = m
+	p.mesh = q
+	p.amount = n
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.lifetime = life
+	p.direction = Vector3(0, 1, 0) if up else Vector3(1, 0, 0)
+	p.spread = 60.0 if up else 180.0
+	p.initial_velocity_min = spd * 0.5
+	p.initial_velocity_max = spd
+	p.gravity = Vector3(0, -grav, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var g := Gradient.new()
+	g.set_color(0, c)
+	g.set_color(1, Color(c.r, c.g, c.b, 0.0))
+	p.color_ramp = g
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.6))
+	curve.add_point(Vector2(1, 1.3))
+	p.scale_amount_curve = curve
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = pos
+	world.fx_root.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(life + 0.3, false).timeout.connect(p.queue_free)
+
+func sparks(pos: Vector3, c: Color) -> void:
+	_particles(pos, c, 10, 5.0, 0.16, 10.0, 0.35, true)
+
+func puff(pos: Vector3, c: Color, n := 10, size := 0.7) -> void:
+	_particles(pos, c, n, 1.6, size * 0.9, -0.6, 0.8)
+
+func splash(pos: Vector3) -> void:
+	_particles(pos, Color(0.85, 0.97, 1.0, 0.9), 22, 5.5, 0.3, 14.0, 0.8)
+	ring(pos, 1.6, Color(0.7, 0.95, 1.0, 0.8), 0.6)
+
+func death(pos: Vector3, corrupt := true) -> void:
+	_particles(pos + Vector3(0, 0.5, 0), Color(0.55, 0.25, 0.85, 0.85) if corrupt else Color(1, 1, 1, 0.8), 14, 2.2, 0.55, -1.0, 0.9)
+	_particles(pos + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.5, 1.0), 10, 4.0, 0.14, 7.0, 0.5, true)
+	world.flash_light(pos + Vector3(0, 0.6, 0), 3.5, 2.5, Color(0.7, 0.4, 1.0), 0.35)
+
+func build_dust(pos: Vector3) -> void:
+	_particles(pos + Vector3(0, 0.2, 0), Color(0.85, 0.78, 0.65, 0.8), 18, 2.6, 0.8, -1.0, 1.0)
+	_particles(pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.45, 1.0), 14, 4.5, 0.15, 5.0, 0.6, true)
+	world.flash_light(pos + Vector3(0, 1.0, 0), 5.0, 3.0, Color(1.0, 0.8, 0.5), 0.6)

@@ -1,0 +1,642 @@
+extends Node
+# Automated checks: screenshots of key screens, and a full 20-day simulation with a simple player.
+
+var main
+var shots_dir := "/tmp/claude-0/s/398655380597/scratchpad/shots/"
+var log_lines: Array = []
+
+func run(m, mode: String) -> void:
+	main = m
+	DirAccess.make_dir_recursive_absolute(shots_dir)
+	if mode.begins_with("--test-sim"):
+		await _sim()
+	elif mode.begins_with("--test-shots"):
+		await _shots(mode)
+	elif mode.begins_with("--test-boss"):
+		await _boss_shot()
+	elif mode.begins_with("--test-flows"):
+		await _flows(mode.ends_with("=shots"))
+	elif mode.begins_with("--test-explore"):
+		await _explore_test(mode)
+	elif mode.begins_with("--test-shoot="):
+		var sh = load("res://scripts/test/shooter.gd").new()
+		add_child(sh)
+		await sh.run(main, mode.substr("--test-shoot=".length()))
+	get_tree().quit()
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _snap(name: String) -> void:
+	await _frames(3)
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(shots_dir + name + ".png")
+	print("shot ", name)
+
+func _press_dialogs(game) -> bool:
+	var pressed := false
+	for c in main.ui_layer.get_children():
+		if c is Cutscene and not c.finished:
+			c._end()
+	if game == null or game.hud == null:
+		return false
+	var prefer := ["Light the lamps", "Rest", "Light them", "A new day", "Understood", "Good", "Go ashore", "Sail home", "Try again from this morning"]
+	var btns: Array = []
+	_collect(game.hud.dialog_layer, btns)
+	for want in prefer:
+		for b in btns:
+			if b.text == want and not b.disabled:
+				b.pressed.emit()
+				return true
+	return pressed
+
+func _collect(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Button:
+			out.append(c)
+		_collect(c, out)
+
+# ---------- simulation ----------
+func _sim() -> void:
+	G.start_new()
+	G.delete_all_saves()
+	main.start_game(true)
+	await _wait(1.0)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
+	var game: Game = main.game
+	var result := "won"
+	while int(G.state.day) <= 20:
+		var d := int(G.state.day)
+		var t0 := 0
+		while game.busy or game.hud.has_dialog():
+			_press_dialogs(game)
+			await _frames(2)
+			t0 += 1
+			if t0 > 4000:
+				break
+		_ai_build(game)
+		await _wait(0.3)
+		while game.keeper_busy or not game.pending.is_empty():
+			await _frames(2)
+		var towers := game.dir.towers.size()
+		var brass_before := int(G.state.brass)
+		Engine.time_scale = 16.0
+		game.main_action()
+		var guard := 0
+		while true:
+			await _frames(1)
+			_press_dialogs(game)
+			_ai_night(game)
+			guard += 1
+			if game.dir.phase == "lost" or (int(G.state.day) > d) or guard > 200000:
+				break
+			if G.is_boss(d) and G.state.get("chapter_done", false):
+				break
+		Engine.time_scale = 1.0
+		var line := "day %2d  towers %2d  brass %4d  light_left %2d/%d  kills %4d  closest %5.1f  path %5.1f  night %4.0fs" % [d, towers, brass_before, int(G.state.light), int(G.state.light_max), int(G.state.kills), game.dir.min_rem, game.dir.road_length(), game.dir.night_time]
+		var st: Dictionary = game.dir.stats
+		line += "  | %s [%s] spawned %d leaked %d flares %d snuffed %d relit %d struck %d" % [Nights.info(d).name, ",".join(Nights.mods(d)), int(st.get("spawned", 0)), int(st.get("leaked", 0)), int(st.get("flares", 0)), int(st.get("snuffed", 0)), int(st.get("relit", 0)), int(st.get("struck", 0))]
+		if game.dir.phase == "lost":
+			line += "  LOST"
+			print(line)
+			log_lines.append(line)
+			result = "lost on day %d" % d
+			break
+		print(line)
+		log_lines.append(line)
+		if G.state.get("chapter_done", false):
+			break
+		await _wait(0.5)
+		game = main.game
+	print("RESULT: ", result)
+	var f := FileAccess.open(shots_dir + "sim.txt", FileAccess.WRITE)
+	f.store_string("\n".join(log_lines) + "\nRESULT: " + result + "\n")
+
+# at night: fire a flare into the biggest bunch, and send the girl to any dark lantern
+func _ai_night(game: Game) -> void:
+	if game.dir.phase != "night" or game.busy:
+		return
+	for l in game.dir.dark:
+		if not l in game.relight_queue:
+			game._send_girl(l)
+	if game.dir.flares <= 0 or Engine.get_physics_frames() % 20 != 0:
+		return
+	var best := Vector3.INF
+	var bn := 0
+	for e in game.dir.enemies:
+		if not is_instance_valid(e) or e.dead or e.fly:
+			continue
+		var n := 0
+		for o in game.dir.enemies:
+			if is_instance_valid(o) and not o.dead and Tower.flat_dist(o.position, e.position) < 4.0:
+				n += 1
+		if n > bn:
+			bn = n
+			best = e.position
+	if bn >= 6 or (bn >= 3 and int(G.state.light) < int(G.state.light_max) / 2):
+		game.dir.fire_flare(best)
+		game.hud.refresh_night()
+
+func _ai_build(game: Game) -> void:
+	var d := int(G.state.day)
+	# daily activities
+	if not G.state.boat_used:
+		pass
+	var scores: Array = []
+	for p in game.world.pads:
+		if not G.zone_open(int(p.zone)) or p.tower != null:
+			continue
+		var cover := 0.0
+		for k in game.world.lanes:
+			var l: Dictionary = game.world.lanes[k]
+			if not G.zone_open(int(l.zone)):
+				continue
+			var wgt := 1.0 if l.rule == "always" else 0.5
+			for q in l.pts:
+				if Vector2(q.x - p.pos.x, q.z - p.pos.z).length() < 6.5:
+					cover += wgt
+		scores.append([cover, p])
+	scores.sort_custom(func(a, b): return a[0] > b[0])
+	var air := 0
+	var bells := 0
+	for tw in game.dir.towers.values():
+		if tw.kind == "lamp" or tw.kind == "watch":
+			air += 1
+		if tw.kind == "bell":
+			bells += 1
+	for s in scores:
+		var p: Dictionary = s[1]
+		var kind := "harpoon"
+		if d >= 14 and air < 3 and G.tower_unlocked("watch"):
+			kind = "watch"
+		elif d >= 11 and air < 2:
+			kind = "lamp"
+		elif G.tower_unlocked("bell") and bells < 2 and s[0] > 20:
+			kind = "bell"
+		var cost := int(G.TOWERS[kind].cost[0])
+		if int(G.state.brass) >= cost:
+			game.order_build(int(p.index), kind)
+			if kind == "lamp" or kind == "watch":
+				air += 1
+			if kind == "bell":
+				bells += 1
+	for tw in game.dir.towers.values():
+		var maxl: int = game.MAX_LEVEL()
+		if tw.level < maxl:
+			var c := int(G.TOWERS[tw.kind].cost[tw.level + 1])
+			if int(G.state.brass) >= c + 40:
+				game.order_upgrade(int(tw.pad.index))
+
+# ---------- screenshots ----------
+func _shots(mode: String) -> void:
+	var day := 9
+	var parts := mode.split("=")
+	if parts.size() > 1:
+		day = int(parts[1])
+	main.show_title()
+	await _wait(2.0)
+	await _snap("t_title")
+	G.start_new()
+	G.state.day = day
+	if day == 1:
+		await _fresh_day1()
+		return
+	G.state.brass = 900
+	G.state.glass = 6
+	G.state.charts = 2
+	for z in G.ZONE_REVEAL_DAY:
+		if int(G.ZONE_REVEAL_DAY[z]) <= day and not G.zone_open(z):
+			G.state.zones.append(z)
+	G.state.station = true
+	G.state.pets = ["seal", "hermit", "gull"]
+	G.state.towers = [{"pad": 0, "kind": "harpoon", "level": 1}, {"pad": 3, "kind": "bell", "level": 0}, {"pad": 5, "kind": "harpoon", "level": 0}, {"pad": 9, "kind": "harpoon", "level": 0}, {"pad": 11, "kind": "bell", "level": 0}]
+	for k in G.TOWERS:
+		G.state.unlock_seen[k] = true
+	for k in G.ENEMY_UNLOCK:
+		G.state.unlock_seen["e_" + k] = true
+	main.start_game(false)
+	await _wait(2.5)
+	var game: Game = main.game
+	while game.hud.has_dialog() or game.busy:
+		_press_dialogs(game)
+		await _frames(2)
+	await _wait(1.0)
+	await _snap("t_day")
+	game.select_pad(6)
+	await _wait(0.6)
+	await _snap("t_build")
+	game.select_pad(0)
+	await _wait(0.6)
+	await _snap("t_tower")
+	game.select_pad(-1)
+	game.open_boat()
+	await _wait(0.6)
+	await _snap("t_boat")
+	game.hud.close_dialogs()
+	game.open_pets()
+	await _wait(0.6)
+	await _snap("t_pets")
+	game.hud.close_dialogs()
+	game.main_action()
+	await _frames(10)
+	while game.hud.has_dialog():
+		_press_dialogs(game)
+		await _frames(2)
+	await _wait(1.2)
+	await _snap("t_dusk")
+	var guard := 0
+	while game.dir.enemies.size() < 7 and guard < 3000:
+		await _frames(1)
+		guard += 1
+	game.rig.follow = game.dir.enemies[0] if game.dir.enemies.size() > 0 else null
+	game.rig.dist_target = 34.0
+	guard = 0
+	while guard < 120:
+		await _frames(1)
+		guard += 1
+	await _snap("t_night1")
+	guard = 0
+	while guard < 200:
+		await _frames(1)
+		guard += 1
+	await _snap("t_night2")
+	game.rig.follow = null
+	game.rig.focus(game.HOME_VIEW, game.HOME_DIST)
+	guard = 0
+	while guard < 60:
+		await _frames(1)
+		guard += 1
+	await _snap("t_night3")
+	print("fps ", Engine.get_frames_per_second())
+
+func _boss_shot() -> void:
+	G.start_new()
+	G.state.day = 20
+	G.state.brass = 400
+	G.state.zones = [0, 1, 4, 2, 3]
+	G.state.lighthouse = 2
+	G.state.towers = [{"pad": 0, "kind": "harpoon", "level": 2}, {"pad": 1, "kind": "harpoon", "level": 1}, {"pad": 3, "kind": "lamp", "level": 1}, {"pad": 4, "kind": "bell", "level": 1}, {"pad": 5, "kind": "watch", "level": 1}, {"pad": 9, "kind": "harpoon", "level": 2}]
+	for k in G.TOWERS:
+		G.state.unlock_seen[k] = true
+	for k in G.ENEMY_UNLOCK:
+		G.state.unlock_seen["e_" + k] = true
+	main.start_game(false)
+	await _wait(2.5)
+	var game: Game = main.game
+	while game.hud.has_dialog() or game.busy:
+		_press_dialogs(game)
+		await _frames(2)
+	await game.begin_night()
+	game.dir.spawn_list.clear()
+	game.dir.wave = 2
+	var b := game.dir.spawn("boss", "road", 14.0)
+	for i in 5:
+		game.dir.spawn("crab", "road", 16.0 + i * 1.5)
+	game.dir.spawn("moth")
+	game.dir.spawn("bellcrab", "road", 20.0)
+	game.rig.focus(b.position + Vector3(0, 0, -4), 36.0)
+	await _frames(90)
+	await _snap("boss_night")
+
+func _fresh_day1() -> void:
+	main.start_game(false)
+	await _wait(2.5)
+	var game: Game = main.game
+	await _snap("d1_welcome")
+	while game.hud.has_dialog() or game.busy:
+		_press_dialogs(game)
+		await _frames(2)
+	await _wait(0.8)
+	await _snap("d1_day")
+	game.select_pad(1)
+	await _wait(0.6)
+	await _snap("d1_pick")
+	game.order_build(1, "harpoon")
+	game.select_pad(3)
+	await _wait(0.4)
+	game.order_build(3, "harpoon")
+	var g := 0
+	while (game.keeper_busy or not game.pending.is_empty()) and g < 4000:
+		await _frames(1)
+		g += 1
+	await _snap("d1_built")
+	game.main_action()
+	await _frames(10)
+	while game.hud.has_dialog():
+		_press_dialogs(game)
+		await _frames(2)
+	g = 0
+	while game.dir.enemies.size() < 6 and g < 3000:
+		await _frames(1)
+		g += 1
+	await _frames(120)
+	await _snap("d1_night")
+
+# ---------- day systems ----------
+func _auto_minigames(game) -> void:
+	var list: Array = []
+	_collect_type(game.hud.dialog_layer, list)
+	for mg in list:
+		if mg.running and mg.pause_t <= 0.0 and absf(mg.pos - mg.center) < mg.band * 0.3:
+			mg._stop()
+
+func _collect_type(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Minigame:
+			out.append(c)
+		_collect_type(c, out)
+
+func _settle(game, shots: bool, name := "") -> void:
+	var g := 0
+	while (game.busy or game.hud.has_dialog()) and g < 6000:
+		_auto_minigames(game)
+		if shots and name != "" and g == 30:
+			await _snap(name)
+		if g > 40 or not shots:
+			_press_dialogs(game)
+		await _frames(1)
+		g += 1
+
+func _flows(shots: bool) -> void:
+	G.delete_all_saves()
+	G.start_new()
+	G.state.day = 3
+	G.state.zones = [0, 1, 4]
+	G.state.brass = 600
+	G.state.glass = 5
+	G.state.charts = 3
+	main.start_game(false)
+	await _wait(2.0)
+	var game: Game = main.game
+	await _settle(game, shots, "f_unlock")
+	print("day ", G.state.day, " zones ", G.state.zones)
+	game.open_buildings()
+	await _frames(5)
+	if shots:
+		await _snap("f_buildings")
+	var btns: Array = []
+	_collect(game.hud.dialog_layer, btns)
+	for b in btns:
+		if b.text == "Build" and not b.disabled:
+			b.pressed.emit()
+			break
+	await _frames(5)
+	game.hud.close_dialogs()
+	print("station ", G.state.station)
+	game.open_boat()
+	await _frames(5)
+	btns.clear()
+	_collect(game.hud.dialog_layer, btns)
+	for b in btns:
+		if b.text == "Explore (1 chart)":
+			b.pressed.emit()
+			break
+	var ex = await _wait_expedition(game)
+	if ex:
+		await _explore_bot(game, ex, shots, "f_ex", 40.0)
+	var g := 0
+	var snapped := false
+	while (game.busy or game.hud.has_dialog()) and g < 8000:
+		btns.clear()
+		_collect(game.hud.dialog_layer, btns)
+		var acted := false
+		for b in btns:
+			if b.text.begins_with("Befriend") and not b.disabled:
+				if shots and not snapped:
+					snapped = true
+					await _snap("f_zone")
+				b.pressed.emit()
+				acted = true
+				break
+		if not acted:
+			_auto_minigames(game)
+			if shots and g == 60 and not snapped:
+				await _snap("f_sail")
+			var mgs: Array = []
+			_collect_type(game.hud.dialog_layer, mgs)
+			if mgs.size() > 0 and shots and not has_meta("mgshot"):
+				set_meta("mgshot", true)
+				await _wait(0.3)
+				await _snap("f_minigame")
+			_press_dialogs(game)
+		await _frames(1)
+		g += 1
+	print("after trip: zones ", G.state.zones, " pets ", G.state.pets, " brass ", G.state.brass, " glass ", G.state.glass, " charts ", G.state.charts)
+	for i in 3:
+		game.open_fishing()
+		await _settle(game, false)
+	print("after fishing: brass ", G.state.brass, " glass ", G.state.glass, " casts ", G.state.casts)
+	game.open_pets()
+	await _frames(5)
+	if shots:
+		await _snap("f_pets")
+	game.hud.close_dialogs()
+	game.rig.focus(game.STATION, 26.0)
+	await _wait(1.5)
+	if shots:
+		await _snap("f_station")
+	G.save_point("dawn")
+	var f := G.latest_save()
+	print("saved ", f, " list ", G.list_saves().size())
+	G.state.brass = 1
+	print("load ok ", G.load_save(f), " brass back ", G.state.brass)
+	game.open_menu()
+	await _frames(5)
+	if shots:
+		await _snap("f_menu")
+	game.hud.close_dialogs()
+	get_tree().paused = false
+	# lose flow
+	G.state.light = 1
+	G.state.towers = []
+	for i in game.dir.towers.keys():
+		game.dir.remove_tower(game.world.pads[i])
+	Engine.time_scale = 8.0
+	game.main_action()
+	await _frames(10)
+	_press_dialogs(game)
+	g = 0
+	while game.dir.phase != "lost" and g < 20000:
+		await _frames(1)
+		if game.dir.phase == "day" and game.hud.has_dialog():
+			_press_dialogs(game)
+		elif game.dir.phase == "day" and not game.busy and g % 200 == 199:
+			game.main_action()
+		g += 1
+	Engine.time_scale = 1.0
+	await _wait(1.0)
+	if shots:
+		await _snap("f_lost")
+	print("lost flow phase ", game.dir.phase, " dialog ", game.hud.has_dialog())
+	btns.clear()
+	_collect(game.hud.dialog_layer, btns)
+	for b in btns:
+		if b.text == "Try again from this morning":
+			b.pressed.emit()
+	await _wait(8.0)
+	print("after retry day ", G.state.day, " light ", G.state.light, " game ", main.game != game)
+
+# ---------- expeditions ----------
+func _wait_expedition(game):
+	var g := 0
+	while g < 3000:
+		_press_dialogs(game)
+		for c in game.get_children():
+			if c is Expedition and c.live:
+				return c
+		await _frames(1)
+		g += 1
+	print("EXPEDITION DID NOT START")
+	return null
+
+# walks the girl to everything in the level, in order of distance, doing whatever each thing needs
+func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dictionary:
+	var t0 := Time.get_ticks_msec()
+	var done := 0
+	var skipped := 0
+	var tried := {}
+	var shot_n := 0
+	var waited := false
+	while ex.live and not ex.ended and (Time.get_ticks_msec() - t0) * 0.001 < budget_s:
+		while game.hud.has_dialog() or ex.busy:
+			_auto_minigames(game)
+			_press_dialogs(game)
+			await _frames(1)
+		var best = null
+		var bd := INF
+		for it in ex.items:
+			if tried.get((it.node as Node3D).get_instance_id(), 0) >= 2:
+				continue
+			if it.t == "lantern" and it.get("lit", false):
+				continue
+			var d: float = (it.node as Node3D).position.distance_to(ex.girl.position)
+			if d < bd:
+				bd = d
+				best = it
+		if best == null:
+			# what is left may be across the tide: skip ahead to the afternoon once and try again
+			if not waited and ex.tday < 0.6:
+				waited = true
+				ex.tday = 0.68
+				await _frames(40)
+				tried.clear()
+				print("bot: waiting for the tide to turn")
+				continue
+			break
+		var bid: int = (best.node as Node3D).get_instance_id()
+		tried[bid] = tried.get(bid, 0) + 1
+		var n_before: int = ex.items.size()
+		ex.go_to((best.node as Node3D).position, best)
+		var g := 0
+		while g < 900 and ex.live and not ex.ended:
+			if game.hud.has_dialog():
+				if shots and shot_n < 6 and g > 5:
+					shot_n += 1
+					await _snap("%s_dialog%d" % [prefix, shot_n])
+				while game.hud.has_dialog():
+					_auto_minigames(game)
+					_press_dialogs(game)
+					await _frames(1)
+			if ex.path.is_empty() and ex.action.is_empty() and not ex.busy and g > 10:
+				break
+			await _frames(1)
+			g += 1
+		if ex.items.size() < n_before or (best.t == "lantern" and best.get("lit", false)) or not ex.items.has(best):
+			done += 1
+			# something changed: locked things may open now
+			for k in tried.keys():
+				if tried[k] < 2:
+					continue
+				tried[k] = 1
+		else:
+			# not taken yet: maybe it needs something first, or is on the far side of the tide
+			if Vector2(best.node.position.x - ex.girl.position.x, best.node.position.z - ex.girl.position.z).length() < Expedition.PROMPT_R:
+				ex.interact(best)
+				await _frames(3)
+				while game.hud.has_dialog() or not ex.action.is_empty() or ex.busy:
+					_auto_minigames(game)
+					_press_dialogs(game)
+					await _frames(1)
+			if ex.items.has(best) and not (best.t == "lantern" and best.get("lit", false)):
+				skipped += 1
+				if OS.get_cmdline_user_args().has("--bot-verbose"):
+					print("  skip ", best.get("id", best.t), " at ", best.node.position, " girl ", ex.girl.position, " tide ", snappedf(ex.tide, 0.01), " msg ", ex.ui.msg.text)
+	var res := {"done": done, "skipped": skipped, "left": ex.items.size(), "bag": ex.bag.duplicate(), "tday": snappedf(ex.tday, 0.01)}
+	print("bot: ", ex.id, " ", res)
+	if ex.live and not ex.ended:
+		ex.end_trip("chose")
+	return res
+
+func _explore_test(mode: String) -> void:
+	var lid := "reef"
+	var parts := mode.split("=")
+	if parts.size() > 1:
+		lid = parts[1]
+	var shots := lid.ends_with("+shots")
+	lid = lid.trim_suffix("+shots")
+	G.delete_all_saves()
+	G.start_new()
+	var info: Dictionary = Levels.DEFS[lid]
+	G.state.day = maxi(int(info.from_day), 3) + 1
+	G.state.brass = 500
+	G.state.charts = 2
+	G.state.station = true
+	for z in G.ZONE_REVEAL_DAY:
+		if int(G.ZONE_REVEAL_DAY[z]) <= int(G.state.day) and not G.zone_open(z):
+			G.state.zones.append(z)
+	for k in G.TOWERS:
+		G.state.unlock_seen[k] = true
+	for k in G.ENEMY_UNLOCK:
+		G.state.unlock_seen["e_" + k] = true
+	main.start_game(false)
+	await _wait(2.0)
+	var game: Game = main.game
+	await _settle(game, false)
+	var before := [int(G.state.brass), int(G.state.glass), int(G.state.charts)]
+	game.open_boat()
+	await _frames(5)
+	if shots:
+		await _snap("x_chart")
+	game.hud.close_dialogs()
+	game._boat_trip(lid, true)
+	var ex = await _wait_expedition(game)
+	if ex == null:
+		return
+	await _frames(30)
+	while game.hud.has_dialog():
+		if shots:
+			await _snap("x_%s_arrive" % lid)
+		_press_dialogs(game)
+		await _frames(2)
+	await _wait(0.6)
+	if shots:
+		await _snap("x_%s_land" % lid)
+		ex.cam.dist_target = 58.0
+		ex.cam.focus(Vector3(0, 0, 0))
+		ex.cam.follow = null
+		ex.cam.snap()
+		await _frames(4)
+		await _snap("x_%s_overview" % lid)
+		ex.cam.follow = ex.girl
+		ex.cam.dist_target = 27.0
+		ex.cam.snap()
+	Engine.time_scale = 3.0
+	var res: Dictionary = await _explore_bot(game, ex, shots, "x_" + lid, 240.0)
+	Engine.time_scale = 1.0
+	if shots:
+		await _snap("x_%s_end" % lid)
+	var g := 0
+	while (game.busy or game.hud.has_dialog()) and g < 6000:
+		if shots and g == 40 and game.hud.has_dialog():
+			await _snap("x_%s_summary" % lid)
+		_auto_minigames(game)
+		_press_dialogs(game)
+		await _frames(1)
+		g += 1
+	print("explore %s: brass %d->%d glass %d->%d charts %d->%d relics %s pets %s journal %d done %s" % [lid, before[0], G.state.brass, before[1], G.state.glass, before[2], G.state.charts, G.state.relics, G.state.pets, G.state.journal.size(), G.state.levels.get(lid, {}).get("done", [])])
+	print("world back in tree ", game.world.is_inside_tree(), " busy ", game.busy)

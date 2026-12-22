@@ -1,0 +1,45 @@
+shader_type spatial;
+render_mode blend_mix, unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+// Billowing sea cloud over unexplored water: soft puffs facing the camera, lit warm at dusk
+// and cool blue-grey at night, with the moon catching their tops.
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
+uniform float seed = 0.0;
+uniform float alpha = 1.0;
+uniform float night = 0.0;
+uniform float dusk = 0.0;
+
+void vertex() {
+	// face the camera
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+}
+
+void fragment() {
+	vec2 uv = UV * 2.0 - 1.0;
+	float t = TIME * 0.01;
+	float n1 = texture(noise_tex, UV * 0.55 + vec2(seed, seed * 0.7) + vec2(t, 0.0)).r;
+	float n2 = texture(noise_tex, UV * 1.3 + vec2(seed * 1.3, seed) - vec2(t * 1.5, 0.0)).g;
+	float n3 = texture(noise_tex, UV * 3.1 + vec2(seed * 2.1, seed)).b;
+	// a cauliflower puff: round top, flatter bottom
+	float shape = 1.0 - length(vec2(uv.x * 0.9, uv.y * (uv.y > 0.0 ? 1.4 : 1.0)));
+	float d = shape + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.35 + (n3 - 0.5) * 0.12;
+	float a = smoothstep(0.0, 0.55, d) * (1.0 - smoothstep(0.6, 0.98, max(abs(uv.x), abs(uv.y))));
+	// soften where the cloud passes through rock or water
+	float dz = texture(depth_tex, SCREEN_UV).r;
+	vec4 sp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dz, 1.0);
+	sp.xyz /= sp.w;
+	a *= clamp((VERTEX.z - sp.z) / 4.0, 0.0, 1.0);
+	// lighter tops, shaded bellies
+	float lightk = clamp(0.5 - uv.y * 0.6 + (n2 - 0.5) * 0.6, 0.0, 1.0);
+	vec3 day_lo = vec3(0.50, 0.57, 0.65);
+	vec3 day_hi = vec3(0.88, 0.90, 0.92);
+	vec3 dusk_lo = vec3(0.50, 0.40, 0.48);
+	vec3 dusk_hi = vec3(1.0, 0.78, 0.58);
+	vec3 night_lo = vec3(0.07, 0.10, 0.15);
+	vec3 night_hi = vec3(0.24, 0.30, 0.40);
+	vec3 lo = mix(mix(day_lo, dusk_lo, dusk), night_lo, night);
+	vec3 hi = mix(mix(day_hi, dusk_hi, dusk), night_hi, night);
+	ALBEDO = mix(lo, hi, lightk);
+	ALPHA = a * alpha * 0.9;
+}

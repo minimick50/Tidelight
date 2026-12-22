@@ -1,0 +1,555 @@
+class_name Hud
+extends CanvasLayer
+# In-game interface: resource bar, tide gauge, action bar, context panel, banners, toasts and dialogs.
+
+var game
+var root: Control
+var top: PanelContainer
+var day_lbl: Label
+var phase_icon: TextureRect
+var res_lbls := {}
+var light_bar: ProgressBar
+var tide_panel: PanelContainer
+var tide_box: VBoxContainer
+var actions: HBoxContainer
+var main_btn: Button
+var night_box: HBoxContainer
+var wave_lbl: Label
+var flare_btn: Button
+var mods_lbl: Label
+var speed_btn: Button
+var ctx: PanelContainer
+var ctx_box: VBoxContainer
+var preview: PanelContainer
+var preview_box: VBoxContainer
+var banner: Label
+var banner_sub: Label
+var toasts: VBoxContainer
+var dialog_layer: Control
+var dim: ColorRect
+var hint: Label
+var boss_bar: ProgressBar
+var boss_box: VBoxContainer
+var bottom_wrap: VBoxContainer
+var exploring := false
+
+func _ready() -> void:
+	layer = 5
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UI.theme()
+	add_child(root)
+	_top_bar()
+	_tide_panel()
+	_bottom()
+	_context()
+	_preview()
+	_banner()
+	_toasts()
+	_boss_bar()
+	dialog_layer = Control.new()
+	dialog_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dialog_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialog_layer.theme = UI.theme()
+	add_child(dialog_layer)
+	G.changed.connect(refresh)
+	G.toast.connect(toast)
+
+# ---------- top bar ----------
+func _top_bar() -> void:
+	top = PanelContainer.new()
+	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top.position.y = 10
+	root.add_child(top)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
+	top.add_child(h)
+	phase_icon = UI.icon("sun", 34)
+	h.add_child(phase_icon)
+	day_lbl = UI.title("Day 1", 26)
+	day_lbl.custom_minimum_size.x = 120
+	h.add_child(day_lbl)
+	h.add_child(_sep())
+	for k in ["brass", "glass", "charts"]:
+		var b := HBoxContainer.new()
+		b.add_theme_constant_override("separation", 6)
+		b.add_child(UI.icon(k, 30))
+		var l := UI.label("0", 22, UI.PALE, "AlegreyaSans-Bold")
+		l.custom_minimum_size.x = 40 if k != "brass" else 56
+		b.add_child(l)
+		b.tooltip_text = {"brass": "Brass: build and upgrade defences.", "glass": "Sea Glass: buildings and the lighthouse.", "charts": "Charts: needed to explore new waters."}[k]
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		res_lbls[k] = l
+		h.add_child(b)
+	h.add_child(_sep())
+	var lb := HBoxContainer.new()
+	lb.add_theme_constant_override("separation", 6)
+	lb.add_child(UI.icon("light", 32))
+	light_bar = ProgressBar.new()
+	light_bar.custom_minimum_size = Vector2(150, 22)
+	light_bar.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.08, 0.1)
+	bg.border_color = Color(0.55, 0.4, 0.18)
+	bg.set_border_width_all(2)
+	bg.set_corner_radius_all(8)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = Color(1.0, 0.76, 0.35)
+	fg.set_corner_radius_all(7)
+	fg.shadow_color = Color(1.0, 0.7, 0.3, 0.5)
+	fg.shadow_size = 4
+	light_bar.add_theme_stylebox_override("background", bg)
+	light_bar.add_theme_stylebox_override("fill", fg)
+	light_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lb.add_child(light_bar)
+	var ll := UI.label("20", 20, UI.PALE, "AlegreyaSans-Bold")
+	res_lbls["light"] = ll
+	lb.add_child(ll)
+	lb.tooltip_text = "The Light: the lighthouse's strength. Creatures that reach it drain it. If it goes out, the night is lost."
+	lb.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.add_child(lb)
+	h.add_child(_sep())
+	var mb := UI.button("Menu", func(): game.open_menu())
+	mb.custom_minimum_size = Vector2(90, 40)
+	h.add_child(mb)
+
+func _sep() -> Control:
+	var r := ColorRect.new()
+	r.color = Color(0.75, 0.58, 0.28, 0.6)
+	r.custom_minimum_size = Vector2(2, 30)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+# ---------- tide ----------
+func _tide_panel() -> void:
+	tide_panel = PanelContainer.new()
+	tide_panel.position = Vector2(14, 84)
+	tide_panel.custom_minimum_size.x = 250
+	root.add_child(tide_panel)
+	tide_box = VBoxContainer.new()
+	tide_box.add_theme_constant_override("separation", 4)
+	tide_panel.add_child(tide_box)
+
+func refresh_tide() -> void:
+	for c in tide_box.get_children():
+		c.queue_free()
+	var d := int(G.state.day)
+	var h := HBoxContainer.new()
+	h.add_child(UI.icon("tide", 30))
+	h.add_child(UI.title("The Tide", 22))
+	tide_box.add_child(h)
+	var dusk_low := Director.dusk_low(d)
+	var now_low: bool = game.dir.low if game.dir.phase == "night" else dusk_low
+	if game.dir.phase == "night":
+		var after_mid: bool = game.dir.wave >= 2
+		tide_box.add_child(_tide_row("Now", now_low, true))
+		if not after_mid:
+			tide_box.add_child(_tide_row("Midnight", not now_low, false))
+	else:
+		tide_box.add_child(_tide_row("Dusk", dusk_low, true))
+		tide_box.add_child(_tide_row("Midnight", not dusk_low, false))
+	if game.dir.phase == "night":
+		return
+	var tip := ""
+	var lane_low: String = game.dir.tide_lane_name(true)
+	var lane_high: String = game.dir.tide_lane_name(false)
+	if lane_low == "" and lane_high == "":
+		tip = "Everything comes up the South Road for now."
+	else:
+		var parts: Array = []
+		if lane_low != "":
+			parts.append("LOW tide opens %s." % game.world.lanes[lane_low].title)
+		if lane_high != "":
+			parts.append("HIGH tide opens %s." % game.world.lanes[lane_high].title)
+		tip = ("The South Road and the West Causeway are always open. " if G.zone_open(3) else "The South Road is always open. ") + " ".join(parts)
+	if G.is_spring(d):
+		tip += "\nSpring tide tonight: expect more creatures."
+	var l := UI.label(tip, 15, Color(0.82, 0.9, 0.9))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 250
+	tide_box.add_child(l)
+
+func _tide_row(when: String, low: bool, now: bool) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var a := UI.label(when, 18, UI.GOLD if now else Color(0.7, 0.75, 0.75), "AlegreyaSans-Bold")
+	a.custom_minimum_size.x = 86
+	h.add_child(a)
+	var b := UI.label("LOW" if low else "HIGH", 18, Color(0.95, 0.85, 0.6) if low else Color(0.5, 0.85, 1.0), "Cinzel")
+	h.add_child(b)
+	var bar := ColorRect.new()
+	bar.color = Color(0.3, 0.75, 0.8, 0.9)
+	bar.custom_minimum_size = Vector2(16 if low else 60, 8)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(bar)
+	return h
+
+# ---------- bottom ----------
+func _bottom() -> void:
+	var wrap := VBoxContainer.new()
+	wrap.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	wrap.position.y = -16
+	wrap.alignment = BoxContainer.ALIGNMENT_END
+	wrap.add_theme_constant_override("separation", 8)
+	root.add_child(wrap)
+	bottom_wrap = wrap
+	hint = UI.label("", 19, Color(1, 0.95, 0.85))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	hint.add_theme_constant_override("outline_size", 6)
+	wrap.add_child(hint)
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	wrap.add_child(p)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	p.add_child(h)
+	actions = HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	h.add_child(actions)
+	night_box = HBoxContainer.new()
+	night_box.add_theme_constant_override("separation", 12)
+	night_box.visible = false
+	h.add_child(night_box)
+	night_box.add_child(UI.icon("moon", 30))
+	wave_lbl = UI.title("Wave 1 / 3", 22)
+	night_box.add_child(wave_lbl)
+	mods_lbl = UI.label("", 17, Color(0.75, 0.88, 0.92), "AlegreyaSans-Bold")
+	night_box.add_child(mods_lbl)
+	flare_btn = UI.button("Flare (F) x1", func(): game.toggle_flare())
+	flare_btn.custom_minimum_size.x = 150
+	flare_btn.icon = Art.tex("ui/icon_sun")
+	flare_btn.add_theme_constant_override("icon_max_width", 24)
+	flare_btn.tooltip_text = "Fire a signal flare from the lamp room: it burns and stuns creatures where it lands,\nand its light makes them flinch and slow down for a few seconds."
+	night_box.add_child(flare_btn)
+	speed_btn = UI.button("Speed x1", func(): game.toggle_speed())
+	speed_btn.custom_minimum_size.x = 120
+	night_box.add_child(speed_btn)
+	main_btn = UI.button("Light the Lamps", func(): game.main_action(), true, 230)
+	main_btn.custom_minimum_size.y = 54
+	main_btn.add_theme_font_size_override("font_size", 24)
+	main_btn.add_theme_font_override("font", UI.font("Cinzel"))
+	h.add_child(main_btn)
+
+func set_actions(list: Array) -> void:
+	for c in actions.get_children():
+		c.queue_free()
+	for a in list:
+		var b := UI.button(a.text, a.cb)
+		b.custom_minimum_size = Vector2(0, 50)
+		if a.has("icon"):
+			b.icon = Art.tex("ui/icon_" + a.icon)
+			b.add_theme_constant_override("icon_max_width", 28)
+		b.disabled = a.get("disabled", false)
+		b.tooltip_text = a.get("tip", "")
+		if a.has("look"):
+			a.look.call(b)
+		actions.add_child(b)
+
+# out on a trip: only the top bar, banners, toasts and dialogs stay
+func set_explore(on: bool) -> void:
+	exploring = on
+	tide_panel.visible = not on
+	preview.visible = not on and night_box.visible == false
+	bottom_wrap.visible = not on
+	if on:
+		ctx.visible = false
+
+func refresh_night() -> void:
+	var d := int(G.state.day)
+	mods_lbl.text = Nights.mod_names(d)
+	mods_lbl.visible = mods_lbl.text != ""
+	flare_btn.text = "Flare (F) x%d" % game.dir.flares
+	flare_btn.disabled = game.dir.flares <= 0
+
+func set_night(on: bool) -> void:
+	preview.visible = not on
+	actions.visible = not on
+	night_box.visible = on
+	main_btn.visible = not on
+
+# ---------- context (selected pad) ----------
+func _context() -> void:
+	ctx = PanelContainer.new()
+	ctx.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	ctx.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ctx.grow_vertical = Control.GROW_DIRECTION_BOTH
+	ctx.position.x = -14
+	ctx.custom_minimum_size.x = 330
+	ctx.visible = false
+	root.add_child(ctx)
+	ctx_box = VBoxContainer.new()
+	ctx_box.add_theme_constant_override("separation", 8)
+	ctx.add_child(ctx_box)
+
+func clear_ctx() -> void:
+	for c in ctx_box.get_children():
+		c.queue_free()
+
+func show_ctx(on: bool) -> void:
+	ctx.visible = on
+	if on:
+		ctx.reset_size()
+		await get_tree().process_frame
+		ctx.reset_size()
+		ctx.position.x = root.size.x - ctx.size.x - 14
+		ctx.position.y = clampf((root.size.y - ctx.size.y) * 0.5, 80, root.size.y - ctx.size.y - 110)
+
+# ---------- next night preview ----------
+func _preview() -> void:
+	preview = PanelContainer.new()
+	preview.position = Vector2(14, 300)
+	preview.custom_minimum_size.x = 250
+	root.add_child(preview)
+	preview_box = VBoxContainer.new()
+	preview_box.add_theme_constant_override("separation", 4)
+	preview.add_child(preview_box)
+
+func refresh_preview() -> void:
+	for c in preview_box.get_children():
+		c.queue_free()
+	var d := int(G.state.day)
+	var h := HBoxContainer.new()
+	h.add_child(UI.icon("enemy", 28))
+	if G.is_calm(d):
+		h.add_child(UI.title("Tonight: A Calm Sea", 22))
+		preview_box.add_child(h)
+		var l := UI.label("A calm sea. Nothing comes tonight.", 17, Color(0.82, 0.9, 0.9))
+		preview_box.add_child(l)
+		return
+	h.add_child(UI.title("Tonight", 22))
+	preview_box.add_child(h)
+	var ni := Nights.info(d)
+	var nl := UI.label(ni.name, 19, Color(1.0, 0.88, 0.6), "AlegreyaSans-Bold")
+	preview_box.add_child(nl)
+	for m in ni.mods:
+		if m == "boss":
+			continue
+		var ml := UI.label("- " + Nights.MODS[m].name, 16, Color(0.75, 0.9, 0.95), "AlegreyaSans-Bold")
+		ml.tooltip_text = Nights.MODS[m].desc
+		ml.mouse_filter = Control.MOUSE_FILTER_PASS
+		preview_box.add_child(ml)
+	var pv := Director.preview(d)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 10)
+	for k in pv:
+		var b := VBoxContainer.new()
+		b.add_theme_constant_override("separation", 0)
+		var spn: String = {"crab": "crab_main", "urchin": "urchin_main", "bellcrab": "bellcrab_main", "moth": "moth_main", "boss": "boss_main"}[k]
+		var r := UI.sprite_rect(spn, Vector2(44, 36))
+		b.add_child(r)
+		var l := UI.label("x%d" % pv[k], 17, UI.PALE, "AlegreyaSans-Bold")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_child(l)
+		b.tooltip_text = G.ENEMIES[k].name + (" (flies)" if G.ENEMIES[k].fly else "")
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(b)
+	preview_box.add_child(row)
+	var lanes_txt := "the South Road"
+	if G.zone_open(3):
+		lanes_txt += " and the West Causeway"
+	var tl1: String = game.dir.tide_lane_name(Director.dusk_low(d))
+	var tl2: String = game.dir.tide_lane_name(not Director.dusk_low(d))
+	if tl1 != "":
+		lanes_txt += ", %s until midnight" % game.world.lanes[tl1].title
+	if tl2 != "":
+		lanes_txt += ", %s after" % game.world.lanes[tl2].title
+	var l2 := UI.label("They come by %s." % lanes_txt, 15, Color(0.8, 0.86, 0.86))
+	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l2.custom_minimum_size.x = 250
+	preview_box.add_child(l2)
+
+# ---------- boss bar ----------
+func _boss_bar() -> void:
+	boss_box = VBoxContainer.new()
+	boss_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	boss_box.position.y = 74
+	boss_box.custom_minimum_size.x = 520
+	boss_box.visible = false
+	root.add_child(boss_box)
+	var l := UI.title("The One-Clawed Wreck", 24, UI.VIOLET)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_box.add_child(l)
+	boss_bar = ProgressBar.new()
+	boss_bar.custom_minimum_size = Vector2(520, 18)
+	boss_bar.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.03, 0.08)
+	bg.border_color = Color(0.6, 0.45, 0.2)
+	bg.set_border_width_all(2)
+	bg.set_corner_radius_all(6)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = Color(0.55, 0.25, 0.85)
+	fg.set_corner_radius_all(5)
+	boss_bar.add_theme_stylebox_override("background", bg)
+	boss_bar.add_theme_stylebox_override("fill", fg)
+	boss_box.add_child(boss_bar)
+
+# ---------- banner + toasts ----------
+func _banner() -> void:
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	v.position.y = -150
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(v)
+	banner = UI.title("", 64)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_theme_constant_override("outline_size", 12)
+	banner.add_theme_font_override("font", UI.font("CinzelDecorative-Bold"))
+	v.add_child(banner)
+	banner_sub = UI.label("", 26, UI.PALE, "Alegreya")
+	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	banner_sub.add_theme_constant_override("outline_size", 8)
+	v.add_child(banner_sub)
+	banner.modulate.a = 0.0
+	banner_sub.modulate.a = 0.0
+
+var _banner_tw: Tween
+func show_banner(text: String, sub := "", col := UI.GOLD, hold := 2.2) -> void:
+	banner.text = text
+	banner_sub.text = sub
+	banner.add_theme_color_override("font_color", col)
+	if _banner_tw:
+		_banner_tw.kill()
+	_banner_tw = create_tween()
+	banner.scale = Vector2.ONE
+	_banner_tw.tween_property(banner, "modulate:a", 1.0, 0.45)
+	_banner_tw.parallel().tween_property(banner_sub, "modulate:a", 1.0, 0.6)
+	_banner_tw.tween_interval(hold)
+	_banner_tw.tween_property(banner, "modulate:a", 0.0, 0.8)
+	_banner_tw.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.8)
+
+func _toasts() -> void:
+	toasts = VBoxContainer.new()
+	toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	toasts.position = Vector2(-14, 84)
+	toasts.add_theme_constant_override("separation", 6)
+	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(toasts)
+
+func toast(text: String) -> void:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UI.label(text, 18)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 300
+	p.add_child(l)
+	toasts.add_child(p)
+	p.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(3.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	while toasts.get_child_count() > 5:
+		toasts.get_child(0).queue_free()
+		break
+
+func set_hint(t: String) -> void:
+	hint.text = t
+
+# ---------- refresh ----------
+func refresh() -> void:
+	if G.state.is_empty():
+		return
+	day_lbl.text = "Day %d" % int(G.state.day)
+	for k in ["brass", "glass", "charts"]:
+		res_lbls[k].text = str(int(G.state.get(k, 0)))
+	light_bar.max_value = float(G.state.light_max)
+	light_bar.value = float(G.state.light)
+	res_lbls.light.text = "%d" % int(G.state.light)
+	phase_icon.texture = Art.tex("ui/icon_moon" if game and game.dir and game.dir.phase == "night" else "ui/icon_sun")
+
+func _process(_d: float) -> void:
+	if tide_panel and preview:
+		tide_panel.reset_size()
+		preview.position.y = tide_panel.position.y + tide_panel.size.y + 10
+	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
+		boss_box.visible = true
+		boss_bar.max_value = game.dir.boss_ref.maxhp
+		boss_bar.value = game.dir.boss_ref.hp
+	else:
+		boss_box.visible = false
+
+# ---------- dialogs ----------
+func has_dialog() -> bool:
+	return dialog_layer.get_child_count() > 0
+
+func close_dialogs() -> void:
+	for c in dialog_layer.get_children():
+		c.queue_free()
+
+func dialog(title: String, width := 640, parch := true) -> VBoxContainer:
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_STOP
+	dialog_layer.add_child(holder)
+	var d := ColorRect.new()
+	d.color = Color(0.01, 0.03, 0.05, 0.55)
+	d.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(d)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(center)
+	var p := PanelContainer.new()
+	if parch:
+		p.add_theme_stylebox_override("panel", UI.parchment_box())
+	p.custom_minimum_size.x = width
+	center.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	var em := TextureRect.new()
+	em.texture = Art.tex("ui/emblem_top")
+	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	em.custom_minimum_size = Vector2(0, 46)
+	v.add_child(em)
+	if title != "":
+		var t := UI.title(title, 32, Color(0.35, 0.2, 0.06) if parch else UI.GOLD)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if parch:
+			t.add_theme_constant_override("outline_size", 0)
+		v.add_child(t)
+	p.scale = Vector2(0.92, 0.92)
+	p.modulate.a = 0.0
+	p.pivot_offset = Vector2(width * 0.5, 200)
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(p, "modulate:a", 1.0, 0.18)
+	tw.parallel().tween_property(p, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	v.set_meta("holder", holder)
+	return v
+
+func close(v: Control) -> void:
+	if v and v.has_meta("holder"):
+		var h: Control = v.get_meta("holder")
+		if is_instance_valid(h):
+			h.queue_free()
+
+func button_row(v: VBoxContainer, btns: Array) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	for b in btns:
+		h.add_child(b)
+	v.add_child(h)
+	return h
+
+func scene_image(name: String, h := 300) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = Art.scene(name)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.custom_minimum_size = Vector2(0, h)
+	r.clip_contents = true
+	return r

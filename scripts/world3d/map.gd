@@ -1,0 +1,108 @@
+class_name MapData
+extends RefCounted
+# The chapter 1 map, laid out from the design boards. Metres; x east, z south (towards the camera), y up.
+#
+#   Lantern Rock at the top: the lighthouse with the Keeper's cottage against it, the workshop, the dock.
+#   The South Road (day 1): winds down a rocky ridge from the lighthouse, then crosses the tidal flats
+#     on an arched stone causeway to the south islet where the creatures come ashore.
+#   The tidal flats (day 3): at LOW tide the mud dries out and crabs cut straight across it.
+#   The East Sea Lane (day 5): at HIGH tide sea creatures swim in from the east and climb the dock.
+#   The West Causeway (day 10): a second road from the west islet, past the big round platform.
+#   The air (day 14): lantern moths fly straight in from the north-west over the clouds.
+#   North stays under cloud until chapter 2.
+
+const PLATEAU := 3.2
+const LH := Vector3(-0.6, PLATEAU, -2.8)       # lighthouse centre
+const COTTAGE := Vector3(2.5, PLATEAU, -2.6)
+const WORKSHOP := Vector3(-4.6, PLATEAU, -4.4)
+const DOOR := Vector3(-0.4, PLATEAU, 0.2)      # where creatures are headed
+const WEST_PLATFORM := Vector3(-17.0, 1.9, 1.8)
+const WEST_PLATFORM_R := 3.6
+
+# Land, as blobs: c centre, r radii, h top height, seed, flat = top roughness, rot.
+# Every pad also gets a small rock under it automatically (see World), and the ridge under the
+# upper road is made from blobs along the road itself.
+const LAND := [
+	# Lantern Rock
+	{"c": Vector2(0.0, -1.8), "r": Vector2(8.4, 6.6), "h": PLATEAU, "seed": 1, "flat": 0.08, "zone": 0},
+	{"c": Vector2(6.5, 1.6), "r": Vector2(3.4, 2.6), "h": 2.2, "seed": 2, "flat": 0.3, "zone": 0, "rot": 0.5},
+	{"c": Vector2(-6.8, 1.4), "r": Vector2(3.0, 2.4), "h": 2.4, "seed": 3, "flat": 0.3, "zone": 0, "rot": -0.4},
+	# the south islet where the road comes ashore
+	{"c": Vector2(0.4, 35.0), "r": Vector2(5.2, 3.6), "h": 1.15, "seed": 4, "flat": 0.2, "zone": 1},
+	# rocks on the flats
+	{"c": Vector2(-7.0, 21.0), "r": Vector2(2.2, 1.8), "h": 0.9, "seed": 5, "zone": 1},
+	{"c": Vector2(8.5, 27.0), "r": Vector2(2.0, 1.6), "h": 0.8, "seed": 6, "zone": 1},
+	# east
+	{"c": Vector2(14.0, -5.5), "r": Vector2(2.8, 2.2), "h": 1.6, "seed": 9, "zone": 2},
+	{"c": Vector2(19.5, 6.5), "r": Vector2(2.6, 2.0), "h": 1.2, "seed": 10, "zone": 2, "rot": 0.5},
+	{"c": Vector2(26.0, -2.0), "r": Vector2(2.0, 1.6), "h": 1.0, "seed": 11, "zone": 2},
+	# west: the round platform's cliff, and the west islet
+	{"c": Vector2(-17.0, 1.8), "r": Vector2(5.4, 4.6), "h": 1.75, "seed": 12, "zone": 3, "flat": 0.15},
+	{"c": Vector2(-31.5, 3.0), "r": Vector2(4.6, 3.6), "h": 1.4, "seed": 13, "zone": 3, "flat": 0.2},
+	{"c": Vector2(-23.5, -6.0), "r": Vector2(2.6, 2.0), "h": 1.3, "seed": 14, "zone": 3},
+	# north (chapter 2) and far scenery
+	{"c": Vector2(0.0, -21.0), "r": Vector2(6.0, 4.5), "h": 2.6, "seed": 15, "zone": 9},
+	{"c": Vector2(-14.0, -16.0), "r": Vector2(3.5, 2.6), "h": 2.0, "seed": 16, "zone": 9},
+	{"c": Vector2(15.0, -17.0), "r": Vector2(4.0, 3.0), "h": 2.2, "seed": 17, "zone": 9},
+]
+
+# Tidal mud: flat, just above low water, covered at high tide.
+const MUD := [
+	{"c": Vector2(2.0, 24.0), "r": Vector2(9.5, 8.5), "seed": 21},
+	{"c": Vector2(-3.0, 30.0), "r": Vector2(6.0, 4.0), "seed": 22},
+]
+const MUD_Y := 0.05
+
+# Paths creatures walk, as control points with heights. "ridge" = how many of the last points sit on
+# the rocky ridge (the rest of the road is causeway over the flats).
+const LANES := {
+	"road": {"name": "the South Road", "rule": "always", "zone": 1, "from_day": 1, "pts": [
+		Vector3(0.4, 1.25, 35.5), Vector3(0.2, 1.35, 31.5), Vector3(-2.4, 1.45, 27.5), Vector3(-2.8, 1.55, 23.0),
+		Vector3(0.4, 1.65, 19.8), Vector3(2.6, 1.85, 16.4), Vector3(2.0, 2.15, 13.0), Vector3(-1.0, 2.5, 10.4),
+		Vector3(-1.6, 2.9, 7.4), Vector3(0.0, PLATEAU, 4.6), Vector3(-0.3, PLATEAU, 2.4), DOOR]},
+	"flats": {"name": "the Tidal Flats", "rule": "low", "zone": 4, "from_day": 3, "join": "road", "pts": [
+		Vector3(0.4, 1.25, 35.5), Vector3(3.6, MUD_Y, 31.0), Vector3(5.4, MUD_Y, 26.0), Vector3(5.2, MUD_Y, 21.0),
+		Vector3(4.4, 1.0, 18.0), Vector3(2.6, 1.85, 16.4)]},
+	"sea": {"name": "the East Sea Lane", "rule": "high", "zone": 2, "from_day": 5, "sea": true, "pts": [
+		Vector3(44.0, 0.0, 6.0), Vector3(34.0, 0.0, 4.0), Vector3(24.0, 0.0, 3.0), Vector3(15.6, 0.0, 1.6),
+		Vector3(12.4, 1.1, 1.4), Vector3(9.0, 1.1, 1.4), Vector3(7.2, 2.2, 1.6), Vector3(5.0, PLATEAU, 1.4),
+		Vector3(2.4, PLATEAU, 0.8), DOOR]},
+	"west": {"name": "the West Causeway", "rule": "always", "zone": 3, "from_day": 10, "pts": [
+		Vector3(-32.5, 1.45, 3.2), Vector3(-28.0, 1.55, 3.8), Vector3(-23.8, 1.7, 4.4), Vector3(-19.8, 1.9, 4.6),
+		Vector3(-14.4, 1.9, 4.4), Vector3(-10.8, 2.3, 2.6), Vector3(-7.6, 2.8, 1.2), Vector3(-4.6, PLATEAU, 0.8),
+		Vector3(-2.4, PLATEAU, 0.6), DOOR]},
+}
+
+# where the roads are drawn: control-point ranges of the lanes above
+const ROADS := [
+	{"lane": "road", "from": 0, "to": 9, "width": 2.6, "zone": 1},
+	{"lane": "west", "from": 0, "to": 7, "width": 2.4, "zone": 3},
+]
+# road points that run on top of land (ridge blobs are laid under them)
+const RIDGE := {"road": [5, 9], "west": [6, 7]}
+
+# Build pads: position, zone, optional "platform" (the big round platform on the west).
+const PADS := [
+	[Vector3(3.8, PLATEAU, 3.0), 0], [Vector3(-4.4, PLATEAU, 3.0), 0],
+	[Vector3(-4.8, 2.6, 9.8), 1], [Vector3(5.4, 2.0, 12.4), 1], [Vector3(-2.2, 2.1, 15.2), 1],
+	[Vector3(3.4, 1.4, 22.0), 1], [Vector3(-6.4, 1.3, 25.8), 1], [Vector3(3.8, 1.3, 29.0), 1], [Vector3(-5.0, 1.3, 31.4), 1],
+	[Vector3(-6.2, PLATEAU, -0.8), 0], [Vector3(10.2, 1.5, 5.2), 2], [Vector3(14.0, 1.6, -5.5), 2], [Vector3(19.5, 1.2, 6.5), 2],
+	[Vector3(-17.0, 1.9, 1.2), 3, "platform"], [Vector3(-10.4, 2.2, -1.4), 3], [Vector3(-24.0, 1.4, 0.2), 3],
+	[Vector3(-24.6, 1.4, 8.2), 3],
+]
+
+const ZONES := {
+	0: {"name": "Lantern Rock", "c": Vector2(0, -1), "r": Vector2(12, 9)},
+	1: {"name": "the South Road", "c": Vector2(-2, 24), "r": Vector2(9, 15)},
+	2: {"name": "the East Sea", "c": Vector2(22, 1), "r": Vector2(14, 12)},
+	3: {"name": "the West Causeway", "c": Vector2(-23, 1), "r": Vector2(13, 11)},
+	4: {"name": "the Tidal Flats", "c": Vector2(5, 25), "r": Vector2(6, 8), "no_cloud": true},
+	9: {"name": "the North", "c": Vector2(0, -19), "r": Vector2(24, 8)},
+}
+
+const KEEPER_HOME := Vector3(2.0, PLATEAU, 0.4)
+const GIRL_HOME := Vector3(8.2, 2.2, 2.6)
+const STATION := Vector3(5.2, PLATEAU, -0.6)
+const POOL := Vector3(5.4, PLATEAU, -4.0)
+const DOCK := Vector3(11.0, 0.0, 1.4)
+const DOCK_Y := 1.1

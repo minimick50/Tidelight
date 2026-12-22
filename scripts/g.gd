@@ -1,0 +1,238 @@
+extends Node
+
+signal changed
+signal toast(text)
+
+const VERSION := "0.4-chapter1-3d"
+const CHAPTER_DAYS := 20
+
+const SPRITE_H := {
+	"keeper": 2.3, "girl": 2.1, "seal": 1.15,
+	"crab": 1.8, "urchin": 1.7, "bellcrab": 2.3, "boss": 5.6, "moth": 2.3,
+	"harpoon_1": 2.3, "harpoon_2": 2.6, "harpoon_3": 2.9,
+	"bell_1": 2.4, "bell_2": 2.6, "bell_3": 2.8,
+	"lamp_1": 3.1, "lamp_2": 3.4, "lamp_3": 3.7,
+	"watch_1": 3.2, "watch_2": 3.6, "watch_3": 3.9, "watch_4": 4.3,
+	"lighthouse_1": 8.6, "lighthouse_2": 9.6, "lighthouse_3": 9.6, "lighthouse_4": 10.8,
+	"hut_front": 3.4, "boathouse": 5.2, "shed_1": 2.5, "workshop_lh": 6.0,
+	"prop_barrel": 0.9, "prop_rope": 0.55, "prop_bollard": 0.95, "prop_buoy": 1.5, "prop_lantern": 0.7,
+	"prop_sign": 1.4, "prop_kelp": 1.1, "prop_wreck": 2.6, "prop_tidepool": 0.9, "prop_wall": 1.1, "prop_gauge": 1.5,
+	"gull": 1.1, "wild_urchin": 0.8, "wild_hermit": 0.85, "wild_heron": 1.4, "wild_kelpeel": 0.9,
+	"wild_spearcrab": 0.9, "wild_puffer": 0.8, "pet_pebble_puffin": 0.8, "wavecrab": 0.9,
+	"boat_sail": 3.0, "boat_packed": 2.6, "boat_profile": 2.4,
+}
+
+const TOWERS := {
+	"harpoon": {"name": "Harpoon", "desc": "Long-range bolt at one target. Ground only.", "cost": [70, 95, 170], "range": [7.5, 8.2, 9.0],
+		"dmg": [28.0, 46.0, 74.0], "rate": [1.05, 0.95, 0.85], "air": false, "ground": true, "unlock": 1},
+	"bell": {"name": "Fog Bell", "desc": "Rings a shock cone that stuns. Ground only.", "cost": [85, 105, 180], "range": [5.0, 5.4, 5.9],
+		"dmg": [9.0, 15.0, 24.0], "rate": [2.6, 2.4, 2.2], "stun": [0.7, 0.9, 1.15], "air": false, "ground": true, "unlock": 4},
+	"lamp": {"name": "Beacon Lamp", "desc": "Burning beam. Hits air and ground; burns corruption.", "cost": [100, 120, 200], "range": [6.6, 7.1, 7.8],
+		"dmg": [17.0, 28.0, 45.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 11},
+	"watch": {"name": "Storm Watchtower", "desc": "Rapid cannons for flyers. Half damage to ground.", "cost": [90, 110, 160, 220], "range": [9.0, 9.6, 10.3, 11.0],
+		"dmg": [20.0, 32.0, 50.0, 78.0], "rate": [0.7, 0.62, 0.55, 0.5], "air": true, "ground": true, "unlock": 13},
+}
+const MAX_LEVEL_CH1 := 2
+
+const ENEMIES := {
+	"crab": {"name": "Driftwood Crab", "hp": 100.0, "speed": 1.55, "armor": 0.0, "reward": 5, "dmg": 1, "pts": 1.0, "fly": false, "h": "crab"},
+	"urchin": {"name": "Sea Urchin", "hp": 150.0, "speed": 1.25, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "urchin"},
+	"bellcrab": {"name": "Armored Bell Crab", "hp": 380.0, "speed": 0.95, "armor": 0.4, "reward": 14, "dmg": 2, "pts": 3.0, "fly": false, "h": "bellcrab"},
+	"moth": {"name": "Lantern Moth", "hp": 110.0, "speed": 2.1, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 2.0, "fly": true, "h": "moth"},
+	"boss": {"name": "The One-Clawed Wreck", "hp": 7000.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
+}
+
+const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14}
+
+const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10}
+
+const PETS := {
+	"seal": {"name": "The Seal", "desc": "Explores with the girl. Digs faster, sniffs out buried things, +20% brass from trips.", "home": "station", "sprite": "seal_34", "model": "seal"},
+	"gull": {"name": "Driftwood Gull", "desc": "Scouts the fog. +1 Chart every 3 days.", "home": "station", "sprite": "gull_side", "model": "gull", "catch": 7, "from": 3},
+	"hermit": {"name": "Lantern Hermit", "desc": "Its little lamp guards the door. +2 Light.", "home": "station", "sprite": "wild_hermit", "model": "wild_hermit", "catch": 5, "from": 2},
+	"wavecrab": {"name": "Wave Crab", "desc": "Finds sea glass in the surf. +1 Sea Glass every 2 days.", "home": "station", "sprite": "wavecrab", "model": "wavecrab", "catch": 6, "from": 3},
+	"puffer": {"name": "Spirit Pufferfish", "desc": "Glows in the tide pool. +10% brass from kills.", "home": "pool", "sprite": "wild_puffer", "model": "wild_puffer", "fish": true, "from": 8},
+	"kelpeel": {"name": "Kelp Eel", "desc": "Swims the tide pool. Fishing is easier.", "home": "pool", "sprite": "wild_kelpeel", "model": "wild_kelpeel", "fish": true, "from": 8},
+	"puffin": {"name": "Pebble Puffin", "desc": "Brings a pebble of sea glass each dawn.", "home": "station", "sprite": "pet_pebble_puffin", "model": "pet_pebble_puffin", "catch": 7, "from": 16},
+	"heron": {"name": "Old Grey Heron", "desc": "Stands by the pier and spots the fish. +1 fishing cast every day.", "home": "station", "sprite": "wild_heron", "model": "wild_heron", "catch": 8, "from": 11},
+	"spearcrab": {"name": "Spear Crab", "desc": "Sharpens the harpoon bolts with its claws. Harpoons do +10% damage.", "home": "station", "sprite": "wild_spearcrab", "model": "wild_spearcrab", "catch": 9, "from": 17},
+}
+
+# where each pet is found, for the Pets list
+const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by boat", "wavecrab": "the Wreck Shallows, by boat",
+	"puffer": "Fishing, once the Tide Pool is dug", "kelpeel": "Fishing, once the Tide Pool is dug", "puffin": "Gull Rocks, from day 16",
+	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17"}
+
+var state := {}
+var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_settings()
+
+func new_state() -> Dictionary:
+	return {
+		"version": VERSION, "day": 1, "phase": "day", "brass": 160, "glass": 0, "charts": 1,
+		"light": 20, "light_max": 20, "lighthouse": 1, "towers": [], "zones": [0, 1], "map": 3,
+		"pets": ["seal"], "boat_used": false, "kills": 0, "station": false, "pool": false,
+		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
+		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
+		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [],
+	}
+
+func start_new() -> void:
+	state = new_state()
+
+func has_pet(p: String) -> bool:
+	return p in state.get("pets", [])
+
+func has_relic(r: String) -> bool:
+	return r in state.get("relics", [])
+
+func explored(lid: String) -> bool:
+	return lid in state.get("explored", [])
+
+func casts_per_day() -> int:
+	return 3 + (1 if has_pet("heron") else 0)
+
+func zone_open(z: int) -> bool:
+	return z in state.get("zones", [])
+
+func is_calm(day: int) -> bool:
+	return day % 14 == 7
+
+func is_spring(day: int) -> bool:
+	return day % 14 == 0
+
+func is_boss(day: int) -> bool:
+	return day == 20
+
+func tower_unlocked(kind: String) -> bool:
+	return state.day >= TOWERS[kind].unlock
+
+func add(res: String, n: int) -> void:
+	state[res] = int(state.get(res, 0)) + n
+	changed.emit()
+
+func spend(cost: Dictionary) -> bool:
+	for k in cost:
+		if int(state.get(k, 0)) < int(cost[k]):
+			return false
+	for k in cost:
+		state[k] = int(state[k]) - int(cost[k])
+	changed.emit()
+	return true
+
+func can_afford(cost: Dictionary) -> bool:
+	for k in cost:
+		if int(state.get(k, 0)) < int(cost[k]):
+			return false
+	return true
+
+func hp_scale(day: int) -> float:
+	return 1.0 + 0.12 * float(day - 1)
+
+# ---------- saving ----------
+const SAVE_DIR := "user://saves/"
+
+func save_point(kind: String) -> void:
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var data := state.duplicate(true)
+	data["saved_at"] = Time.get_datetime_string_from_system(false, true)
+	data["kind"] = kind
+	var name := "dawn_%03d.json" % int(state.day)
+	if kind == "chapter":
+		name = "chapter_%03d.json" % int(state.day)
+	var f := FileAccess.open(SAVE_DIR + name, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
+		f.close()
+	_prune()
+
+func _prune() -> void:
+	var dawns: Array = []
+	for s in list_saves():
+		if s.file.begins_with("dawn_"):
+			dawns.append(s)
+	dawns.sort_custom(func(a, b): return a.at < b.at)
+	while dawns.size() > 3:
+		DirAccess.remove_absolute(SAVE_DIR + str(dawns.pop_front().file))
+
+func list_saves() -> Array:
+	var out: Array = []
+	var d := DirAccess.open(SAVE_DIR)
+	if d == null:
+		return out
+	for f in d.get_files():
+		if not f.ends_with(".json"):
+			continue
+		var txt := FileAccess.get_file_as_string(SAVE_DIR + f)
+		var data = JSON.parse_string(txt)
+		if typeof(data) == TYPE_DICTIONARY:
+			out.append({"file": f, "day": int(data.get("day", 1)), "kind": str(data.get("kind", "dawn")), "at": str(data.get("saved_at", ""))})
+	out.sort_custom(func(a, b): return a.day > b.day if a.day != b.day else a.file < b.file)
+	return out
+
+func load_save(file: String) -> bool:
+	var txt := FileAccess.get_file_as_string(SAVE_DIR + file)
+	var data = JSON.parse_string(txt)
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	var old_map := int(data.get("map", 0))
+	var base := new_state()
+	for k in base:
+		if not data.has(k):
+			data[k] = base[k]
+	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts"]:
+		data[k] = int(data[k])
+	var zs: Array = []
+	for z in data.zones:
+		zs.append(int(z))
+	data.zones = zs
+	# boat trips used to be menus over three zones; they are islands to walk now
+	var old_trips := {5: "reef", 6: "wreck", 7: "gulls"}
+	for z in old_trips:
+		if z in zs and not old_trips[z] in data.explored:
+			data.explored.append(old_trips[z])
+	if old_map != 3:
+		# a save from before the 3D island: the pads are in new places, so the towers are
+		# refunded in brass and the map is opened up to the day the save was made
+		for tw in data.towers:
+			var info: Dictionary = TOWERS.get(str(tw.kind), {})
+			if info.is_empty():
+				continue
+			for i in int(tw.level) + 1:
+				data.brass = int(data.brass) + int(info.cost[i])
+		data.towers = []
+		var nz: Array = [0]
+		for z in ZONE_REVEAL_DAY:
+			if int(ZONE_REVEAL_DAY[z]) <= int(data.day):
+				nz.append(int(z))
+		for z in zs:
+			if z >= 5:
+				nz.append(z)
+		data.zones = nz
+		data.map = 3
+	state = data
+	return true
+
+func latest_save() -> String:
+	var s := list_saves()
+	s.sort_custom(func(a, b): return a.at > b.at if a.at != b.at else a.day > b.day)
+	return "" if s.is_empty() else str(s[0].file)
+
+func delete_all_saves() -> void:
+	for s in list_saves():
+		DirAccess.remove_absolute(SAVE_DIR + s.file)
+
+func load_settings() -> void:
+	var t := FileAccess.get_file_as_string("user://settings.json")
+	var d = JSON.parse_string(t) if t != "" else null
+	if typeof(d) == TYPE_DICTIONARY:
+		for k in d:
+			settings[k] = d[k]
+
+func save_settings() -> void:
+	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(settings))

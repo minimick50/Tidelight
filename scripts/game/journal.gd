@@ -1,0 +1,2345 @@
+class_name Journal
+extends Control
+# The Keeper's Journal: a parchment book with ribbon tabs and two pages open at a time. Time stands
+# still while it is open: at home, in the middle of a night and out on a trip.
+#
+# To add a section: one line in sections(), or Journal.add_section({...}) from any other file, and
+# a function that returns its pages. A page is a Callable that is handed an empty page and fills it
+# with put_title(), put_text(), put_hand(), put_pic() and the rest, inside an area TEXT wide and
+# high. The book does everything else: the ribbon, the page numbers, turning, keys and the mark for
+# something new.
+#
+# Everything here is drawn by code: the paper and leather are small shaders, the icons and pictures
+# are line drawings in ART, and the handwriting is a set of pen strokes (see Pen).
+
+const PAGE := Vector2(616, 728)
+const TEXT := Vector2(532, 640)
+const COVER := Vector2(24, 22)
+const BOOK := Vector2(1280, 772)
+const RIBBON := Vector2(168, 54)
+const TURN_TIME := 0.5
+
+const BROWN := Color(0.36, 0.22, 0.10)
+const FAINT := Color(0.36, 0.24, 0.13, 0.72)
+const RUST := Color(0.58, 0.20, 0.10)
+const NIGHT_INK := Color(0.13, 0.17, 0.27)
+
+# ---------- the sections ----------
+# id, title and icon (a name in ART, or a texture) make the ribbon, build is handed the journal and
+# returns the pages. col is the colour of the ribbon. new is optional: how many things in it have not
+# been read yet, for the mark on the ribbon and on the button at home.
+static var added: Array = []
+
+# a section from another file; one with the same id takes its place
+static func add_section(s: Dictionary) -> void:
+	added = added.filter(func(o): return o.id != s.id)
+	added.append(s)
+
+static func sections() -> Array:
+	return [
+		{"id": "notes", "title": "Notes", "icon": "notes", "col": Color(0.70, 0.49, 0.17), "build": func(b: Journal): return b._notes(), "new": new_notes},
+		{"id": "relics", "title": "Relics", "icon": "relics", "col": Color(0.16, 0.47, 0.46), "build": func(b: Journal): return b._relics()},
+		{"id": "creatures", "title": "Creatures", "icon": "beasts", "col": Color(0.35, 0.28, 0.40), "build": func(b: Journal): return b._creatures()},
+		{"id": "pets", "title": "Pets & Fish", "icon": "pets", "col": Color(0.69, 0.35, 0.27), "build": func(b: Journal): return b._pets()},
+		{"id": "islands", "title": "Islands", "icon": "isles", "col": Color(0.25, 0.47, 0.33), "build": func(b: Journal): return b._islands()},
+		{"id": "nights", "title": "Nights", "icon": "nights", "col": Color(0.21, 0.32, 0.47), "build": func(b: Journal): return b._nights()},
+		{"id": "asks", "title": "Requests", "icon": "asks", "col": Color(0.52, 0.22, 0.19), "build": func(b: Journal): return b._asks()},
+	] + added
+
+# ---------- opening it from outside ----------
+static var last_section := ""
+
+# Opens the book at a section, or where it was left. Returns null when there is no opening it just
+# now: another page is in the way, or the morning has not got going yet.
+static func open(g, section := "") -> Journal:
+	if g == null or not can_open(g):
+		return null
+	var j := Journal.new()
+	j.game = g
+	j.start_at = section
+	g.hud.dialog_layer.add_child(j)
+	return j
+
+static func can_open(g) -> bool:
+	if g.hud.has_dialog():
+		return false
+	if g.hud.exploring:
+		for c in g.get_children():
+			if c is Expedition:
+				return c.live and not c.paused()
+		return false
+	return not g.busy or (g.dir.phase == "day" and g.requests.settled())
+
+# how many things in the book have not been read yet
+static func unread() -> int:
+	var n := 0
+	for s in sections():
+		if s.has("new"):
+			n += int(s.new.call())
+	return n
+
+static func new_notes() -> int:
+	var n := 0
+	for id in G.state.get("journal", []):
+		if Levels.NOTES.has(id) and not id in G.state.get("read_notes", []):
+			n += 1
+	return n
+
+# Put on the shelf once for each game. From there it hears the J key, at home and on trips, and
+# keeps two tallies as the game goes on: what was sent back to the sea, by kind, and how each night
+# went. A calm night needs no entry: its line in the book says all there is to say.
+static func keep(g) -> void:
+	var s := Shelf.new()
+	s.game = g
+	g.add_child(s)
+
+class Shelf extends Node:
+	var game
+
+	func _ready() -> void:
+		game.dir.killed.connect(func(e): Journal.tally(str(e.kind)))
+		game.dir.night_won.connect(func(): Journal.log_night(game.dir))
+
+	func _unhandled_input(e: InputEvent) -> void:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_J and (game.hud.exploring or not game.busy):
+			if Journal.open(game) != null:
+				get_viewport().set_input_as_handled()
+
+static func tally(kind: String) -> void:
+	var t: Dictionary = G.state.sent_back
+	t[kind] = int(t.get(kind, 0)) + 1
+
+static func log_night(dir: Director) -> void:
+	var st: Dictionary = dir.stats
+	var best := ""
+	var dmg: Dictionary = st.get("dmg", {})
+	for k in ["harpoon", "bell", "lamp", "watch", "beam"]:
+		if float(dmg.get(k, 0.0)) > float(dmg.get(best, 0.0)):
+			best = k
+	var log: Array = G.state.night_log
+	for i in range(log.size() - 1, -1, -1):
+		if int(log[i].d) >= dir.day:
+			log.remove_at(i)
+	log.append({"d": dir.day, "lost": int(st.get("light_lost", 0)), "past": int(st.get("leaked", 0)),
+		"sent": int(st.get("kills", 0)), "best": best})
+
+# the Journal button on the action bar: a small book, and a brass count when something is new
+static func dress(b: Button) -> void:
+	b.icon = art("book", 96.0)
+	b.add_theme_constant_override("icon_max_width", 30)
+	var n := unread()
+	if n <= 0:
+		return
+	var m := Mark.new()
+	m.text = str(n)
+	m.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	m.position = Vector2(-22, -10)
+	m.size = Vector2(32, 32)
+	b.add_child(m)
+	b.tooltip_text += "\n%s" % ("One thing in it you have not read yet." if n == 1 else "%d things in it you have not read yet." % n)
+
+# ---------- the book itself ----------
+var game
+var start_at := ""
+var stage: Control
+var left_page: Control
+var right_page: Control
+var under: Control
+var ribbons: Array = []
+var corner_l: Button
+var corner_r: Button
+var hint: Label
+var pages: Array = []            # every page of the book: {sec, build}
+var firsts := {}                 # section id -> the page it starts on
+var spread := 0
+var turning: Tween
+var leaf: Leaf
+var closing := false
+var was_paused := false
+var just_read: Array = []        # notes on show now, marked as read once they are turned away
+
+static var px := 1.0             # screen pixels per unit of the layout, so drawings are sharp
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	was_paused = get_tree().paused
+	get_tree().paused = true
+	if game is Node:
+		game.process_mode = Node.PROCESS_MODE_PAUSABLE
+	px = clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, 3.0)
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.03, 0.05, 0.62)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+	stage = Control.new()
+	stage.size = BOOK
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage)
+	_cover()
+	_list_pages()
+	_ribbons()
+	under = _paper_edges()
+	stage.add_child(under)
+	corner_l = _corner_button(true)
+	corner_r = _corner_button(false)
+	_layout()
+	resized.connect(_layout)
+	var want := start_at if firsts.has(start_at) else (last_section if firsts.has(last_section) else "notes")
+	spread = _spread_to_open(want)
+	_show_spread()
+	Audio.sfx("page")
+	stage.modulate.a = 0.0
+	stage.pivot_offset = BOOK * 0.5
+	stage.scale = Vector2(0.94, 0.94)
+	var tw := _anim().set_parallel()
+	tw.tween_property(stage, "modulate:a", 1.0, 0.16)
+	tw.tween_property(stage, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _exit_tree() -> void:
+	get_tree().paused = was_paused
+	if is_instance_valid(game) and game is Node:
+		game.process_mode = Node.PROCESS_MODE_INHERIT
+
+func close() -> void:
+	if closing:
+		return
+	closing = true
+	_mark_read()
+	Audio.sfx("page", 0.7)
+	var tw := _anim().set_parallel()
+	tw.tween_property(self, "modulate:a", 0.0, 0.13)
+	tw.tween_property(stage, "scale", Vector2(0.96, 0.96), 0.13)
+	tw.chain().tween_callback(_gone)
+
+# the night can be running at double speed underneath; the book never does
+func _anim() -> Tween:
+	return create_tween().set_ignore_time_scale(true)
+
+func _gone() -> void:
+	queue_free()
+	# the button at home shows how much is left to read
+	if game is Game and game.dir.phase == "day" and not game.hud.exploring:
+		game._update_actions()
+
+func _layout() -> void:
+	var room := size
+	var whole := Vector2(BOOK.x + RIBBON.x - 34.0, BOOK.y + 40.0)
+	stage.position = ((room - whole) * 0.5).floor()
+
+func _input(e: InputEvent) -> void:
+	if closing:
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.pressed:
+		match e.keycode:
+			KEY_ESCAPE, KEY_J:
+				if not e.echo:
+					close()
+			KEY_RIGHT, KEY_D, KEY_PAGEDOWN, KEY_SPACE:
+				turn(1)
+			KEY_LEFT, KEY_A, KEY_PAGEUP:
+				turn(-1)
+			KEY_HOME:
+				go_to(0)
+			_:
+				if e.keycode >= KEY_1 and e.keycode < KEY_1 + ribbons.size():
+					go_to_section(str(ribbons[e.keycode - KEY_1].sec.id))
+				elif e.keycode == KEY_F12:
+					return
+		get_viewport().set_input_as_handled()
+	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			turn(1)
+			get_viewport().set_input_as_handled()
+		elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			turn(-1)
+			get_viewport().set_input_as_handled()
+
+# ---------- pages ----------
+# every section starts on a left-hand page
+func _list_pages() -> void:
+	pages.clear()
+	firsts.clear()
+	for s in sections():
+		if pages.size() % 2 == 1:
+			pages.append({"sec": pages[-1].sec, "build": _blank})
+		firsts[s.id] = pages.size()
+		for b in s.build.call(self):
+			# a page is a Callable, or {build, notes} when it shows notes that count as read once seen
+			var pg: Dictionary = b if b is Dictionary else {"build": b}
+			pg["sec"] = s
+			pages.append(pg)
+	if pages.size() % 2 == 1:
+		pages.append({"sec": pages[-1].sec, "build": _blank})
+
+func _blank(_page: Control) -> void:
+	pass
+
+func _spread_to_open(section: String) -> int:
+	var at: int = firsts[section] / 2
+	if section == "notes":
+		# straight to the first thing that has not been read
+		for i in range(firsts.notes, pages.size()):
+			if pages[i].sec.id != "notes":
+				break
+			for id in pages[i].get("notes", []):
+				if id in G.state.journal and not id in G.state.read_notes:
+					return i / 2
+	elif section == "nights":
+		for i in range(firsts.nights, pages.size()):
+			var days: Array = pages[i].get("days", [])
+			if not days.is_empty() and int(G.state.day) >= int(days[0]) and int(G.state.day) <= int(days[1]):
+				return i / 2
+	return at
+
+func section_now() -> String:
+	return str(pages[spread * 2].sec.id)
+
+func spreads() -> int:
+	return pages.size() / 2
+
+func turn(by: int) -> void:
+	go_to(clampi(spread + by, 0, spreads() - 1))
+
+func go_to_section(id: String) -> void:
+	if firsts.has(id):
+		go_to(_spread_to_open(id))
+
+func _page(i: int) -> Control:
+	var p := Control.new()
+	p.size = PAGE
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var left := i % 2 == 0
+	var bg := ColorRect.new()
+	bg.size = PAGE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.material = paper_mat(-1.0 if left else 1.0, float(i % 23))
+	p.add_child(bg)
+	var c := Control.new()
+	c.name = "Text"
+	c.position = Vector2(38, 40) if left else Vector2(46, 40)
+	c.size = TEXT
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_meta("boxes", [])
+	p.add_child(c)
+	pages[i].build.call(c)
+	var no := UI.label(str(i + 1), 17, FAINT, "Alegreya")
+	no.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	no.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	no.position = Vector2(PAGE.x * 0.5 - 40, PAGE.y - 42)
+	no.size = Vector2(80, 24)
+	p.add_child(no)
+	return p
+
+func _set_page(left: bool, p: Control) -> void:
+	p.position = COVER + Vector2(0.0 if left else PAGE.x, 0.0)
+	if p.get_parent():
+		p.reparent(stage, false)
+	else:
+		stage.add_child(p)
+	stage.move_child(p, under.get_index() + 1)
+	if left:
+		left_page = p
+	else:
+		right_page = p
+
+func _show_spread() -> void:
+	for p in [left_page, right_page]:
+		if p != null and is_instance_valid(p):
+			p.queue_free()
+	_set_page(true, _page(spread * 2))
+	_set_page(false, _page(spread * 2 + 1))
+	_after_turn()
+
+func _after_turn() -> void:
+	last_section = section_now()
+	just_read = []
+	for i in [spread * 2, spread * 2 + 1]:
+		just_read += pages[i].get("notes", [])
+	for r in ribbons:
+		r.active = r.sec.id == last_section
+		r.fresh = int(r.sec.new.call()) if r.sec.has("new") else 0
+		r.queue_redraw()
+	corner_l.visible = spread > 0
+	corner_r.visible = spread < spreads() - 1
+
+func _mark_read() -> void:
+	for id in just_read:
+		if id in G.state.journal and not id in G.state.read_notes:
+			G.state.read_notes.append(id)
+	just_read = []
+
+# The leaf that turns is drawn from pictures of its two sides, bent as it comes over. The pages
+# underneath are already the right ones.
+func go_to(to: int) -> void:
+	if closing or to == spread:
+		return
+	_end_turn()
+	_mark_read()
+	var fwd := to > spread
+	var front := right_page if fwd else _page(to * 2 + 1)
+	var back := _page(to * 2) if fwd else left_page
+	leaf = Leaf.new()
+	leaf.position = COVER + Vector2(PAGE.x, 0)
+	leaf.size = PAGE
+	leaf.front = _picture_of(front)
+	leaf.back = _picture_of(back)
+	leaf.t = 0.0 if fwd else 1.0
+	leaf.set_meta("stays", back if fwd else front)
+	leaf.set_meta("fwd", fwd)
+	stage.add_child(leaf)
+	stage.move_child(leaf, corner_l.get_index())
+	spread = to
+	_set_page(not fwd, _page(to * 2 + 1) if fwd else _page(to * 2))
+	corner_l.visible = false
+	corner_r.visible = false
+	Audio.sfx("page")
+	turning = _anim()
+	turning.tween_property(leaf, "t", 1.0 if fwd else 0.0, TURN_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	turning.tween_callback(_end_turn)
+	for r in ribbons:
+		r.active = r.sec.id == section_now()
+		r.queue_redraw()
+
+func _end_turn() -> void:
+	if leaf == null:
+		return
+	if turning:
+		turning.kill()
+		turning = null
+	var fwd: bool = leaf.get_meta("fwd")
+	var stays: Control = leaf.get_meta("stays")
+	var gone := left_page if fwd else right_page
+	_set_page(fwd, stays)
+	gone.queue_free()
+	leaf.queue_free()
+	leaf = null
+	_after_turn()
+
+# a page rendered on its own, for the leaf
+func _picture_of(p: Control) -> ViewportTexture:
+	var sv := SubViewport.new()
+	sv.disable_3d = true
+	sv.transparent_bg = true
+	sv.size = Vector2i(PAGE * px)
+	sv.size_2d_override = Vector2i(PAGE)
+	sv.size_2d_override_stretch = true
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	leaf.add_child(sv)
+	p.position = Vector2.ZERO
+	if p.get_parent():
+		p.reparent(sv, false)
+	else:
+		sv.add_child(p)
+	return sv.get_texture()
+
+# ---------- the cover, the edges of the pages, ribbons and corners ----------
+func _cover() -> void:
+	var sh := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.05, 0.06)
+	sb.set_corner_radius_all(16)
+	sb.shadow_color = Color(0, 0, 0, 0.55)
+	sb.shadow_size = 34
+	sb.shadow_offset = Vector2(0, 12)
+	sh.add_theme_stylebox_override("panel", sb)
+	sh.size = BOOK
+	sh.mouse_filter = Control.MOUSE_FILTER_STOP
+	stage.add_child(sh)
+	var c := ColorRect.new()
+	c.size = BOOK
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.material = _mat("leather", LEATHER, {"size": BOOK})
+	stage.add_child(c)
+	for i in 4:
+		var t := TextureRect.new()
+		t.texture = art("corner", 104.0)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.size = Vector2(104, 104)
+		t.pivot_offset = t.size * 0.5
+		t.rotation = i * PI * 0.5
+		t.position = [Vector2(-7, -7), Vector2(BOOK.x - 97, -7), Vector2(BOOK.x - 97, BOOK.y - 97), Vector2(-7, BOOK.y - 97)][i]
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage.add_child(t)
+	hint = UI.label("Arrow keys, the wheel or a page corner turn the page.     J or Esc closes the book.", 18, Color(0.93, 0.89, 0.80, 0.92))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.position = Vector2(0, BOOK.y + 12)
+	hint.size = Vector2(BOOK.x, 26)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(hint)
+	var x := Button.new()
+	x.flat = true
+	x.focus_mode = Control.FOCUS_NONE
+	x.icon = art("shut", 46.0)
+	x.expand_icon = true
+	x.size = Vector2(46, 46)
+	x.pivot_offset = Vector2(23, 23)
+	x.position = Vector2(BOOK.x + 26, 0)
+	x.tooltip_text = "Close the journal (J)"
+	for st in ["normal", "hover", "pressed", "focus"]:
+		x.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	x.mouse_entered.connect(func(): x.scale = Vector2(1.1, 1.1); Audio.sfx("hover", 0.4))
+	x.mouse_exited.connect(func(): x.scale = Vector2.ONE)
+	x.pressed.connect(close)
+	stage.add_child(x)
+
+# the block of pages underneath, seen as a few edges on the outside
+func _paper_edges() -> Control:
+	var c := Control.new()
+	c.position = COVER
+	c.size = Vector2(PAGE.x * 2.0, PAGE.y)
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.draw.connect(func():
+		for i in range(6, 0, -1):
+			var g := float(i) * 1.5
+			var r := Rect2(-g, 2.0 - g * 0.15, c.size.x + g * 2.0, c.size.y - 2.0 + g * 0.8)
+			c.draw_rect(r, Color(0.47, 0.35, 0.21) if i % 2 == 0 else Color(0.80, 0.69, 0.50))
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.70, 0.58, 0.40)))
+	return c
+
+func _ribbons() -> void:
+	var all := sections()
+	var y := 74.0
+	var step := minf(72.0, (BOOK.y - 74.0 - 60.0 - RIBBON.y) / maxf(1.0, all.size() - 1.0))
+	for s in all:
+		var r := Ribbon.new()
+		r.sec = s
+		r.book = self
+		r.position = Vector2(BOOK.x - 40.0, y)
+		r.size = RIBBON
+		stage.add_child(r)
+		ribbons.append(r)
+		y += step
+
+func _corner_button(left: bool) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.size = Vector2(76, 76)
+	b.position = COVER + (Vector2(0, PAGE.y - 76) if left else Vector2(PAGE.x * 2.0 - 76, PAGE.y - 76))
+	b.tooltip_text = "Back a page" if left else "Turn the page"
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var t := TextureRect.new()
+	t.texture = art("curl", 76.0)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.size = b.size
+	t.flip_h = left
+	t.pivot_offset = Vector2(0, 76) if left else Vector2(76, 76)
+	t.scale = Vector2(0.62, 0.62)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(t)
+	b.mouse_entered.connect(func(): _anim().tween_property(t, "scale", Vector2(0.86, 0.86), 0.12); Audio.sfx("hover", 0.4))
+	b.mouse_exited.connect(func(): _anim().tween_property(t, "scale", Vector2(0.62, 0.62), 0.12))
+	b.pressed.connect(func(): turn(-1 if left else 1))
+	stage.add_child(b)
+	return b
+
+# ---------- putting things on a page ----------
+# Every block of writing is noted down on the page with the space it takes, so the check can see
+# that nothing overlaps and nothing runs off the paper.
+static func _box(page: Control, r: Rect2, what: String) -> void:
+	page.get_meta("boxes").append([r, what])
+
+# Writing in one of the game's fonts. Returns how far down the page it reaches.
+static func put_text(page: Control, text: String, at: Vector2, width: float, fs := 20, opt := {}) -> float:
+	var f: Font = UI.font(opt.get("font", "Alegreya"))
+	var align: int = opt.get("align", HORIZONTAL_ALIGNMENT_LEFT)
+	var h := f.get_multiline_string_size(text, align, width, fs, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y
+	var l := UI.ink(text, fs, opt.get("font", "Alegreya"))
+	l.add_theme_color_override("font_color", opt.get("col", UI.INK))
+	l.add_theme_constant_override("line_spacing", 0)
+	l.horizontal_alignment = align
+	l.position = at
+	l.size = Vector2(width, h)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(l)
+	var w := minf(width, f.get_multiline_string_size(text, align, width, fs, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).x)
+	var x := at.x
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (width - w) * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += width - w
+	_box(page, Rect2(x, at.y, w, h), text)
+	return at.y + h
+
+# The same in somebody's handwriting (see Pen.HANDS).
+static func put_hand(page: Control, text: String, at: Vector2, width: float, fs := 28.0, opt := {}) -> float:
+	var s := Scrawl.new()
+	s.setup(text, opt.get("hand", "keeper"), fs, width, opt.get("col", UI.INK), opt.get("align", HORIZONTAL_ALIGNMENT_LEFT), opt.get("lead", 1.3))
+	s.position = at
+	page.add_child(s)
+	var r := s.ink_rect()
+	_box(page, Rect2(at + r.position, r.size), text)
+	return at.y + s.size.y
+
+static func put_pic(page: Control, tex: Texture2D, r: Rect2, opt := {}) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.position = r.position
+	t.size = r.size
+	t.flip_h = opt.get("flip", false)
+	t.modulate = opt.get("col", Color.WHITE)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if opt.has("mat"):
+		t.material = opt.mat
+	if opt.has("turn"):
+		t.pivot_offset = r.size * 0.5
+		t.rotation = deg_to_rad(float(opt.turn))
+	page.add_child(t)
+	return t
+
+# a small ink icon from ART
+static func put_icon(page: Control, name: String, at: Vector2, s := 28.0, col := UI.INK) -> void:
+	put_pic(page, art(name, s), Rect2(at, Vector2(s, s)), {"col": col})
+
+# the head of a page: a title, a line in the Keeper's hand, and a flourish underneath
+static func put_title(page: Control, title: String, sub := "", fs := 34) -> float:
+	var y := put_text(page, title, Vector2(0, -4), TEXT.x, fs, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)})
+	if sub != "":
+		y = put_hand(page, sub, Vector2(0, y + 1), TEXT.x, 25.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+	put_pic(page, art("flourish", 300.0), Rect2(TEXT.x * 0.5 - 150, y + 2, 300, 18), {"col": Color(BROWN, 0.8)})
+	return y + 30.0
+
+static func put_line(page: Control, y: float, x0 := 0.0, x1 := TEXT.x, a := 0.3) -> void:
+	var r := ColorRect.new()
+	r.color = Color(BROWN, a)
+	r.position = Vector2(x0, y)
+	r.size = Vector2(x1 - x0, 1.5)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(r)
+
+# a puddle of watercolour, to sit behind a picture
+static func put_wash(page: Control, r: Rect2, col: Color, seed_no := 1.0) -> void:
+	var c := ColorRect.new()
+	c.position = r.position
+	c.size = r.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.material = _mat("wash%s%s" % [col.to_html(), r.size], WASH, {"tint": col, "size": r.size, "seed": seed_no}, false)
+	page.add_child(c)
+
+# One of the game's own creature pictures as a painting on the page. sort: "clean", "corrupt" (no
+# warm light left in it) or "dark" (only its shape, for what has not been met)
+static func put_beast(page: Control, sprite: String, r: Rect2, sort := "clean", opt := {}) -> TextureRect:
+	var o := opt.duplicate()
+	o["mat"] = _mat("paint_" + sort, PAINT, {"dark": 1.0 if sort == "dark" else 0.0, "corrupt": 1.0 if sort == "corrupt" else 0.0})
+	return put_pic(page, Art.sprite(sprite), r, o)
+
+# ---------- pictures and materials ----------
+static var _pics := {}
+static var _shaders := {}
+static var _mats := {}
+
+# a drawing from ART, sharp at the size it is shown
+static func art(name: String, show: float) -> Texture2D:
+	var key := "%s|%d" % [name, roundi(show * px)]
+	if _pics.has(key):
+		return _pics[key]
+	var a: Array = ART[name]
+	var body: String = a[1]
+	if a.size() > 2 and float(a[2]) > 0.0:
+		# the plain icons are drawn in white, to be coloured where they are used
+		body = '<g fill="none" stroke="#fff" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round">%s</g>' % [a[2], body]
+	var t := svg(body, a[0], show / (a[0] as Vector2).x)
+	_pics[key] = t
+	return t
+
+static func svg(body: String, box: Vector2, k := 1.0) -> Texture2D:
+	var img := Image.new()
+	var err := img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">%s</svg>' % [box.x, box.y, box.x, box.y, body], maxf(k * px, 0.05))
+	if err != OK or img.is_empty():
+		push_warning("journal: a drawing could not be read")
+		img = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+static func _mat(key: String, code: String, params := {}, shared := true) -> ShaderMaterial:
+	if shared and _mats.has(key):
+		return _mats[key]
+	var sid := code.hash()
+	if not _shaders.has(sid):
+		var sh := Shader.new()
+		sh.code = code.replace("//NOISE", NOISE)
+		_shaders[sid] = sh
+	var m := ShaderMaterial.new()
+	m.shader = _shaders[sid]
+	for k in params:
+		m.set_shader_parameter(k, params[k])
+	if shared:
+		_mats[key] = m
+	return m
+
+static func paper_mat(side: float, seed_no: float) -> ShaderMaterial:
+	return _mat("paper%d_%d" % [side, seed_no], PAPER, {"side": side, "seed": seed_no, "size": PAGE})
+
+# ---------- the moving parts ----------
+# A cloth tab at the edge of the book. The one for the open section is pulled out further.
+class Ribbon extends Control:
+	var sec: Dictionary
+	var book: Journal
+	var active := false
+	var fresh := 0
+	var out := 0.0
+	var over := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tooltip_text = sec.title
+		mouse_entered.connect(func(): over = true; Audio.sfx("hover", 0.4))
+		mouse_exited.connect(func(): over = false)
+
+	func _process(delta: float) -> void:
+		var want := 1.0 if active else (0.55 if over else 0.0)
+		if absf(out - want) > 0.004:
+			out = lerpf(out, want, 1.0 - exp(-14.0 * delta))
+			queue_redraw()
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			Audio.sfx("click")
+			book.go_to_section(str(sec.id))
+
+	func _draw() -> void:
+		var x := -26.0 + out * 26.0
+		var c: Color = sec.get("col", Color(0.45, 0.36, 0.26))
+		var icon: Texture2D = sec.icon if sec.icon is Texture2D else Journal.art(sec.icon, 25.0)
+		var lit := 0.80 + 0.28 * out
+		draw_texture_rect(Journal.art("cloth_shadow", RIBBON.x), Rect2(Vector2(x + 2, 5), RIBBON), false, Color(0, 0, 0, 0.42))
+		draw_texture_rect(Journal.art("cloth", RIBBON.x), Rect2(Vector2(x, 0), RIBBON), false, Color(c.r * lit, c.g * lit, c.b * lit))
+		draw_texture_rect(Journal.art("cloth_trim", RIBBON.x), Rect2(Vector2(x, 0), RIBBON), false, Color(1, 1, 1, 0.9))
+		var pale := Color(1.0, 0.94, 0.80, 0.86 + 0.14 * out)
+		draw_texture_rect(icon, Rect2(x + 34, 14, 25, 25), false, pale)
+		draw_string_outline(UI.font("Cinzel"), Vector2(x + 64, 33), sec.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.05, 0.03, 0.02, 0.55))
+		draw_string(UI.font("Cinzel"), Vector2(x + 64, 33), sec.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, pale)
+		if fresh > 0:
+			Journal.Mark.paint(self, Vector2(x + 34, 9), str(fresh), 11.0)
+
+# a brass disc with a number on it: something new
+class Mark extends Control:
+	var text := ""
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		paint(self, size * 0.5, text, size.x * 0.40)
+
+	static func paint(on: CanvasItem, c: Vector2, s: String, r: float) -> void:
+		on.draw_circle(c + Vector2(1, 2), r + 1.5, Color(0, 0, 0, 0.4), true, -1.0, true)
+		on.draw_circle(c, r + 1.5, Color(0.20, 0.10, 0.03), true, -1.0, true)
+		on.draw_circle(c, r, Color(0.86, 0.60, 0.22), true, -1.0, true)
+		on.draw_circle(c - Vector2(r, r) * 0.12, r * 0.80, Color(1.0, 0.84, 0.48), true, -1.0, true)
+		var fs := int(r * 1.5)
+		on.draw_string(UI.font("AlegreyaSans-Bold"), c + Vector2(-r, fs * 0.33), s, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(0.20, 0.10, 0.03))
+
+# The page that is turning: two pictures on a sheet that bends. x runs out from the spine, z comes
+# up towards the reader; near the middle of the turn the outer edge leads.
+class Leaf extends Control:
+	var front: Texture2D
+	var back: Texture2D
+	var t := 0.0:
+		set(v):
+			t = v
+			queue_redraw()
+	const N := 26
+	const EYE := 2700.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var bend := sin(t * PI) * 1.45
+		var at := PackedVector2Array([Vector2.ZERO])
+		var phis := PackedFloat32Array()
+		var p := Vector2.ZERO
+		for i in N:
+			var phi := clampf(t * PI + bend * ((i + 0.5) / N - 0.5), 0.0, PI)
+			phis.append(phi)
+			p += Vector2(cos(phi), sin(phi)) * w / N
+			at.append(p)
+		var lo := 0.0
+		var hi := 0.0
+		var xs := PackedFloat32Array()
+		var ks := PackedFloat32Array()
+		for q in at:
+			var k := EYE / (EYE - q.y)
+			ks.append(k)
+			xs.append(q.x * k)
+			lo = minf(lo, q.x * k)
+			hi = maxf(hi, q.x * k)
+		# its shadow on the pages below
+		var dark := 0.34 * sin(t * PI)
+		_shade(0.0, minf(hi + 70.0 * sin(t * PI), w), dark)
+		_shade(0.0, maxf(lo - 70.0 * sin(t * PI), -w), dark)
+		for i in N:
+			var phi := phis[i]
+			var face := xs[i + 1] >= xs[i]
+			var u0 := float(i) / N
+			var u1 := float(i + 1) / N
+			var l0 := _light(phis[maxi(i - 1, 0)] if i > 0 else phi, face)
+			var l1 := _light(phi, face)
+			var c0 := Color(l0, l0, l0)
+			var c1 := Color(l1, l1, l1)
+			var quad := PackedVector2Array([Vector2(xs[i], h * 0.5 * (1.0 - ks[i])), Vector2(xs[i + 1], h * 0.5 * (1.0 - ks[i + 1])),
+				Vector2(xs[i + 1], h * 0.5 * (1.0 + ks[i + 1])), Vector2(xs[i], h * 0.5 * (1.0 + ks[i]))])
+			if absf(xs[i + 1] - xs[i]) < 0.05:
+				continue
+			var uv := PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)])
+			if not face:
+				uv = PackedVector2Array([Vector2(1.0 - u0, 0), Vector2(1.0 - u1, 0), Vector2(1.0 - u1, 1), Vector2(1.0 - u0, 1)])
+			draw_polygon(quad, PackedColorArray([c0, c1, c1, c0]), uv, front if face else back)
+
+	func _light(phi: float, face: bool) -> float:
+		# lit from the upper left: the side that tips that way stays bright
+		return 1.0 - 0.42 * sin(phi) * (0.75 if face else 1.0) - (0.10 * sin(phi * 2.0) if face else -0.05 * sin(phi * 2.0))
+
+	func _shade(x0: float, x1: float, a: float) -> void:
+		if absf(x1 - x0) < 2.0:
+			return
+		var xm := lerpf(x0, x1, 0.75)
+		for s in [[x0, xm, a, a * 0.8], [xm, x1, a * 0.8, 0.0]]:
+			draw_polygon(PackedVector2Array([Vector2(s[0], 2), Vector2(s[1], 2), Vector2(s[1], size.y - 2), Vector2(s[0], size.y - 2)]),
+				PackedColorArray([Color(0.1, 0.05, 0.0, s[2]), Color(0.1, 0.05, 0.0, s[3]), Color(0.1, 0.05, 0.0, s[3]), Color(0.1, 0.05, 0.0, s[2])]))
+
+# A block of handwriting. Each letter is set down a little differently every time.
+class Scrawl extends Control:
+	var lines: PackedStringArray = []
+	var hand := "keeper"
+	var fs := 28.0
+	var col := Color.BLACK
+	var align := HORIZONTAL_ALIGNMENT_LEFT
+	var pitch := 36.0
+	var widths := PackedFloat32Array()
+
+	func setup(text: String, h: String, font_size: float, width: float, c: Color, al: int, lead := 1.3) -> void:
+		hand = h
+		fs = font_size
+		col = c
+		align = al
+		pitch = fs * lead
+		lines = Pen.wrap(text, hand, fs, width)
+		for l in lines:
+			widths.append(Pen.width(l, hand, fs))
+		size = Vector2(width, pitch * lines.size())
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func line_x(i: int) -> float:
+		if align == HORIZONTAL_ALIGNMENT_CENTER:
+			return (size.x - widths[i]) * 0.5
+		if align == HORIZONTAL_ALIGNMENT_RIGHT:
+			return size.x - widths[i]
+		return 0.0
+
+	func ink_rect() -> Rect2:
+		var a := INF
+		var b := 0.0
+		for i in lines.size():
+			a = minf(a, line_x(i))
+			b = maxf(b, line_x(i) + widths[i])
+		return Rect2(a if lines.size() > 0 else 0.0, 0, maxf(0.0, b - a), size.y)
+
+	func _draw() -> void:
+		var sh := Pen.sheet(hand, fs)
+		var tex: Texture2D = sh.tex
+		var k: float = fs / sh.em
+		var shake: float = Pen.HANDS[hand].shake
+		var rng := RandomNumberGenerator.new()
+		rng.seed = lines.size() * 7919 + int(fs)
+		for i in lines.size():
+			var x := line_x(i)
+			var base := pitch * i + pitch * 0.5 + fs * 0.27
+			var drift := rng.randf_range(-0.5, 0.5) * shake
+			for ch in lines[i]:
+				var adv := Pen.advance(ch, hand) * fs / 100.0
+				if ch != " ":
+					var g: Dictionary = sh.map.get(ch, sh.map["?"])
+					var v: Array = g.v[rng.randi() % g.v.size()]
+					draw_set_transform(Vector2(x, base + drift + rng.randf_range(-0.016, 0.016) * fs * shake), rng.randf_range(-0.018, 0.018) * shake, Vector2(k, k))
+					draw_texture_rect_region(tex, Rect2(-v[1], v[0].size), v[0], col)
+				x += adv
+		draw_set_transform(Vector2.ZERO)
+
+# No font in the game looks handwritten, so the book has its own pen. Every letter is a few strokes
+# (small letters 50 high, capitals 95, y up), inked with a nib that is thin going up and thick
+# coming down. Every writer holds it differently. The letters are drawn once per writer and size
+# onto a sheet, a few of them twice so that a word never looks printed.
+class Pen:
+	const HANDS := {
+		"keeper": {"slant": 0.16, "thin": 2.8, "thick": 7.8, "wide": 1.0, "track": 2.0, "space": 32.0, "shake": 1.0},
+		"captain": {"slant": 0.34, "thin": 2.0, "thick": 7.2, "wide": 0.95, "track": 1.0, "space": 34.0, "shake": 0.6},
+		"emm": {"slant": 0.05, "thin": 3.2, "thick": 6.4, "wide": 1.06, "track": 4.0, "space": 34.0, "shake": 0.9},
+		"diary": {"slant": 0.26, "thin": 2.4, "thick": 7.8, "wide": 0.94, "track": 1.5, "space": 34.0, "shake": 2.0},
+		"carved": {"slant": 0.0, "thin": 5.0, "thick": 6.4, "wide": 1.04, "track": 5.0, "space": 36.0, "shake": 0.35},
+		"girl": {"slant": 0.02, "thin": 5.4, "thick": 6.2, "wide": 1.05, "track": 4.0, "space": 36.0, "shake": 1.6},
+	}
+	const SWAP := {"\u2019": "'", "\u2018": "'", "\u201c": "\"", "\u201d": "\"", "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ",
+		"\u00e9": "e", "\u00e8": "e", "\u00ea": "e", "\u00e0": "a", "\u00e2": "a", "\u00f6": "o", "\u00fc": "u", "\u00e4": "a", "\u00ef": "i", "\u00e7": "c"}
+	# letter, how far the pen moves on, then its strokes as points
+	const LETTERS := """a 55|40,41 29,50 12,40 5,19 14,1 28,8 39,32;41,50 39,28 40,8 46,1 56,11
+b 52|3,90 10,99 9,60 9,8;9,28 21,47 37,46 43,25 33,4 18,0 9,9
+c 45|39,41 29,50 12,41 5,20 14,2 29,1 43,13
+d 57|40,41 29,50 12,40 5,19 14,1 28,8 39,32;43,99 41,55 39,14 46,1 57,11
+e 45|7,23 24,26 38,37 30,50 14,44 5,24 12,3 27,0 44,13
+f 35|46,90 34,100 24,88 20,50 17,10 13,-22 4,-40;6,47 20,49 38,51
+g 51|40,41 29,50 12,40 5,20 14,3 28,9 39,32;41,50 40,14 37,-22 25,-42 8,-40 3,-28 18,-14 52,8
+h 55|3,90 10,99 9,50 8,0;8,24 20,46 33,49 39,34 38,10 44,1 55,11
+i 25|3,39 11,50 10,20 14,2 26,11;14,69 16,71
+j 24|13,50 13,8 9,-28 -4,-43 -14,-36;16,69 18,71
+k 50|3,90 10,99 9,50 8,0;38,49 24,33 10,24;15,27 28,12 40,1 51,10
+l 26|3,90 11,99 10,50 10,12 16,1 27,11
+m 76|2,39 9,50 9,25 7,0;8,24 18,46 29,49 34,36 32,0;33,24 43,46 54,49 60,34 58,10 64,1 76,11
+n 55|2,39 9,50 9,25 7,0;8,24 20,46 33,49 39,34 38,10 44,1 55,11
+o 49|28,50 11,42 5,21 14,2 29,1 42,18 41,40 28,50 24,46
+p 52|2,39 9,50 9,10 6,-45;8,26 20,47 36,46 43,25 33,4 18,0 8,8
+q 53|40,41 29,50 12,40 5,19 14,1 28,8 39,32;41,50 39,8 36,-32 40,-45 52,-32
+r 37|2,39 9,50 9,25 7,0;8,24 17,43 28,50 38,43
+s 40|34,43 23,51 11,43 14,30 28,21 34,9 22,0 5,7
+t 33|17,80 14,40 14,10 20,1 33,11;1,50 16,51 33,53
+u 56|3,41 9,50 7,20 14,2 27,6 39,28;41,50 39,18 45,1 56,11
+v 43|3,43 9,50 14,26 20,2;20,2 31,20 40,42 36,51
+w 66|3,43 9,50 12,24 19,2;19,2 28,18 34,42;34,42 36,18 43,2;43,2 54,20 63,42 58,51
+x 46|3,43 12,50 22,26 34,2 46,10;42,49 24,27 4,1
+y 51|3,41 9,50 7,22 14,3 27,7 39,30;41,50 39,8 34,-26 20,-43 4,-38 2,-26 18,-12 51,8
+z 44|5,45 20,48 37,48;37,48 21,25 4,2;4,2 20,5 42,5
+A 66|2,-1 20,32 41,95;41,95 48,50 56,6 67,6;14,32 34,37 56,37
+B 59|13,92 12,50 8,0;3,82 20,96 43,92 48,72 35,55 14,50;14,50 42,51 55,28 41,4 18,-1 4,8
+C 60|57,80 46,95 26,92 9,64 8,28 25,1 46,3 61,20
+D 71|15,92 12,45 9,0;3,84 28,97 56,84 65,48 49,11 22,-2 4,5
+E 56|52,84 37,96 17,86 17,64 34,53;34,53 12,46 6,20 21,0 42,4 57,20
+F 54|22,91 20,50 16,8 6,-2;3,82 22,94 42,92 60,99;8,50 26,52 44,56
+G 66|58,80 46,95 26,92 9,64 8,28 23,1 43,6 56,24 58,42;36,41 56,42 68,45
+H 68|13,94 11,50 8,0;56,97 54,50 54,8 60,1 70,9;3,48 30,51 62,55
+I 34|19,94 17,50 14,1;4,92 18,95 36,98;1,1 14,0 30,3
+J 42|33,95 32,50 28,8 15,-12 -2,-2;13,92 32,95 50,98
+K 63|13,94 11,50 8,0;56,95 36,68 14,46;20,51 36,26 52,2 65,9
+L 54|17,96 14,50 11,3;1,8 11,3 28,2 44,2 56,16
+M 83|3,-1 11,40 18,93;18,93 28,50 40,14;40,14 54,54 69,95;69,95 70,46 73,4 84,8
+N 70|5,-1 11,45 14,93;14,93 32,48 54,3;54,3 57,50 64,98
+O 72|37,96 15,84 6,46 18,6 40,-1 61,18 66,56 53,88 34,97 26,90
+P 56|15,92 12,45 9,0;3,82 24,97 47,92 54,70 40,49 14,45
+Q 74|37,96 15,84 6,46 18,6 40,-1 61,18 66,56 53,88 34,97 26,90;38,22 54,2 74,-8
+R 65|15,92 12,45 9,0;3,82 24,97 46,92 52,71 38,51 14,47;26,48 40,22 54,2 67,8
+S 53|48,82 36,96 17,91 11,72 26,54 43,38 45,15 28,-1 5,10
+T 54|30,94 28,50 24,0;1,84 13,95 36,93 60,99
+U 71|7,94 7,42 15,6 33,0 50,18 57,48;59,97 56,42 58,6 72,9
+V 58|3,90 12,93 20,50 29,2;29,2 44,48 58,97
+W 86|3,88 11,92 16,46 25,2;25,2 36,42 45,80;45,80 50,40 59,2;59,2 73,48 85,97
+X 62|6,90 18,88 36,42 54,2 66,10;58,96 34,52 3,0
+Y 56|5,90 14,92 20,64 33,48;58,97 44,66 33,48;33,48 30,24 27,0
+Z 60|6,86 24,93 55,93;55,93 30,48 3,3;3,3 28,5 60,10
+0 48|25,80 9,66 5,34 16,2 34,4 44,34 40,68 25,80 20,76
+1 33|7,62 22,81;22,81 20,40 18,0
+2 46|7,62 18,79 34,76 37,58 23,30 5,3;5,3 24,4 46,8
+3 44|8,70 22,80 36,72 33,53 17,44;17,44 37,40 41,18 26,0 5,8
+4 48|31,81 19,56 5,28;5,28 24,28 48,31;34,54 32,24 29,-4
+5 45|15,78 12,62 10,45;10,45 28,50 41,33 35,8 20,-1 4,7;15,78 28,79 44,83
+6 45|38,80 19,64 6,34 10,6 26,0 40,14 37,34 22,42 8,28
+7 45|5,74 24,78 45,80;45,80 30,44 19,-1;16,38 38,43
+8 47|36,66 24,80 11,70 15,53 32,38 41,18 28,0 11,6 8,24 21,42 37,58 36,66
+9 46|39,62 28,79 12,73 8,53 20,40 35,51 40,68;41,68 38,34 31,-2
+. 17|6,2 8,3
+, 17|8,4 9,-3 3,-14
+' 11|9,99 6,82
+" 22|8,99 5,82;18,99 15,82
+! 21|12,97 9,50 7,26;6,2 8,3
+? 38|6,78 18,95 33,88 33,66 19,48 16,27;14,2 16,3
+- 34|5,29 28,31
+: 17|7,2 9,3;9,38 11,39
+; 17|8,4 9,-3 3,-14;9,38 11,39
+( 28|24,104 10,74 7,34 18,-14
+) 28|6,104 20,74 21,34 6,-14
+/ 40|36,100 4,-10
+& 64|52,34 38,8 18,0 6,14 14,36 32,56 36,80 24,92 15,78 26,50 44,18 62,0
++ 48|24,56 24,12;5,33 43,35
+% 70|58,82 12,-2;16,80 6,66 16,54 24,68 16,80;56,28 46,14 56,0 64,14 56,28"""
+
+	static var _glyphs := {}
+	static var _sheets := {}
+
+	static func glyphs() -> Dictionary:
+		if _glyphs.is_empty():
+			for ln in LETTERS.split("\n", false):
+				var parts := ln.substr(2).split("|")
+				var strokes: Array = []
+				for s in parts[1].split(";"):
+					var pts := PackedVector2Array()
+					for q in s.split(" ", false):
+						var xy := q.split(",")
+						pts.append(Vector2(float(xy[0]), float(xy[1])))
+					strokes.append(pts)
+				_glyphs[ln[0]] = [float(parts[0]), strokes]
+		return _glyphs
+
+	static func clean(text: String) -> String:
+		for k in SWAP:
+			if text.contains(k):
+				text = text.replace(k, SWAP[k])
+		return text
+
+	static func advance(ch: String, hand: String) -> float:
+		var h: Dictionary = HANDS[hand]
+		if ch == " ":
+			return h.space
+		var g: Array = glyphs().get(ch, glyphs()["?"])
+		return float(g[0]) * float(h.wide) + float(h.track)
+
+	static func width(text: String, hand: String, fs: float) -> float:
+		var w := 0.0
+		for ch in text:
+			w += advance(ch, hand)
+		return w * fs / 100.0
+
+	static func wrap(text: String, hand: String, fs: float, room: float) -> PackedStringArray:
+		var out := PackedStringArray()
+		for para in clean(text).split("\n"):
+			var line := ""
+			for word in para.split(" ", false):
+				var longer := word if line == "" else line + " " + word
+				if line != "" and width(longer, hand, fs) > room:
+					out.append(line)
+					line = word
+				else:
+					line = longer
+			out.append(line)
+		return out
+
+	# {tex, em, map: letter -> {v: [[place on the sheet, where the pen starts], ...]}}
+	static func sheet(hand: String, fs: float) -> Dictionary:
+		var em := 160
+		for s in [24, 32, 40, 50, 64, 80, 104, 130]:
+			if s >= fs * Journal.px - 0.5:
+				em = s
+				break
+		var key := "%s%d" % [hand, em]
+		if _sheets.has(key):
+			return _sheets[key]
+		var h: Dictionary = HANDS[hand]
+		var k := em / 100.0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hand.hash()
+		var wide := 1024 if em <= 64 else 2048
+		var row := int(ceil(em * 1.62)) + 4
+		var x := 2.0
+		var y := 2.0
+		var svg := PackedStringArray()
+		var map := {}
+		for ch in glyphs():
+			var g: Array = glyphs()[ch]
+			var vs: Array = []
+			for v in (2 if ch >= "a" and ch <= "z" else 1):
+				var outlines: Array = []
+				var lo := Vector2(INF, INF)
+				var hi := Vector2(-INF, -INF)
+				for s in g[1]:
+					var pts := PackedVector2Array()
+					for q in s:
+						var j := Vector2(rng.randf_range(-1.1, 1.1), rng.randf_range(-1.1, 1.1)) * float(h.shake) * (0.0 if v == 0 else 1.0)
+						pts.append(Vector2(q.x * h.wide + q.y * h.slant, q.y) + j)
+					var o := _ink(pts, h.thin, h.thick, clampf(260.0 / em, 2.0, 5.0))
+					outlines.append(o)
+					for q in o[0]:
+						lo = lo.min(q)
+						hi = hi.max(q)
+				lo -= Vector2(3, 3)
+				hi += Vector2(3, 3)
+				var sz := (hi - lo) * k
+				if x + sz.x + 3.0 > wide:
+					x = 2.0
+					y += row
+				# sheet x = x0 + (gx - lo.x) * k, sheet y = y0 + (hi.y - gy) * k
+				for o in outlines:
+					svg.append(_path(o, Vector2(x, y), lo, hi, k))
+				vs.append([Rect2(x, y, sz.x, sz.y), Vector2(-lo.x, hi.y) * k])
+				x = ceilf(x + sz.x + 3.0)
+			map[ch] = {"v": vs}
+		var tall := int(y) + row
+		var img := Image.new()
+		if img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d"><g fill="#fff">%s</g></svg>' % [wide * 10, tall * 10, wide, tall, "".join(svg)]) != OK:
+			img = Image.create(wide, tall, false, Image.FORMAT_RGBA8)
+		img.generate_mipmaps()
+		_sheets[key] = {"tex": ImageTexture.create_from_image(img), "em": float(em), "map": map}
+		return _sheets[key]
+
+	# one stroke: a smooth line through its points, and how wide the nib leaves it at each
+	static func _ink(p: PackedVector2Array, thin: float, thick: float, step: float) -> Array:
+		var c := PackedVector2Array()
+		if p.size() < 3:
+			var n := maxi(2, int(p[0].distance_to(p[1]) / step) + 1)
+			for i in n + 1:
+				c.append(p[0].lerp(p[1], float(i) / n))
+		else:
+			for i in p.size() - 1:
+				var a := p[i - 1] if i > 0 else p[0] * 2.0 - p[1]
+				var d := p[i + 2] if i + 2 < p.size() else p[-1] * 2.0 - p[-2]
+				var n := maxi(2, int(p[i].distance_to(p[i + 1]) / step) + 1)
+				var t1 := sqrt(a.distance_to(p[i])) + 0.001
+				var t2 := t1 + sqrt(p[i].distance_to(p[i + 1])) + 0.001
+				var t3 := t2 + sqrt(p[i + 1].distance_to(d)) + 0.001
+				for j in n:
+					c.append(p[i].cubic_interpolate_in_time(p[i + 1], a, d, float(j) / n, t2 - t1, -t1, t3 - t1))
+			c.append(p[-1])
+		var w := PackedFloat32Array()
+		var ln := PackedFloat32Array([0.0])
+		for i in c.size():
+			var v := c[mini(i + 1, c.size() - 1)] - c[maxi(i - 1, 0)]
+			w.append(lerpf(thin, thick, pow(maxf(0.0, -v.y / maxf(v.length(), 0.001)), 1.2)))
+			if i > 0:
+				ln.append(ln[-1] + c[i].distance_to(c[i - 1]))
+		for pass_no in 2:
+			var s := w.duplicate()
+			for i in range(1, w.size() - 1):
+				s[i] = (w[i - 1] + 2.0 * w[i] + w[i + 1]) * 0.25
+			w = s
+		if ln[-1] > 12.0:
+			for i in w.size():
+				w[i] *= minf(1.0, 0.55 + ln[i] / 12.0 * 0.45) * minf(1.0, 0.45 + (ln[-1] - ln[i]) / 14.0 * 0.55)
+		else:
+			w.fill(thick * 1.15)
+		return [c, w]
+
+	static func _path(o: Array, at: Vector2, lo: Vector2, hi: Vector2, k: float) -> String:
+		var c: PackedVector2Array = o[0]
+		var w: PackedFloat32Array = o[1]
+		var there := PackedStringArray()
+		var back := PackedStringArray()
+		for i in c.size():
+			var v := (c[mini(i + 1, c.size() - 1)] - c[maxi(i - 1, 0)]).normalized().orthogonal() * w[i] * 0.5
+			var a := c[i] + v
+			var b := c[i] - v
+			there.append("%d %d" % [(at.x + (a.x - lo.x) * k) * 10.0, (at.y + (hi.y - a.y) * k) * 10.0])
+			back.append("%d %d" % [(at.x + (b.x - lo.x) * k) * 10.0, (at.y + (hi.y - b.y) * k) * 10.0])
+		back.reverse()
+		var e0 := (Vector2(c[0].x - lo.x, hi.y - c[0].y) * k + at) * 10.0
+		var e1 := (Vector2(c[-1].x - lo.x, hi.y - c[-1].y) * k + at) * 10.0
+		return '<path d="M%sL%sZ"/><circle cx="%d" cy="%d" r="%d"/><circle cx="%d" cy="%d" r="%d"/>' % ["L".join(there), "L".join(back),
+			e0.x, e0.y, w[0] * k * 5.0, e1.x, e1.y, w[-1] * k * 5.0]
+
+# ---------- Notes ----------
+# How each note looks: the paper, whose hand it is in, and a small drawing. A note that is not
+# listed is a plain letter in the Keeper's hand.
+const NOTE_LOOK := {
+	"reef_bottle": {"paper": "letter", "hand": "emm", "pic": "bottle"},
+	"reef_carving": {"paper": "copy", "hand": "girl", "top": "rubbing"},
+	"wreck_log1": {"paper": "log", "hand": "captain", "pic": "ship"},
+	"wreck_log2": {"paper": "burnt", "hand": "captain", "pic": "fireboat"},
+	"wreck_log3": {"paper": "damp", "hand": "captain", "pic": "claw"},
+	"gull_bottle": {"paper": "letter", "hand": "emm", "pic": "plume"},
+	"gull_mark": {"paper": "copy", "hand": "girl", "top": "plate"},
+	"garden_1": {"paper": "stone", "hand": "carved", "pic": "plinth"},
+	"garden_2": {"paper": "stone", "hand": "carved", "pic": "dousedlamp"},
+	"garden_3": {"paper": "stone", "hand": "carved", "pic": "lady"},
+	"drowned_1": {"paper": "torn", "hand": "diary"},
+	"drowned_2": {"paper": "torn", "hand": "diary"},
+	"drowned_boat": {"paper": "copy", "hand": "girl", "pic": "brand"},
+}
+
+# tint, ruled lines, how ragged each side is (left, top, right, bottom), burnt, damp, stone
+const PAPERS := {
+	"letter": {"tint": Color(0.965, 0.915, 0.790), "torn": Vector4(2, 2, 2, 2)},
+	"copy": {"tint": Color(0.945, 0.915, 0.840), "torn": Vector4(1, 1, 1, 1), "tape": true},
+	"log": {"tint": Color(0.935, 0.890, 0.770), "torn": Vector4(5, 1, 1, 1), "ruled": true},
+	"burnt": {"tint": Color(0.915, 0.850, 0.700), "torn": Vector4(4, 1, 8, 9), "ruled": true, "burn": 1.0},
+	"damp": {"tint": Color(0.900, 0.870, 0.765), "torn": Vector4(5, 1, 2, 4), "ruled": true, "damp": 1.0},
+	"torn": {"tint": Color(0.915, 0.870, 0.755), "torn": Vector4(3, 9, 3, 3), "damp": 0.7},
+	"stone": {"tint": Color(0.560, 0.535, 0.470), "torn": Vector4(3, 3, 3, 3), "stone": 1.0},
+}
+
+# the notes of one island, in the order they tell the story
+static func notes_on(lid: String) -> Array:
+	var here: Array = []
+	for it in Levels.DEFS[lid].items:
+		if it.has("note"):
+			here.append(str(it.note))
+	var out: Array = []
+	for id in Levels.NOTES:
+		if id in here:
+			out.append(id)
+	return out
+
+static func has_note(id: String) -> bool:
+	return id in G.state.get("journal", [])
+
+func _notes() -> Array:
+	var out: Array = []
+	for lid in Levels.LIST:
+		var ids := notes_on(lid)
+		if ids.is_empty():
+			continue
+		out.append({"notes": ids.slice(0, 1), "build": _note_page.bind(lid, ids.slice(0, 1), true)})
+		for i in range(1, ids.size(), 2):
+			out.append({"notes": ids.slice(i, i + 2), "build": _note_page.bind(lid, ids.slice(i, i + 2), false)})
+		if out.size() % 2 == 1:
+			out.append({"build": _blank})
+	return out
+
+func _note_page(page: Control, lid: String, ids: Array, head: bool) -> void:
+	var y := 0.0
+	if head:
+		var all := notes_on(lid)
+		var got := all.filter(has_note).size()
+		var sub := "All %s found." % _count(all.size()) if got == all.size() else "%s of %s found." % [_count(got, true) if got > 0 else "None", _count(all.size())]
+		y = put_title(page, str(Levels.DEFS[lid].name), sub)
+	var room := (TEXT.y - y - 14.0 * (ids.size() - 1)) / ids.size()
+	for id in ids:
+		var slot := Rect2(0, y, TEXT.x, room)
+		if has_note(id):
+			_put_note(page, id, slot)
+		else:
+			_put_stub(page, lid, slot, id.hash())
+		y += room + 14.0
+
+# One note, on its own piece of paper, in the largest writing that fits its place.
+func _put_note(page: Control, id: String, slot: Rect2) -> void:
+	var n: Dictionary = Levels.NOTES[id]
+	var look: Dictionary = NOTE_LOOK.get(id, {"paper": "letter", "hand": "keeper"})
+	var paper: Dictionary = PAPERS[look.paper]
+	var stone: bool = paper.has("stone")
+	var pad := Vector2(30, 24)
+	var wide := slot.size.x - 8.0
+	var inner := wide - pad.x * 2.0
+	var pic: String = look.get("pic", "")
+	var top: String = look.get("top", "")
+	var pic_box := Vector2.ZERO
+	if pic != "":
+		var a: Vector2 = ART[pic][0]
+		var k := minf(150.0 / a.x, (150.0 if slot.size.y > 400.0 else 124.0) / a.y)
+		pic_box = a * k
+	var top_h: float = {"": 0.0, "rubbing": 176.0, "plate": 190.0}[top]
+	var title_fs := 23
+	var title_h := UI.font("Cinzel").get_multiline_string_size(str(n.title), HORIZONTAL_ALIGNMENT_LEFT, inner - pic_box.x, title_fs).y + 8.0
+	var fs := 0.0
+	var lead := 1.28
+	var body := 0.0
+	for s in [36.0, 34.0, 32.0, 30.0, 29.0, 28.0, 27.0, 26.0, 25.0]:
+		fs = s
+		body = _wrapped_height(str(n.text), look.hand, s, lead, inner, pic_box, title_h)
+		if pad.y * 2.0 + top_h + title_h + body <= slot.size.y:
+			break
+	var h := maxf(pad.y * 2.0 + top_h + title_h + body, pic_box.y + pad.y * 2.0)
+	var at := Vector2(slot.position.x + 4.0, slot.position.y + maxf(0.0, (slot.size.y - h) * 0.4))
+	var hold := Control.new()
+	hold.position = at
+	hold.size = Vector2(wide, h)
+	hold.pivot_offset = hold.size * 0.5
+	hold.rotation_degrees = 0.0 if stone else (0.7 if id.hash() % 2 == 0 else -0.6)
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.set_meta("boxes", [])
+	page.add_child(hold)
+	_put_paper(hold, Rect2(Vector2.ZERO, hold.size), paper, float(absi(id.hash()) % 97), pad.y + top_h + title_h, fs * lead)
+	if paper.get("tape", false):
+		put_pic(hold, art("tape", 92.0), Rect2(-26, -8, 92, 29), {"turn": -38})
+		put_pic(hold, art("tape", 92.0), Rect2(wide - 66, -8, 92, 29), {"turn": 40})
+	var ink := Color(0.90, 0.86, 0.74) if stone else (NIGHT_INK if look.hand in ["captain", "emm"] else UI.INK)
+	var y := pad.y
+	if top != "":
+		_put_plaque(hold, top, Rect2(pad.x, y, inner, top_h - 14.0))
+		y += top_h
+	if stone:
+		# cut letters: a dark edge above and to the left, a lit one below
+		put_text(hold, str(n.title), Vector2(pad.x - 1, y - 1.5), inner - pic_box.x, title_fs, {"font": "Cinzel", "col": Color(0.16, 0.14, 0.11, 0.9)})
+	y = put_text(hold, str(n.title), Vector2(pad.x, y), inner - pic_box.x, title_fs, {"font": "Cinzel", "col": Color(0.93, 0.89, 0.77) if stone else BROWN}) + 8.0
+	if pic != "":
+		var r := Rect2(wide - pad.x - pic_box.x + 6.0, pad.y - 4.0, pic_box.x, pic_box.y)
+		put_pic(hold, art(pic, pic_box.x), r, {"col": Color(0.93, 0.89, 0.77) if ART[pic].size() > 2 else Color.WHITE})
+	for part in _parts(str(n.text), look.hand, fs, lead, inner, pic_box, title_h):
+		if part[0] == "":
+			continue
+		if stone:
+			put_hand(hold, part[0], Vector2(pad.x - 1, y - 1.6), part[1], fs, {"hand": look.hand, "lead": lead, "col": Color(0.16, 0.14, 0.11, 0.9)})
+		y = put_hand(hold, part[0], Vector2(pad.x, y), part[1], fs, {"hand": look.hand, "lead": lead, "col": ink})
+	for b in hold.get_meta("boxes"):
+		_box(page, Rect2(b[0].position + at, b[0].size), b[1])
+	if not id in G.state.read_notes:
+		_put_new(hold, Vector2(wide - 82.0, h - 40.0))
+
+# The writing runs narrow beside a picture and wide below it: [[text, width], ...]
+static func _parts(text: String, hand: String, fs: float, lead: float, inner: float, pic: Vector2, title_h: float) -> Array:
+	if pic == Vector2.ZERO:
+		return [[text, inner]]
+	var beside := int(ceil((pic.y - title_h) / (fs * lead)))
+	if beside <= 0:
+		return [[text, inner]]
+	var narrow := Pen.wrap(text, hand, fs, inner - pic.x - 8.0)
+	if narrow.size() <= beside:
+		return [[text, inner - pic.x - 8.0]]
+	var first := "\n".join(narrow.slice(0, beside))
+	var rest := " ".join(narrow.slice(beside))
+	return [[first, inner - pic.x - 8.0], [rest, inner]]
+
+static func _wrapped_height(text: String, hand: String, fs: float, lead: float, inner: float, pic: Vector2, title_h: float) -> float:
+	var h := 0.0
+	for p in _parts(text, hand, fs, lead, inner, pic, title_h):
+		h += Pen.wrap(p[0], hand, fs, p[1]).size() * fs * lead
+	return maxf(h, pic.y - title_h)
+
+static func _put_paper(page: Control, r: Rect2, p: Dictionary, seed_no: float, line0 := 0.0, line_h := 0.0) -> void:
+	var c := ColorRect.new()
+	var m := 18.0
+	c.position = r.position - Vector2(m, m)
+	c.size = r.size + Vector2(m, m) * 2.0
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.material = _mat("", NOTEPAPER, {"size": c.size, "tint": p.tint, "torn": p.torn, "seed": seed_no, "burn": p.get("burn", 0.0),
+		"damp": p.get("damp", 0.0), "stone": p.get("stone", 0.0), "line0": m + line0 + line_h * 0.93, "line_h": line_h if p.has("ruled") else 0.0}, false)
+	page.add_child(c)
+
+# the words as they were found: cut into the arch, or on the brass plate
+static func _put_plaque(page: Control, sort: String, r: Rect2) -> void:
+	if sort == "rubbing":
+		_put_paper(page, r, {"tint": Color(0.33, 0.31, 0.29), "torn": Vector4(5, 5, 5, 5), "stone": 0.55}, 5.0)
+		put_text(page, "LIGHT THE THREE\nAND THE SEA GIVES BACK", r.position + Vector2(0, 16), r.size.x, 25, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.94, 0.88, 0.74)})
+		put_pic(page, art("three", 300.0), Rect2(r.position + Vector2((r.size.x - 300) * 0.5, r.size.y - 74), Vector2(300, 64)))
+	else:
+		var w := minf(r.size.x, 392.0)
+		var at := r.position + Vector2((r.size.x - w) * 0.5, 0)
+		put_pic(page, art("plate", w), Rect2(at, Vector2(w, w * 150.0 / 330.0)))
+		var dark := Color(0.22, 0.12, 0.03)
+		var lit := Color(1.0, 0.93, 0.72, 0.7)
+		for o in [[Vector2(1, 1.4), lit], [Vector2.ZERO, dark]]:
+			put_text(page, "DAY-MARK No. 3", at + Vector2(0, 24) + o[0], w - 8, 27, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": o[1]})
+			put_text(page, "LIGHT AT DUSK SO THE ROCKS\nCAN BE SEEN", at + Vector2(0, 62) + o[0], w - 8, 18, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": o[1]})
+		put_hand(page, "Forty years and still here. - K.", at + Vector2(0, 113), w - 8, 25.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": dark})
+
+# What is left of a page that has not been found: a torn strip, and which island to look on.
+static func _put_stub(page: Control, lid: String, slot: Rect2, seed_no: int) -> void:
+	var h := 148.0
+	var r := Rect2(slot.position.x + 24.0, slot.position.y + (slot.size.y - h) * 0.42, slot.size.x - 48.0, h)
+	_put_paper(page, r, {"tint": Color(0.880, 0.815, 0.670), "torn": Vector4(3, 2, 4, 22)}, float(absi(seed_no) % 89))
+	put_pic(page, art("pin", 28.0), Rect2(r.position + Vector2(r.size.x * 0.5 - 14, -8), Vector2(28, 28)))
+	var where := in_words(str(Levels.DEFS[lid].name))
+	var y := put_text(page, "Not found yet", r.position + Vector2(20, 24), r.size.x - 40, 22, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(BROWN, 0.85)})
+	var day := int(Levels.DEFS[lid].from_day)
+	var line := "Something is still lying about on %s." % where
+	if not G.explored(lid):
+		line = "There may be something to read on %s." % where if int(G.state.day) >= day else "Somewhere on %s. The way there opens on day %d." % [where, day]
+	put_hand(page, line, Vector2(r.position.x + 26, y + 6), r.size.x - 52, 26.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.8)})
+
+# a red stamp on something not read before
+static func _put_new(page: Control, at: Vector2) -> void:
+	var c := Control.new()
+	c.position = at
+	c.size = Vector2(70, 32)
+	c.pivot_offset = c.size * 0.5
+	c.rotation_degrees = -9.0
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = true
+		sb.bg_color = Color(0.72, 0.16, 0.10, 0.10)
+		sb.border_color = Color(0.72, 0.16, 0.10, 0.85)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(6)
+		c.draw_style_box(sb, Rect2(Vector2.ZERO, c.size))
+		c.draw_string(UI.font("Cinzel"), Vector2(0, 23), "New", HORIZONTAL_ALIGNMENT_CENTER, 70, 20, Color(0.72, 0.16, 0.10, 0.95)))
+	page.add_child(c)
+
+# "The Quiet Reef" in the middle of a sentence
+static func in_words(name: String) -> String:
+	return "the " + name.substr(4) if name.begins_with("The ") else name
+
+static func _count(n: int, big := false) -> String:
+	var w: String = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] if n <= 12 else str(n)
+	return w.capitalize() if big else w
+
+# ---------- Relics ----------
+# what each relic really does, where it was, and a hint for whoever has not found it
+const RELIC_PAGE := {
+	"clapper": {"does": "Fog Bells stun creatures for a fifth of a second longer.",
+		"from": "From the stone coffer on the Quiet Reef.",
+		"hint": "On the Quiet Reef, a stone coffer that opens for nobody. The words cut into the arch say what it is waiting for."},
+	"compass": {"does": "The girl can stay out 45 seconds longer on every boat trip.",
+		"from": "From the Captain's chest in the wreck of the Marigold.",
+		"hint": "In the Wreck Shallows, in the Captain's own chest. He left the key up in the crow's nest, and the mast came down with it."},
+	"feather": {"does": "15% more brass from everything found on trips.",
+		"from": "From the hidden cove on Gull Rocks.",
+		"hint": "On Gull Rocks, in a cove the cliff keeps dark. The old day-mark on the tallest stack used to shine right into it."},
+	"wick": {"does": "The girl's lantern burns twice as long, and a lit road lantern helps the defences beside it twice as much.",
+		"from": "From the vault behind the stone lady.",
+		"hint": "In the Sunken Garden, behind the stone lady. She will not light her lamp before the four around her are lit."},
+	"lens": {"does": "The lighthouse beam hits half as hard again and reaches 3 metres further.",
+		"from": "From the top of the Drowned Light, wrapped in oilcloth.",
+		"hint": "At the top of the Drowned Light. The door is stuck and the stairs are dark, so light the three lanterns on the path first."},
+}
+
+func _relics() -> Array:
+	return [_relic_page.bind(["clapper", "compass"], true), _relic_page.bind(["feather", "wick", "lens"], false)]
+
+func _relic_page(page: Control, ids: Array, head: bool) -> void:
+	var y := 0.0
+	var got: int = Levels.RELICS.keys().filter(func(r): return G.has_relic(r)).size()
+	if head:
+		y = put_title(page, "Relics", "Old things that still have some light in them.") + 8.0
+	for id in ids:
+		_put_relic(page, id, y)
+		y += 206.0
+		if id != ids[-1] or head:
+			put_line(page, y - 9.0, 60.0, TEXT.x - 60.0, 0.22)
+	if head:
+		var n: int = Levels.RELICS.size()
+		var line := "All %s are home. My father would not believe it." % _count(n)
+		if got < n:
+			line = "%s of %s found." % [_count(got, true) if got > 0 else "None", _count(n)]
+			line += " The islands still have the rest." if got > 0 else " The islands have them all."
+		put_hand(page, line, Vector2(20, y + 18.0), TEXT.x - 40.0, 29.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+
+func _put_relic(page: Control, id: String, y: float) -> void:
+	var own := G.has_relic(id)
+	var look: Dictionary = RELIC_PAGE.get(id, {"does": Levels.RELICS[id].desc, "from": "", "hint": "Somewhere on the islands."})
+	var pic := "r_" + id if ART.has("r_" + id) else "relics"
+	put_wash(page, Rect2(-6, y - 6, 184, 192), Color(0.42, 0.63, 0.60, 0.55) if own else Color(0.45, 0.38, 0.30, 0.34), 1.0 + float(absi(id.hash()) % 40))
+	if own:
+		put_pic(page, art(pic, 150.0), Rect2(12, y + 14, 150, 150))
+	else:
+		put_pic(page, art(pic, 150.0), Rect2(12, y + 14, 150, 150), {"mat": _mat("shape", SHAPE), "col": Color(0.24, 0.16, 0.10, 0.62)})
+		put_text(page, "?", Vector2(12, y + 46), 150, 64, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.93, 0.87, 0.74, 0.92)})
+	var x := 194.0
+	var w := TEXT.x - x
+	if own:
+		var yy := put_text(page, str(Levels.RELICS[id].name), Vector2(x, y + 8), w, 26, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) + 4.0
+		yy = put_text(page, str(look.does), Vector2(x, yy), w, 21) + 6.0
+		put_hand(page, str(look.from), Vector2(x, yy), w, 25.0, {"col": BROWN, "lead": 1.2})
+	else:
+		var yy := put_text(page, "Not found yet", Vector2(x, y + 8), w, 24, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 4.0
+		put_hand(page, str(look.hint), Vector2(x, yy), w, 26.0, {"lead": 1.2})
+
+# ---------- Pets and fish ----------
+func _pets() -> Array:
+	var land: Array = G.PETS.keys().filter(func(p): return G.PETS[p].home != "pool")
+	var pool: Array = G.PETS.keys().filter(func(p): return G.PETS[p].home == "pool")
+	var out: Array = [_pet_page.bind(land.slice(0, 4), "Pets", [])]
+	var rest: Array = land.slice(4)
+	if rest.size() <= 3:
+		out.append(_pet_page.bind(rest, "", pool))
+		return out
+	for i in range(0, rest.size(), 5):
+		out.append(_pet_page.bind(rest.slice(i, i + 5), "", []))
+	out.append(_pet_page.bind([], "", pool))
+	return out
+
+func _pet_page(page: Control, ids: Array, title: String, pool: Array) -> void:
+	var y := 0.0
+	if title != "":
+		var got: int = G.PETS.keys().filter(func(p): return G.has_pet(p)).size()
+		var sub := "All %s have come home with us." % _count(G.PETS.size()) if got == G.PETS.size() else "%s of %s so far. The seal was here first, and says so." % [_count(got, true), _count(G.PETS.size())]
+		y = put_title(page, title, sub) + 6.0
+	for id in ids:
+		_put_pet(page, id, y)
+		y += 134.0 if title != "" else 126.0
+	if not pool.is_empty():
+		y += 2.0
+		y = put_text(page, "In the tide pool", Vector2(0, y), TEXT.x, 25, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)}) - 2.0
+		put_pic(page, art("flourish", 300.0), Rect2(TEXT.x * 0.5 - 130, y + 4, 260, 15), {"col": Color(BROWN, 0.7)})
+		y += 22.0
+		for id in pool:
+			_put_pet(page, id, y)
+			y += 110.0
+
+func _put_pet(page: Control, id: String, y: float) -> void:
+	var p: Dictionary = G.PETS[id]
+	var own := G.has_pet(id)
+	var tint := Color(0.36, 0.62, 0.62, 0.50) if p.home == "pool" else Color(0.70, 0.62, 0.34, 0.46)
+	put_wash(page, Rect2(0, y - 4, 138, 116), tint if own else Color(0.45, 0.38, 0.30, 0.30), 1.0 + float(absi(id.hash()) % 60))
+	put_beast(page, str(p.sprite), Rect2(16, y + 6, 106, 92), "clean" if own else "dark", {"col": Color(1, 1, 1, 1.0 if own else 0.62)})
+	var x := 156.0
+	var w := TEXT.x - x
+	if own:
+		var yy := put_text(page, str(p.name), Vector2(x, y + 4), w, 23, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) + 2.0
+		put_text(page, str(p.desc), Vector2(x, yy), w, 20)
+	else:
+		put_text(page, "?", Vector2(16, y + 18), 106, 48, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.95, 0.90, 0.78, 0.92)})
+		var yy := put_text(page, "Not met yet", Vector2(x, y + 8), w, 21, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 2.0
+		put_hand(page, pet_hint(id), Vector2(x, yy), w, 26.0, {"lead": 1.2})
+
+static func pet_hint(id: String) -> String:
+	var where := str(G.PET_WHERE.get(id, "somewhere out there"))
+	where = where[0].to_upper() + where.substr(1)
+	# say from which day, unless the place already does
+	var from := int(G.PETS[id].get("from", 1))
+	if from > int(G.state.day) and not where.contains("day "):
+		where += ", from day %d" % from
+	return where + "."
+
+# ---------- Creatures ----------
+# What the Keeper has worked out. Numbers that can change are read from G when the page is drawn.
+# In "works" each defence is good, poor or none, with a few words why.
+const BEASTS := {
+	"crab": {"pic": "crab_34", "says": "Driftwood and barnacles, walking. One is no trouble. There is never one.",
+		"does": "The quickest of the walkers, and nothing on its back to stop a bolt. On Crab Run nights they come small: half the health, a fifth faster, and only 3 brass each.",
+		"works": {"harpoon": ["good", "Hits in full"], "bell": ["good", "Stuns it"], "lamp": ["good", "Burns and slows it"], "watch": ["poor", "Half damage"], "beam": ["good", "Burns it"], "flare": ["good", "Burns and stuns it"]}},
+	"urchin": {"pic": "urchin_main", "second": "urchin_roll", "says": "Hurt it and it rolls. Better to finish what you start.",
+		"does": "When two fifths of its health is gone it curls up and rolls, once, for two and a half seconds. It goes more than twice as fast and takes two fifths less damage. A stun holds it still, but it finishes the roll afterwards.",
+		"works": {"harpoon": ["good", "Hits in full"], "bell": ["good", "Stops it, rolling or not"], "lamp": ["good", "Burns and slows it"], "watch": ["poor", "Half damage"], "beam": ["good", "Burns it"], "flare": ["good", "Burns and stuns it"]}},
+	"bellcrab": {"pic": "bellcrab_34", "second": "bellcrab_hide", "says": "Somebody lost a good harbour bell to this one.",
+		"does": "The armour takes two fifths off most blows. A hard knock can send it into its shell: it stops, and nothing hurts it there but the turning tide. It is out again in a second and a half.",
+		"works": {"harpoon": ["poor", "Loses two fifths"], "bell": ["good", "Stuns it all the same"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less two fifths"], "beam": ["good", "Burns through armour"], "flare": ["poor", "Loses two fifths, stuns"]}},
+	"moth": {"pic": "moth_main", "second": "moth_f2", "says": "It loves the light so much that it puts it out.",
+		"does": "Flies in over the sea and pays no heed to roads or tides. On nights with Snuffer Moths every second one makes for a road lantern first and puts it out. Click a dark lantern and the girl will run and light it again.",
+		"works": {"harpoon": ["none", "Cannot reach it"], "bell": ["none", "Cannot reach it"], "lamp": ["good", "Burns and slows it"], "watch": ["good", "Aims at flyers first"], "beam": ["good", "Burns it"], "flare": ["poor", "Burns it, no stun"]}},
+	"boss": {"pic": "boss_main", "says": "It tore a light out of a tower and it is still hungry.",
+		"does": "Comes up the South Road in the last wave of day 20. Every eight seconds it slams the ground and stuns the defences around it, and it drops crabs as it walks. While it is stunned it cannot slam.",
+		"works": {"harpoon": ["poor", "Loses three tenths"], "bell": ["good", "Stun it: no slams"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less three tenths"], "beam": ["good", "Burns through armour"], "flare": ["good", "Burns and stuns it"]}},
+}
+const WORKS_NAMES := {"harpoon": "Harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "Watchtower", "beam": "Lighthouse beam", "flare": "Signal flare"}
+
+static func met(kind: String) -> bool:
+	return G.state.get("seen", {}).has(kind)
+
+static func sent_back(kind: String) -> int:
+	return int(G.state.get("sent_back", {}).get(kind, 0))
+
+func _creatures() -> Array:
+	var out: Array = [_beast_list]
+	for k in G.ENEMIES:
+		out.append(_beast_page.bind(k))
+	return out
+
+# the first page: everything at a glance
+func _beast_list(page: Control) -> void:
+	var y := put_title(page, "Creatures", "What the dark tide sends up the beach.") + 4.0
+	var all := int(G.state.get("kills", 0))
+	var known := 0
+	for k in G.ENEMIES:
+		known += sent_back(k)
+		var on := met(k)
+		put_wash(page, Rect2(4, y - 2, 116, 82), Color(0.44, 0.36, 0.56, 0.36) if on else Color(0.45, 0.38, 0.30, 0.28), 3.0 + float(absi(k.hash()) % 50))
+		put_beast(page, _beast_pic(k), Rect2(14, y + 2, 96, 74), "corrupt" if on else "dark", {"col": Color(1, 1, 1, 1.0 if on else 0.62)})
+		if on:
+			put_text(page, str(G.ENEMIES[k].name), Vector2(136, y + 12), 270, 23, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+			put_text(page, str(sent_back(k)), Vector2(TEXT.x - 120, y + 2), 108, 36, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.30, 0.17, 0.06)})
+			put_text(page, "sent back", Vector2(TEXT.x - 120, y + 46), 108, 18, {"align": HORIZONTAL_ALIGNMENT_RIGHT, "col": BROWN})
+			if G.ENEMIES[k].fly:
+				put_text(page, "Flies", Vector2(136, y + 42), 260, 19, {"col": BROWN})
+			else:
+				put_text(page, "Takes %d Light if it gets to the door" % int(G.ENEMIES[k].dmg), Vector2(136, y + 42), 270, 19, {"col": BROWN})
+		else:
+			put_text(page, "?", Vector2(14, y + 6), 96, 44, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.95, 0.90, 0.78, 0.92)})
+			put_hand(page, "Not seen yet. I am in no hurry.", Vector2(136, y + 20), TEXT.x - 140, 26.0, {"col": Color(UI.INK, 0.75)})
+		y += 84.0
+		put_line(page, y - 1.0, 136.0, TEXT.x - 10.0, 0.18)
+	var line := "%d sent back to the sea in all." % all if all > 0 else "Not one sent back yet. The night is young."
+	y = put_hand(page, line, Vector2(0, y + 8), TEXT.x, 29.0, {"align": HORIZONTAL_ALIGNMENT_CENTER})
+	if all > known:
+		put_text(page, "Before this journal was started nobody counted them by kind.", Vector2(0, y - 2), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": FAINT})
+
+static func _beast_pic(kind: String) -> String:
+	return str(BEASTS[kind].pic) if BEASTS.has(kind) else kind + "_main"
+
+func _beast_page(page: Control, kind: String) -> void:
+	var info: Dictionary = G.ENEMIES[kind]
+	var b: Dictionary = BEASTS.get(kind, {"pic": kind + "_main", "says": "", "does": "", "works": {}})
+	if not met(kind):
+		_unmet_page(page, kind)
+		return
+	var y := put_title(page, str(info.name))
+	# the painting, with a smaller study beside it
+	put_wash(page, Rect2(-10, y - 8, 318, 222), Color(0.44, 0.36, 0.56, 0.40), 2.0 + float(absi(kind.hash()) % 70))
+	put_beast(page, str(b.pic), Rect2(14, y + 4, 270 if not b.has("second") else 206, 196), "corrupt")
+	if b.has("second"):
+		put_beast(page, str(b.second), Rect2(206, y + 96, 96, 96), "corrupt")
+	# the tally
+	var n := sent_back(kind)
+	var x := 322.0
+	var w := TEXT.x - x
+	put_text(page, str(n), Vector2(x, y - 6), w, 50, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)})
+	put_text(page, "sent back to the sea", Vector2(x, y + 52), w, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+	put_line(page, y + 82.0, x + 20.0, TEXT.x - 20.0, 0.25)
+	var hp := float(info.hp) if kind == "boss" else float(info.hp) * G.hp_scale(int(G.state.day))
+	var rows := [["Health tonight", str(int(round(hp)))], ["Armour", "none" if float(info.armor) <= 0.0 else "%d%%" % int(round(float(info.armor) * 100.0))],
+		["Pace", "%.1f m a second" % float(info.speed)], ["Light it takes", str(int(info.dmg))]]
+	var yy := y + 90.0
+	for r in rows:
+		put_text(page, r[0], Vector2(x + 4, yy), w - 8, 19, {"col": BROWN})
+		put_text(page, r[1], Vector2(x + 4, yy), w - 8, 19, {"font": "AlegreyaSans-Bold", "align": HORIZONTAL_ALIGNMENT_RIGHT})
+		yy += 27.0
+	y += 214.0
+	if str(b.says) != "":
+		y = put_hand(page, str(b.says), Vector2(8, y), TEXT.x - 16, 28.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": NIGHT_INK, "lead": 1.18}) + 4.0
+	y = put_text(page, str(b.does), Vector2(4, y), TEXT.x - 8, 20) + 6.0
+	if (b.works as Dictionary).is_empty():
+		return
+	# what works against it: two columns of three
+	var top := maxf(y, TEXT.y - 162.0)
+	put_line(page, top - 3.0, 0.0, TEXT.x, 0.22)
+	var i := 0
+	for d in b.works:
+		var sort: String = b.works[d][0]
+		var at := Vector2((TEXT.x * 0.5 + 6.0) * (i / 3), top + 6.0 + 50.0 * (i % 3))
+		var col: Color = {"good": Color(0.24, 0.38, 0.14), "poor": Color(0.55, 0.38, 0.12), "none": RUST}[sort]
+		put_icon(page, d, at + Vector2(0, 4), 36.0, Color(col, 0.95))
+		put_text(page, WORKS_NAMES[d], at + Vector2(46, -2), 214, 20, {"font": "AlegreyaSans-Bold"})
+		put_text(page, str(b.works[d][1]), at + Vector2(46, 21), 214, 19, {"col": col})
+		i += 1
+
+func _unmet_page(page: Control, kind: String) -> void:
+	var y := put_title(page, "?")
+	put_wash(page, Rect2(76, y + 30, 380, 310), Color(0.40, 0.33, 0.28, 0.38), 2.0 + float(absi(kind.hash()) % 70))
+	put_beast(page, _beast_pic(kind), Rect2(116, y + 60, 300, 250), "dark", {"col": Color(1, 1, 1, 0.80)})
+	put_text(page, "?", Vector2(116, y + 118), 300, 110, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.95, 0.90, 0.78, 0.92)})
+	put_hand(page, "Something out there that has not come ashore yet. When it does, I will draw it properly.", Vector2(40, y + 370), TEXT.x - 80, 30.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": NIGHT_INK})
+
+# ---------- Islands ----------
+# where each island lies on the Keeper's chart of the bay (0 to 1 across and down)
+const BEARINGS := {"reef": Vector2(0.755, 0.690), "wreck": Vector2(0.790, 0.430), "gulls": Vector2(0.500, 0.880),
+	"garden": Vector2(0.690, 0.150), "drowned": Vector2(0.250, 0.150)}
+const HOME_AT := Vector2(0.200, 0.600)
+# what is drawn on a chart, for each kind of set piece in Levels
+const LANDMARKS := {"arch": 25.0, "hull": 44.0, "mast": 34.0, "nest": 22.0, "column": 22.0, "statue": 36.0, "broken_light": 46.0,
+	"buoy_light": 34.0, "tree": 26.0, "pier": 26.0, "claw_shell": 30.0, "burnt_boat": 32.0}
+const FOUND_MARKS := {"note": "Notes", "chest": "Chests", "lantern": "Old lanterns", "pet": "Friends", "chart": "Charts", "key": "Keys"}
+
+static var _lands := {}
+
+# the heights of an island as a picture, from the same shapes the island is built from
+static func land(lid: String) -> Texture2D:
+	if _lands.has(lid):
+		return _lands[lid]
+	var g := Levels.terrain(Levels.DEFS[lid])
+	var img := Image.create_from_data(int(g.nx), int(g.nz), false, Image.FORMAT_RF, (g.h as PackedFloat32Array).to_byte_array())
+	img.convert(Image.FORMAT_RH)
+	_lands[lid] = ImageTexture.create_from_image(img)
+	return _lands[lid]
+
+# things that are found once on an island, and how many of them have been
+static func finds(lid: String) -> Array:
+	return Levels.DEFS[lid].items.filter(func(it): return it.has("id"))
+
+static func is_found(lid: String, it: Dictionary) -> bool:
+	if it.t == "pet" and G.has_pet(str(it.pet)):
+		return true
+	return str(it.id) in G.state.get("levels", {}).get(lid, {}).get("done", [])
+
+static func found_on(lid: String) -> int:
+	return finds(lid).filter(func(it): return is_found(lid, it)).size()
+
+func _islands() -> Array:
+	var out: Array = [_bay_page]
+	for lid in Levels.LIST:
+		out.append(_island_page.bind(lid))
+	return out
+
+func _put_chart(page: Control, lid: String, r: Rect2, known: float, mini_map := false) -> void:
+	var c := ColorRect.new()
+	c.position = r.position
+	c.size = r.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.material = _mat("", CHART, {"land": land(lid), "size": r.size, "known": known, "seed": float(absi(lid.hash()) % 60), "mini_map": 1.0 if mini_map else 0.0}, false)
+	page.add_child(c)
+
+# the whole bay, with every island on it
+func _bay_page(page: Control) -> void:
+	var been: int = Levels.LIST.filter(func(l): return G.explored(l)).size()
+	var sub := "Every one of them walked, end to end." if been == Levels.LIST.size() else ("Nobody has rowed out yet." if been == 0 else "%s of %s walked so far." % [_count(been, true), _count(Levels.LIST.size())])
+	var y := put_title(page, "The Bay", sub)
+	var sea := Rect2(0, y, TEXT.x, TEXT.y - y)
+	var c := ColorRect.new()
+	c.position = sea.position
+	c.size = sea.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.material = _mat("sea", SEA, {"size": sea.size})
+	page.add_child(c)
+	var at := func(p: Vector2) -> Vector2: return sea.position + p * sea.size
+	var home: Vector2 = at.call(HOME_AT)
+	# the way the boat goes
+	var lines := Control.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.draw.connect(func():
+		for lid in Levels.LIST:
+			var to: Vector2 = at.call(BEARINGS[lid])
+			var bend := (home + to) * 0.5 + (to - home).orthogonal() * 0.10
+			var on := G.explored(lid)
+			var steps := 46
+			for i in range(4, steps - 5):
+				if i % 2 == 0:
+					var a := home.lerp(bend, float(i) / steps).lerp(bend.lerp(to, float(i) / steps), float(i) / steps)
+					var j := float(i + 1) / steps
+					var b := home.lerp(bend, j).lerp(bend.lerp(to, j), j)
+					lines.draw_line(a, b, Color(0.55, 0.18, 0.10, 0.85) if on else Color(0.24, 0.16, 0.10, 0.35), 2.0, true))
+	page.add_child(lines)
+	put_pic(page, art("serpent", 122.0), Rect2(at.call(Vector2(0.35, 0.335)), Vector2(122, 49)))
+	put_pic(page, art("rose", 96.0), Rect2(at.call(Vector2(0.045, 0.795)), Vector2(96, 96)))
+	put_pic(page, art("m_home", 64.0), Rect2(home - Vector2(32, 44), Vector2(64, 64)))
+	put_text(page, "Home", home + Vector2(-60, 20), 120, 20, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER})
+	for lid in Levels.LIST:
+		var p: Vector2 = at.call(BEARINGS[lid])
+		var on := G.explored(lid)
+		var from := int(Levels.DEFS[lid].from_day)
+		var open := int(G.state.day) >= from
+		var s := Vector2(136, 104)
+		_put_chart(page, lid, Rect2(p - s * 0.5, s), 1.0 if on else 0.0, true)
+		var w := 190.0
+		var yy := put_text(page, str(Levels.DEFS[lid].name), p + Vector2(-w * 0.5, 43), w, 19, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
+		var note := "%d of %d found" % [found_on(lid), finds(lid).size()]
+		if not on:
+			note = "Not explored yet" if open else "Fog, until day %d" % from
+		put_text(page, note, Vector2(p.x - w * 0.5, yy - 4), w, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN if on or open else Color(BROWN, 0.75)})
+
+func _island_page(page: Control, lid: String) -> void:
+	var def: Dictionary = Levels.DEFS[lid]
+	var on := G.explored(lid)
+	var open := int(G.state.day) >= int(def.from_day)
+	var trips := int(G.state.get("levels", {}).get(lid, {}).get("visits", 0))
+	var sub := "The way opens on day %d." % int(def.from_day)
+	if open or on:
+		sub = "Open since day %d. " % int(def.from_day)
+		sub += "Nobody has been yet." if trips == 0 else ("Visited once." if trips == 1 else ("Visited twice." if trips == 2 else "Visited %s times." % _count(trips)))
+	var y := put_title(page, str(def.name), sub) + 2.0
+	var r := Rect2(0, y, TEXT.x, TEXT.x * 52.0 / 68.0)
+	_put_chart(page, lid, r, 1.0 if on else 0.0)
+	var rect: Rect2 = def.rect
+	var spot := func(p: Vector2) -> Vector2: return r.position + (p - rect.position) / rect.size * r.size
+	if on:
+		for pc in def.pieces:
+			var k := str(pc.k)
+			if LANDMARKS.has(k):
+				var s: float = LANDMARKS[k] * (0.6 + 0.4 * float(pc.get("s", 1.0)))
+				var p: Vector2 = spot.call(Vector2(pc.p.x, pc.p.z))
+				put_pic(page, art("m_" + k, s), Rect2(p - Vector2(s * 0.5, s * (0.5 if k == "pier" else 0.82)), Vector2(s, s)))
+		for it in finds(lid):
+			if is_found(lid, it):
+				var p: Vector2 = spot.call(it.p)
+				_put_mark(page, "m_f_" + str(it.t), p)
+	else:
+		var line := "Nobody has walked this one yet. The fog keeps the rest to itself." if open else "Still lost in the fog."
+		put_hand(page, line, Vector2(70, r.position.y + r.size.y * 0.40), TEXT.x - 140, 31.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.85)})
+	y = r.end.y + 6.0
+	# how much of it has been found
+	var all := finds(lid).size()
+	var got := found_on(lid)
+	put_text(page, "%d of %d found" % [got, all], Vector2(0, y), 170, 23, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+	_put_gauge(page, Rect2(182, y + 8, TEXT.x - 184, 18), float(got) / maxf(1.0, all))
+	y += 38.0
+	var sorts := {}
+	for it in finds(lid):
+		var s: Array = sorts.get(it.t, [0, 0])
+		s[1] += 1
+		if is_found(lid, it):
+			s[0] += 1
+		sorts[it.t] = s
+	var i := 0
+	for t in ["note", "lantern", "chest", "pet", "chart", "key"]:
+		if not sorts.has(t):
+			continue
+		var at := Vector2((TEXT.x / 3.0) * (i % 3), y + 36.0 * (i / 3))
+		put_pic(page, art("m_f_" + t, 30.0), Rect2(at, Vector2(30, 30)), {"col": Color(1, 1, 1, 1.0 if sorts[t][0] > 0 else 0.45)})
+		put_text(page, "%s %d/%d" % [FOUND_MARKS[t], sorts[t][0], sorts[t][1]], at + Vector2(38, 2), TEXT.x / 3.0 - 40, 19, {"col": UI.INK if sorts[t][0] > 0 else Color(BROWN, 0.8)})
+		i += 1
+	y += 36.0 * ceilf(i / 3.0) + 4.0
+	if def.get("danger", false):
+		put_text(page, "Corrupted creatures walk here even by day. Q raises the lantern.", Vector2(0, y), TEXT.x, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": RUST})
+	elif on and got < all:
+		put_text(page, "Salvage, sea glass and buried things come back every day.", Vector2(0, y), TEXT.x, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+
+static func _put_mark(page: Control, name: String, p: Vector2) -> void:
+	var c := Control.new()
+	c.position = p
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_circle(Vector2(1, 2), 16.0, Color(0.15, 0.08, 0.02, 0.28), true, -1.0, true)
+		c.draw_circle(Vector2.ZERO, 15.0, Color(0.985, 0.945, 0.830), true, -1.0, true)
+		c.draw_arc(Vector2.ZERO, 15.0, 0, TAU, 40, Color(0.36, 0.22, 0.10), 1.8, true))
+	page.add_child(c)
+	put_pic(page, art(name, 20.0), Rect2(p - Vector2(10, 10), Vector2(20, 20)))
+
+# a measure drawn in ink
+static func _put_gauge(page: Control, r: Rect2, k: float) -> void:
+	var c := Control.new()
+	c.position = r.position
+	c.size = r.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(int(r.size.y * 0.5))
+		sb.bg_color = Color(0.36, 0.22, 0.10, 0.14)
+		c.draw_style_box(sb, Rect2(Vector2.ZERO, r.size))
+		if k > 0.0:
+			sb.bg_color = Color(0.80, 0.55, 0.18, 0.95)
+			c.draw_style_box(sb, Rect2(0, 0, maxf(r.size.y, r.size.x * k), r.size.y))
+		sb.draw_center = false
+		sb.border_color = Color(0.36, 0.22, 0.10, 0.95)
+		sb.set_border_width_all(2)
+		c.draw_style_box(sb, Rect2(Vector2.ZERO, r.size)))
+	page.add_child(c)
+
+# ---------- Nights ----------
+const ROWS := 10
+const WEATHER := {"fog": "fog", "storm": "storm", "swarm": "swarm", "spring": "spring", "snuffers": "snuffers", "ironshell": "ironshell",
+	"raiders": "raiders", "calm": "calm", "boss": "boss"}
+
+static func night_entry(d: int) -> Dictionary:
+	for e in G.state.get("night_log", []):
+		if int(e.d) == d:
+			return e
+	return {}
+
+func _nights() -> Array:
+	var last := maxi(G.CHAPTER_DAYS, int(G.state.day))
+	var out: Array = []
+	for i in range(1, last + 1, ROWS):
+		out.append({"build": _night_page.bind(i), "days": [i, i + ROWS - 1]})
+	return out
+
+func _night_page(page: Control, from: int) -> void:
+	var today := int(G.state.day)
+	var y := 0.0
+	if from == 1:
+		var won := mini(today - 1, int(G.state.nights_won))
+		y = put_title(page, "Nights", "The light has not gone out yet." if won == 0 else "%s kept, and the light still burning." % _count(won, true)) - 4.0
+	else:
+		y = put_title(page, "Nights %d to %d" % [from, from + ROWS - 1]) + 26.0
+	var h := (TEXT.y - y) / ROWS
+	for i in ROWS:
+		_put_night(page, from + i, y, h, today)
+		if i < ROWS - 1:
+			put_line(page, y + h - 1.0, 54.0, TEXT.x, 0.16)
+		y += h
+
+func _put_night(page: Control, d: int, y: float, h: float, today: int) -> void:
+	var tonight := d == today
+	var past := d < today
+	if tonight:
+		var c := Control.new()
+		c.position = Vector2(-10, y + 1)
+		c.size = Vector2(TEXT.x + 20, h - 3)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.draw.connect(func():
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.93, 0.70, 0.28, 0.28)
+			sb.border_color = Color(0.58, 0.34, 0.10, 0.85)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(9)
+			c.draw_style_box(sb, Rect2(Vector2.ZERO, c.size)))
+		page.add_child(c)
+	var ink := UI.INK if past or tonight else Color(UI.INK, 0.45)
+	put_text(page, str(d), Vector2(0, y + h * 0.5 - 17), 42, 25, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": ink})
+	if not past and not tonight:
+		put_text(page, "?", Vector2(58, y + h * 0.5 - 14), 40, 21, {"font": "Cinzel", "col": ink})
+		for x in range(96, int(TEXT.x) - 8, 14):
+			put_line(page, y + h * 0.5 + 6.0, x, x + 3.0, 0.40)
+		return
+	var ni := Nights.info(d)
+	var mods: Array = ni.mods.filter(func(m): return WEATHER.has(m))
+	if mods.is_empty():
+		mods = ["clear"]
+	var x := 54.0
+	for m in mods:
+		put_icon(page, WEATHER.get(m, "clear"), Vector2(x, y + h * 0.5 - 15), 30.0, Color(BROWN, 0.95))
+		x += 33.0
+	x = maxf(x + 6.0, 96.0) if mods.size() < 3 else x + 6.0
+	var w := TEXT.x - 92.0 - x
+	put_text(page, str(ni.name), Vector2(x, y + h * 0.5 - 25), w, 21, {"font": "AlegreyaSans-Bold"})
+	var e := night_entry(d)
+	var under := ""
+	if tonight:
+		under = "Tonight. " + (Nights.mod_names(d) if Nights.mod_names(d) != "" else ("Nothing in the water." if G.is_calm(d) else "A clear night."))
+	elif G.is_calm(d):
+		under = "Nothing came. We slept."
+	elif e.is_empty():
+		under = "No notes kept for this one."
+	else:
+		under = "%d sent back." % int(e.sent)
+		if str(e.best) != "":
+			under += " Best: %s." % str(Nights.SRC_NAMES.get(e.best, e.best)).to_lower().replace("fog bells", "Fog Bells").replace("beacon lamps", "Beacon Lamps")
+	put_text(page, under, Vector2(x, y + h * 0.5 - 1), w, 18, {"col": BROWN})
+	if past and not G.is_calm(d) and not e.is_empty():
+		var lost := int(e.lost)
+		put_text(page, "none" if lost == 0 else str(lost), Vector2(TEXT.x - 88, y + h * 0.5 - 24), 84, 23, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.24, 0.38, 0.14) if lost == 0 else RUST})
+		put_text(page, "Light lost", Vector2(TEXT.x - 88, y + h * 0.5 + 2), 84, 17, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+
+# ---------- The Keeper's requests ----------
+func _asks() -> Array:
+	var done: Array = G.state.get("requests_done", [])
+	var out: Array = [_ask_page]
+	var first := 11
+	out.append(_asked_page.bind(maxi(0, done.size() - first), done.size()))
+	var left := done.size() - first
+	while left > 0:
+		out.append(_asked_page.bind(maxi(0, left - first), left))
+		left -= first
+	return out
+
+func _ask_page(page: Control) -> void:
+	var n: int = G.state.get("requests_done", []).size()
+	var y := put_title(page, "Requests", "Small things. They add up.") + 4.0
+	var q := Requests.today()
+	put_wash(page, Rect2(-8, y, 200, 266), Color(0.72, 0.58, 0.30, 0.42), 11.0)
+	put_beast(page, "keeper_cheer" if q.get("done", false) else "keeper_front", Rect2(4, y + 6, 172, 250))
+	var x := 200.0
+	var w := TEXT.x - x
+	var note := Rect2(x - 6, y + 4, w + 10, 252)
+	_put_paper(page, note, PAPERS.copy, 21.0)
+	if q.is_empty():
+		var why := "Nothing today. Settle in, look about. I will have something for you tomorrow." if int(G.state.day) == 1 else "Nothing small today. Today is a big day."
+		put_hand(page, why, note.position + Vector2(20, 60), note.size.x - 40, 30.0)
+	else:
+		put_hand(page, str(q.says), note.position + Vector2(20, 14), note.size.x - 40, _fit(str(q.says), "keeper", note.size.x - 40, 128.0, 30.0), {"lead": 1.2})
+		put_line(page, note.position.y + 152, note.position.x + 20, note.end.x - 20, 0.3)
+		put_text(page, str(q.goal), note.position + Vector2(20, 158), note.size.x - 40, 21, {"font": "AlegreyaSans-Bold"})
+		var state := "Done. Thank you." if q.done else ("Not today, then. Never mind." if q.lost else ("%d of %d so far" % [q.have, q.n] if int(q.n) > 1 else "Still to do"))
+		put_text(page, state, note.position + Vector2(20, 214), note.size.x - 150, 19, {"col": Color(0.24, 0.38, 0.14) if q.done else (RUST if q.lost else BROWN)})
+		_put_pay(page, q.pay, Vector2(note.end.x - 18, note.position.y + 206))
+		if q.done:
+			put_pic(page, art("seal", 76.0), Rect2(note.end.x - 66, note.position.y - 26, 76, 76), {"turn": 11})
+	y += 288.0
+	put_text(page, str(n), Vector2(0, y), TEXT.x, 66, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)})
+	put_text(page, "request done for the Keeper" if n == 1 else "requests done for the Keeper", Vector2(0, y + 76), TEXT.x, 21, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+	# a seal for each, up to a full row of ten
+	var row := mini(10, n)
+	for i in 10:
+		var at := Vector2(TEXT.x * 0.5 - 235 + i * 47, y + 116)
+		if i < row:
+			put_pic(page, art("seal", 44.0), Rect2(at, Vector2(44, 44)), {"turn": (i * 37) % 24 - 12})
+		else:
+			var c := Control.new()
+			c.position = at + Vector2(22, 22)
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			c.draw.connect(func(): c.draw_arc(Vector2.ZERO, 17.0, 0, TAU, 40, Color(BROWN, 0.35), 1.6, true))
+			page.add_child(c)
+	var line := "Ask me again tomorrow." if n == 0 else ("Ten seals. I will need more wax." if n >= 10 else "A seal for each one. Fill the row and I will have to buy more wax.")
+	put_hand(page, line, Vector2(10, y + 172), TEXT.x - 20, 27.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.85)})
+
+func _asked_page(page: Control, from: int, to: int) -> void:
+	var y := put_title(page, "Done and Thanked For") + 8.0
+	var done: Array = G.state.get("requests_done", [])
+	if to <= from:
+		put_hand(page, "Nothing here yet. It is a good clean page. Let us spoil it.", Vector2(50, y + 150), TEXT.x - 100, 31.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.8)})
+		return
+	for i in range(to - 1, from - 1, -1):
+		var e: Dictionary = done[i]
+		put_text(page, "Day %d" % int(e.d), Vector2(0, y + 8), 76, 19, {"font": "Cinzel", "col": BROWN})
+		put_hand(page, str(e.goal), Vector2(84, y + 2), TEXT.x - 130, _fit(str(e.goal), "keeper", TEXT.x - 130, 40.0, 27.0), {"lead": 1.3})
+		put_icon(page, "tick", Vector2(TEXT.x - 34, y + 8), 26.0, Color(0.24, 0.38, 0.14))
+		put_line(page, y + 46.0, 0.0, TEXT.x, 0.16)
+		y += 50.0
+
+# the largest size at which a piece of handwriting fits a height
+static func _fit(text: String, hand: String, w: float, h: float, most: float, lead := 1.2) -> float:
+	var s := most
+	while s > 22.0 and Pen.wrap(text, hand, s, w).size() * s * lead > h:
+		s -= 1.0
+	return s
+
+static func _put_pay(page: Control, pay: Dictionary, right: Vector2) -> void:
+	var x := right.x
+	for k in pay:
+		var t := "+%d" % int(pay[k])
+		var w := UI.font("AlegreyaSans-Bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 4.0
+		x -= w
+		put_text(page, t, Vector2(x, right.y), w, 24, {"font": "AlegreyaSans-Bold"})
+		x -= 36.0
+		put_pic(page, Art.tex("ui/icon_" + str(k)), Rect2(x, right.y - 2, 34, 34))
+		x -= 10.0
+
+# ---------- paper, leather and paint ----------
+const NOISE := """
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float a = 0.5;
+	float s = 0.0;
+	for (int k = 0; k < 5; k++) {
+		s += a * vn(p);
+		p = p * 2.03 + 17.1;
+		a *= 0.5;
+	}
+	return s;
+}
+"""
+
+const PAPER := """
+shader_type canvas_item;
+uniform vec2 size = vec2(616.0, 728.0);
+uniform float side = 1.0;
+uniform float seed = 0.0;
+//NOISE
+void fragment() {
+	vec2 q = UV * size;
+	vec2 s = q + seed * 97.0;
+	float outer = side > 0.0 ? size.x - q.x : q.x;
+	float spine = side > 0.0 ? q.x : size.x - q.x;
+	float e = min(outer, min(q.y, size.y - q.y));
+	float rag = (fbm(s * 0.045) - 0.5) * 5.0 + (vn(s * 0.35) - 0.5) * 1.6;
+	float cloud = fbm(s * 0.0065);
+	float mott = fbm(s * 0.03 + 40.0);
+	float fibre = vn(vec2(s.x * 0.55, s.y * 0.035)) * 0.5 + vn(vec2(s.x * 0.04, s.y * 0.6)) * 0.5;
+	vec3 c = mix(vec3(0.850, 0.762, 0.598), vec3(0.930, 0.866, 0.734), smoothstep(0.28, 0.74, cloud * 0.65 + mott * 0.35));
+	c *= 0.982 + 0.036 * fibre;
+	// where a cup stood once, and an old damp patch
+	vec2 cup = vec2(size.x * (0.25 + 0.5 * h21(vec2(seed, 3.0))), size.y * (0.2 + 0.6 * h21(vec2(seed, 7.0))));
+	float ring = abs(length(q - cup) - 52.0 - (vn(s * 0.05) - 0.5) * 5.0);
+	c = mix(c, vec3(0.66, 0.50, 0.30), (1.0 - smoothstep(0.0, 3.6, ring)) * 0.17 * step(0.62, h21(vec2(seed, 1.0))) * smoothstep(0.35, 0.7, fbm(s * 0.02)));
+	float damp = fbm(s * 0.009 + 9.0);
+	c = mix(c, c * vec3(0.93, 0.88, 0.78), smoothstep(0.60, 0.62, damp) * 0.55);
+	// browned and worn at the edges
+	float old = 1.0 - smoothstep(0.0, 70.0, e + rag * 5.0 + (mott - 0.5) * 46.0);
+	c = mix(c, vec3(0.60, 0.44, 0.255), old * old * 0.62);
+	// the page curves down into the spine
+	c *= 1.0 - 0.52 * exp(-spine / 13.0) - 0.17 * exp(-spine / 60.0);
+	c *= 1.0 + 0.04 * exp(-pow((spine - 130.0) / 64.0, 2.0));
+	COLOR = vec4(c, smoothstep(0.2, 1.5, e - 2.2 + rag));
+}
+"""
+
+const LEATHER := """
+shader_type canvas_item;
+uniform vec2 size = vec2(1280.0, 772.0);
+//NOISE
+float edge(vec2 p, float r) {
+	vec2 d = abs(p - size * 0.5) - size * 0.5 + r;
+	return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
+}
+void fragment() {
+	vec2 q = UV * size;
+	float d = -edge(q, 16.0);
+	float grain = fbm(q * 0.22) * 0.6 + vn(q * 0.9) * 0.4;
+	float big = fbm(q * 0.012);
+	vec3 c = mix(vec3(0.050, 0.150, 0.165), vec3(0.105, 0.265, 0.275), smoothstep(0.25, 0.8, grain * 0.55 + big * 0.45));
+	// light from the upper left on the rounded edge
+	float lit = (1.0 - UV.y) * 0.6 + (1.0 - UV.x) * 0.4;
+	float rim = 1.0 - smoothstep(0.0, 7.0, d);
+	c = mix(c, c * (0.45 + 1.5 * lit), rim);
+	// a pressed line with stitches
+	float line = abs(d - 11.0);
+	c *= 1.0 - 0.45 * (1.0 - smoothstep(0.8, 2.6, line));
+	float along = (min(q.x, size.x - q.x) < min(q.y, size.y - q.y)) ? q.y : q.x;
+	float st = smoothstep(0.28, 0.36, abs(fract(along / 13.0) - 0.5)) ;
+	c = mix(vec3(0.80, 0.62, 0.32) * (0.7 + 0.3 * grain), c, max(st, smoothstep(0.6, 1.5, line)));
+	COLOR = vec4(c, smoothstep(0.0, 1.2, d));
+}
+"""
+
+const WASH := """
+shader_type canvas_item;
+uniform vec2 size = vec2(200.0);
+uniform vec4 tint : source_color = vec4(0.5, 0.6, 0.6, 0.5);
+uniform float seed = 1.0;
+//NOISE
+void fragment() {
+	vec2 q = UV * size;
+	vec2 p = (UV - 0.5) * 2.0;
+	float n = fbm(q * 0.016 + seed * 31.0);
+	float fine = fbm(q * 0.07 + seed * 13.0);
+	float r = length(p * vec2(1.0, 1.04)) + (n - 0.5) * 0.95 + (fine - 0.5) * 0.16;
+	float body = 1.0 - smoothstep(0.70, 0.745, r);
+	// watercolour dries darker at its edge, and pools
+	float rim = smoothstep(0.56, 0.73, r) * body;
+	float pool = 0.42 + 0.42 * fbm(q * 0.022 + seed * 57.0) + 0.16 * vn(q * 0.8);
+	COLOR = vec4(tint.rgb * (1.0 - 0.18 * rim), tint.a * body * clamp(pool + rim * 0.40, 0.0, 1.0));
+}
+"""
+
+const PAINT := """
+shader_type canvas_item;
+uniform float dark = 0.0;
+uniform float corrupt = 0.0;
+//NOISE
+vec3 to_hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-6)), d / (q.x + 1e-6), q.x);
+}
+void fragment() {
+	vec2 px = UV / TEXTURE_PIXEL_SIZE;
+	vec4 c = texture(TEXTURE, UV);
+	float a = smoothstep(0.35, 0.75, c.a);
+	// an ink line round the shape
+	vec2 o = max(fwidth(UV), TEXTURE_PIXEL_SIZE) * 1.5;
+	float around = 0.0;
+	for (int k = 0; k < 8; k++) {
+		float an = float(k) * 0.7854;
+		around = max(around, texture(TEXTURE, UV + vec2(cos(an), sin(an)) * o).a);
+	}
+	vec3 hsv = to_hsv(c.rgb);
+	float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 col = c.rgb;
+	// corrupted creatures hold no warm light: what glows on them glows violet
+	float warm = smoothstep(0.03, 0.08, hsv.x) * (1.0 - smoothstep(0.17, 0.22, hsv.x));
+	float teal = smoothstep(0.40, 0.45, hsv.x) * (1.0 - smoothstep(0.55, 0.60, hsv.x));
+	float glow = smoothstep(0.72, 0.92, hsv.z) * smoothstep(0.25, 0.5, hsv.y) * max(warm, teal);
+	vec3 sick = mix(mix(vec3(lum), col, 0.6) * vec3(0.84, 0.78, 0.90), vec3(0.60, 0.30, 0.95) * (0.55 + lum), glow);
+	col = mix(col, sick, corrupt);
+	// thin paint on paper: the lights let the page through, and the pigment gathers
+	float grain = fbm(px * 0.05) * 0.7 + vn(px * 0.5) * 0.3;
+	vec3 paper = vec3(0.905, 0.835, 0.690);
+	col = mix(col, paper, (0.10 + 0.16 * smoothstep(0.35, 0.85, lum)) * (0.4 + grain) * (1.0 - glow * corrupt));
+	col = mix(col, col * vec3(0.96, 0.90, 0.80), 0.6);
+	vec3 ink = vec3(0.17, 0.10, 0.06);
+	col = mix(ink, col, smoothstep(0.55, 0.98, c.a));
+	vec3 shade = mix(vec3(0.20, 0.14, 0.12), vec3(0.30, 0.22, 0.18), grain);
+	col = mix(col, shade, dark);
+	float line = around * (1.0 - a);
+	COLOR = vec4(mix(col, ink, line), max(a, smoothstep(0.35, 0.75, around) * 0.85)) * COLOR;
+}
+"""
+
+const NOTEPAPER := """
+shader_type canvas_item;
+uniform vec2 size = vec2(300.0);
+uniform vec4 tint : source_color = vec4(0.95, 0.9, 0.78, 1.0);
+uniform vec4 torn = vec4(2.0);
+uniform float seed = 0.0;
+uniform float burn = 0.0;
+uniform float damp = 0.0;
+uniform float stone = 0.0;
+uniform float line0 = 0.0;
+uniform float line_h = 0.0;
+const float M = 18.0;
+//NOISE
+float ragged(vec2 q, vec2 s) {
+	float a = (fbm(s * 0.05) - 0.5) * 2.0 + (vn(s * 0.33) - 0.5) * 0.7;
+	vec4 d = vec4(q.x - M, q.y - M, size.x - M - q.x, size.y - M - q.y);
+	d += a * torn;
+	return min(min(d.x, d.y), min(d.z, d.w));
+}
+void fragment() {
+	vec2 q = UV * size;
+	vec2 s = q + seed * 61.0;
+	float d = ragged(q, s);
+	float cloud = fbm(s * 0.012);
+	float fine = vn(vec2(s.x * 0.5, s.y * 0.04)) * 0.5 + vn(s * 0.7) * 0.5;
+	vec3 c = tint.rgb * (0.955 + 0.075 * cloud + 0.03 * (fine - 0.5));
+	// old folds, and edges gone brown
+	vec2 f = abs(q / size - vec2(0.5, 0.5)) * size;
+	c *= 1.0 - (1.0 - stone) * 0.055 * (1.0 - smoothstep(0.0, 2.2, min(f.x, f.y)));
+	c = mix(c, c * vec3(0.80, 0.68, 0.50), (1.0 - stone) * 0.55 * (1.0 - smoothstep(0.0, 26.0, d + (cloud - 0.5) * 30.0)));
+	if (line_h > 0.0) {
+		float l = abs(fract((q.y - line0) / line_h + 0.5) - 0.5) * line_h;
+		c = mix(c, vec3(0.38, 0.52, 0.60), 0.30 * (1.0 - smoothstep(0.5, 1.4, l)) * step(line0 - line_h * 0.5, q.y));
+		c = mix(c, vec3(0.70, 0.25, 0.20), 0.30 * (1.0 - smoothstep(0.5, 1.4, abs(q.x - M - 22.0))));
+	}
+	if (stone > 0.0) {
+		float g = fbm(s * 0.09) * 0.6 + vn(s * 0.8) * 0.4;
+		float crack = abs(fbm(s * 0.011 + 5.0) - 0.5);
+		vec3 st = tint.rgb * (0.78 + 0.42 * g) * (1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.006, crack)));
+		// weathered face, bevelled edge lit from the upper left
+		float up = smoothstep(16.0, 0.0, min(q.x - M, q.y - M)) - smoothstep(16.0, 0.0, min(size.x - M - q.x, size.y - M - q.y));
+		st *= 1.0 + 0.24 * up;
+		st = mix(st, vec3(0.33, 0.42, 0.36), 0.35 * smoothstep(0.56, 0.72, fbm(s * 0.02 + 31.0)));
+		c = mix(c, st, stone);
+	}
+	if (damp > 0.0) {
+		float w = fbm(s * 0.0085 + 3.0);
+		float ring = 1.0 - smoothstep(0.0, 0.012, abs(w - 0.52));
+		c = mix(c, c * vec3(0.86, 0.88, 0.86), damp * smoothstep(0.515, 0.525, w) * 0.65);
+		c = mix(c, vec3(0.55, 0.47, 0.34), damp * ring * 0.38);
+	}
+	if (burn > 0.0) {
+		vec2 from = vec2(size.x - M, size.y - M) - q;
+		float far = min(from.x, from.y * 1.1) + (fbm(s * 0.03) - 0.5) * 44.0;
+		c = mix(c, vec3(0.45, 0.27, 0.12), burn * 0.85 * (1.0 - smoothstep(6.0, 40.0, far)));
+		c = mix(c, vec3(0.09, 0.055, 0.04), burn * (1.0 - smoothstep(-4.0, 13.0, far)));
+		d = min(d, far + 7.0);
+	}
+	float a = smoothstep(0.0, 1.3, d);
+	// lit upper edge, and the shadow it throws on the page
+	c *= 1.0 + 0.10 * (1.0 - smoothstep(0.5, 2.5, d)) * (1.0 - stone);
+	float sh = smoothstep(-9.0, 7.0, ragged(q - vec2(3.0, 5.0), s - vec2(3.0, 5.0))) * 0.34;
+	COLOR = vec4(mix(vec3(0.13, 0.08, 0.03), c, a), max(a, sh));
+}
+"""
+
+const SHAPE := """
+shader_type canvas_item;
+void fragment() { COLOR = vec4(COLOR.rgb, COLOR.a); }
+"""
+
+const SEA := """
+shader_type canvas_item;
+uniform vec2 size = vec2(532.0, 560.0);
+//NOISE
+void fragment() {
+	vec2 q = UV * size;
+	float d = min(min(q.x, q.y), min(size.x - q.x, size.y - q.y));
+	float n = fbm(q * 0.013);
+	float rag = d + (n - 0.5) * 60.0 + (vn(q * 0.09) - 0.5) * 9.0;
+	float body = smoothstep(2.0, 7.0, rag);
+	float rim = body * (1.0 - smoothstep(6.0, 20.0, rag));
+	vec3 c = mix(vec3(0.56, 0.72, 0.66), vec3(0.30, 0.52, 0.55), smoothstep(0.30, 0.72, fbm(q * 0.008 + 11.0)));
+	// little waves, here and there, as mapmakers draw them
+	vec2 g = vec2(q.x / 46.0, q.y / 30.0);
+	g.x += step(1.0, mod(g.y, 2.0)) * 0.5;
+	vec2 id = floor(g);
+	vec2 f = (fract(g) - 0.5) * vec2(46.0, 30.0);
+	float w = abs(f.y - 2.2 * cos(f.x * 0.42) + 1.0);
+	float wave = (1.0 - smoothstep(0.6, 1.5, w)) * step(abs(f.x), 11.0) * step(0.60, h21(id + 3.0));
+	c = mix(c, vec3(0.12, 0.26, 0.29), wave * 0.55);
+	COLOR = vec4(c * (1.0 - 0.14 * rim), body * (0.50 + 0.26 * fbm(q * 0.024 + 5.0) + 0.16 * rim));
+}
+"""
+
+const CHART := """
+shader_type canvas_item;
+uniform sampler2D land : filter_linear, repeat_disable;
+uniform vec2 size = vec2(532.0, 407.0);
+uniform float known = 1.0;
+uniform float seed = 0.0;
+uniform float mini_map = 0.0;
+//NOISE
+float lift(vec2 uv) { return texture(land, clamp(uv, vec2(0.004), vec2(0.996))).r; }
+float inked(float h, float at, float slope, float w) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + 0.9, abs(h - at) / slope); }
+void fragment() {
+	vec2 q = UV * size;
+	vec2 one = 1.0 / size;
+	// an unsteady hand
+	vec2 uv = UV + (vec2(vn(q * 0.07 + seed), vn(q * 0.07 + 40.0 + seed)) - 0.5) * 3.0 * one;
+	float h = lift(uv);
+	vec2 g = vec2(lift(uv + vec2(one.x * 1.5, 0.0)) - lift(uv - vec2(one.x * 1.5, 0.0)), lift(uv + vec2(0.0, one.y * 1.5)) - lift(uv - vec2(0.0, one.y * 1.5))) / 3.0;
+	float slope = max(length(g), 0.006);
+	float m = size.x / 68.0;
+	float edge = min(min(q.x, q.y), min(size.x - q.x, size.y - q.y));
+	float n = fbm(q * 0.016 + seed);
+	float fine = fbm(q * 0.07 + seed * 3.0);
+	float soft = mix(1.0, 0.45, mini_map);
+	float frame = edge + (n - 0.5) * 62.0 * soft + (vn(q * 0.1 + seed) - 0.5) * 8.0 * soft;
+	float body = smoothstep(2.0 * soft, 7.0 * soft, frame);
+	float rim = body * (1.0 - smoothstep(6.0, 22.0, frame));
+	vec3 ink = vec3(0.21, 0.13, 0.07);
+
+	// the sea: paler over the shallows, with lines that follow the shore
+	float deep = smoothstep(-0.15, -1.75, h);
+	vec3 c = mix(vec3(0.60, 0.77, 0.69), vec3(0.29, 0.52, 0.55), deep);
+	c = mix(c, c * 0.90, smoothstep(0.45, 0.75, fine));
+	float a = body * (0.58 + 0.22 * fine + 0.18 * rim);
+	float shore = max(max(inked(h, -0.42, slope, 0.6) * 0.50, inked(h, -0.85, slope, 0.5) * 0.34), inked(h, -1.35, slope, 0.4) * 0.22);
+	c = mix(c, vec3(0.08, 0.24, 0.27), shore * (1.0 - mini_map * 0.5));
+	a = max(a, shore * 0.7 * body);
+
+	// the land: sand, then moss, then bare rock, shaded on the side away from the light
+	float dry = smoothstep(-0.02, 0.07, h);
+	float up = -(g.x + g.y) * m;
+	vec3 sand = vec3(0.925, 0.810, 0.575);
+	vec3 moss = vec3(0.645, 0.655, 0.360);
+	vec3 rock = vec3(0.700, 0.635, 0.545);
+	float steep = smoothstep(0.55, 1.5, length(g) * m);
+	vec3 l = mix(sand, moss, smoothstep(0.75, 1.25, h + (n - 0.5) * 0.9));
+	l = mix(l, rock, max(steep * 0.85, smoothstep(3.6, 5.5, h)));
+	l *= 0.95 + 0.12 * fine;
+	l = mix(l, vec3(1.0, 0.965, 0.87), clamp(up * 0.32, 0.0, 0.55));
+	float dark = clamp(-up * 0.55, 0.0, 1.0);
+	l *= 1.0 - 0.34 * dark;
+	float hatch = 1.0 - smoothstep(0.18, 0.48, abs(fract((q.x - q.y * 0.55) / 4.2) - 0.5));
+	l = mix(l, ink, hatch * smoothstep(0.25, 0.75, dark) * 0.55 * (1.0 - mini_map * 0.6));
+	float step_line = inked(fract(h - 0.5), 0.5, slope, 0.4) * step(0.8, h) * (1.0 - mini_map);
+	l = mix(l, ink, step_line * 0.24);
+	c = mix(c, l, dry);
+	a = mix(a, 0.94, dry * body);
+	float coast = inked(h, 0.03, slope, mix(1.5, 1.0, mini_map));
+	c = mix(c, ink, coast * 0.92);
+	a = max(a, coast * body);
+
+	// not walked yet: only a guess at it through the fog
+	float veil = 1.0 - known;
+	if (veil > 0.0) {
+		float bank = fbm(q * 0.011 * mix(1.0, 3.0, mini_map) + seed * 2.0);
+		float roll = fbm(q * 0.03 * mix(1.0, 2.4, mini_map) + vec2(bank * 3.0, seed));
+		vec3 fog = mix(vec3(0.70, 0.70, 0.63), vec3(0.93, 0.89, 0.79), smoothstep(0.3, 0.7, roll * 0.6 + bank * 0.4));
+		float dash = step(0.5, fract((q.x + q.y) / 11.0));
+		vec3 g2 = mix(fog, ink, inked(h, 0.03, slope, 1.0) * dash * 0.30 * smoothstep(0.62, 0.38, bank));
+		c = mix(c, g2, veil);
+		a = mix(a, body * (0.62 + 0.30 * roll), veil);
+	}
+	c *= 1.0 - 0.12 * rim;
+	COLOR = vec4(c, a);
+}
+"""
+
+# ---------- drawings ----------
+# Line drawings in SVG: size, what is drawn, and for the plain ink icons how thick the pen is. The
+# icons are white here and get their colour where they are used; a 0 is a white drawing with its own pen.
+const ART := {
+	"notes": [Vector2(48, 48), '<path d="M10 40 Q9 24 9 9 Q20 7 31 9 L31 16"/><path d="M14 17 h11 M14 23 h9 M14 29 h6"/><path d="M42 8 C30 12 22 24 19 40 C28 38 38 28 42 8 Z M16 45 Q22 32 33 20" fill="#fff" fill-opacity=".28"/>', 3.0],
+	"relics": [Vector2(48, 48), '<path d="M24 4 L28.5 19.5 L44 24 L28.5 28.5 L24 44 L19.5 28.5 L4 24 L19.5 19.5 Z" fill="#fff" fill-opacity=".28"/><circle cx="24" cy="24" r="4"/><path d="M11 11 l3 3 M37 11 l-3 3 M11 37 l3 -3 M37 37 l-3 -3"/>', 3.0],
+	"beasts": [Vector2(48, 48), '<path d="M12 28 C12 19 18 16 24 16 C30 16 36 19 36 28 C36 34 30 37 24 37 C18 37 12 34 12 28 Z" fill="#fff" fill-opacity=".28"/><path d="M13 23 C6 21 4 15 7 8 C9 12 12 11 13 7 C17 12 16 18 15 21 M35 23 C42 21 44 15 41 8 C39 12 36 11 35 7 C31 12 32 18 33 21"/><path d="M12 31 L5 33 M13 34 L7 39 M36 31 L43 33 M35 34 L41 39"/><path d="M20 24 v2 M28 24 v2"/>', 3.0],
+	"pets": [Vector2(48, 48), '<ellipse cx="17" cy="33" rx="9" ry="7.5" fill="#fff" fill-opacity=".28"/><ellipse cx="6.5" cy="23" rx="3" ry="4.3"/><ellipse cx="14" cy="17" rx="3.2" ry="4.6"/><ellipse cx="23" cy="19" rx="3.2" ry="4.5"/><path d="M27 12 C31 5 38 5 42 10 L46 6 L46 17 L42 13.5 C38 18 31 18 27 12 Z" fill="#fff" fill-opacity=".28"/><path d="M33 11 v.1"/>', 3.0],
+	"isles": [Vector2(48, 48), '<path d="M5 36 C10 34 12 27 18 26 C24 22 32 24 35 29 C38 34 41 34 44 36" fill="#fff" fill-opacity=".28"/><path d="M27 25 C26 18 26 14 28 9 M28 9 C22 6 18 8 16 12 M28 9 C32 4 38 5 41 9 M28 9 C33 9 36 12 36 16 M28 9 C24 10 22 13 22 17"/><path d="M4 42 q5 -4 10 0 t10 0 t10 0 t10 0"/>', 3.0],
+	"nights": [Vector2(48, 48), '<path d="M31 6 C20 8 13 16 14 26 C15 36 24 42 35 40 C28 36 24 30 24 22 C24 15 27 10 31 6 Z" fill="#fff" fill-opacity=".28"/><path d="M38 12 v6 M35 15 h6 M42 26 v4 M40 28 h4"/>', 3.0],
+	"asks": [Vector2(48, 48), '<path d="M9 10 L36 7 L39 38 L12 41 Z" fill="#fff" fill-opacity=".28"/><circle cx="23" cy="9" r="3" fill="#fff"/><path d="M17 26 L22 31 L32 18"/>', 3.0],
+	"letters": [Vector2(48, 48), '<path d="M5 12 h38 v26 h-38 Z" fill="#fff" fill-opacity=".28"/><path d="M5 13 L24 28 L43 13"/>', 3.0],
+	"clear": [Vector2(48, 48), '<path d="M31 6 C20 8 13 16 14 26 C15 36 24 42 35 40 C28 36 24 30 24 22 C24 15 27 10 31 6 Z" fill="#fff" fill-opacity=".28"/><path d="M38 12 v6 M35 15 h6 M42 26 v4 M40 28 h4"/>', 3.0],
+	"fog": [Vector2(48, 48), '<path d="M6 14 q6 -5 12 0 t12 0 t12 0 M4 24 q6 -5 12 0 t12 0 t14 0 M8 34 q6 -5 12 0 t12 0 t10 0"/>', 3.0],
+	"storm": [Vector2(48, 48), '<path d="M13 27 C5 27 5 16 13 16 C14 7 28 6 30 14 C38 12 43 18 40 24 C39 27 37 27 35 27" fill="#fff" fill-opacity=".28"/><path d="M26 20 L19 32 L26 32 L21 44"/><path d="M12 33 l-2 6 M34 33 l-2 6"/>', 3.0],
+	"swarm": [Vector2(48, 48), '<path d="M7 18 a6 4.5 0 0 1 12 0 Z M29 14 a6 4.5 0 0 1 12 0 Z M18 36 a7 5.5 0 0 1 14 0 Z" fill="#fff" fill-opacity=".28"/><path d="M7 18 l-3 4 M19 18 l3 4 M29 14 l-3 4 M41 14 l3 4 M18 36 l-4 5 M32 36 l4 5 M22 37 v4 M28 37 v4 M8 12 l-3 -3 M18 12 l3 -3 M30 8 l-3 -3 M40 8 l3 -3 M19 30 l-4 -4 M31 30 l4 -4"/>', 3.0],
+	"spring": [Vector2(48, 48), '<path d="M4 36 C10 36 11 30 13 24 C16 13 28 9 34 17 C38 23 34 29 29 27 C26 26 26 22 29 21 M4 42 q5 -4 10 0 t10 0 t10 0 t10 0 M29 27 C31 33 37 36 44 36" fill="none"/><path d="M42 18 v-12 M38 10 l4 -5 l4 5"/>', 3.0],
+	"snuffers": [Vector2(48, 48), '<path d="M24 14 C16 4 5 6 5 14 C5 21 12 24 21 22 M24 14 C32 4 43 6 43 14 C43 21 36 24 27 22 M21 22 C14 24 11 30 14 34 C18 37 23 31 24 26 C25 31 30 37 34 34 C37 30 34 24 27 22" fill="#fff" fill-opacity=".28"/><path d="M24 13 v18 M23 12 q-2 -5 -6 -7 M25 12 q2 -5 6 -7"/><path d="M20 41 q4 -4 8 0 M17 45 h14"/>', 3.0],
+	"ironshell": [Vector2(48, 48), '<path d="M6 34 C6 18 15 8 24 8 C33 8 42 18 42 34 Z" fill="#fff" fill-opacity=".28"/><path d="M24 8 v26 M15 12 C12 19 12 27 13 34 M33 12 C36 19 36 27 35 34 M3 34 h42 M10 40 h28"/>', 3.0],
+	"raiders": [Vector2(48, 48), '<path d="M6 34 h36 l-6 8 h-24 Z" fill="#fff" fill-opacity=".28"/><path d="M23 34 V6"/><path d="M23 9 C31 11 36 17 34 25 C38 24 38 20 38 18 C42 25 39 30 34 31 L23 31" fill="#fff" fill-opacity=".28"/><path d="M19 14 C13 18 10 24 11 31 L19 31"/>', 3.0],
+	"calm": [Vector2(48, 48), '<path d="M24 20 m-9 0 a9 9 0 1 1 18 0" fill="#fff" fill-opacity=".28"/><path d="M4 26 h40 M10 33 h28 M17 40 h14 M24 4 v3 M8 12 l2.5 2 M40 12 l-2.5 2"/>', 3.0],
+	"boss": [Vector2(48, 48), '<path d="M8 40 C4 28 8 18 17 14 C14 8 18 4 25 4 C37 4 43 14 40 25 C37 22 34 20 30 22 C33 25 33 29 30 32 C25 26 20 28 18 34 C17 38 13 41 8 40 Z" fill="#fff" fill-opacity=".28"/><path d="M27 10 v.1 M33 15 v.1"/>', 3.0],
+	"drop": [Vector2(48, 48), '<path d="M24 4 C32 16 36 22 36 29 A12 12 0 0 1 12 29 C12 22 16 16 24 4 Z" fill="#fff" fill-opacity=".35"/><path d="M18 30 a6 6 0 0 0 6 6"/>', 3.0],
+	"arrow": [Vector2(48, 48), '<path d="M8 24 h28 M26 13 L38 24 L26 35"/>', 3.0],
+	"cross": [Vector2(48, 48), '<path d="M12 12 L36 36 M36 12 L12 36"/>', 3.0],
+	"tick": [Vector2(48, 48), '<path d="M8 25 L19 36 L40 11"/>', 3.0],
+	"harpoon": [Vector2(48, 48), '<path d="M8 40 L36 12 M27 8 L42 6 L40 21 Z" fill="#fff" fill-opacity=".28"/><path d="M12 30 q-6 4 -6 12 M18 36 q-4 6 -12 6"/>', 3.0],
+	"bell": [Vector2(48, 48), '<path d="M10 35 C15 31 13 13 24 11 C35 13 33 31 38 35 Z" fill="#fff" fill-opacity=".28"/><path d="M8 35 h32 M24 11 v-5 M20 40 a4 4 0 0 0 8 0"/>', 3.0],
+	"lamp": [Vector2(48, 48), '<path d="M15 16 h18 l3 20 h-24 Z" fill="#fff" fill-opacity=".28"/><path d="M18 16 q6 -10 12 0 M12 41 h24 M24 21 c4 5 4 10 0 11 c-4 -1 -4 -6 0 -11"/>', 3.0],
+	"watch": [Vector2(48, 48), '<path d="M15 43 L18 20 h12 l3 23 Z" fill="#fff" fill-opacity=".28"/><path d="M14 20 h20 v-7 h-20 Z M17 13 L24 5 L31 13 M34 16 h9 M20 30 h8"/>', 3.0],
+	"beam": [Vector2(48, 48), '<path d="M19 43 L21 21 h6 l2 22 Z" fill="#fff" fill-opacity=".28"/><path d="M20 21 v-7 h8 v7 M20 14 L24 8 L28 14 M31 16 L45 10 M31 19 L45 25 M17 16 L3 10 M17 19 L3 25"/>', 3.0],
+	"flare": [Vector2(48, 48), '<path d="M24 24 m-6 0 a6 6 0 1 1 12 0 a6 6 0 1 1 -12 0" fill="#fff" fill-opacity=".28"/><path d="M24 4 v9 M24 35 v9 M4 24 h9 M35 24 h9 M10 10 l6 6 M32 32 l6 6 M10 38 l6 -6 M32 16 l6 -6"/>', 3.0],
+	"tide": [Vector2(48, 48), '<path d="M4 18 q5 -6 10 0 t10 0 t10 0 t10 0 M4 28 q5 -6 10 0 t10 0 t10 0 t10 0 M4 38 q5 -6 10 0 t10 0 t10 0 t10 0"/>', 3.0],
+	"bolt": [Vector2(48, 48), '<path d="M28 4 L12 27 L23 27 L18 44 L36 20 L25 20 Z" fill="#fff" fill-opacity=".28"/>', 3.0],
+	"book": [Vector2(96, 96), '<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeecb"/><stop offset="1" stop-color="#d8bb84"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7f86"/><stop offset="1" stop-color="#174b55"/></linearGradient></defs><path d="M8 26 L8 80 Q28 72 48 82 Q68 72 88 80 L88 26 Z" fill="url(#c)" stroke="#1d130a" stroke-width="4" stroke-linejoin="round"/><path d="M48 26 Q32 14 14 20 L14 71 Q32 66 48 76 Z" fill="url(#p)" stroke="#3a2510" stroke-width="3" stroke-linejoin="round"/><path d="M48 26 Q64 14 82 20 L82 71 Q64 66 48 76 Z" fill="url(#p)" stroke="#3a2510" stroke-width="3" stroke-linejoin="round"/><path d="M21 32 Q31 29 41 34 M21 42 Q31 39 41 44 M21 52 Q31 49 41 54" fill="none" stroke="#8a5f2c" stroke-width="3" stroke-linecap="round"/><path d="M55 34 Q65 29 75 32 M55 44 Q65 39 75 42" fill="none" stroke="#8a5f2c" stroke-width="3" stroke-linecap="round"/><path d="M63 50 L63 78 L68 72 L73 77 L73 48 Z" fill="#e0a63f" stroke="#3a2510" stroke-width="2.4" stroke-linejoin="round"/>'],
+	"corner": [Vector2(120, 120), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe2a0"/><stop offset=".3" stop-color="#dcae55"/><stop offset=".65" stop-color="#a8742a"/><stop offset="1" stop-color="#7a4f1a"/></linearGradient><linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6a26"/><stop offset="1" stop-color="#e8bd68"/></linearGradient><radialGradient id="r" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff3cc"/><stop offset=".45" stop-color="#dcae55"/><stop offset="1" stop-color="#5f3a10"/></radialGradient></defs><path d="M3 24 Q3 3 24 3 L102 3 Q113 3 109 14 Q101 31 82 34 Q62 37 52 50 Q41 63 37 82 Q33 102 15 109 Q3 113 3 102 Z" fill="url(#b)" stroke="#24150a" stroke-width="3" stroke-linejoin="round"/><path d="M9 26 Q9 9 26 9 L98 9 Q104 9 101 14 Q94 26 79 28 Q58 31 47 45 Q35 60 31 79 Q28 95 15 101 Q9 103 9 97 Z" fill="none" stroke="url(#d)" stroke-width="2.2"/><path d="M22 44 Q22 24 40 22 Q54 21 55 32 Q55 41 46 41 Q38 40 40 33" fill="none" stroke="#5b3a12" stroke-width="4.4" stroke-linecap="round"/><path d="M22 44 Q22 24 40 22 Q54 21 55 32 Q55 41 46 41 Q38 40 40 33" fill="none" stroke="#ffe7ad" stroke-width="1.5" stroke-linecap="round" transform="translate(-.8 -1)"/><path d="M62 24 Q74 27 88 18" fill="none" stroke="#5b3a12" stroke-width="3" stroke-linecap="round"/><path d="M22 60 Q26 74 17 88" fill="none" stroke="#5b3a12" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="19" r="6" fill="url(#r)" stroke="#3a220b" stroke-width="1.6"/><circle cx="97" cy="14.5" r="4.6" fill="url(#r)" stroke="#3a220b" stroke-width="1.4"/><circle cx="14.5" cy="97" r="4.6" fill="url(#r)" stroke="#3a220b" stroke-width="1.4"/>'],
+	"seal": [Vector2(120, 120), '<defs><radialGradient id="r" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#e9765a"/><stop offset=".5" stop-color="#b53a2b"/><stop offset="1" stop-color="#6b1712"/></radialGradient><radialGradient id="i" cx=".6" cy=".7" r=".8"><stop offset="0" stop-color="#c94c39"/><stop offset="1" stop-color="#8c241b"/></radialGradient></defs><path d="M60 8 C72 5 78 14 88 17 C100 20 106 30 106 41 C106 50 114 56 112 67 C110 78 101 82 97 91 C92 102 81 103 72 107 C62 112 53 108 43 105 C32 102 24 97 20 87 C17 78 8 72 10 60 C12 50 15 44 18 35 C22 24 32 21 41 16 C48 12 52 9 60 8 Z" fill="#000" opacity=".22" transform="translate(3 5)"/><path d="M60 8 C72 5 78 14 88 17 C100 20 106 30 106 41 C106 50 114 56 112 67 C110 78 101 82 97 91 C92 102 81 103 72 107 C62 112 53 108 43 105 C32 102 24 97 20 87 C17 78 8 72 10 60 C12 50 15 44 18 35 C22 24 32 21 41 16 C48 12 52 9 60 8 Z" fill="url(#r)" stroke="#4a0f0b" stroke-width="2.4"/><circle cx="60" cy="59" r="33" fill="url(#i)" stroke="#6b1712" stroke-width="2.6"/><path d="M31 47 A33 33 0 0 1 66 27" fill="none" stroke="#5a120e" stroke-width="2.5" opacity=".7"/><path d="M89 70 A33 33 0 0 1 54 91" fill="none" stroke="#f0917a" stroke-width="2" opacity=".8"/><g fill="#f3b49f" stroke="#6b1712" stroke-width="1.2" stroke-linejoin="round"><path d="M53 81 L55 54 L65 54 L67 81 Z"/><path d="M52 54 h16 v-4 h-16 Z M54 50 v-8 h12 v8 Z M52 42 L60 34 L68 42 Z"/><path d="M48 81 h24 v4 h-24 Z"/></g><path d="M50 46 L36 41 M50 47 L36 52 M70 46 L84 41 M70 47 L84 52" stroke="#f3b49f" stroke-width="2.4" stroke-linecap="round"/><path d="M26 38 Q32 24 46 19" fill="none" stroke="#ffd9cc" stroke-width="4" stroke-linecap="round" opacity=".75"/>'],
+	"r_clapper": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4f1a"/><stop offset=".35" stop-color="#f3cf82"/><stop offset=".6" stop-color="#cf9a43"/><stop offset="1" stop-color="#6d4415"/></linearGradient><radialGradient id="c" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#ffc3a4"/><stop offset=".45" stop-color="#e2705a"/><stop offset="1" stop-color="#8c2f2c"/></radialGradient></defs><ellipse cx="82" cy="146" rx="42" ry="7" fill="#3a2410" opacity=".18"/><path d="M80 9 a13 13 0 1 1 -.1 0 Z M80 17 a5.5 5.5 0 1 0 .1 0 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" fill-rule="evenodd"/><path d="M73 34 L87 34 L90 88 L70 88 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" stroke-linejoin="round"/><path d="M66 44 h28 v9 h-28 Z M64 80 h32 v11 h-32 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" stroke-linejoin="round"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M60 104 Q38 90 42 62 M43 82 Q28 74 22 56 M42 68 Q52 56 47 40 M30 70 Q18 70 12 78 M102 102 Q122 92 118 68 M119 84 Q132 78 136 64" stroke="#2c1a0b" stroke-width="14"/><path d="M60 104 Q38 90 42 62 M43 82 Q28 74 22 56 M42 68 Q52 56 47 40 M30 70 Q18 70 12 78 M102 102 Q122 92 118 68 M119 84 Q132 78 136 64" stroke="#e2705a" stroke-width="8"/><path d="M52 94 Q40 82 40 64 M34 73 Q26 66 23 57 M46 58 Q49 50 46 42 M110 92 Q118 84 116 70 M128 74 Q133 70 134 65" stroke="#ffc3a4" stroke-width="2.2"/></g><path d="M80 90 C104 88 118 102 116 118 C114 136 98 146 80 145 C60 145 46 135 45 118 C44 102 58 89 80 90 Z" fill="url(#c)" stroke="#2c1a0b" stroke-width="3.2"/><g fill="#7d2624" opacity=".75"><circle cx="66" cy="112" r="3"/><circle cx="79" cy="106" r="2.4"/><circle cx="93" cy="112" r="3"/><circle cx="72" cy="126" r="2.6"/><circle cx="87" cy="124" r="3"/><circle cx="100" cy="126" r="2.2"/><circle cx="79" cy="137" r="2.4"/><circle cx="58" cy="124" r="2.2"/></g><path d="M58 104 Q66 96 78 96" fill="none" stroke="#ffe3cf" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>'],
+	"r_compass": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a4"/><stop offset=".4" stop-color="#d9a850"/><stop offset="1" stop-color="#7a4d18"/></linearGradient><linearGradient id="b2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a4d18"/><stop offset="1" stop-color="#f1cd82"/></linearGradient><radialGradient id="f" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#fbf3dc"/><stop offset=".7" stop-color="#e6d2a4"/><stop offset="1" stop-color="#b8975a"/></radialGradient></defs><ellipse cx="82" cy="150" rx="48" ry="6" fill="#3a2410" opacity=".18"/><path d="M80 6 a11 11 0 1 1 -.1 0 Z M80 12.5 a4.6 4.6 0 1 0 .1 0 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" fill-rule="evenodd"/><rect x="73" y="24" width="14" height="10" fill="url(#b)" stroke="#2c1a0b" stroke-width="3"/><circle cx="80" cy="90" r="58" fill="url(#b)" stroke="#2c1a0b" stroke-width="3.4"/><circle cx="80" cy="90" r="49" fill="url(#b2)" stroke="#5b3a12" stroke-width="1.4"/><circle cx="80" cy="90" r="44" fill="url(#f)" stroke="#2c1a0b" stroke-width="2.4"/><g stroke="#4a2f14" stroke-width="2" stroke-linecap="round"><path d="M80 50 v7 M80 123 v7 M40 90 h7 M113 90 h7"/><path d="M52 62 l4 4 M104 114 l4 4 M52 118 l4 -4 M104 66 l4 -4" stroke-width="1.5"/></g><path d="M80 60 L85.5 84.5 L110 90 L85.5 95.5 L80 120 L74.5 95.5 L50 90 L74.5 84.5 Z" fill="#cdb279" stroke="#6b4a22" stroke-width="1.3" stroke-linejoin="round"/><g transform="rotate(32 80 90)"><path d="M80 54 L88 90 L72 90 Z" fill="#b8402f" stroke="#2c1a0b" stroke-width="2" stroke-linejoin="round"/><path d="M80 126 L88 90 L72 90 Z" fill="#33585f" stroke="#2c1a0b" stroke-width="2" stroke-linejoin="round"/></g><circle cx="80" cy="90" r="5" fill="url(#b)" stroke="#2c1a0b" stroke-width="2"/><path d="M52 72 Q60 56 78 52" fill="none" stroke="#fffdf4" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M30 70 Q40 44 66 36" fill="none" stroke="#fff3cf" stroke-width="3" stroke-linecap="round" opacity=".75"/>'],
+	"r_feather": [Vector2(160, 160), '<defs><linearGradient id="v" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e9e2cf"/><stop offset=".45" stop-color="#8fb0b2"/><stop offset=".8" stop-color="#355d68"/><stop offset="1" stop-color="#16323c"/></linearGradient><linearGradient id="w" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#cfc6ae"/><stop offset=".5" stop-color="#64898f"/><stop offset="1" stop-color="#1f424d"/></linearGradient></defs><path d="M26 142 Q60 128 104 60" fill="none" stroke="#3a2410" stroke-width="10" opacity=".12" transform="translate(6 8)"/><path d="M44 121 C30 96 44 64 72 42 C98 22 128 14 146 12 C140 34 128 50 118 62 L104 62 L112 70 C104 82 96 90 88 96 L74 94 L80 103 C68 113 56 119 44 121 Z" fill="url(#v)" stroke="#1d1a16" stroke-width="3.2" stroke-linejoin="round"/><path d="M44 121 C62 92 98 48 146 12 C140 34 128 50 118 62 L104 62 L112 70 C104 82 96 90 88 96 L74 94 L80 103 C68 113 56 119 44 121 Z" fill="url(#w)" opacity=".75"/><path d="M18 148 C40 128 86 64 144 14" fill="none" stroke="#2a1a0c" stroke-width="5" stroke-linecap="round"/><path d="M18 148 C40 128 86 64 144 14" fill="none" stroke="#f0dfb6" stroke-width="2" stroke-linecap="round"/><g fill="none" stroke="#12262d" stroke-width="1.3" opacity=".6"><path d="M56 104 Q44 96 42 84 M66 92 Q54 82 52 68 M78 78 Q66 68 66 52 M92 64 Q82 54 84 40 M106 50 Q98 40 102 27 M120 37 Q114 28 120 18"/><path d="M64 98 Q74 100 84 98 M78 82 Q90 86 100 82 M92 66 Q104 70 114 66 M108 50 Q118 52 128 46"/></g><g fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M122 92 l-7 12 h9 l-7 13"/></g><g fill="none" stroke="#ffd98a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M34 44 l-5 9 h7 l-5 9"/></g>'],
+	"r_wick": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74491a"/><stop offset=".3" stop-color="#f6d48b"/><stop offset=".62" stop-color="#c8923d"/><stop offset="1" stop-color="#5f3a11"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a98d5c"/><stop offset=".4" stop-color="#f7ecd0"/><stop offset="1" stop-color="#9a7c4a"/></linearGradient><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffdf8e" stop-opacity=".95"/><stop offset=".5" stop-color="#ffc55e" stop-opacity=".35"/><stop offset="1" stop-color="#ffc55e" stop-opacity="0"/></radialGradient><linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb545"/><stop offset=".55" stop-color="#ffdc7d"/><stop offset="1" stop-color="#fff6d6"/></linearGradient></defs><ellipse cx="82" cy="150" rx="44" ry="6" fill="#3a2410" opacity=".18"/><circle cx="80" cy="42" r="42" fill="url(#g)"/><path d="M80 10 C92 28 96 38 91 50 C88 58 72 58 69 50 C64 38 70 28 80 10 Z" fill="url(#f)" stroke="#b9781f" stroke-width="2"/><path d="M80 30 C85 38 86 44 83 50 C81 53 79 53 77 50 C74 44 76 38 80 30 Z" fill="#fffbe8"/><path d="M75 50 h10 v18 h-10 Z" fill="#5b4527" stroke="#2c1a0b" stroke-width="2"/><path d="M66 66 h28 l4 14 h-36 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" stroke-linejoin="round"/><path d="M58 80 h44 v10 h-44 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" stroke-linejoin="round"/><path d="M66 90 C66 108 94 100 94 116 C94 130 60 124 52 134 C46 142 58 148 74 147 C98 146 122 142 124 126 C125 116 114 112 106 116" fill="none" stroke="#2c1a0b" stroke-width="17" stroke-linecap="round"/><path d="M66 90 C66 108 94 100 94 116 C94 130 60 124 52 134 C46 142 58 148 74 147 C98 146 122 142 124 126 C125 116 114 112 106 116" fill="none" stroke="url(#w)" stroke-width="11.5" stroke-linecap="round"/><path d="M66 90 C66 108 94 100 94 116 C94 130 60 124 52 134 C46 142 58 148 74 147 C98 146 122 142 124 126 C125 116 114 112 106 116" fill="none" stroke="#8b6c3c" stroke-width="11" stroke-dasharray="1.6 5.5" opacity=".75"/><circle cx="112" cy="85" r="7" fill="url(#b)" stroke="#2c1a0b" stroke-width="2.6"/>'],
+	"r_lens": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a4"/><stop offset=".45" stop-color="#cf9c45"/><stop offset="1" stop-color="#6d4415"/></linearGradient><radialGradient id="l" cx=".4" cy=".34" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d7f3ee"/><stop offset=".7" stop-color="#6fb9b8"/><stop offset="1" stop-color="#245f68"/></radialGradient><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe29a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd070" stop-opacity="0"/></radialGradient></defs><ellipse cx="82" cy="150" rx="46" ry="6" fill="#3a2410" opacity=".18"/><path d="M58 134 L102 134 L112 148 L48 148 Z" fill="url(#b)" stroke="#2c1a0b" stroke-width="3" stroke-linejoin="round"/><path d="M30 74 C20 74 20 88 30 88 M130 74 C140 74 140 88 130 88" fill="none" stroke="#2c1a0b" stroke-width="8"/><path d="M30 74 C20 74 20 88 30 88 M130 74 C140 74 140 88 130 88" fill="none" stroke="#d9a850" stroke-width="4"/><circle cx="80" cy="80" r="58" fill="url(#b)" stroke="#2c1a0b" stroke-width="3.4"/><circle cx="80" cy="80" r="48" fill="url(#l)" stroke="#2c1a0b" stroke-width="2.6"/><g fill="none" stroke="#1f5a62" stroke-width="1.8" opacity=".75"><circle cx="80" cy="80" r="40"/><circle cx="80" cy="80" r="31.5"/><circle cx="80" cy="80" r="23"/></g><g fill="none" stroke="#f4fffb" stroke-width="1.7" opacity=".9"><circle cx="79" cy="79" r="38.2"/><circle cx="79" cy="79" r="29.8"/><circle cx="79" cy="79" r="21.3"/></g><circle cx="80" cy="80" r="26" fill="url(#g)"/><circle cx="80" cy="80" r="14" fill="#fff4cf" stroke="#c9912f" stroke-width="1.6"/><path d="M48 66 Q56 46 76 41" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity=".85"/><path d="M97 118 L107 108 L104 122" fill="none" stroke="#f4fffb" stroke-width="1.6" opacity=".8"/><g fill="#5b3a12"><circle cx="80" cy="27" r="2.6"/><circle cx="80" cy="133" r="2.6"/><circle cx="27.5" cy="80" r="2.6"/><circle cx="132.5" cy="80" r="2.6"/><circle cx="42.5" cy="42.5" r="2.6"/><circle cx="117.5" cy="42.5" r="2.6"/><circle cx="42.5" cy="117.5" r="2.6"/><circle cx="117.5" cy="117.5" r="2.6"/></g>'],
+	"cloth": [Vector2(168, 54), '<path d="M0 3 L160 3 L146 27 L160 51 L0 51 Z" fill="#fff"/><path d="M0 3 L160 3 L157.5 7.5 L0 7.5 Z" fill="#fff"/><path d="M0 40 H152.5 L160 51 H0 Z" fill="#000" opacity=".16"/><path d="M0 3 H160 L157 8 H0 Z" fill="#000" opacity=".10"/><path d="M0 12 H155 M0 20 H150 M0 34 H150 M0 42 H155" stroke="#000" stroke-width="1" opacity=".06"/>'],
+	"cloth_shadow": [Vector2(168, 54), '<path d="M0 3 L160 3 L146 27 L160 51 L0 51 Z" fill="#fff"/>'],
+	"cloth_trim": [Vector2(168, 54), '<path d="M0 8.5 H150 L139.5 27 L150 45.5 H0" fill="none" stroke="#f0cf8a" stroke-width="1.5" stroke-dasharray="6 4" stroke-linecap="round"/><path d="M0 3 L160 3 L146 27 L160 51 L0 51" fill="none" stroke="#150c06" stroke-width="1.6" stroke-linejoin="round" opacity=".75"/>'],
+	"curl": [Vector2(76, 76), '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9c08e"/><stop offset=".34" stop-color="#fff3d4"/><stop offset=".62" stop-color="#e4cb9a"/><stop offset="1" stop-color="#a98650"/></linearGradient><linearGradient id="k" x1="0" y1="0" x2="1" y2="1"><stop offset=".5" stop-color="#2a1808" stop-opacity=".55"/><stop offset="1" stop-color="#2a1808" stop-opacity="0"/></linearGradient></defs><path d="M76 0 L76 76 L0 76 Z" fill="#8d6c40"/><path d="M76 0 L76 76 L0 76 Z" fill="url(#k)"/><path d="M0 76 Q22 58 24 26 Q52 24 76 0 Q58 34 40 42 Q34 58 0 76 Z" fill="url(#g)" stroke="#6b4a22" stroke-width="1.6" stroke-linejoin="round"/>'],
+	"shut": [Vector2(46, 46), '<defs><radialGradient id="b" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#ffeebb"/><stop offset=".5" stop-color="#d7a44b"/><stop offset="1" stop-color="#7a4d18"/></radialGradient></defs><circle cx="24" cy="25.5" r="20" fill="#000" opacity=".35"/><circle cx="23" cy="23" r="20" fill="url(#b)" stroke="#24150a" stroke-width="2.4"/><circle cx="23" cy="23" r="15.5" fill="#17343c" stroke="#24150a" stroke-width="1.6"/><path d="M16.5 16.5 L29.5 29.5 M29.5 16.5 L16.5 29.5" stroke="#ffe7ad" stroke-width="3.4" stroke-linecap="round"/>'],
+	"flourish": [Vector2(300, 18), '<g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M134 9 C112 1 96 17 76 9 C66 5 58 7 56 11 C55 14 60 15 62 12 M58 9 H6"/><path d="M166 9 C188 1 204 17 224 9 C234 5 242 7 244 11 C245 14 240 15 238 12 M242 9 H294"/></g><path d="M150 1 L156 9 L150 17 L144 9 Z" fill="#fff"/><circle cx="139" cy="9" r="1.8" fill="#fff"/><circle cx="161" cy="9" r="1.8" fill="#fff"/>', 0.0],
+	"tape": [Vector2(96, 30), '<path d="M3 4 L8 1 L88 3 L93 6 L90 11 L94 16 L91 21 L94 27 L10 29 L3 26 L6 20 L2 15 L5 9 Z" fill="#f4e6bd" opacity=".62"/><path d="M8 8 H88 M8 22 H88" stroke="#fffbe6" stroke-width="1.4" opacity=".5"/>'],
+	"pin": [Vector2(30, 30), '<defs><radialGradient id="p" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe9b0"/><stop offset=".5" stop-color="#d39b41"/><stop offset="1" stop-color="#6b4214"/></radialGradient></defs><ellipse cx="18" cy="20" rx="10" ry="7" fill="#1d1005" opacity=".35"/><circle cx="14" cy="13" r="9.5" fill="url(#p)" stroke="#2c1a0b" stroke-width="1.8"/><circle cx="11" cy="10" r="2.6" fill="#fff6d8" opacity=".9"/>'],
+	"bottle": [Vector2(150, 110), '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6da" stop-opacity=".95"/><stop offset=".5" stop-color="#7fb3a4" stop-opacity=".85"/><stop offset="1" stop-color="#2f6a63" stop-opacity=".95"/></linearGradient></defs><path d="M6 96 Q38 84 74 92 Q112 100 146 90 L146 102 Q100 112 60 104 Q30 100 6 106 Z" fill="#d9b978" stroke="#8a6636" stroke-width="1.5"/><g transform="rotate(-16 75 60)"><path d="M18 42 Q10 46 10 60 Q10 76 18 80 L88 80 Q98 80 102 70 L124 68 L124 54 L102 52 Q98 42 88 42 Z" fill="url(#g)" stroke="#1f3a36" stroke-width="3" stroke-linejoin="round"/><path d="M28 50 L80 50 Q86 60 80 72 L28 72 Q22 60 28 50 Z" fill="#f3e3b8" stroke="#7a5a2c" stroke-width="1.8"/><path d="M34 56 H74 M34 61 H70 M34 66 H75" stroke="#8a6636" stroke-width="1.5"/><path d="M54 49 V73" stroke="#b5452f" stroke-width="4"/><path d="M124 52 L138 54 L138 68 L124 70 Z" fill="#b98a4e" stroke="#4a2f14" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 47 Q14 52 14 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/><path d="M30 45.5 H84" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".6"/></g><path d="M112 98 q6 -7 13 0 M22 98 q4 -5 9 0" fill="none" stroke="#8a6636" stroke-width="1.6"/>'],
+	"three": [Vector2(300, 64), '<g fill="none" stroke="#efe0bb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(70 34)"><path d="M-9 -14 H9 L12 14 H-12 Z M-7 -14 Q0 -26 7 -14 M-14 18 H14" /><path d="M0 -7 C5 0 5 7 0 8 C-5 7 -5 0 0 -7 Z" fill="#efe0bb" stroke="none"/></g><g transform="translate(150 34)"><path d="M-9 -14 H9 L12 14 H-12 Z M-7 -14 Q0 -26 7 -14 M-14 18 H14" /><path d="M0 -7 C5 0 5 7 0 8 C-5 7 -5 0 0 -7 Z" fill="#efe0bb" stroke="none"/></g><g transform="translate(230 34)"><path d="M-9 -14 H9 L12 14 H-12 Z M-7 -14 Q0 -26 7 -14 M-14 18 H14" /><path d="M0 -7 C5 0 5 7 0 8 C-5 7 -5 0 0 -7 Z" fill="#efe0bb" stroke="none"/></g><path d="M96 40 q6 -5 12 0 t12 0 M178 40 q6 -5 12 0 t12 0 M18 40 q6 -5 12 0 t12 0 M256 40 q6 -5 12 0 t12 0" stroke-width="2.2" opacity=".7"/></g>', 0.0],
+	"plate": [Vector2(330, 150), '<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d08a"/><stop offset=".35" stop-color="#cf9f4d"/><stop offset=".7" stop-color="#ad7b31"/><stop offset="1" stop-color="#d7ab5c"/></linearGradient><radialGradient id="s" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0c4"/><stop offset=".6" stop-color="#b98535"/><stop offset="1" stop-color="#5a3a12"/></radialGradient></defs><rect x="8" y="10" width="316" height="136" rx="10" fill="#1d1005" opacity=".30"/><rect x="4" y="4" width="316" height="136" rx="10" fill="url(#p)" stroke="#3a220b" stroke-width="3"/><rect x="14" y="14" width="296" height="116" rx="5" fill="none" stroke="#6b4515" stroke-width="2"/><rect x="15.5" y="15.5" width="296" height="116" rx="5" fill="none" stroke="#ffe9b4" stroke-width="1" opacity=".6"/><g fill="url(#s)" stroke="#3a220b" stroke-width="1.5"><circle cx="25" cy="25" r="6"/><circle cx="299" cy="25" r="6"/><circle cx="25" cy="119" r="6"/><circle cx="299" cy="119" r="6"/></g><path d="M22 28 l6 -6 M296 22 l6 6 M22 116 l6 6 M296 122 l6 -6" stroke="#3a220b" stroke-width="1.5"/><path d="M60 128 Q110 118 180 126 M236 22 Q270 30 304 58" stroke="#7fae96" stroke-width="5" opacity=".25" fill="none" stroke-linecap="round"/>'],
+	"plume": [Vector2(90, 150), '<defs><linearGradient id="v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f8f93"/><stop offset=".5" stop-color="#dfe3d8"/><stop offset="1" stop-color="#f7f1e0"/></linearGradient></defs><path d="M58 6 C78 30 74 78 44 112 C26 96 18 62 34 34 C40 22 48 12 58 6 Z" fill="url(#v)" stroke="#2f3b3c" stroke-width="2.4" stroke-linejoin="round"/><path d="M58 8 C56 50 46 100 26 146" fill="none" stroke="#5b4a32" stroke-width="3" stroke-linecap="round"/><path d="M54 34 L36 44 M53 50 L30 62 M50 68 L29 80 M46 86 L34 96 M57 34 L70 42 M55 52 L71 60 M52 70 L65 78" stroke="#4d6668" stroke-width="1.3" opacity=".7"/><path d="M22 116 q12 -8 22 2 q-10 10 -22 -2 M34 118 q10 8 22 6 M33 118 q4 12 -2 20" fill="none" stroke="#a8402c" stroke-width="3" stroke-linecap="round"/>'],
+	"lady": [Vector2(110, 170), '<defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfc6ae"/><stop offset=".55" stop-color="#a59d88"/><stop offset="1" stop-color="#746f61"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="#ffdf8e" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient></defs><path d="M22 150 H88 L94 164 H16 Z M28 138 H82 V150 H28 Z" fill="url(#s)" stroke="#3b362b" stroke-width="2.4" stroke-linejoin="round"/><path d="M55 40 C66 44 70 54 70 66 C70 74 80 104 80 138 H30 C30 104 40 74 40 66 C40 54 44 44 55 40 Z" fill="url(#s)" stroke="#3b362b" stroke-width="2.6" stroke-linejoin="round"/><circle cx="55" cy="29" r="12" fill="url(#s)" stroke="#3b362b" stroke-width="2.6"/><path d="M43 30 Q42 14 55 14 Q68 14 67 30 Q72 44 66 50" fill="none" stroke="#3b362b" stroke-width="2.6"/><path d="M42 60 Q36 82 46 92 M68 60 Q74 82 64 92 M50 100 V136 M60 98 V136 M41 104 V136 M69 104 V136" fill="none" stroke="#5c5546" stroke-width="1.8"/><g><path d="M46 78 H64 L67 100 H43 Z" fill="#efe3bf" stroke="#3b362b" stroke-width="2.4" stroke-linejoin="round"/><path d="M49 78 Q55 68 61 78" fill="none" stroke="#3b362b" stroke-width="2.2"/></g>'],
+	"plinth": [Vector2(120, 80), '<g fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M50 14 H70 L75 52 H45 Z M53 14 Q60 2 67 14 M40 58 H80"/><path d="M60 24 C66 32 66 41 60 42 C54 41 54 32 60 24 Z"/><path d="M34 30 L18 24 M34 38 L14 38 M34 46 L18 52 M86 30 L102 24 M86 38 L106 38 M86 46 L102 52"/><path d="M24 70 q9 -7 18 0 t18 0 t18 0 t18 0"/></g>', 0.0],
+	"dousedlamp": [Vector2(120, 80), '<g fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M50 18 H70 L75 54 H45 Z M53 18 Q60 6 67 18 M40 60 H80"/><path d="M52 30 L68 46 M68 30 L52 46"/><path d="M4 24 C16 8 30 10 30 22 C30 30 20 28 21 22 M4 40 H34 M116 24 C104 8 90 10 90 22 C90 30 100 28 99 22 M116 40 H86"/><path d="M24 72 q9 -7 18 0 t18 0 t18 0 t18 0"/></g>', 0.0],
+	"ship": [Vector2(190, 130), '<path d="M8 112 q12 -9 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#44717a" stroke-width="3" stroke-linecap="round"/><path d="M30 84 L160 84 Q158 104 142 110 L50 110 Q34 102 30 84 Z" fill="#a9713a" stroke="#2c1a0b" stroke-width="2.8" stroke-linejoin="round"/><path d="M34 92 H157 M40 100 H152" stroke="#5b3a1a" stroke-width="1.6"/><path d="M160 84 L184 74" stroke="#2c1a0b" stroke-width="3.4" stroke-linecap="round"/><path d="M30 84 L28 72 L50 72 L52 84" fill="#c08a4c" stroke="#2c1a0b" stroke-width="2.4" stroke-linejoin="round"/><path d="M72 84 V10 M116 84 V16" stroke="#2c1a0b" stroke-width="3.4" stroke-linecap="round"/><path d="M52 20 H94 Q100 34 92 48 H54 Q62 34 52 20 Z M50 52 H96 Q102 66 94 78 H52 Q60 66 50 52 Z M98 24 H136 Q142 38 134 50 H100 Q107 38 98 24 Z M97 54 H137 Q143 66 135 78 H99 Q106 66 97 54 Z" fill="#f4e8c9" stroke="#2c1a0b" stroke-width="2.4" stroke-linejoin="round"/><path d="M140 30 L178 72 L140 76 Z" fill="#f4e8c9" stroke="#2c1a0b" stroke-width="2.4" stroke-linejoin="round"/><path d="M72 10 Q84 4 92 10 Q82 14 72 17 Z" fill="#d89a2e" stroke="#2c1a0b" stroke-width="1.8"/><circle cx="73" cy="34" r="5.5" fill="#e2a63c" stroke="#8a5a18" stroke-width="1.5"/>'],
+	"fireboat": [Vector2(190, 130), '<path d="M8 112 q12 -9 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#3b3a3c" stroke-width="3" stroke-linecap="round"/><path d="M26 86 L164 82 Q160 104 142 110 L52 110 Q34 104 26 86 Z" fill="#3b2a20" stroke="#120b06" stroke-width="2.8" stroke-linejoin="round"/><path d="M92 84 V10" stroke="#120b06" stroke-width="3.6" stroke-linecap="round"/><path d="M58 18 H128 Q136 44 126 72 H60 Q70 44 58 18 Z" fill="#4d4640" stroke="#120b06" stroke-width="2.6" stroke-linejoin="round"/><path d="M60 72 l7 -8 l6 9 l8 -10 l7 10 l8 -8 l7 8 l9 -9 l6 8" fill="#c9b184" stroke="#120b06" stroke-width="1.6"/><path d="M136 84 C128 72 138 66 136 54 C146 62 144 68 150 72 C152 66 150 62 152 58 C162 70 160 80 152 86 Z" fill="#d1481c" stroke="#5a1606" stroke-width="2"/><path d="M142 84 C138 76 144 72 144 66 C150 72 150 80 148 85 Z" fill="#f3a23a"/><path d="M40 86 C34 76 42 70 40 60 C50 68 50 78 48 86 Z" fill="#d1481c" stroke="#5a1606" stroke-width="2"/><path d="M42 85 C40 80 44 77 43 72 C47 77 47 82 46 85 Z" fill="#f3a23a"/>'],
+	"claw": [Vector2(150, 130), '<defs><linearGradient id="k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7a78"/><stop offset=".6" stop-color="#4c4048"/><stop offset="1" stop-color="#2b2430"/></linearGradient></defs><path d="M20 126 C8 92 18 62 44 48 C36 30 48 10 72 8 C106 6 128 32 122 66 C114 56 104 50 92 54 C102 62 102 76 92 86 C80 68 64 72 56 88 C54 104 40 118 20 126 Z" fill="url(#k)" stroke="#140f16" stroke-width="3" stroke-linejoin="round"/><path d="M60 22 q8 -6 18 -5 M50 60 q-12 8 -16 22" fill="none" stroke="#b9a8a6" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="66" cy="34" r="4" fill="#2b2430"/><circle cx="84" cy="28" r="3" fill="#2b2430"/><circle cx="40" cy="78" r="3.5" fill="#2b2430"/><g transform="translate(108 74) rotate(14)"><path d="M-11 -8 H11 L15 26 H-15 Z" fill="#b28a47" stroke="#2c1a0b" stroke-width="2.6" stroke-linejoin="round"/><path d="M-8 -4 H8 L10 20 H-10 Z" fill="#39323a" stroke="#2c1a0b" stroke-width="1.8"/><path d="M-8 -8 Q0 -22 8 -8" fill="none" stroke="#2c1a0b" stroke-width="2.6"/><path d="M-6 0 L2 8 L-3 12 L6 19" fill="none" stroke="#b18be0" stroke-width="2.2"/></g>'],
+	"brand": [Vector2(150, 170), '<defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6038"/><stop offset=".55" stop-color="#5e3d20"/><stop offset="1" stop-color="#241710"/></linearGradient></defs><g transform="rotate(14 75 85)"><path d="M66 -14 H82 V22 C104 28 112 50 110 84 C108 118 104 138 100 152 L92 146 L86 158 L78 148 L70 160 L62 148 L54 154 C46 136 40 116 38 84 C36 50 44 28 66 22 Z" fill="url(#o)" stroke="#1c1009" stroke-width="3" stroke-linejoin="round"/><path d="M54 40 Q48 70 54 118 M94 40 Q100 74 94 122 M74 20 V34" fill="none" stroke="#1c1009" stroke-width="1.6" opacity=".55"/><g fill="none" stroke="#1a0e06" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M50 78 C49 62 58 55 68 55 C79 55 87 62 86 78 C86 84 82 87 81 90 V99 H56 V90 C54 87 50 84 50 78 Z M90 112 L99 66 M97 60 C93 50 101 47 100 38 C107 46 106 52 106 58"/></g><g fill="none" stroke="#ecd3a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M50 78 C49 62 58 55 68 55 C79 55 87 62 86 78 C86 84 82 87 81 90 V99 H56 V90 C54 87 50 84 50 78 Z M90 112 L99 66 M97 60 C93 50 101 47 100 38 C107 46 106 52 106 58 M63 93 V98 M68.5 93 V98 M74 93 V98"/></g><g fill="#ecd3a0"><circle cx="61" cy="75" r="4.6"/><circle cx="76" cy="75" r="4.6"/><path d="M68.5 81 l-3 6 h6 Z"/></g></g>'],
+	"m_arch": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 42 V20 Q8 6 24 6 Q40 6 40 20 V42 H31 V23 Q31 16 24 16 Q17 16 17 23 V42 Z"/><path d="M8 26 h7 M33 26 h7 M22 7 l1 8" fill="none" stroke-width="1.5"/></g>'],
+	"m_hull": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M4 22 L16 26 L40 22 L45 16 Q44 34 34 40 L14 40 Q6 34 4 22 Z" fill="#c79a62"/><path d="M16 26 V38 M23 26 V40 M30 25 V40" fill="none" stroke-width="1.6"/><path d="M22 25 L16 5 M17 9 L30 14 M18 12 Q26 20 21 22" fill="none"/></g>'],
+	"m_mast": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M10 42 L34 10 M20 18 L38 30 M30 7 L42 15 L37 21 L26 13 Z"/></g>'],
+	"m_nest": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 28 Q24 40 40 28 L36 38 Q24 44 12 38 Z" fill="#b98f55"/><path d="M8 28 Q24 20 40 28 Q24 36 8 28 Z" fill="#7a5630"/><path d="M18 27 q3 -8 6 0 M25 28 q3 -8 6 0" fill="#e9efe0"/></g>'],
+	"m_column": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 42 H33 M17 38 H31 V14 H17 Z M13 14 H35 V8 H13 Z"/><path d="M22 16 V37 M27 16 V37" fill="none" stroke-width="1.5"/></g>'],
+	"m_statue": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 42 H33 V36 H15 Z M24 14 C32 18 31 28 33 36 H15 C17 28 16 18 24 14 Z"/><circle cx="24" cy="9" r="5"/><path d="M20 24 h8 v7 h-8 Z" fill="#ffd98a"/></g>'],
+	"m_broken_light": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M14 43 L18 14 L23 18 L27 10 L31 16 L34 43 Z"/><path d="M17 26 H32 M16 34 H33" fill="none" stroke-width="1.5"/><path d="M10 20 L4 14 M36 12 L42 6" fill="none" stroke-width="1.8"/></g>'],
+	"m_buoy_light": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M10 40 L16 20 H32 L38 40 Z" fill="#c9806a"/><path d="M17 20 V11 H31 V20 Z M15 11 L24 4 L33 11 Z"/><path d="M6 42 q4.5 -4 9 0 t9 0 t9 0 t9 0" fill="none"/></g>'],
+	"m_tree": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M23 44 Q26 32 23 24" fill="none" stroke-width="3.6"/><path d="M12 26 C4 22 8 12 16 13 C16 4 32 4 32 13 C42 12 44 23 35 26 C32 31 26 28 24 26 C20 30 14 30 12 26 Z" fill="#b7b45e"/></g>'],
+	"m_pier": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M18 4 H30 V40 H18 Z" fill="#c79a62"/><path d="M18 11 H30 M18 18 H30 M18 25 H30 M18 32 H30" fill="none" stroke-width="1.5"/><path d="M15 8 V14 M33 8 V14 M15 30 V38 M33 30 V38" fill="none"/></g>'],
+	"m_claw_shell": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 40 C4 26 10 14 20 12 C20 4 38 4 40 18 C36 16 32 18 32 22 C36 24 36 30 32 34 C28 28 22 28 20 34 C18 38 14 42 8 40 Z" fill="#8d7f86"/></g>'],
+	"m_burnt_boat": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M4 24 Q24 30 44 24 Q40 38 32 40 H16 Q8 38 4 24 Z" fill="#5a4334"/><path d="M14 27 V39 M24 28 V40 M34 27 V39" fill="none" stroke-width="1.5"/><path d="M18 18 q-4 -6 1 -12 M28 18 q-4 -6 1 -12" fill="none" stroke-width="1.7" opacity=".7"/></g>'],
+	"m_waterfall": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M10 6 H38 M14 8 Q16 24 12 40 M20 8 V40 M27 8 V40 M34 8 Q32 24 36 40" fill="none" stroke="#2f6f78"/></g>'],
+	"m_home": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M17 42 L20 18 H28 L31 42 Z"/><path d="M18 18 H30 V14 H18 Z M20 14 V8 H28 V14 Z" fill="#ffd98a"/><path d="M19 8 L24 3 L29 8 Z" fill="#c2583f"/><path d="M18.5 30 H29.5 V36 H18 Z" fill="#c2583f"/><path d="M15 10 L5 6 M15 12 L5 15 M33 10 L43 6 M33 12 L43 15" fill="none" stroke="#c98f2e"/></g>'],
+	"m_f_note": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M12 6 H36 V42 H12 Z"/><path d="M17 14 H31 M17 21 H31 M17 28 H27" fill="none" stroke-width="2"/></g>'],
+	"m_f_chest": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M7 22 H41 V40 H7 Z M7 22 Q8 10 24 10 Q40 10 41 22 Z" fill="#c98f4a"/><path d="M20 20 H28 V29 H20 Z" fill="#ffd98a"/></g>'],
+	"m_f_lantern": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 16 H33 L36 40 H12 Z" fill="#ffdc84"/><path d="M17 16 Q24 4 31 16 M10 41 H38" fill="none"/><path d="M24 22 C29 29 28 35 24 36 C20 35 19 29 24 22 Z" fill="#fffbe6" stroke="#c98f2e" stroke-width="1.6"/></g>'],
+	"m_f_pet": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><ellipse cx="24" cy="31" rx="10" ry="8.5" fill="#8a5c34"/><ellipse cx="11" cy="21" rx="3.6" ry="5" fill="#8a5c34"/><ellipse cx="19" cy="13" rx="3.8" ry="5.3" fill="#8a5c34"/><ellipse cx="29" cy="13" rx="3.8" ry="5.3" fill="#8a5c34"/><ellipse cx="37" cy="21" rx="3.6" ry="5" fill="#8a5c34"/></g>'],
+	"m_f_chart": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 10 L19 14 L30 9 L40 13 V38 L30 34 L19 39 L8 35 Z"/><path d="M19 14 V39 M30 9 V34" fill="none" stroke-width="1.7"/><path d="M24 20 l5 5 M29 20 l-5 5" fill="none" stroke="#b03a26" stroke-width="2.4"/></g>'],
+	"m_f_key": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><circle cx="16" cy="16" r="8" fill="#e2b45a"/><path d="M22 22 L39 39 M33 33 L38 28 M37 37 L41 33" fill="none" stroke-width="4"/></g>'],
+	"rose": [Vector2(120, 120), '<g stroke="#3a2410" stroke-linejoin="round"><circle cx="60" cy="60" r="42" fill="none" stroke-width="1.6"/><circle cx="60" cy="60" r="37" fill="none" stroke-width="1"/><path d="M60 60 L68 52 L60 12 Z M60 60 L68 68 L108 60 Z M60 60 L52 68 L60 108 Z M60 60 L52 52 L12 60 Z" fill="#3a2410" stroke-width="1.4"/><path d="M60 60 L52 52 L60 12 Z M60 60 L68 52 L108 60 Z M60 60 L68 68 L60 108 Z M60 60 L52 68 L12 60 Z" fill="#efe0bb" stroke-width="1.4"/><path d="M60 60 L82 38 M60 60 L82 82 M60 60 L38 82 M60 60 L38 38" stroke-width="2.4"/></g><path d="M52 8 L60 0 L68 8" fill="none" stroke="#a03a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'],
+	"serpent": [Vector2(150, 60), '<g fill="none" stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 44 Q8 20 24 14 Q36 10 38 20 L28 22 Q22 26 24 44" fill="#a9bfa0"/><path d="M46 44 Q48 22 62 22 Q76 22 78 44 L68 44 Q68 32 62 32 Q56 32 56 44 Z" fill="#a9bfa0"/><path d="M94 44 Q96 28 106 28 Q118 28 120 44 L111 44 Q111 37 106 37 Q102 37 102 44 Z" fill="#a9bfa0"/><path d="M134 44 Q134 32 144 28 Q142 36 146 40" fill="#a9bfa0"/><path d="M4 48 q8 -5 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t12 0"/></g><circle cx="27" cy="17" r="1.6" fill="#3a2410"/>'],
+}

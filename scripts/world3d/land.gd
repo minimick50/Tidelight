@@ -1,0 +1,28 @@
+class_name Land
+extends RefCounted
+# The painted ground of each place: one shader (shaders/land3d.gdshader), with its own colours for every palette.
+
+const TEX := {
+	"t_rock": "l_rock", "t_rock_n": "l_rock_n", "t_moss": "l_moss", "t_moss_n": "l_moss_n", "t_turf": "l_grass",
+	"t_sand": "l_sand", "t_earth": "l_earth", "t_mud": "l_mud", "t_bed": "l_bed", "t_fleck": "l_fleck",
+}
+
+const PAL := {
+	"home": {},
+	"tropic": {"rock_tint": Color(1.10, 1.02, 0.94), "sand_tint": Color(1.05, 1.02, 0.96), "turf_tint": Color(1.0, 1.05, 0.9)},
+	"misty": {"rock_tint": Color(0.86, 0.92, 0.98), "sand_tint": Color(0.74, 0.76, 0.78), "moss_tint": Color(0.80, 0.86, 0.80), "turf_tint": Color(0.82, 0.88, 0.86), "muddy": 0.55},
+	"gull": {"rock_tint": Color(1.06, 1.02, 0.98), "guano": 1.0, "turf_tint": Color(1.02, 1.02, 0.9)},
+	"ruin": {"rock_tint": Color(1.12, 0.98, 0.84), "sand_tint": Color(1.0, 0.94, 0.84), "turf_tint": Color(0.92, 1.02, 0.86)},
+	"drowned": {"rock_tint": Color(0.62, 0.64, 0.72), "sand_tint": Color(0.50, 0.50, 0.53), "moss_tint": Color(0.62, 0.66, 0.60), "turf_tint": Color(0.62, 0.68, 0.62), "muddy": 0.7},
+}
+
+static func mat(palette: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/land3d.gdshader")
+	for k in TEX:
+		m.set_shader_parameter(k, Art.tex("tex/" + TEX[k]))
+	var p: Dictionary = PAL.get(palette, {})
+	for k in p:
+		var v = p[k]
+		m.set_shader_parameter(k, Vector3(v.r, v.g, v.b) if v is Color else v)
+	return m

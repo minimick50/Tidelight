@@ -1,0 +1,333 @@
+extends Node
+# Scripted camera for checking how the game looks. It runs a list of steps and only draws the frames
+# it saves, so it stays quick on a machine with no graphics card.
+#   godot --path . -- "--test-shoot=isle=reef;snap=reef_land;cam=0,0,58;snap=reef_all"
+# Steps (separated by ";"):
+#   isle=<level>[,day]   sail to an island and stand on the beach
+#   home=<day>[,none]    the home island on that day, with defences built (none = no defences)
+#   night=<day>          the same, then light the lamps and start that night
+#   cam=x,z,dist         look at a point          cam=home    the usual view
+#   follow=girl|enemy|boss|none
+#   tday=0..1            time of day on a trip    tide=low|high
+#   lit=all              light every lantern on the island
+#   goto=x,z             walk the girl there on a trip
+#   dusk=a,b             set the light: a night, b dusk
+#   wait=seconds         let the game run on, without drawing     fast=n   game speed while waiting
+#   enemies=n            wait until n creatures are out
+#   spawn=kind,lane,metres_along
+#   flare=x,z  strike=x,z  snuff=n
+#   call=method[,args]   call something on the game     exp=method[,args]   on the trip
+#   set=key,value        change the saved state (numbers, true/false or text)
+#   press=Text           press a button in the open page   close   close every page
+#   hud=on|off           size=n  scale the picture is saved at (1 = full)
+#   snap=name            save a picture
+
+var main
+var shots_dir := "/tmp/claude-0/s/398655380597/scratchpad/shots/"
+var fast := 1.0
+var save_scale := 1.0
+
+const BUILD_ORDER := [[0, "harpoon"], [3, "bell"], [5, "harpoon"], [9, "harpoon"], [11, "bell"], [2, "harpoon"], [10, "harpoon"],
+	[4, "lamp"], [13, "watch"], [14, "harpoon"], [1, "lamp"], [6, "bell"], [7, "harpoon"], [8, "harpoon"], [12, "watch"], [15, "harpoon"], [16, "bell"]]
+
+func run(m, spec: String) -> void:
+	main = m
+	var od := OS.get_environment("SHOT_DIR")
+	if od != "":
+		shots_dir = od.trim_suffix("/") + "/"
+	DirAccess.make_dir_recursive_absolute(shots_dir)
+	RenderingServer.render_loop_enabled = false
+	for raw in spec.split(";", false):
+		var s := raw.strip_edges()
+		var key := s
+		var val := ""
+		var eq := s.find("=")
+		if eq >= 0:
+			key = s.substr(0, eq)
+			val = s.substr(eq + 1)
+		var t0 := Time.get_ticks_msec()
+		await _step(key, val)
+		print("step %s=%s  %.1fs" % [key, val, (Time.get_ticks_msec() - t0) * 0.001])
+	RenderingServer.render_loop_enabled = true
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _run_for(s: float) -> void:
+	var left := s
+	Engine.time_scale = fast
+	while left > 0.0:
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+	Engine.time_scale = 1.0
+
+func _ex():
+	if main.game == null:
+		return null
+	for c in main.game.get_children():
+		if c is Expedition:
+			return c
+	return null
+
+func _cam() -> Cam3D:
+	var ex = _ex()
+	return ex.cam if ex else main.game.rig
+
+func _parse(s: String):
+	if s.is_valid_int():
+		return int(s)
+	if s.is_valid_float():
+		return float(s)
+	if s == "true":
+		return true
+	if s == "false":
+		return false
+	return s
+
+func _step(key: String, val: String) -> void:
+	var a := val.split(",", false)
+	var game: Game = main.game
+	match key:
+		"title":
+			main.show_title()
+			await _run_for(1.5)
+		"isle":
+			await _isle(a[0], int(a[1]) if a.size() > 1 else 0)
+		"home", "night":
+			await _home(int(a[0]), not (a.size() > 1 and a[1] == "none"))
+			if key == "night":
+				await _start_night()
+		"cam":
+			var c := _cam()
+			c.follow = null
+			if val == "home":
+				c.focus(Game.HOME_VIEW, Game.HOME_DIST)
+			else:
+				c.focus(Vector3(float(a[0]), 1.5, float(a[1])), float(a[2]))
+			c.snap()
+		"follow":
+			var c := _cam()
+			c.follow = null
+			match val:
+				"girl": c.follow = _ex().girl if _ex() else game.girl
+				"enemy": c.follow = game.dir.enemies[0] if game.dir.enemies.size() > 0 else null
+				"boss":
+					for e in game.dir.enemies:
+						if e.kind == "boss":
+							c.follow = e
+			await _frames(2)
+			c.snap()
+		"tday":
+			var ex = _ex()
+			ex.tday = float(val)
+			await _run_for(0.4)
+		"tide":
+			var ex = _ex()
+			if ex:
+				var v := World.LOW_TIDE if val == "low" else World.HIGH_TIDE
+				ex.tide_a = v
+				ex.tide_b = v
+				ex.tide = v
+				ex._apply_tide()
+			else:
+				game.world.set_tide(World.LOW_TIDE if val == "low" else World.HIGH_TIDE, true)
+			await _run_for(0.2)
+		"lit":
+			var ex = _ex()
+			for it in ex.items:
+				if it.t == "lantern" and not it.get("lit", false):
+					ex._mark(it)
+					ex._set_lit(it, true, true)
+		"goto":
+			var ex = _ex()
+			ex.go_to(Vector3(float(a[0]), 0, float(a[1])))
+			var g := 0
+			Engine.time_scale = 6.0
+			while not ex.path.is_empty() and g < 4000:
+				await get_tree().process_frame
+				g += 1
+			Engine.time_scale = 1.0
+		"dusk":
+			game.world.set_daylight(float(a[0]), float(a[1]))
+		"wait":
+			await _run_for(float(val))
+		"fast":
+			fast = float(val)
+		"enemies":
+			var g := 0
+			Engine.time_scale = 4.0
+			while game.dir.enemies.size() < int(val) and g < 60000 and game.dir.phase == "night":
+				await get_tree().process_frame
+				g += 1
+			Engine.time_scale = 1.0
+		"spawn":
+			game.dir.spawn(a[0], a[1] if a.size() > 1 else "road", float(a[2]) if a.size() > 2 else 0.0)
+		"flare":
+			game.dir.fire_flare(Vector3(float(a[0]), maxf(game.world.ground_y(float(a[0]), float(a[1])), game.world.tide), float(a[1])))
+		"strike":
+			var p := Vector3(float(a[0]), game.world.ground_y(float(a[0]), float(a[1])), float(a[1]))
+			game.dir.sky.strike(p, true)
+			await _frames(2)
+		"snuff":
+			for i in int(val):
+				var l = game.dir._lantern_for(game.world.lanterns[i].pos) if game.dir.has_method("_lantern_for") else null
+				game.dir.snuff_lantern(game.world.lanterns[(i * 5 + 2) % game.world.lanterns.size()] if l == null else l)
+		"call", "exp":
+			var tgt = game if key == "call" else _ex()
+			var args: Array = []
+			for i in range(1, a.size()):
+				args.append(_parse(a[i]))
+			tgt.callv(a[0], args)
+			await _frames(6)
+		"set":
+			G.state[a[0]] = _parse(a[1])
+			G.changed.emit()
+		"press":
+			_press(val)
+			await _frames(6)
+		"close":
+			game.hud.close_dialogs()
+			await _frames(4)
+		"hud":
+			for c in game.get_children():
+				if c is CanvasLayer:
+					c.visible = val != "off"
+			var ex = _ex()
+			if ex:
+				for c in ex.get_children():
+					if c is CanvasLayer:
+						c.visible = val != "off"
+		"size":
+			save_scale = float(val)
+		"snap":
+			await _snap(val)
+		_:
+			print("unknown step ", key)
+
+func _snap(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await _frames(2)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	RenderingServer.render_loop_enabled = false
+	if save_scale < 1.0:
+		img.resize(int(img.get_width() * save_scale), int(img.get_height() * save_scale), Image.INTERPOLATE_LANCZOS)
+	img.save_png(shots_dir + name + ".png")
+	print("shot ", name)
+
+func _buttons(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Button:
+			out.append(c)
+		_buttons(c, out)
+
+func _press(txt: String) -> bool:
+	var btns: Array = []
+	_buttons(main.game.hud, btns)
+	_buttons(main.ui_layer, btns)
+	for b in btns:
+		if b.text.begins_with(txt) and not b.disabled and b.is_visible_in_tree():
+			b.pressed.emit()
+			return true
+	print("no button ", txt)
+	return false
+
+func _clear_pages() -> void:
+	for c in main.ui_layer.get_children():
+		if c is Cutscene and not c.finished:
+			c._end()
+	var btns: Array = []
+	_buttons(main.game.hud.dialog_layer, btns)
+	for want in ["Understood", "Good", "Go ashore", "A new day", "Light the lamps", "Light them", "Rest", "Close"]:
+		for b in btns:
+			if b.text == want and not b.disabled:
+				b.pressed.emit()
+				return
+
+func _state(day: int, towers: bool) -> void:
+	G.start_new()
+	G.state.day = day
+	G.state.brass = 900
+	G.state.glass = 6
+	G.state.charts = 2
+	for z in G.ZONE_REVEAL_DAY:
+		if int(G.ZONE_REVEAL_DAY[z]) <= day and not G.zone_open(z):
+			G.state.zones.append(z)
+	G.state.station = day >= 3
+	G.state.pool = day >= 8
+	if day >= 4:
+		G.state.pets = ["seal", "hermit"]
+	if day >= 8:
+		G.state.pets = ["seal", "hermit", "gull", "puffer"]
+	if day >= 15:
+		G.state.lighthouse = 2
+		G.state.light_max = 32
+		G.state.light = 32
+	for lid in Levels.LIST:
+		if int(Levels.DEFS[lid].from_day) < day:
+			G.state.explored.append(lid)
+	for k in G.TOWERS:
+		G.state.unlock_seen[k] = true
+	for k in G.ENEMY_UNLOCK:
+		G.state.unlock_seen["e_" + k] = true
+	for k in ["welcome", "flats", "dock", "west", "pool", "lh2"]:
+		G.state.unlock_seen[k] = true
+	if towers:
+		var n := mini(BUILD_ORDER.size(), 2 + day)
+		for i in n:
+			var pad: int = BUILD_ORDER[i][0]
+			var kind: String = BUILD_ORDER[i][1]
+			if not G.zone_open(int(MapData.PADS[pad][1])):
+				continue
+			if int(G.TOWERS[kind].unlock) > day:
+				kind = "harpoon"
+			G.state.towers.append({"pad": pad, "kind": kind, "level": 2 if day >= 14 and i % 2 == 0 else (1 if day >= 6 and i % 2 == 0 else 0)})
+
+func _begin() -> void:
+	main.start_game(false)
+	var g := 0
+	while (main.game == null or not is_instance_valid(main.game) or main.game.hud == null) and g < 600:
+		await get_tree().process_frame
+		g += 1
+	await _run_for(1.5)
+	g = 0
+	while (main.game.hud.has_dialog() or main.game.busy) and g < 6000:
+		_clear_pages()
+		await _frames(2)
+		g += 1
+	await _run_for(0.5)
+
+func _home(day: int, towers: bool) -> void:
+	_state(day, towers)
+	await _begin()
+
+func _start_night() -> void:
+	var game: Game = main.game
+	game.main_action()
+	var g := 0
+	while game.dir.phase != "night" and g < 6000:
+		_clear_pages()
+		await _frames(1)
+		g += 1
+	await _run_for(0.5)
+
+func _isle(lid: String, day: int) -> void:
+	_state(day if day > 0 else maxi(int(Levels.DEFS[lid].from_day), 3) + 1, true)
+	G.state.explored.erase(lid)
+	await _begin()
+	var game: Game = main.game
+	Engine.time_scale = 6.0
+	game._boat_trip(lid, true)
+	var g := 0
+	while g < 8000:
+		var ex = _ex()
+		if ex and ex.live and game.hud.has_dialog():
+			break
+		await get_tree().process_frame
+		g += 1
+	Engine.time_scale = 1.0
+	while game.hud.has_dialog():
+		_clear_pages()
+		await _frames(2)
+	await _run_for(2.5)

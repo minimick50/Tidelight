@@ -1,0 +1,1311 @@
+class_name Expedition
+extends Node3D
+# A day trip: the girl and the seal ashore on one of the islands in Levels. You walk her around
+# (WASD or click), search and dig, read what was left behind, relight old lanterns, open chests,
+# befriend creatures and fish, while the sun crosses the sky and the tide turns. When the light
+# goes, or you choose to, they sail home with the bag.
+
+signal finished(result)
+
+const SPEED := 4.2
+const PROMPT_R := 1.9
+const PICK_PX := 46.0
+const SEA_COLOURS := {
+	"tropic": {"deep": Color(0.02, 0.30, 0.36), "mid": Color(0.04, 0.47, 0.49), "shallow": Color(0.09, 0.64, 0.58), "bright": Color(0.36, 0.84, 0.72)},
+	"misty": {"deep": Color(0.03, 0.17, 0.21), "mid": Color(0.06, 0.28, 0.32), "shallow": Color(0.13, 0.42, 0.43), "bright": Color(0.30, 0.58, 0.55), "clearness": 0.8},
+	"ruin": {"deep": Color(0.02, 0.24, 0.29), "mid": Color(0.03, 0.38, 0.40), "shallow": Color(0.08, 0.56, 0.52), "bright": Color(0.30, 0.76, 0.66)},
+	"drowned": {"deep": Color(0.02, 0.10, 0.14), "mid": Color(0.04, 0.18, 0.23), "shallow": Color(0.08, 0.30, 0.33), "bright": Color(0.18, 0.44, 0.44), "clearness": 0.7},
+}
+
+var game
+var hud: Hud
+var id := ""
+var def: Dictionary
+var st: Dictionary
+var sky: Dictionary
+var sea: Sea
+var flora: Flora
+var fx_root: Node3D
+var fx: Fx
+var cam: Cam3D
+var ui: ExpUI
+var ground: Dictionary
+var nx := 0
+var nz := 0
+var org := Vector2.ZERO
+var static_ok := PackedByteArray()
+var cur_ok := PackedByteArray()
+var grid: AStarGrid2D
+var grid_tide := INF
+var grid_tick := 0.0
+var tide := 0.0
+var tide_a := 0.0
+var tide_b := 0.0
+var tday := 0.0
+var day_len := Levels.DAY_LEN
+var girl: Puppet
+var seal: Puppet
+var boat: Puppet
+var lamp: Node3D
+var lamp_light: OmniLight3D
+var items: Array = []
+var hazards: Array = []
+var blocks: Array = []
+var bag := {"brass": 0, "glass": 0, "charts": 0}
+var got: Array = []
+var path := PackedVector3Array()
+var path_i := 0
+var target_item = null
+var action := {}
+var bar: Fx.Bar
+var busy := false
+var ended := false
+var oil := 100.0
+var oil_out := false          # burnt dry: it has to fill up again before it can be raised
+var raising := false
+var invuln := 0.0
+var knock := Vector3.ZERO
+var t := 0.0
+var warned := 0
+var rng := RandomNumberGenerator.new()
+var prompt_item = null
+var ambient: Array = []
+var life: Life
+var seal_tip := 0.0
+var tide_warned := false
+var lit_cache: Array = []
+var live := false
+var home_cell := Vector2i.ZERO
+var strand_t := 0.0
+var stranded := false
+
+# ---------- set up ----------
+func start(g, level_id: String) -> void:
+	game = g
+	hud = g.hud
+	id = level_id
+	def = Levels.DEFS[id]
+	if not G.state.has("levels"):
+		G.state.levels = {}
+	if not G.state.levels.has(id):
+		G.state.levels[id] = {"done": [], "visits": 0}
+	st = G.state.levels[id]
+	st.visits = int(st.get("visits", 0)) + 1
+	rng.seed = int(G.state.day) * 977 + id.hash()
+	if G.has_relic("compass"):
+		day_len += 45.0
+	var dl := Director.dusk_low(int(G.state.day))
+	tide_b = World.LOW_TIDE if dl else World.HIGH_TIDE
+	tide_a = World.HIGH_TIDE if dl else World.LOW_TIDE
+	tide = tide_a
+	fx_root = Node3D.new()
+	add_child(fx_root)
+	fx = Fx.new()
+	add_child(fx)
+	fx.setup(self)
+	_environment()
+	_ground()
+	_grid()
+	_people()
+	_items()
+	_hazards()
+	_ambient_life()
+	ui = ExpUI.new()
+	ui.ex = self
+	add_child(ui)
+	_daylight()
+	_apply_tide()
+	_update_grid(true)
+	home_cell = cell_of(Vector3(def.start.x, 0, def.start.z))
+	ui.say(def.name, 3.5)
+	live = true
+
+func paused() -> bool:
+	return busy or ended or hud.has_dialog() or get_tree().paused
+
+func _environment() -> void:
+	sky = World.make_sky(self)
+	sea = Sea.new()
+	add_child(sea)
+	sea.setup("lvl_" + id, SEA_COLOURS.get(def.palette, {}))
+	# cloud all round the edge of the world, and fog banks on misty days
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = id.hash()
+	var cm := preload("res://shaders/cloud3d.gdshader")
+	var r: Rect2 = def.rect
+	var c := r.get_center()
+	for k in 90:
+		var a := TAU * k / 90.0 + rng2.randf() * 0.05
+		var p := Vector3(c.x + cos(a) * rng2.randf_range(r.size.x * 0.62, r.size.x * 0.8), rng2.randf_range(2.5, 8.0), c.y + sin(a) * rng2.randf_range(r.size.y * 0.62, r.size.y * 0.82))
+		_cloud(p, rng2.randf_range(16.0, 26.0), cm, rng2)
+
+func _cloud(p: Vector3, size: float, sh: Shader, r: RandomNumberGenerator) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size * 0.62)
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("noise_tex", Models.noise_tex())
+	m.set_shader_parameter("seed", r.randf() * 10.0)
+	m.set_shader_parameter("alpha", 1.0)
+	var mi := Models.mi(q, m, p, self)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ambient.append({"cloud": mi})
+
+func _ground() -> void:
+	ground = Levels.terrain(def)
+	nx = ground.nx
+	nz = ground.nz
+	org = ground.origin
+	var nm := "lvl_" + id
+	if ModelLib.has(nm):
+		add_child(ModelLib.make(nm))
+		flora = Flora.new()
+		add_child(flora)
+		flora.grow(nm)
+	else:
+		var mesh := Geo._height_mesh(ground.h, nx, nz, Levels.STEP, org)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.62, 0.58, 0.46)
+		Models.mi(mesh, m, Vector3.ZERO, self)
+	# what can't be walked through: set pieces, and the level's own list
+	for pc in def.pieces:
+		var p: Vector3 = pc.p
+		var s: float = pc.get("s", 1.0)
+		var rot := deg_to_rad(float(pc.get("rot", 0.0)))
+		match str(pc.k):
+			"arch":
+				var ax := Vector2(cos(rot), -sin(rot)) * 1.7 * s
+				blocks.append([Vector2(p.x, p.z) + ax, 0.55 * s])
+				blocks.append([Vector2(p.x, p.z) - ax, 0.55 * s])
+			"buoy_light":
+				blocks.append([Vector2(p.x, p.z), 1.6])
+			"broken_light":
+				blocks.append([Vector2(p.x, p.z), 2.3])
+			"tree":
+				blocks.append([Vector2(p.x, p.z), 0.45 * s])
+			"column":
+				blocks.append([Vector2(p.x, p.z), 0.5])
+			"rocks":
+				blocks.append([Vector2(p.x, p.z), 0.9 * s])
+			"crates":
+				blocks.append([Vector2(p.x, p.z), 0.8])
+			"claw_shell":
+				blocks.append([Vector2(p.x, p.z), 0.9 * s])
+			"burnt_boat":
+				blocks.append([Vector2(p.x, p.z), 1.2])
+			"ruin_wall":
+				var ln: float = pc.get("len", 5.0)
+				var dir := Vector2(cos(rot), -sin(rot))
+				var n := int(ln / 0.8) + 1
+				for i in n:
+					var f := (float(i) / maxf(n - 1, 1) - 0.5) * ln
+					blocks.append([Vector2(p.x, p.z) + dir * f, 0.45])
+			"mast":
+				var a2 := Vector2(p.x, p.z)
+				var b2: Vector2 = pc.top
+				for i in 6:
+					blocks.append([a2.lerp(b2, float(i) / 7.0), 0.35])
+	for b in def.get("blocks", []):
+		blocks.append([Vector2(b[0], b[1]), float(b[2])])
+
+func height_at(x: float, z: float) -> float:
+	return Geo.height_at(ground, x, z)
+
+func cell_of(p: Vector3) -> Vector2i:
+	return Vector2i(clampi(roundi((p.x - org.x) / Levels.STEP), 0, nx - 1), clampi(roundi((p.z - org.y) / Levels.STEP), 0, nz - 1))
+
+func cell_pos(c: Vector2i) -> Vector3:
+	var x := org.x + c.x * Levels.STEP
+	var z := org.y + c.y * Levels.STEP
+	return Vector3(x, height_at(x, z), z)
+
+func _blocked(x: float, z: float, pad := 0.25) -> bool:
+	for b in blocks:
+		if Vector2(x, z).distance_to(b[0]) < float(b[1]) + pad:
+			return true
+	return false
+
+func _grid() -> void:
+	var h: PackedFloat32Array = ground.h
+	static_ok.resize(nx * nz)
+	cur_ok.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var k := j * nx + i
+			var y := h[k]
+			var steep := 0.0
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var ii: int = clampi(i + o.x, 0, nx - 1)
+				var jj: int = clampi(j + o.y, 0, nz - 1)
+				steep = maxf(steep, absf(h[jj * nx + ii] - y))
+			var ok := steep / Levels.STEP < 1.15 and y > Geo.SEABED + 0.5
+			if ok and _blocked(org.x + i * Levels.STEP, org.y + j * Levels.STEP, 0.25):
+				ok = false
+			static_ok[k] = 1 if ok else 0
+			cur_ok[k] = 2
+	grid = AStarGrid2D.new()
+	grid.region = Rect2i(0, 0, nx, nz)
+	grid.cell_size = Vector2(1, 1)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+
+func _update_grid(force := false) -> void:
+	if not force and absf(tide - grid_tide) < 0.03:
+		return
+	grid_tide = tide
+	var h: PackedFloat32Array = ground.h
+	for k in nx * nz:
+		var ok := static_ok[k] == 1 and h[k] >= tide - Levels.WADE
+		var v := 1 if ok else 0
+		if cur_ok[k] != v:
+			cur_ok[k] = v
+			grid.set_point_solid(Vector2i(k % nx, k / nx), not ok)
+
+func cell_ok(c: Vector2i) -> bool:
+	if c.x < 0 or c.y < 0 or c.x >= nx or c.y >= nz:
+		return false
+	return cur_ok[c.y * nx + c.x] == 1
+
+# can someone stand at this point? (creatures keep out of water and away from rock)
+func can_stand(p: Vector3, creature := false) -> bool:
+	var c := cell_of(p)
+	if not cell_ok(c):
+		return false
+	if _blocked(p.x, p.z, 0.08 if not creature else 0.3):
+		return false
+	return true
+
+# ---------- the girl, the seal, the boat ----------
+func _people() -> void:
+	var bp: Vector3 = def.boat
+	bp.y = tide
+	boat = Puppet.new()
+	boat.position = bp
+	add_child(boat)
+	boat.setup(null, "boat_sail", 3.0, 0.0)
+	boat.rotation_degrees.y = float(def.get("boat_yaw", 180.0))
+	var sp: Vector3 = def.start
+	sp.y = height_at(sp.x, sp.z)
+	girl = Puppet.new()
+	girl.position = sp
+	add_child(girl)
+	girl.setup(null, "girl_front", G.SPRITE_H.girl, 0.9)
+	seal = Puppet.new()
+	seal.position = sp + Vector3(1.0, 0, 0.6)
+	seal.position.y = height_at(seal.position.x, seal.position.z)
+	add_child(seal)
+	seal.setup(null, "seal_34", G.SPRITE_H.seal, 0.8)
+	# the girl's lantern
+	lamp = Node3D.new()
+	girl.body.add_child(lamp)
+	var glow := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.09
+	sm.height = 0.18
+	glow.mesh = sm
+	glow.material_override = Fx.glow_mat(Color(1.0, 0.75, 0.4), 4.0)
+	glow.position = Vector3(0.3, 1.25, 0.25)
+	lamp.add_child(glow)
+	lamp_light = OmniLight3D.new()
+	lamp_light.light_color = Color(1.0, 0.75, 0.45)
+	lamp_light.omni_range = 4.0
+	lamp_light.light_energy = 0.6
+	lamp_light.position = Vector3(0.3, 1.4, 0.3)
+	lamp.add_child(lamp_light)
+	lamp.visible = def.get("danger", false)
+	bar = Fx.make_bar(0.9, 0.11)
+	bar.visible = false
+	fx_root.add_child(bar)
+	cam = Cam3D.new()
+	add_child(cam)
+	cam.keys_pan = false
+	cam.follow = girl
+	cam.bounds = def.rect
+	cam.dist_target = 27.0
+	cam.focus(sp, 27.0)
+	cam.snap()
+	cam.make_current()
+
+# ---------- things to find ----------
+func _items() -> void:
+	var done: Array = st.get("done", [])
+	var d := int(G.state.day)
+	for it in def.items:
+		var e: Dictionary = it.duplicate()
+		var iid: String = e.get("id", "")
+		if iid != "" and iid in done:
+			if e.t == "lantern":
+				e["lit"] = true
+				_spawn(e)
+			continue
+		if e.t == "pet":
+			var pk: String = e.pet
+			if G.has_pet(pk) or d < int(G.PETS[pk].get("from", 1)):
+				continue
+		_spawn(e)
+	var rnd: Dictionary = def.get("random", {})
+	for kind in ["glass", "dig"]:
+		var spots: Array = rnd.get(kind, []).duplicate()
+		var n: int = rnd.get(kind + "_n", 2)
+		if kind == "glass" and int(st.visits) > 1:
+			n = maxi(1, n - 1)
+		for i in n:
+			if spots.is_empty():
+				break
+			var s: Array = spots.pop_at(rng.randi() % spots.size())
+			_spawn({"t": kind, "p": Vector2(s[0], s[1])})
+
+const MODELS := {"salvage": "it_salvage", "glass": "it_glass", "dig": "it_dig", "chart": "it_chart", "note": "it_bottle",
+	"key": "it_key", "chest": "it_chest", "lantern": "it_lantern", "gather": "wild_urchin"}
+const VERBS := {"salvage": "Search", "glass": "Pick up", "dig": "Dig", "fish": "Fish", "chart": "Take", "note": "Read",
+	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather"}
+
+func _spawn(e: Dictionary) -> void:
+	var p2: Vector2 = e.p
+	var n := Node3D.new()
+	n.position = Vector3(p2.x, height_at(p2.x, p2.y), p2.y)
+	add_child(n)
+	e["node"] = n
+	var mname: String = e.get("model", MODELS.get(e.t, ""))
+	if e.t == "pet":
+		mname = str(G.PETS[e.pet].get("model", G.PETS[e.pet].sprite))
+	if e.t == "lantern" and e.get("big", false):
+		mname = "it_daymark"
+	if e.t == "lantern" and e.get("statue", false):
+		mname = "it_none"
+	var pup: Puppet = null
+	if mname != "" and mname != "it_none":
+		if e.t in ["pet", "gather"] and not mname.begins_with("it_"):
+			pup = Puppet.new()
+			n.add_child(pup)
+			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8}
+			pup.setup(null, mname, float(hh.get(mname, 0.9)) * (1.15 if e.t == "pet" else 1.0), 0.6)
+			pup.rotation.y = rng.randf_range(-0.6, 0.6)
+			e["pup"] = pup
+		elif ModelLib.has(mname):
+			var m := ModelLib.make(mname)
+			m.rotation.y = rng.randf_range(-0.5, 0.5) if e.t != "chest" else 0.0
+			n.add_child(m)
+			e["model"] = m
+		else:
+			var mi := MeshInstance3D.new()
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.5, 0.4, 0.5)
+			mi.mesh = bx
+			mi.position.y = 0.2
+			n.add_child(mi)
+			e["model"] = mi
+	if e.t == "lantern":
+		var ol := OmniLight3D.new()
+		ol.light_color = Color(1.0, 0.72, 0.4)
+		ol.omni_range = 7.5 if not e.get("statue", false) else 12.0
+		ol.light_energy = 0.0
+		var ly := 1.55
+		if e.get("big", false):
+			ly = 3.0
+		ol.position.y = ly
+		if e.has("light_at"):
+			ol.position = e.light_at
+			ly = ol.position.y
+		n.add_child(ol)
+		e["light"] = ol
+		var fl := MeshInstance3D.new()
+		var fs := SphereMesh.new()
+		fs.radius = 0.13 if not (e.get("big", false) or e.get("statue", false)) else 0.22
+		fs.height = fs.radius * 2.4
+		fl.mesh = fs
+		fl.material_override = Fx.glow_mat(Color(1.0, 0.78, 0.42), 6.0)
+		fl.position = ol.position - Vector3(0, 0.1, 0)
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(fl)
+		e["flame"] = fl
+		_set_lit(e, e.get("lit", false), true)
+	if e.t in ["glass", "chart", "key", "note"]:
+		var spark := Sprite3D.new()
+		spark.texture = Fx.soft_tex()
+		spark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spark.modulate = Color(0.6, 1.0, 0.95, 0.8) if e.t == "glass" else Color(1.0, 0.86, 0.5, 0.8)
+		spark.pixel_size = 0.007
+		spark.shaded = false
+		spark.position = Vector3(0, 0.7, 0)
+		n.add_child(spark)
+		e["spark"] = spark
+	var lb := Label3D.new()
+	lb.font = UI.font("AlegreyaSans-Bold")
+	lb.font_size = 54
+	lb.pixel_size = 0.006
+	lb.outline_size = 14
+	lb.outline_modulate = Color(0.03, 0.03, 0.05, 0.9)
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.no_depth_test = true
+	lb.shaded = false
+	lb.modulate = UI.GOLD
+	lb.position.y = 2.0 if e.t != "lantern" else (3.6 if e.get("big", false) or e.get("statue", false) else 2.3)
+	lb.visible = false
+	n.add_child(lb)
+	e["label"] = lb
+	items.append(e)
+
+func _set_lit(e: Dictionary, on: bool, instant := false) -> void:
+	e["lit"] = on
+	var ol: OmniLight3D = e.light
+	var energy := 2.2 if not e.get("statue", false) else 3.5
+	(e.flame as MeshInstance3D).visible = on
+	if instant:
+		ol.light_energy = energy if on else 0.0
+	else:
+		var tw := create_tween()
+		tw.tween_property(ol, "light_energy", energy if on else 0.0, 0.8)
+	if e.has("model") and e.model is Node3D:
+		ModelLib.set_all(e.model, "glow_boost", 1.6 if on else 0.0)
+	lit_cache.clear()
+
+func lit_spots() -> Array:
+	if lit_cache.is_empty():
+		for e in items:
+			if e.t == "lantern" and e.get("lit", false):
+				lit_cache.append((e.node as Node3D).position)
+		if lit_cache.is_empty():
+			lit_cache.append(Vector3(1e6, 0, 1e6))
+	return lit_cache
+
+func _hazards() -> void:
+	var statue_lit: bool = "garden_statue" in st.get("done", [])
+	if statue_lit:
+		return
+	for hz in def.get("hazards", []):
+		var h := ExpHazard.new()
+		add_child(h)
+		h.setup(self, str(hz.k), hz.pts)
+		hazards.append(h)
+
+# gulls, crabs, fish and the rest: only there to be looked at
+func _ambient_life() -> void:
+	var spots := []
+	for pc in def.pieces:
+		if str(pc.k) in ["rocks", "column", "crates", "mast", "claw_shell", "buoy_light", "broken_light", "burnt_boat"]:
+			spots.append([pc.p.x, pc.p.z, 0.8 * float(pc.get("s", 1.0))])
+	var keep_off: Array[Vector3] = [Vector3(def.boat.x, 0, def.boat.z)]
+	for it in items:
+		keep_off.append((it.node as Node3D).position)
+	for b in blocks:
+		keep_off.append(Vector3(b[0].x, 0, b[0].y))
+	life = Life.new()
+	add_child(life)
+	life.setup({"kind": id, "rect": def.rect, "height": height_at, "tide": func(): return tide, "perches": Life.tops(self, spots),
+		"flowers": [], "avoid": keep_off, "cam": cam, "seed": rng.randi()})
+
+# ---------- time, light and tide ----------
+func _daylight() -> void:
+	# a little warm in the morning, clear at midday, golden late on
+	var d := 0.0
+	if tday < 0.15:
+		d = (0.15 - tday) / 0.15 * 0.35
+	elif tday > 0.7:
+		d = clampf((tday - 0.7) / 0.3, 0.0, 1.0) * 0.75
+	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * (1.0 - tday * 0.4))
+	life.set_light(0.0, d)
+
+func _apply_tide() -> void:
+	sea.set_level(tide)
+	RenderingServer.global_shader_parameter_set("g_tide", tide)
+	boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
+
+func tide_text() -> String:
+	var low_now := tide < (World.LOW_TIDE + World.HIGH_TIDE) * 0.5
+	var turning := tday > 0.3 and tday < 0.7
+	var after := "LOW" if tide_b < 0.0 else "HIGH"
+	if turning:
+		return "The tide is turning. It will be %s by the afternoon." % after
+	if tday <= 0.3:
+		return "%s tide. It turns around midday." % ("LOW" if low_now else "HIGH")
+	return "%s tide until dusk." % ("LOW" if low_now else "HIGH")
+
+# ---------- input ----------
+func _unhandled_input(e: InputEvent) -> void:
+	if paused():
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		var it = _item_at(e.position)
+		if it != null:
+			if girl.position.distance_to((it.node as Node3D).position) < PROMPT_R:
+				interact(it)
+			else:
+				go_to((it.node as Node3D).position, it)
+			return
+		var p = _ground_at(e.position)
+		if p != null:
+			go_to(p)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_E or e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
+			if prompt_item != null:
+				interact(prompt_item)
+		elif e.keycode == KEY_ESCAPE:
+			game.open_menu()
+
+func _item_at(screen: Vector2):
+	var best = null
+	var bd := PICK_PX
+	for it in items:
+		var n: Node3D = it.node
+		if not is_instance_valid(n) or not n.visible:
+			continue
+		var hp := n.position + Vector3(0, 0.6, 0)
+		if cam.is_position_behind(hp):
+			continue
+		var d := cam.unproject_position(hp).distance_to(screen)
+		if d < bd:
+			bd = d
+			best = it
+	return best
+
+func _ground_at(screen: Vector2):
+	var o := cam.project_ray_origin(screen)
+	var dir := cam.project_ray_normal(screen)
+	var tt := 0.0
+	while tt < 200.0:
+		var p := o + dir * tt
+		var gy := maxf(height_at(p.x, p.z), tide)
+		if p.y <= gy:
+			return Vector3(p.x, height_at(p.x, p.z), p.z)
+		tt += 0.4
+	return null
+
+func _nearest_open(c: Vector2i):
+	if cell_ok(c):
+		return c
+	for r in range(1, 10):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dy) != r:
+					continue
+				var q := c + Vector2i(dx, dy)
+				if cell_ok(q):
+					return q
+	return null
+
+var dest := Vector3.ZERO
+var repathed := false
+
+func go_to(p: Vector3, it = null, again := false) -> void:
+	_cancel_action()
+	dest = p
+	repathed = again
+	var a = _nearest_open(cell_of(girl.position))
+	var b = _nearest_open(cell_of(p))
+	if a == null or b == null:
+		ui.say("She can't get there.", 1.5)
+		return
+	var ids := grid.get_id_path(a, b, true)
+	if ids.is_empty():
+		ui.say("She can't get there right now.", 1.5)
+		return
+	var raw: Array = []
+	for c in ids:
+		raw.append(cell_pos(c))
+	if it == null and b == cell_of(p) and can_stand(p):
+		raw.append(p)
+	path = _smooth(raw)
+	path_i = 0
+	target_item = it
+	if Vector2i(ids[ids.size() - 1]) != Vector2i(b):
+		ui.say("That's as close as she can get.", 1.5)
+
+func _clear_line(a: Vector3, b: Vector3) -> bool:
+	var d := a.distance_to(b)
+	var n := int(d / 0.25) + 1
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		if not cell_ok(cell_of(p)) or _blocked(p.x, p.z, 0.2):
+			return false
+	return true
+
+func _smooth(raw: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if raw.is_empty():
+		return out
+	var cur: Vector3 = girl.position
+	var i := 0
+	while i < raw.size():
+		var far := i
+		for j in range(raw.size() - 1, i - 1, -1):
+			if j - i > 40:
+				continue
+			if _clear_line(cur, raw[j]):
+				far = j
+				break
+		out.append(raw[far])
+		cur = raw[far]
+		i = far + 1
+	return out
+
+# ---------- interacting ----------
+func interact(it: Dictionary) -> void:
+	if paused() or not items.has(it) or it.get("lit", false):
+		return
+	path.clear()
+	target_item = null
+	_face(it.node.position)
+	match str(it.t):
+		"salvage":
+			_begin(it, 1.6, "Searching")
+		"dig":
+			_begin(it, 2.4, "Digging")
+		"gather":
+			_begin(it, 1.0, "Gathering")
+		"lantern":
+			if not _requirements(it):
+				return
+			_begin(it, 1.3, "Lighting")
+		"glass":
+			_take_glass(it)
+		"chart", "key", "note":
+			_take_once(it)
+		"chest":
+			if not _requirements(it):
+				return
+			_begin(it, 0.9, "Opening")
+		"fish":
+			_fish(it)
+		"pet":
+			_befriend(it)
+
+func _face(p: Vector3) -> void:
+	var d := p - girl.position
+	if Vector2(d.x, d.z).length() > 0.05:
+		girl.yaw_target = atan2(d.x, d.z)
+
+func _requirements(it: Dictionary) -> bool:
+	var done: Array = st.done
+	if it.has("needs_key") and not str(it.needs_key) in done:
+		_note_dialog("Locked", it.get("locked", "It's locked."))
+		return false
+	if it.has("needs_lit"):
+		var missing := 0
+		for l in it.needs_lit:
+			if not str(l) in done:
+				missing += 1
+		if missing > 0:
+			var txt: String = it.get("locked", "It won't open.")
+			if it.needs_lit.size() > 1:
+				txt += "\n\n(%d of %d lanterns still dark.)" % [missing, it.needs_lit.size()]
+			_note_dialog("Not Yet", txt)
+			return false
+	return true
+
+func _begin(it: Dictionary, dur: float, verb: String) -> void:
+	if not action.is_empty() and is_same(action.it, it):
+		return
+	var near_seal := seal.position.distance_to(it.node.position) < 3.0
+	if it.t == "dig" and near_seal:
+		dur *= 0.55
+	if it.t == "salvage" and near_seal:
+		dur *= 0.75
+	action = {"it": it, "t": 0.0, "dur": dur, "verb": verb}
+	girl.face_idle = false
+	bar.visible = true
+	bar.ratio = 0.0
+	bar.queue_redraw()
+	girl.set_sprite("girl_point" if it.t in ["lantern", "chest"] else "girl_fix")
+	ui.say(verb + "...", dur)
+	if it.t == "dig" and near_seal:
+		seal.set_sprite("seal_cheer")
+
+func _cancel_action() -> void:
+	if action.is_empty():
+		return
+	action = {}
+	girl.face_idle = true
+	bar.visible = false
+	girl.set_sprite("girl_front")
+	seal.set_sprite("seal_34")
+
+func _finish_action() -> void:
+	var it: Dictionary = action.it
+	action = {}
+	girl.face_idle = true
+	bar.visible = false
+	girl.set_sprite("girl_front")
+	seal.set_sprite("seal_34")
+	var at: Vector3 = (it.node as Node3D).position + Vector3(0, 1.0, 0)
+	match str(it.t):
+		"salvage":
+			var b := rng.randi_range(10, 18)
+			_loot({"brass": b}, at)
+			if rng.randf() < 0.14:
+				_loot({"glass": 1}, at + Vector3(0, 0.4, 0))
+			Audio.sfx("gather")
+			_remove(it)
+		"dig":
+			var r := rng.randf()
+			if r < 0.5:
+				_loot({"brass": rng.randi_range(12, 24)}, at)
+				ui.say("Buried coins, green with age.")
+			elif r < 0.72:
+				_loot({"glass": 1}, at)
+				ui.say("A lump of sea glass in the sand.")
+			elif r < 0.84:
+				_loot({"brass": 38}, at)
+				ui.say("An old brass coin pouch!")
+			else:
+				fx.text(at, "just shells", Color(0.85, 0.85, 0.8), 18)
+				ui.say("Only shells. The seal looks disappointed.")
+			Audio.sfx("gather")
+			fx.puff(it.node.position + Vector3(0, 0.2, 0), Color(0.85, 0.78, 0.62, 0.9), 10, 0.6)
+			_remove(it)
+		"gather":
+			_gather(it, at)
+		"lantern":
+			_light(it)
+		"chest":
+			_open(it)
+
+func _gather(it: Dictionary, at: Vector3) -> void:
+	var what: String = it.get("what", str(it.get("model", "")))
+	match what:
+		"wild_urchin":
+			if rng.randf() < 0.35:
+				_loot({"glass": 1}, at)
+			else:
+				_loot({"brass": 7}, at)
+			ui.say("Spines shed by a sea urchin.")
+		"wild_spearcrab":
+			_loot({"brass": rng.randi_range(8, 14)}, at)
+			ui.say("An old moulted shell. The trader pays for those.")
+		"nest":
+			if rng.randf() < 0.65:
+				_loot({"glass": 1}, at)
+				ui.say("The nest is lined with sea glass.")
+			else:
+				_loot({"brass": 10}, at)
+				ui.say("Bits of brass woven into the nest.")
+		_:
+			_loot({"brass": 6}, at)
+	Audio.sfx("gather")
+	_remove(it)
+
+func _take_glass(it: Dictionary) -> void:
+	_loot({"glass": 1}, (it.node as Node3D).position + Vector3(0, 0.8, 0))
+	ui.say("Sea glass!")
+	Audio.sfx("gather")
+	_remove(it)
+
+func _take_once(it: Dictionary) -> void:
+	_mark(it)
+	Audio.sfx("page")
+	match str(it.t):
+		"chart":
+			bag.charts = int(bag.charts) + 1
+			got.append("A new chart")
+			ui.add_find("A chart", UI.GOLD)
+			ui.refresh()
+			_remove(it)
+			_note_dialog("A Chart", str(it.text) + "\n\n+1 Chart. Charts let the boat explore new waters.")
+		"key":
+			got.append("The Captain's key")
+			ui.add_find("The Captain's key", UI.GOLD)
+			_remove(it)
+			_note_dialog("A Key", str(it.text))
+		"note":
+			var nid: String = it.note
+			if not G.state.has("journal"):
+				G.state.journal = []
+			if not nid in G.state.journal:
+				G.state.journal.append(nid)
+			var info: Dictionary = Levels.NOTES[nid]
+			ui.add_find("Note: " + str(info.title), Color(0.85, 0.9, 1.0))
+			_remove(it)
+			_note_dialog(str(info.title), str(info.text) + "\n\n(Kept in the Journal.)")
+
+func _light(it: Dictionary) -> void:
+	_mark(it)
+	_set_lit(it, true)
+	Audio.sfx("reveal")
+	var p: Vector3 = (it.node as Node3D).position
+	var lp: Vector3 = p + (it.light as OmniLight3D).position
+	fx.sparks(lp, Color(1.0, 0.85, 0.5))
+	flash_light(lp, 9.0, 5.0, Color(1.0, 0.8, 0.5), 0.9)
+	for h in hazards:
+		if is_instance_valid(h) and h.position.distance_to(p) < 5.0:
+			h.scare(p)
+	if it.get("statue", false):
+		got.append("The stone lady's lamp is lit")
+		ui.add_find("The statue's lamp is lit", UI.GOLD)
+		for h in hazards:
+			if is_instance_valid(h):
+				h.cleanse()
+		Audio.sfx("fanfare")
+		_note_dialog("The Garden Remembers", "Warm light pours from the stone lady's lamp across the whole garden. The corrupted crabs shudder, their violet glow flickers out, and they crumble into ordinary shells.\n\nBehind the statue, something heavy grinds open.")
+		return
+	# how many of a set are lit now
+	var sets := 0
+	var total := 0
+	for e in items:
+		if e.t == "chest" and e.has("needs_lit") and str(it.get("id", "")) in e.needs_lit:
+			total = e.needs_lit.size()
+			for l in e.needs_lit:
+				if str(l) in st.done:
+					sets += 1
+	if total > 1:
+		ui.say("A lantern burns again. (%d of %d)" % [sets, total], 3.0)
+	else:
+		ui.say("The old lantern burns again.", 3.0)
+	ui.add_find("Lit an old lantern", Color(1.0, 0.85, 0.55))
+
+func _open(it: Dictionary) -> void:
+	_mark(it)
+	Audio.sfx("fanfare")
+	var m = it.get("model")
+	if m is Node3D:
+		var ap: AnimationPlayer = null
+		for a in (m as Node3D).find_children("*", "AnimationPlayer", true, false):
+			ap = a
+			break
+		if ap and ap.has_animation("open"):
+			ap.get_animation("open").loop_mode = Animation.LOOP_NONE
+			ap.play("open")
+	var p: Vector3 = (it.node as Node3D).position
+	fx.sparks(p + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.5))
+	flash_light(p + Vector3(0, 1.0, 0), 6.0, 4.0, Color(1.0, 0.8, 0.5), 0.8)
+	var loot: Dictionary = it.get("loot", {})
+	_loot(loot, p + Vector3(0, 1.2, 0))
+	var lines: Array = []
+	for k in loot:
+		lines.append("+%d %s" % [int(loot[k]), {"brass": "brass", "glass": "sea glass", "charts": "chart"}.get(k, k)])
+	var title := "Found!"
+	var txt: String = it.get("open_text", "Inside:")
+	if it.has("relic"):
+		var rid: String = it.relic
+		if not G.has_relic(rid):
+			G.state.relics.append(rid)
+		var info: Dictionary = Levels.RELICS[rid]
+		title = info.name
+		lines.append("\nRelic: %s\n%s" % [info.name, info.desc])
+		got.append("Relic: " + str(info.name))
+		ui.add_find("Relic: " + str(info.name), UI.GOLD)
+	_note_dialog(title, txt + "\n" + "\n".join(lines))
+	if not (m is Node3D):
+		_remove(it, false)
+	else:
+		it.label.visible = false
+		items.erase(it)
+		if prompt_item == it:
+			prompt_item = null
+
+func _mark(it: Dictionary) -> void:
+	var iid: String = it.get("id", "")
+	if iid != "" and not iid in st.done:
+		st.done.append(iid)
+
+func _remove(it: Dictionary, shrink := true) -> void:
+	items.erase(it)
+	var n: Node3D = it.node
+	if prompt_item == it:
+		prompt_item = null
+	if not shrink:
+		n.queue_free()
+		return
+	var lb: Label3D = it.label
+	lb.visible = false
+	var tw := create_tween()
+	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
+	tw.tween_callback(n.queue_free)
+
+func _loot(l: Dictionary, at: Vector3) -> void:
+	var y := 0.0
+	for k in l:
+		var v := int(l[k])
+		if v <= 0:
+			continue
+		bag[k] = int(bag.get(k, 0)) + v
+		var col := UI.GOLD if k == "brass" else (Color(0.55, 1.0, 0.92) if k == "glass" else Color(1.0, 0.9, 0.7))
+		fx.text(at + Vector3(0, y, 0), "+%d %s" % [v, {"brass": "brass", "glass": "glass", "charts": "chart"}.get(k, k)], col, 20)
+		y += 0.45
+	ui.refresh()
+
+func _note_dialog(title: String, text: String) -> void:
+	var v := hud.dialog(title, 600)
+	var l := UI.ink(text, 20)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	hud.button_row(v, [UI.button("Good", func(): hud.close(v), true, 160)])
+
+func _fish(it: Dictionary) -> void:
+	var v := hud.dialog("Fishing", 640)
+	v.add_child(UI.ink("The girl casts off the rocks. Stop the needle in the glowing band. Two hits out of three lands the catch. (Click or press Space.)", 19))
+	var band := 0.15 + (0.05 if G.has_pet("kelpeel") else 0.0)
+	var mg := Minigame.new()
+	mg.setup(1.1, band)
+	v.add_child(mg)
+	_remove(it, false)
+	var res := [0]
+	mg.finished.connect(func(ok: bool): res[0] = 1 if ok else 2)
+	while res[0] == 0:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.4).timeout
+	hud.close(v)
+	var at := girl.position + Vector3(0, 1.4, 0)
+	if res[0] == 2:
+		ui.say("It got away.")
+		return
+	game.requests.note("fish")
+	var r := rng.randf()
+	if r < 0.25:
+		_loot({"glass": 1}, at)
+		ui.say("A strange glowing fish, with sea glass in its belly.")
+	elif r < 0.4:
+		_loot({"brass": 34}, at)
+		ui.say("A huge silver fish. The trader will pay well.")
+	else:
+		_loot({"brass": rng.randi_range(14, 24)}, at)
+		ui.say("A fine fish for the trader.")
+	Audio.sfx("gather")
+
+func _befriend(it: Dictionary) -> void:
+	var p: String = it.pet
+	if not G.state.station:
+		_note_dialog(G.PETS[p].name, "The %s seems curious about the girl and the seal. It would come home with them, but there is nowhere to keep it yet.\n\nBuild the Pet Station at home (Buildings), then come back." % G.PETS[p].name)
+		return
+	busy = true
+	await game._catch(p)
+	busy = false
+	if G.has_pet(p):
+		got.append("New friend: " + str(G.PETS[p].name))
+		ui.add_find("Befriended: " + str(G.PETS[p].name), UI.TEAL)
+		_mark(it)
+		_remove(it)
+	else:
+		ui.say("It scuttles off a little way. Try again.")
+
+# ---------- danger ----------
+func hit_by(h) -> void:
+	if invuln > 0.0:
+		return
+	invuln = 2.2
+	var away: Vector3 = girl.position - h.position
+	away.y = 0
+	knock = away.normalized() * 6.0
+	var lost := int(ceil(int(bag.brass) * 0.25))
+	if int(bag.brass) > 0:
+		lost = maxi(lost, mini(5, int(bag.brass)))
+		bag.brass = int(bag.brass) - lost
+		fx.text(girl.position + Vector3(0, 1.8, 0), "-%d brass" % lost, Color(0.85, 0.6, 1.0), 22)
+		ui.say("A corrupted %s! She drops %d brass in the scramble." % [h.kind, lost], 3.0)
+	else:
+		ui.say("A corrupted %s! It knocks her flat." % h.kind, 3.0)
+	cam.shake = 0.7
+	Audio.sfx("hurt")
+	fx.puff(girl.position + Vector3(0, 0.5, 0), Color(0.55, 0.3, 0.8, 0.8), 10, 0.6)
+	_cancel_action()
+	path.clear()
+	ui.refresh()
+
+func flash_light(pos: Vector3, radius: float, energy: float, col: Color, dur: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.omni_range = radius
+	l.light_energy = energy
+	l.light_color = col
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, dur)
+	tw.tween_callback(l.queue_free)
+
+# ---------- going home ----------
+func ask_home() -> void:
+	if paused():
+		return
+	var left := 0
+	for it in items:
+		if it.has("id") and it.t != "lantern":
+			left += 1
+	var v := hud.dialog("Sail Home?", 520)
+	var txt := "Load the bag into the boat and sail back to the lighthouse?"
+	if tday < 0.6:
+		txt += " There is still plenty of daylight."
+	v.add_child(UI.ink(txt, 20))
+	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home", func(): hud.close(v); end_trip("chose"), true)])
+
+func end_trip(reason: String) -> void:
+	if ended:
+		return
+	ended = true
+	_cancel_action()
+	var mult := 1.2
+	if G.has_relic("feather"):
+		mult *= 1.15
+	var brass := int(round(int(bag.brass) * mult))
+	var result := {"brass": brass, "glass": int(bag.glass), "charts": int(bag.charts), "got": got, "reason": reason,
+		"raw_brass": int(bag.brass), "place": def.name}
+	finished.emit(result)
+
+# ---------- every frame ----------
+func _process(delta: float) -> void:
+	if not live:
+		return
+	t += delta
+	boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
+	if Engine.get_process_frames() % 12 == 0:
+		life.set_walkers([girl.position, seal.position])
+	for it in items:
+		if it.has("spark"):
+			var sp: Sprite3D = it.spark
+			var k := 0.5 + 0.5 * sin(t * 3.0 + (it.node as Node3D).position.x)
+			sp.modulate.a = 0.3 + 0.55 * k
+			sp.position.y = 0.6 + k * 0.15
+		if it.t == "fish" and fmod(t + (it.node as Node3D).position.x, 2.2) < delta:
+			var fp: Vector3 = (it.node as Node3D).position
+			var face: Vector2 = it.get("face", Vector2(0, 1))
+			var wp := fp + Vector3(face.x, 0, face.y).normalized() * 2.2
+			fx.ring(Vector3(wp.x, tide, wp.z), 0.9, Color(0.85, 1.0, 1.0, 0.8), 1.0)
+
+func _physics_process(delta: float) -> void:
+	if ended or not live:
+		return
+	if paused():
+		return
+	tday = minf(1.0, tday + delta / day_len)
+	_daylight()
+	var k := smoothstep(0.35, 0.65, tday)
+	tide = lerpf(tide_a, tide_b, k)
+	_apply_tide()
+	grid_tick -= delta
+	if grid_tick <= 0.0:
+		grid_tick = 0.5
+		_update_grid()
+	invuln = maxf(0.0, invuln - delta)
+	girl.visible = invuln <= 0.0 or fmod(invuln, 0.2) < 0.13
+	# raising the lantern
+	var want: bool = def.get("danger", false) and (Input.is_key_pressed(KEY_Q) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	if oil <= 0.0:
+		oil_out = true
+	elif oil >= 60.0:
+		oil_out = false
+	raising = want and not oil_out
+	var burn := 22.0 * (0.5 if G.has_relic("wick") else 1.0)
+	if raising:
+		oil = maxf(0.0, oil - burn * delta)
+		for h in hazards:
+			if is_instance_valid(h) and h.mode != "gone" and h.mode != "flee" and h.position.distance_to(girl.position) < 5.5:
+				h.scare(girl.position)
+	else:
+		oil = minf(100.0, oil + 11.0 * delta)
+	lamp_light.light_energy = lerpf(lamp_light.light_energy, 3.2 if raising else 0.6, 1.0 - exp(-10.0 * delta))
+	lamp_light.omni_range = 6.5 if raising else 4.0
+	# moving
+	var mv := Vector3.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		mv.x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		mv.x += 1
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		mv.z -= 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		mv.z += 1
+	var speed := SPEED
+	var depth := tide - girl.position.y
+	if depth > 0.05:
+		speed *= 0.65
+	if raising:
+		speed *= 0.55
+	if knock.length() > 0.1:
+		_step(knock * delta)
+		knock = knock.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * delta))
+	elif mv != Vector3.ZERO:
+		path.clear()
+		target_item = null
+		_cancel_action()
+		_step(mv.normalized() * speed * delta)
+	elif path_i < path.size():
+		var tgt := path[path_i]
+		var d := Vector2(tgt.x - girl.position.x, tgt.z - girl.position.z)
+		var s := speed * delta
+		if d.length() <= s:
+			girl.position.x = tgt.x
+			girl.position.z = tgt.z
+			path_i += 1
+			if path_i >= path.size():
+				path.clear()
+				if target_item != null and items.has(target_item):
+					var it = target_item
+					target_item = null
+					var ip: Vector3 = (it.node as Node3D).position
+					if Vector2(ip.x - girl.position.x, ip.z - girl.position.z).length() < PROMPT_R + 0.3:
+						interact(it)
+					else:
+						ui.say("She can't reach it from here.", 2.0)
+		else:
+			_step(Vector3(d.x, 0, d.y).normalized() * s, true)
+	girl.position.y = height_at(girl.position.x, girl.position.z)
+	# a timed action (search, dig, light...)
+	if not action.is_empty():
+		action.t = float(action.t) + delta
+		bar.ratio = clampf(action.t / action.dur, 0.0, 1.0)
+		bar.queue_redraw()
+		bar.position = girl.position + Vector3(0, 2.2, 0)
+		if action.t >= action.dur:
+			_finish_action()
+	_seal(delta)
+	_prompts()
+	_warnings()
+	strand_t -= delta
+	if strand_t <= 0.0:
+		strand_t = 1.0
+		_check_stranded()
+
+# cut off from the landing by the tide: the seal can tow her back across
+func _check_stranded() -> void:
+	var c := cell_of(girl.position)
+	var now := not cell_ok(c)
+	if not now and cell_ok(home_cell):
+		now = grid.get_id_path(c, home_cell).is_empty()
+	if now != stranded:
+		stranded = now
+		ui.set_stranded(stranded)
+		if stranded:
+			ui.say("The tide has cut her off! The seal can tow her back to the beach.", 4.0)
+
+func swim_back() -> void:
+	if paused():
+		return
+	busy = true
+	_cancel_action()
+	path.clear()
+	var main = game.get_parent()
+	await main._fade(1.0, 0.5)
+	var sp: Vector3 = def.start
+	girl.position = Vector3(sp.x, height_at(sp.x, sp.z), sp.z)
+	seal.position = girl.position + Vector3(1.0, 0, 0.6)
+	cam.snap()
+	tday = minf(0.98, tday + 25.0 / day_len)
+	stranded = false
+	ui.set_stranded(false)
+	main._fade(0.0, 0.5)
+	busy = false
+	ui.say("Wet through, but back on the beach. That took a while.", 3.0)
+
+func _step(v: Vector3, on_path := false) -> void:
+	var here_ok := can_stand(girl.position)
+	var np := girl.position + v
+	var nc := cell_of(np)
+	if can_stand(np) or (not here_ok and static_ok[nc.y * nx + nc.x] == 1 and height_at(np.x, np.z) > tide - 1.0 and not _blocked(np.x, np.z, 0.0)):
+		girl.position = np
+		return
+	# slide along walls and shorelines
+	var nx_p := girl.position + Vector3(v.x, 0, 0)
+	if absf(v.x) > 0.0001 and can_stand(nx_p):
+		girl.position = nx_p
+		return
+	var nz_p := girl.position + Vector3(0, 0, v.z)
+	if absf(v.z) > 0.0001 and can_stand(nz_p):
+		girl.position = nz_p
+		return
+	if on_path:
+		var it = target_item
+		path.clear()
+		target_item = null
+		if not repathed:
+			go_to(dest, it, true)
+			return
+		var c := cell_of(girl.position + v.normalized() * Levels.STEP)
+		if static_ok[c.y * nx + c.x] == 1 and not cell_ok(c):
+			ui.say("The water is too deep there now.", 2.0)
+		else:
+			ui.say("Something is in the way.", 1.5)
+
+func _seal(delta: float) -> void:
+	var fwd := Vector3(sin(girl.yaw), 0, cos(girl.yaw))
+	var side := Vector3(fwd.z, 0, -fwd.x)
+	var want := girl.position - fwd * 1.3 + side * 0.7
+	var d := want - seal.position
+	d.y = 0
+	var dist := d.length()
+	if dist > 0.35:
+		var sp := clampf(dist * 2.2, 0.0, 6.0) * delta
+		seal.position += d.normalized() * minf(sp, dist)
+	var gy := height_at(seal.position.x, seal.position.z)
+	if tide - gy > 0.25:
+		seal.position.y = tide - 0.3
+		if seal.tex_name != "seal_float":
+			seal.set_sprite("seal_float")
+	else:
+		seal.position.y = gy
+		if seal.tex_name == "seal_float":
+			seal.set_sprite("seal_34")
+	# the seal sniffs out buried things
+	seal_tip -= delta
+	if seal_tip <= 0.0:
+		seal_tip = 6.0
+		for it in items:
+			if it.t == "dig" and (it.node as Node3D).position.distance_to(girl.position) < 7.0 and (it.node as Node3D).position.distance_to(girl.position) > 2.5:
+				fx.text(seal.position + Vector3(0, 1.3, 0), "!", Color(1.0, 0.95, 0.7), 30)
+				ui.say("The seal is sniffing at the sand nearby.", 2.5)
+				break
+
+func _prompts() -> void:
+	var best = null
+	var bd := PROMPT_R
+	for it in items:
+		var n: Node3D = it.node
+		if not is_instance_valid(n):
+			continue
+		var d := Vector2(n.position.x - girl.position.x, n.position.z - girl.position.z).length()
+		if it.t == "lantern" and it.get("lit", false):
+			continue
+		if absf(n.position.y - girl.position.y) > 2.0:
+			continue
+		if d < bd:
+			bd = d
+			best = it
+	if best != prompt_item:
+		if prompt_item != null and items.has(prompt_item):
+			(prompt_item.label as Label3D).visible = false
+		prompt_item = best
+		if best != null:
+			var lb: Label3D = best.label
+			var verb: String = VERBS.get(best.t, "Use")
+			if best.t == "pet":
+				verb = "Befriend the " + str(G.PETS[best.pet].name)
+			lb.text = "E  " + verb
+			lb.visible = true
+
+func _warnings() -> void:
+	if warned == 0 and tday > 0.75:
+		warned = 1
+		hud.show_banner("The Sun Is Low", "Start heading back to the boat", Color(1.0, 0.8, 0.5), 1.6)
+	if warned == 1 and tday > 0.92:
+		warned = 2
+		ui.say("The light is nearly gone!", 3.0)
+	if tday >= 1.0:
+		ended = true
+		_cancel_action()
+		var v := hud.dialog("The Light Is Going", 520)
+		v.add_child(UI.ink("The sun touches the sea. The girl whistles for the seal, and they row back to the boat with whatever is in the bag.", 20))
+		hud.button_row(v, [UI.button("Sail home", func(): hud.close(v); ended = false; end_trip("dusk"), true)])
+	# a warning when the rising tide is about to cut her off
+	if not tide_warned and tide_b > tide_a and tday > 0.33 and tday < 0.6:
+		var gy := height_at(girl.position.x, girl.position.z)
+		var far := _cut_off_at_high()
+		if far or (gy < tide_b - Levels.WADE and gy > tide - Levels.WADE):
+			tide_warned = true
+			hud.show_banner("The Tide Is Turning", "Get back across before the water rises" if far else "This ground will soon be under water", UI.TEAL, 1.8)
+
+var _high_ok := {}
+
+# would she be cut off from the landing once the tide is high?
+func _cut_off_at_high() -> bool:
+	if _high_ok.is_empty():
+		var h: PackedFloat32Array = ground.h
+		var q: Array = [home_cell]
+		_high_ok[home_cell] = true
+		while not q.is_empty():
+			var c: Vector2i = q.pop_back()
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = c + o
+				if n.x < 0 or n.y < 0 or n.x >= nx or n.y >= nz or _high_ok.has(n):
+					continue
+				var k := n.y * nx + n.x
+				if static_ok[k] == 1 and h[k] >= World.HIGH_TIDE - Levels.WADE:
+					_high_ok[n] = true
+					q.append(n)
+	return not _high_ok.has(cell_of(girl.position))

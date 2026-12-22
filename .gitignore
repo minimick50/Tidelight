@@ -1,0 +1,7 @@
+.godot/
+build/
+shots/
+preview/
+art_source/
+__pycache__/
+*.zip

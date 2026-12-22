@@ -1,0 +1,96 @@
+TIDELIGHT - CHATGPT PROMPTS FOR NEW DESIGNS
+===========================================
+
+How your art is used now
+------------------------
+Nothing in the game world is a cut-out picture any more. The island, buildings, defences,
+creatures, characters and pets are 3D models built in Blender, with your ChatGPT art as the
+target for shape, colour and mood. So what helps most is not a finished game sprite but a clear
+DESIGN SHEET: the same thing drawn from the front, the side and the back, so it can be modelled.
+
+reference_island.jpg in this folder is a screenshot of the 3D game. Attach it so new designs
+keep the same colours, materials and chunky storybook proportions.
+
+
+How to use them
+---------------
+1. Start a new ChatGPT chat for each group (new enemies, new defences, new pets, new buildings).
+2. In the first message, attach reference_island.jpg and paste the STYLE RULES block below.
+3. Paste one prompt per message. Fill in the parts in <angle brackets>.
+4. Send the images back here. Name each one after what it is (e.g. anchor_squid_sheet.png).
+
+Check each sheet before sending it:
+  - Front, side and back views, all the same size and lined up, on a plain light background.
+  - The whole thing is in every view, nothing cut off or overlapping.
+  - Daytime colours, no night, no glow haze, no ground or scenery.
+  - Big, simple shapes. Small fussy detail cannot be read from the game camera.
+
+
+STYLE RULES (paste at the start of every chat)
+----------------------------------------------
+I am designing models for a 3D tower defence game called Tidelight. The attached image is the game.
+For every image I ask for:
+- A turnaround design sheet: FRONT view, SIDE view and BACK view, side by side, same scale,
+  on a plain pale grey background. No scenery, no ground, no shadows on the floor.
+- Chunky, stylised, storybook proportions like the game: big readable shapes, slightly oversized
+  heads and claws, simple forms rather than fine detail.
+- The game's palette: weathered warm grey stone, aged brass, teal paint and teal water,
+  warm amber lamplight, driftwood brown, rust-red shells.
+- The light rule of this world: clean warm amber light belongs to the lighthouse and its keepers;
+  fire belongs to bad humans; sea creatures that attack are corrupted, with dark violet eyes or a
+  violet glow instead of clean light.
+- Daytime lighting, flat and even, so the colours are clear.
+- No text or labels on the image.
+
+
+ENEMIES
+-------
+New sea creature
+  Design sheet for a corrupted sea creature called <name>. It is <what it is and how big, compared
+  with a person>. It <walks along the road / swims / flies>. Body made of <shell, driftwood, kelp,
+  barnacles, rope, wreck parts...>. Its eyes and any glowing parts are a dark violet glow.
+  Front, side and back views.
+
+Boss
+  Design sheet for a boss called <name>, about <3-6> times the height of a person. <Description>.
+  Give it one feature you can see from far away (a huge claw, a mast, a lantern-lure).
+  Front, side and back views.
+
+Bad humans (fire)
+  Design sheet for a <pirate / wrecker / raider> who uses fire: torches, burning braziers, smoky
+  orange flame. Weathered sea clothes, <description>. Front, side and back views.
+
+
+DEFENCES
+--------
+  Design sheet for a lighthouse-keeper defence turret called <name> that <what it does>.
+  Show 3 upgrade levels side by side, each bigger and grander than the last: level 1 simple wood
+  and rope, level 2 stone and brass, level 3 polished brass with amber lamps. Each one sits on a
+  round stone pad. Draw each level from the front and the side.
+
+
+PETS AND WILD CREATURES
+-----------------------
+  Design sheet for a friendly little <animal> pet called <name>, about knee height to a person.
+  Cute, round, clean colours, warm amber or green eyes (not violet - it is not corrupted).
+  <What it does or carries>. Front, side and back views, plus one view curled up asleep.
+
+
+CHARACTERS
+----------
+  Design sheet for <who>, a <role> on the lighthouse island. <Clothes and colours>.
+  Front, side and back views, standing straight with arms slightly away from the body,
+  plus one small pose sketch of them <doing their job>.
+
+
+BUILDINGS
+---------
+  Design sheet for a <building> on the lighthouse island: <what it is for>. Stone base, timber,
+  teal paint, slate or plank roof, warm amber windows. Front, side and back views, plus one
+  view from high up at an angle like the attached game screenshot.
+
+
+Already received, kept for later chapters
+-----------------------------------------
+The anchor squid, gravesail eel and pirate captain you sent are kept for the chapters they appear
+in. Chapter 1 (days 1-20) does not use them yet.

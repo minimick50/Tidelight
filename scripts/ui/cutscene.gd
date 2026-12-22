@@ -1,0 +1,183 @@
+class_name Cutscene
+extends Control
+# Painted slides with slow camera moves, letterbox bars and captions.
+
+signal done
+
+var slides: Array = []
+var idx := -1
+var img_a: TextureRect
+var img_b: TextureRect
+var caption: Label
+var sub: Label
+var skip_btn: Button
+var t := 0.0
+var dur := 6.0
+var typing := 0.0
+var cur: Dictionary
+var front: TextureRect
+var finished := false
+
+const SCRIPTS := {
+	"intro": [
+		{"scene": "island_sunset", "text": "At the edge of every chart there is a tiny lighthouse.", "from": [1.18, -0.06, 0.04], "to": [1.05, 0.04, -0.02], "music": "title"},
+		{"scene": "night_one", "text": "Every night, something in the sea goes dark and comes for the light.", "from": [1.05, 0.0, 0.0], "to": [1.2, 0.0, 0.05]},
+		{"scene": "defence_dusk", "text": "The old Keeper builds, mends, and keeps the lamp burning.", "from": [1.2, 0.05, 0.0], "to": [1.06, -0.04, 0.0]},
+		{"scene": "boat_fog", "text": "By day, the girl and her seal sail into the fog to find what was lost.", "from": [1.05, -0.04, 0.02], "to": [1.18, 0.05, -0.02]},
+		{"scene": "tides", "text": "And the tide decides which way they come.", "sub": "Protect the light. Read the tide.", "from": [1.1, 0.0, 0.0], "to": [1.02, 0.0, 0.0]},
+	],
+	"boss": [
+		{"scene": "boss_night", "text": "Twenty nights in, the sea sends its oldest wreck.", "from": [1.2, 0.0, 0.06], "to": [1.04, 0.0, -0.02], "music": "boss"},
+		{"scene": "boss_night", "text": "The One-Clawed Wreck. Its lamp went out long ago.", "sub": "Stop it before it reaches the light.", "from": [1.5, 0.12, -0.05], "to": [1.3, -0.1, 0.0]},
+	],
+	"chapter_end": [
+		{"scene": "fort_day", "text": "The wreck sinks back into the deep. The light still burns.", "from": [1.15, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
+		{"scene": "progression", "text": "The island grows. Word of the lighthouse spreads across the water.", "from": [1.04, -0.05, 0.0], "to": [1.18, 0.05, 0.0]},
+		{"scene": "four_islands", "text": "But out past the fog, fires burn on the horizon.", "sub": "Chapter 2: Sails in the Dark. Coming soon.", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
+	],
+}
+
+func play(id: String) -> void:
+	slides = SCRIPTS[id]
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	theme = UI.theme()
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	img_a = _img()
+	img_b = _img()
+	var shade := TextureRect.new()
+	var g := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0))
+	gr.set_color(1, Color(0, 0, 0, 0.75))
+	gr.add_point(0.6, Color(0, 0, 0, 0.0))
+	g.gradient = gr
+	g.fill_from = Vector2(0, 0)
+	g.fill_to = Vector2(0, 1)
+	shade.texture = g
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	for top in [true, false]:
+		var bar := ColorRect.new()
+		bar.color = Color(0.0, 0.0, 0.0)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if top:
+			bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		else:
+			bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		bar.custom_minimum_size.y = 70
+		add_child(bar)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.position.y = -110
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(v)
+	caption = UI.label("", 34, Color(0.98, 0.94, 0.85), "Alegreya")
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	caption.add_theme_constant_override("outline_size", 10)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(caption)
+	sub = UI.title("", 30)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	skip_btn = UI.button("Skip", func(): _end())
+	skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	skip_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	skip_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skip_btn.position = Vector2(-20, -16)
+	add_child(skip_btn)
+	var hint := UI.label("Click to continue", 16, Color(0.7, 0.7, 0.7))
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint.position = Vector2(24, -40)
+	add_child(hint)
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.6)
+	_next()
+
+func _img() -> TextureRect:
+	var r := TextureRect.new()
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.modulate.a = 0.0
+	add_child(r)
+	return r
+
+func _next() -> void:
+	idx += 1
+	if idx >= slides.size():
+		_end()
+		return
+	cur = slides[idx]
+	if cur.has("music"):
+		Audio.play_music(cur.music)
+	var back := img_a if front == img_b else img_b
+	back.texture = Art.scene(cur.scene)
+	back.modulate.a = 0.0
+	move_child(back, 2)
+	var tw := create_tween()
+	tw.tween_property(back, "modulate:a", 1.0, 1.0)
+	if front:
+		tw.parallel().tween_property(front, "modulate:a", 0.0, 1.0)
+	front = back
+	t = 0.0
+	dur = 6.5 if not cur.has("sub") else 8.0
+	caption.text = cur.text
+	caption.visible_ratio = 0.0
+	sub.text = cur.get("sub", "")
+	sub.modulate.a = 0.0
+	typing = 0.0
+	Audio.sfx("page", 0.6)
+
+func _process(delta: float) -> void:
+	if finished or front == null:
+		return
+	t += delta
+	var k := clampf(t / dur, 0.0, 1.0)
+	var e: float = k * k * (3.0 - 2.0 * k)
+	var a: Array = cur.from
+	var b: Array = cur.to
+	var sc: float = lerpf(a[0], b[0], e)
+	var ox: float = lerpf(a[1], b[1], e)
+	var oy: float = lerpf(a[2], b[2], e)
+	var sz := size
+	front.size = sz * sc
+	front.position = (sz - front.size) * 0.5 + Vector2(ox * sz.x, oy * sz.y)
+	caption.visible_ratio = minf(1.0, t / maxf(1.2, caption.text.length() * 0.035))
+	if t > 1.8 and sub.text != "":
+		sub.modulate.a = minf(1.0, (t - 1.8) / 0.8)
+	if t >= dur:
+		_next()
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if caption.visible_ratio < 1.0:
+			t = maxf(t, caption.text.length() * 0.035 + 0.01)
+		else:
+			_next()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ESCAPE:
+			_end()
+		elif e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
+			_next()
+
+func _end() -> void:
+	if finished:
+		return
+	finished = true
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.6)
+	await tw.finished
+	done.emit()
+	queue_free()

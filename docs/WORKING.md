@@ -1,0 +1,49 @@
+# Working on Tidelight
+
+Godot 4.5.1, models made in Blender (as a Python module) by the scripts in `blender/`.
+
+## On a fresh machine
+Clone the repository to /home/user/tidelight-repo and run `tools/setup.sh`. It copies the project to
+/home/user/tidelight (the working copy) and installs Godot, the Windows export template and Blender.
+Work in /home/user/tidelight, then copy changed files into the clone, commit and push to main.
+`TL_S` is the folder for logs and pictures. Pictures need a software Vulkan driver at /opt/lavapipe.
+
+## Designs
+- `design/boards/`: the design sheets for enemies, friends, pets and islands. `design/design_*.png`: towers, buildings, creatures, people.
+- `art/scenes/`: the paintings the finished game should look like. `design/briefs/`: what each group of models needs.
+- Artwork is what the models aim for. It is never cut up or pasted into the world.
+- Clean light is warm; violet is only for corrupted creatures. Every pad takes every defence. The camera angle is locked.
+
+## Models
+`tools/rebuild.sh creatures` (also `things`, `people`, `nights`, `isles`, `home`), then import:
+`godot --headless --path . --import`. One island: `blender/explore.py -- reef`. Add `fast` for quick shading while trying things out.
+Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it must end ALL REACHABLE.
+
+## Pictures from the real game
+`SHOT_DIR=<folder>/ tools/shoot.sh "home=9;cam=home;snap=day;night=9;wait=6;snap=night" 1280x720 <log>`
+(steps are listed at the top of scripts/test/shooter.gd; `GFX=0..3` picks the graphics level).
+
+## Tests
+`godot --headless --path . -- <test>`, each with its own XDG_DATA_HOME so saves never mix:
+- `--test-flows` trip, fishing, saving, losing and retrying
+- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen
+- `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
+- `--test-explore=<reef|wreck|gulls|garden|drowned>` a bot walks the island
+- `--test-sim` all 20 nights, about 8 minutes; `--test-last=<health>` night 20 from the newest save
+- `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
+Button presses made in code do not prove a page works: always run `--test-clicks` too.
+
+Frame cost to stay near (day 11): 1.0M triangles and 900 draws seen, 0.85M and 760 for shadows, 135 MB of textures.
+
+## Releasing
+1. `godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe`
+2. After any model change: `godot --headless --path . -s res://scripts/test/packmodels.gd`
+3. Test the packs: put a copy of the Linux Godot program, named Tidelight, beside the two .pck files and run the tests with it.
+4. Copy the exe and both .pck files to `PLAY/` in the clone, commit, push. GitHub refuses files over 100 MB.
+Players download https://github.com/minimick50/Tidelight/archive/refs/heads/main.zip
+
+## Still to do
+1. New models from the design boards: creatures and boss, defences, people and pets, lighthouse and buildings.
+2. Island ruins, arches and other set pieces.
+3. The trader. Players who explore every day end with far more sea glass and brass than they can spend.
+4. A click in the Journal is now and then ignored, probably during a page turn.

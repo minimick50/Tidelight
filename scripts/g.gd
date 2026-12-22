@@ -66,6 +66,12 @@ const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by
 var state := {}
 var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false}
 
+# The copy of the game kept on GitHub has its models in a second file beside the exe (100 MB limit per file).
+func _init() -> void:
+	var extra := OS.get_executable_path().get_base_dir() + "/Tidelight_models.pck"
+	if FileAccess.file_exists(extra):
+		ProjectSettings.load_resource_pack(extra)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()

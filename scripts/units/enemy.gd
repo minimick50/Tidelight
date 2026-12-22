@@ -43,6 +43,7 @@ var hit_flash := 0.0
 var h := 1.0
 var in_water := 0.0
 var small := false          # a crab-run crab
+var title := ""              # one of the creatures with names (Nights.NAMED)
 var snuff_target = null     # a snuffer moth's road lantern
 var lift := 1.0
 var last_src := ""
@@ -118,6 +119,15 @@ func make_small() -> void:
 	speed *= 1.2
 	pup.extra_scale = Vector2(0.72, 0.72)
 
+func make_named(n: Dictionary) -> void:
+	title = str(n.name)
+	maxhp *= float(n.hp)
+	hp = maxhp
+	speed *= 0.85
+	lateral = 0.0
+	pup.extra_scale = Vector2(n.size, n.size)
+	pup.set_param("tint", n.tint)
+
 func start_on_lane(l: String, d0 := 0.0) -> void:
 	lane = l
 	dist = d0
@@ -187,7 +197,7 @@ func hurt(amount: float, src: String = "") -> void:
 	if kind == "bellcrab" and hide_cd <= 0.0 and dmg > 12.0 and randf() < 0.35:
 		hide_t = 1.4
 		hide_cd = 5.0
-	bar.visible = kind != "boss"
+	bar.visible = kind != "boss" and title == ""
 	bar_t = 2.2
 	bar.set_alpha(1.0)
 	bar.ratio = clampf(hp / maxhp, 0.0, 1.0)

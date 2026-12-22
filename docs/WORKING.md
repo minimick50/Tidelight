@@ -53,5 +53,9 @@ the models by scripts/test/wares.tscn. `--test-trader` buys every offer on every
 scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (12, shown in the Journal under Notes).
 Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fetches everything with the real mouse.
 
+## Creatures with names
+Nights.NAMED: one comes last in the last wave of six nights, in place of ordinary creatures worth the same. `--test-named` plays each one.
+
 ## Still to do
-1. More detail for the nights of chapter 1.
+1. More to do on each island on later visits (only salvage, sea glass and digging come back now).
+2. Sound for Old Wen's arrival and for the named creatures (they borrow existing sounds).

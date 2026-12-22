@@ -44,6 +44,7 @@ Night:
   - Lantern Moths (from day 14) fly in over the sea. Only the Beacon Lamp and the Storm Watchtower can hit them.
   - Every night is different: fog, storms, crab runs, moths that put out lanterns, and a boss on night 20.
     If the boss reaches the lighthouse, the night is lost.
+  - On nights 6, 10, 13, 15, 17 and 19 a creature with a name comes last of all. It is big and tough and drops sea glass.
   - Signal flare: press F, then click where it should land.
   - Click a dark lantern to send the girl to relight it.
   - You can still build and upgrade at night. Space changes the game speed.

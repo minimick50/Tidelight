@@ -164,6 +164,10 @@ func _step(key: String, val: String) -> void:
 			Engine.time_scale = 1.0
 		"spawn":
 			game.dir.spawn(a[0], a[1] if a.size() > 1 else "road", float(a[2]) if a.size() > 2 else 0.0)
+		"named":
+			game.dir.spawn_named()
+			if val != "1":
+				game.dir.boss_ref.dist = float(val)
 		"flare":
 			game.dir.fire_flare(Vector3(float(a[0]), maxf(game.world.ground_y(float(a[0]), float(a[1])), game.world.tide), float(a[1])))
 		"strike":

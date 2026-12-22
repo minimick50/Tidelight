@@ -72,6 +72,26 @@ const NIGHTS := {
 		"brief": "It's here. Keep the light burning, whatever happens."},
 }
 
+# Creatures with names. One comes last in the last wave of these nights, in place of ordinary ones worth the same,
+# so the night is no harder overall. hp and size are times an ordinary one; it drops sea glass.
+const NAMED := {
+	6: {"k": "urchin", "name": "Old Spinner", "hp": 4.0, "size": 1.55, "glass": 1, "tint": Color(1.0, 0.80, 0.72),
+		"says": "Old Spinner is out tonight. Twice the size of the rest, and once it rolls it does not like to stop."},
+	10: {"k": "crab", "name": "The Doorknocker", "hp": 6.0, "size": 1.65, "glass": 2, "tint": Color(1.0, 0.78, 0.60),
+		"says": "There's one crab I know by name. The Doorknocker. It took my last door. I liked that door."},
+	13: {"k": "bellcrab", "name": "The Iron Bell", "hp": 2.6, "size": 1.35, "glass": 2, "tint": Color(0.78, 0.88, 1.0),
+		"says": "If you hear a bell and it isn't one of ours, that's the Iron Bell. Wait until it comes out of its shell."},
+	15: {"k": "moth", "name": "The Lamp Drinker", "hp": 4.0, "size": 1.6, "glass": 2, "tint": Color(0.92, 0.74, 1.0),
+		"says": "The big one is called the Lamp Drinker. Osk at Heron Point lost three lamps to it. Keep something that shoots up near the door."},
+	17: {"k": "bellcrab", "name": "The Wreck's Herald", "hp": 3.0, "size": 1.42, "glass": 3, "tint": Color(1.0, 0.70, 0.82),
+		"says": "One of them walks ahead of the wreck and rings for it. If the Herald is here, the rest isn't far behind."},
+	19: {"k": "urchin", "name": "Grandfather Spines", "hp": 6.0, "size": 1.8, "glass": 3, "tint": Color(0.86, 0.80, 1.0),
+		"says": "Grandfather Spines has been down there longer than I've been up here. Forty years. Send it home gently, if you can. If you can't, just send it home."},
+}
+
+static func named(d: int) -> Dictionary:
+	return NAMED.get(d, {})
+
 static func info(d: int) -> Dictionary:
 	return NIGHTS.get(d, {"name": "Night %d" % d, "mods": [], "k": 1.0, "brief": ""})
 

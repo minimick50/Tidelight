@@ -118,6 +118,9 @@ static func plan(d: int) -> Array:
 	var out: Array = []
 	for w in 3:
 		var left: float = b * shares[w]
+		var star := Nights.named(d)
+		if w == 2 and not star.is_empty():
+			left = maxf(1.0, left - pts_of(d, star.k) * float(star.hp))
 		var list: Array = []
 		var guard := 0
 		while left > 0.4 and guard < 200:
@@ -206,6 +209,8 @@ func _next_wave() -> void:
 		midnight.emit()
 	spawn_list = waves[wave].duplicate()
 	spawn_list.sort_custom(func(a, b): return G.ENEMIES[a].pts < G.ENEMIES[b].pts)
+	if wave == waves.size() - 1 and not Nights.named(day).is_empty():
+		spawn_list.append("named")
 	if has_mod("swarm") and wave == 0:
 		Audio.sfx("clatter")
 	spawn_t = 0.0
@@ -236,7 +241,10 @@ func _physics_process(delta: float) -> void:
 		spawn_t -= delta
 		if spawn_t <= 0.0:
 			var k: String = spawn_list.pop_front()
-			spawn(k)
+			if k == "named":
+				spawn_named()
+			else:
+				spawn(k)
 			spawn_t = maxf(0.55, 1.35 - day * 0.035)
 			if k == "bellcrab":
 				spawn_t += 0.6
@@ -314,8 +322,27 @@ func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
 		G.state.seen[k] = true
 	return e
 
+signal named_came(e)
+
+func spawn_named() -> Enemy:
+	var n := Nights.named(day)
+	var e := spawn(str(n.k))
+	e.make_named(n)
+	boss_ref = e
+	cam.shake = maxf(cam.shake, 0.4)
+	Audio.sfx("slam", 0.6)
+	named_came.emit(e)
+	return e
+
 func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
+	if e.title != "":
+		var gl := int(Nights.named(day).get("glass", 1))
+		G.add("glass", gl)
+		stats.named = {"name": e.title, "glass": gl}
+		fx.ring(e.global_position, 4.0, Color(0.5, 0.95, 0.9, 1.0), 0.8)
+		fx.text(e.hit_point() + Vector3(0, 1.5, 0), "+%d sea glass" % gl, Color(0.55, 0.95, 0.88), 28)
+		cam.shake = maxf(cam.shake, 0.6)
 	var r := int(G.ENEMIES[e.kind].reward)
 	if e.small:
 		r = 3
@@ -339,7 +366,7 @@ func _on_died(e: Enemy) -> void:
 func _on_leaked(e: Enemy) -> void:
 	enemies.erase(e)
 	# nothing survives the One-Clawed Wreck reaching the door
-	var dmg := int(G.state.light) if e.kind == "boss" else int(G.ENEMIES[e.kind].dmg)
+	var dmg := int(G.state.light) if e.kind == "boss" else int(G.ENEMIES[e.kind].dmg) * (2 if e.title != "" else 1)
 	# storm shutters from Old Wen turn the first few away
 	if e.kind != "boss" and shutters > 0:
 		shutters -= 1

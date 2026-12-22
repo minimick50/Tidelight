@@ -72,6 +72,7 @@ func _ready() -> void:
 	dir.wave_started.connect(_on_wave)
 	dir.midnight.connect(_on_midnight)
 	dir.lantern_snuffed.connect(_on_snuffed)
+	dir.named_came.connect(func(e): hud.show_banner(e.title, "Last of the last wave. It carries sea glass.", UI.VIOLET, 2.0))
 	_build_road_graph()
 	keeper = _walker("keeper", G.SPRITE_H.keeper, KEEPER_HOME)
 	keeper.speed = 4.2
@@ -1421,6 +1422,20 @@ func _briefing() -> int:
 		col.add_child(dl)
 		r.add_child(col)
 		v.add_child(r)
+	var star := Nights.named(d)
+	if not star.is_empty():
+		var sr := HBoxContainer.new()
+		sr.add_theme_constant_override("separation", 10)
+		sr.add_child(UI.sprite_rect({"crab": "crab_main", "urchin": "urchin_main", "bellcrab": "bellcrab_main", "moth": "moth_main"}[star.k], Vector2(54, 46)))
+		var sc := VBoxContainer.new()
+		sc.add_theme_constant_override("separation", 0)
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(UI.ink(str(star.name), 20, "AlegreyaSans-Bold"))
+		var sd := UI.ink("\"%s\"" % star.says, 17)
+		sd.custom_minimum_size.x = 560
+		sc.add_child(sd)
+		sr.add_child(sc)
+		v.add_child(sr)
 	if not G.is_calm(d):
 		var pv := Director.preview(d)
 		var row := HBoxContainer.new()
@@ -1577,6 +1592,8 @@ func _night_report(v: VBoxContainer, d: int, st: Dictionary) -> void:
 		lines.append(["light", "Not one reached the lighthouse."])
 	else:
 		lines.append(["light", "%d reached the lighthouse (%d Light lost)." % [leaked, int(st.get("light_lost", 0))]])
+	if st.has("named"):
+		lines.append(["glass", "%s was sent back to the sea: +%d sea glass" % [st.named.name, int(st.named.glass)]])
 	if int(st.get("flares", 0)) > 0:
 		lines.append(["sun", "Signal flares fired: %d" % int(st.flares)])
 	if int(st.get("snuffed", 0)) > 0:

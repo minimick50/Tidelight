@@ -100,7 +100,8 @@ func run(m, arg: String) -> void:
 				top = g0.hud.dialog_layer.get_child(-1).is_ancestor_of(b)
 			b.pressed.connect(func(): fired[0] = true, CONNECT_ONE_SHOT)
 			await click(at)
-			if top and not fired[0] and main.fade.color.a < 0.05:
+			# (the Journal's page corners have no words: a click there while a page turns is answered by the book itself)
+			if top and not fired[0] and main.fade.color.a < 0.05 and is_instance_valid(b) and b.text != "":
 				print("DEAD BUTTON: '", b.text if is_instance_valid(b) else "?", "' | ", state(), " after ", " > ".join(trail))
 		elif r < 0.72 and main.game != null:
 			var at := Vector2(rng.randf_range(300, 1400), rng.randf_range(90, 790))
@@ -121,6 +122,9 @@ func run(m, arg: String) -> void:
 		if st != last_state:
 			last_state = st
 			last_change = Time.get_ticks_msec()
+		elif g and is_instance_valid(g) and get_tree().paused and not g.hud.has_dialog() and main.ui_layer.get_child_count() == 0 and Time.get_ticks_msec() - last_change > 1500:
+			print("STUCK PAUSED: ", st, " after ", " > ".join(trail))
+			last_change = Time.get_ticks_msec() + 60000
 		elif g and is_instance_valid(g) and Time.get_ticks_msec() - last_change > 15000:
 			if (g.busy or get_tree().paused) and not g.hud.has_dialog() and main.ui_layer.get_child_count() == 0 and not g.hud.exploring:
 				print("STUCK: ", st, " after ", " > ".join(trail))

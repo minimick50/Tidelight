@@ -30,6 +30,7 @@ var dim: ColorRect
 var hint: Label
 var boss_bar: ProgressBar
 var boss_box: VBoxContainer
+var boss_lbl: Label
 var bottom_wrap: VBoxContainer
 var exploring := false
 
@@ -336,6 +337,12 @@ func refresh_preview() -> void:
 		ml.tooltip_text = Nights.MODS[m].desc
 		ml.mouse_filter = Control.MOUSE_FILTER_PASS
 		preview_box.add_child(ml)
+	var star := Nights.named(d)
+	if not star.is_empty():
+		var sl := UI.label("! " + str(star.name), 16, Color(0.80, 0.66, 1.0), "AlegreyaSans-Bold")
+		sl.tooltip_text = str(star.says)
+		sl.mouse_filter = Control.MOUSE_FILTER_PASS
+		preview_box.add_child(sl)
 	var pv := Director.preview(d)
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 10)
@@ -376,11 +383,12 @@ func _boss_bar() -> void:
 	boss_box = VBoxContainer.new()
 	boss_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	boss_box.position.y = 74
+	boss_box.position.y = 84
 	boss_box.custom_minimum_size.x = 520
 	boss_box.visible = false
 	root.add_child(boss_box)
 	var l := UI.title("The One-Clawed Wreck", 24, UI.VIOLET)
+	boss_lbl = l
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_box.add_child(l)
 	boss_bar = ProgressBar.new()
@@ -483,6 +491,7 @@ func _process(_d: float) -> void:
 		preview.position.y = tide_panel.position.y + tide_panel.size.y + 10
 	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
 		boss_box.visible = true
+		boss_lbl.text = game.dir.boss_ref.title if game.dir.boss_ref.title != "" else "The One-Clawed Wreck"
 		boss_bar.max_value = game.dir.boss_ref.maxhp
 		boss_bar.value = game.dir.boss_ref.hp
 	else:

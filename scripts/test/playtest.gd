@@ -1,0 +1,387 @@
+extends Node
+# Plays the game like a person, with nothing but mouse clicks and keys, from New Game on: builds, trades, fetches,
+# fishes, sails, walks the islands and fights the nights. Says so whenever something does not answer.
+#   godot --headless --path . -- "--test-play=<days>[,<seed>]"
+var main
+var ck
+var rng := RandomNumberGenerator.new()
+var bad := 0
+const WANT := ["Understood", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
+
+func problem(t: String) -> void:
+	bad += 1
+	var g = main.game
+	print("PROBLEM: ", t, "  | day ", G.state.get("day", 0), " ", g.dir.phase if g and is_instance_valid(g) else "-", " busy ", g.busy if g and is_instance_valid(g) else "-")
+
+func wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+func buttons(root: Node) -> Array:
+	var l: Array = []
+	ck._buttons(root, l)
+	return l.filter(func(b): return not b.disabled)
+
+func hit(b: Button) -> void:
+	await ck.click(b.get_global_transform() * (b.size * 0.5))
+	await wait(0.05)
+
+func press(txt: String) -> bool:
+	for b in buttons(main):
+		if b.text == txt or (txt.ends_with("*") and b.text.begins_with(txt.trim_suffix("*"))):
+			await hit(b)
+			return true
+	return false
+
+# answers every page until the game is waiting for the player
+func settle(limit := 90.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var g = main.game
+	while Time.get_ticks_msec() - t0 < limit * 1000.0:
+		g = main.game
+		for c in main.ui_layer.get_children():
+			if c is Cutscene and not c.finished:
+				var e := InputEventKey.new()
+				e.keycode = KEY_SPACE
+				e.pressed = true
+				get_viewport().push_input(e, true)
+		if g == null or not is_instance_valid(g) or g.hud == null:
+			await wait(0.1)
+			continue
+		var mg = null
+		for m in g.hud.dialog_layer.find_children("*", "", true, false):
+			if m is Minigame and m.running:
+				mg = m
+		if mg:
+			# a fair player: watches the needle and clicks when it is in the band
+			if mg.pause_t <= 0.0 and absf(mg.pos - mg.center) < mg.band * 0.35:
+				await ck.click(mg.get_global_transform() * (mg.size * 0.5))
+			else:
+				await get_tree().process_frame
+			continue
+		if g.hud.has_dialog():
+			var top: Node = g.hud.dialog_layer.get_child(-1)
+			var l := buttons(top)
+			var done := false
+			for w in WANT:
+				for b in l:
+					if not done and is_instance_valid(b) and b.text == w:
+						done = true
+						await hit(b)
+			await wait(0.08)
+			continue
+		if not g.busy or g.hud.exploring:
+			return true
+		await wait(0.08)
+	problem("nothing to click and nothing happens for %d seconds" % int(limit))
+	return false
+
+# ---------- by day ----------
+func build(d: int) -> void:
+	var g = main.game
+	var plan: Array = [3, 5, 4, 7, 0, 1, 2, 6, 8, 9, 10, 13, 12, 11, 14, 15, 16]
+	var spare := 60 if d in [2, 3] else 20
+	for rounds in 2:
+		for i in plan:
+			if int(G.state.brass) < 70 + spare:
+				return
+			if not G.zone_open(int(MapData.PADS[i][1])):
+				continue
+			var pad: Dictionary = g.world.pads[i]
+			var up: bool = pad.tower != null
+			if up and (rounds == 0 or pad.tower.level >= g.MAX_LEVEL()):
+				continue
+			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
+			g.rig.snap()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await ck.click(g.rig.unproject_position(pad.pos + Vector3(0, 0.2, 0)))
+			await wait(0.1)
+			if g.selected != i:
+				problem("clicking pad %d chose %d" % [i, g.selected])
+				continue
+			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Upgrade" if up else "Build"))
+			if l.is_empty():
+				await press("Close")
+				continue
+			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6]
+			var had := int(G.state.brass)
+			await hit(l[mini(want, l.size() - 1)])
+			if int(G.state.brass) >= had:
+				problem("pressing %s on pad %d cost nothing" % ["Upgrade" if up else "Build", i])
+			await ck.click(Vector2(900, 160))
+	g.select_pad(-1)
+
+func fetch() -> void:
+	var g = main.game
+	for w in g.flotsam.lying.duplicate():
+		g.rig.focus(w.node.position, 40.0)
+		g.rig.snap()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await ck.click(g.rig.unproject_position(w.node.position + Vector3(0, 0.3, 0)))
+		if w in g.flotsam.lying and not w in g.flotsam.errands:
+			problem("clicking the %s did nothing" % w.kind)
+	var n := 0
+	while g.flotsam.out and n < 900:
+		if g.hud.has_dialog():
+			await settle()
+		await wait(0.05)
+		n += 1
+	if n >= 900:
+		problem("the girl never finished fetching")
+
+func shop() -> void:
+	var g = main.game
+	if not g.trader.here:
+		return
+	if not await press("Old Wen"):
+		problem("no Old Wen button")
+		return
+	await wait(0.2)
+	for i in 6:
+		var l := buttons(g.hud.dialog_layer).filter(func(b): return b.text == "Buy")
+		if l.is_empty():
+			break
+		await hit(l[rng.randi() % l.size()])
+		await wait(0.1)
+		if g.hud.dialog_layer.get_child_count() > 1:
+			await press("I'll look")
+			await wait(0.1)
+	await press("Goodbye, Wen")
+	await settle()
+
+func fish() -> void:
+	for i in 6:
+		if not await press("Fishing (%d)" % int(G.state.casts)):
+			return
+		await settle()
+
+func buildings() -> void:
+	if not await press("Buildings"):
+		return
+	await wait(0.2)
+	await press("Build")
+	await wait(0.2)
+	await settle()
+
+func trip() -> String:
+	var g = main.game
+	if not await press("Boat Trip"):
+		return "no boat"
+	await wait(0.2)
+	var l := buttons(g.hud.dialog_layer)
+	var go: Array = l.filter(func(b): return b.text.begins_with("Explore"))
+	if go.is_empty():
+		go = l.filter(func(b): return b.text == "Visit")
+	if go.is_empty():
+		await press("Not today")
+		return "nowhere to go"
+	await hit(go[rng.randi() % go.size()])
+	var ex = null
+	var n := 0
+	while ex == null and n < 1200:
+		for c in g.get_children():
+			if c is Expedition and c.live:
+				ex = c
+		await wait(0.05)
+		n += 1
+	if ex == null:
+		problem("the boat never arrived")
+		return "lost at sea"
+	await wait(1.0)
+	await settle()
+	var skip: Array = []
+	var did := 0
+	var last_pos := Vector3.INF
+	var still := 0
+	while is_instance_valid(ex) and not ex.ended and ex.tday < 0.8:
+		if g.hud.has_dialog():
+			await settle()
+			continue
+		if ex.happening and ex.happening.carried:
+			await ck.click(_toward(ex, ex.boat.position))
+			await wait(0.2)
+			still += 1
+			if still > 60:
+				ex.happening.carried = false
+				problem("could not carry the pup to the water: she is at %s, water %.2f, boat %s" % [ex.girl.position, ex.tide, ex.boat.position])
+			continue
+		var it = null
+		var bd := 1e9
+		for q in ex.items:
+			if q in skip or q.get("lit", false):
+				continue
+			var d: float = q.node.position.distance_to(ex.girl.position)
+			if d < bd:
+				bd = d
+				it = q
+		if it == null:
+			break
+		var at: Vector3 = it.node.position
+		var tries := 0
+		var before: int = ex.items.size()
+		while is_instance_valid(ex) and not ex.ended and ex.items.has(it) and not it.get("lit", false) and tries < 26:
+			tries += 1
+			if g.hud.has_dialog():
+				await settle()
+				continue
+			if not ex.action.is_empty() or not ex.path.is_empty():
+				await wait(0.1)
+				tries -= 0 if last_pos.distance_to(ex.girl.position) < 0.02 and ex.action.is_empty() else 1
+				last_pos = ex.girl.position
+				continue
+			await ck.click(_toward(ex, at + Vector3(0, 0.6, 0)))
+			await wait(0.12)
+		if is_instance_valid(ex) and ex.items.has(it) and not it.get("lit", false):
+			skip.append(it)
+		else:
+			did += 1
+	if not is_instance_valid(ex):
+		return "home"
+	var place: String = ex.def.name
+	var r := "%s: used %d things, gave up on %s" % [place, did, str(skip.map(func(q): return q.get("id", q.t)))]
+	if did < 3:
+		problem("hardly anything worked on " + place)
+	n = 0
+	while is_instance_valid(ex) and g.hud.exploring and n < 60:
+		await press("Sail Home")
+		await wait(0.2)
+		await press("Sail home")
+		await wait(0.4)
+		n += 1
+	await settle()
+	return r
+
+# where to click to walk to a place: on it, or as far along the way there as the screen shows (a person sees the stairs)
+func _toward(ex, p: Vector3) -> Vector2:
+	var s: Vector2 = ex.cam.unproject_position(p)
+	var room := Rect2(340, 180, 900, 560)
+	if room.has_point(s) and not ex.cam.is_position_behind(p):
+		return s
+	var best: Vector2 = ex.cam.unproject_position(ex.girl.position) + Vector2(rng.randf_range(-200, 200), rng.randf_range(-120, 120))
+	var a = ex._nearest_open(ex.cell_of(ex.girl.position))
+	var b = ex._nearest_open(ex.cell_of(p))
+	if a == null or b == null:
+		return best
+	for c in ex.grid.get_id_path(a, b, true):
+		var q: Vector2 = ex.cam.unproject_position(ex.cell_pos(c))
+		if not room.has_point(q):
+			break
+		best = q
+	return best
+
+# ---------- by night ----------
+func night() -> void:
+	var g = main.game
+	var d := int(G.state.day)
+	if not await press({true: "Rest until Morning", false: "Face the Deep" if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
+		problem("no button to start the night")
+	await wait(0.3)
+	var t0 := Time.get_ticks_msec()
+	while g.dir.phase == "day" and int(G.state.day) == d and Time.get_ticks_msec() - t0 < 60000:
+		await settle()
+		await wait(0.1)
+	if G.is_calm(d):
+		await settle()
+		return
+	if g.dir.phase != "night":
+		problem("the night did not start")
+		return
+	await press("Speed x1")
+	await press("Speed x2")
+	if g.speed != 3:
+		problem("speed buttons did not reach x3")
+	Engine.time_scale = 8.0
+	while is_instance_valid(g) and g.dir.phase == "night" and Time.get_ticks_msec() - t0 < 200000:
+		if g.dir.flares > 0 and g.dir.enemies.size() > 7 and not g.flare_aim:
+			await _key(KEY_F)
+			var foe = g.dir.enemies[g.dir.enemies.size() / 2]
+			if is_instance_valid(foe):
+				var had: int = g.dir.flares
+				var sp: Vector2 = g.rig.unproject_position(foe.global_position)
+				if Rect2(320, 160, 1200, 600).has_point(sp):
+					await ck.click(sp)
+					if g.dir.flares == had and g.dir.phase == "night":
+						problem("the flare did not fire")
+			if g.flare_aim:
+				await _key(KEY_ESCAPE)
+		for l in g.dir.dark.duplicate():
+			if not l in g.relight_queue and is_instance_valid(g):
+				var sp: Vector2 = g.rig.unproject_position((l.pos as Vector3) + Vector3(0, 0.8, 0))
+				if Rect2(320, 160, 1200, 600).has_point(sp):
+					await ck.click(sp)
+		await wait(0.1)
+	Engine.time_scale = 1.0
+	if g.dir.phase == "night":
+		problem("the night never ended")
+
+func _key(k: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.pressed = down
+		get_viewport().push_input(e, true)
+		await get_tree().process_frame
+
+func run(m, arg: String) -> void:
+	main = m
+	var a := arg.split(",")
+	var days := int(a[0]) if arg != "" else 4
+	rng.seed = int(a[1]) if a.size() > 1 else 1
+	seed(rng.seed)
+	if a.size() > 2:
+		G.settings.nights = a[2]
+	get_window().size = Vector2i(1600, 900)
+	ck = load("res://scripts/test/clicker.gd").new()
+	ck.main = main
+	add_child(ck)
+	main.show_title()
+	await wait(1.5)
+	await press("New Game")
+	await wait(0.6)
+	await press("Start")
+	await wait(1.0)
+	await settle()
+	var lost := 0
+	while int(G.state.day) <= days and main.game and is_instance_valid(main.game):
+		var g = main.game
+		var d := int(G.state.day)
+		var had := [int(G.state.brass), int(G.state.glass)]
+		Engine.time_scale = 4.0
+		await settle()
+		await fetch()
+		await settle()
+		await shop()
+		await buildings()
+		await fish()
+		Engine.time_scale = 4.0
+		var r := await trip() if d > 1 else "home"
+		await settle()
+		await build(d)
+		var n := 0
+		while (g.keeper_busy or not g.pending.is_empty()) and n < 600:
+			await wait(0.05)
+			n += 1
+		if n >= 600:
+			problem("the Keeper never finished building")
+		g.rig.focus(g.HOME_VIEW, g.HOME_DIST)
+		g.rig.snap()
+		Engine.time_scale = 1.0
+		var spent := [int(G.state.brass), int(G.state.glass)]
+		await night()
+		var phase: String = g.dir.phase if is_instance_valid(g) else "-"
+		print("day %2d: %s | brass %d>%d glass %d>%d towers %d | night %s light %d/%d | %s" % [d, Nights.info(d).name, had[0], spent[0], had[1], spent[1], G.state.towers.size() if not is_instance_valid(g) else g.dir.towers.size(), phase, int(G.state.light), int(G.state.light_max), r])
+		if phase == "lost":
+			lost += 1
+			if lost > 3:
+				print("gave up after losing ", lost, " times")
+				break
+		if d == 20 and phase == "won":
+			break
+		var t0 := Time.get_ticks_msec()
+		while (int(G.state.day) == d and phase != "lost") and Time.get_ticks_msec() - t0 < 60000:
+			await settle()
+			await wait(0.1)
+		await wait(1.0)
+		await settle()
+	print("PLAYED to day ", G.state.day, ": ", "NO PROBLEMS" if bad == 0 else "%d PROBLEMS" % bad, ", nights lost ", lost)

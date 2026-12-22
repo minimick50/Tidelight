@@ -282,9 +282,6 @@ func open_settings(_hud) -> void:
 	var fsb := CheckButton.new()
 	fsb.text = "Full screen"
 	fsb.button_pressed = bool(G.settings.fullscreen)
-	fsb.add_theme_color_override("font_color", UI.INK)
-	fsb.add_theme_color_override("font_pressed_color", UI.INK)
-	fsb.add_theme_color_override("font_hover_color", UI.INK)
 	fsb.add_theme_font_size_override("font_size", 21)
 	fsb.toggled.connect(func(on): G.settings.fullscreen = on; apply_settings())
 	v.add_child(fsb)
@@ -308,6 +305,26 @@ func open_settings(_hud) -> void:
 		gfx.choose())
 	gh.add_child(gb)
 	v.add_child(gh)
+	var nh := HBoxContainer.new()
+	nh.add_theme_constant_override("separation", 12)
+	var nl := UI.ink("Nights", 21, "AlegreyaSans-Bold")
+	nl.custom_minimum_size.x = 170
+	nh.add_child(nl)
+	var nb := OptionButton.new()
+	nb.focus_mode = Control.FOCUS_NONE
+	nb.custom_minimum_size.x = 240
+	nb.tooltip_text = "Gentle: fewer and weaker creatures. Fierce: more of them, and tougher.\nCounts from the next night. You can change it whenever you like."
+	for k in G.NIGHT_LEVELS:
+		nb.add_item(G.NIGHT_LEVELS[k].name)
+		nb.set_item_metadata(nb.item_count - 1, k)
+		if k == str(G.settings.get("nights", "normal")):
+			nb.select(nb.item_count - 1)
+	nb.item_selected.connect(func(i):
+		G.settings["nights"] = nb.get_item_metadata(i)
+		if game and is_instance_valid(game) and game.hud and game.dir.phase == "day":
+			game.hud.refresh_preview())
+	nh.add_child(nb)
+	v.add_child(nh)
 	v.add_child(UI.ink("Controls: left-click to select and build. Right-drag or WASD to move the camera, mouse wheel to zoom. Space changes night speed. F aims a signal flare at night. On an island: click or WASD to walk, E to use things, hold Q or the right mouse button to raise the lantern. Esc opens the menu. F12 saves a screenshot.", 17))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER

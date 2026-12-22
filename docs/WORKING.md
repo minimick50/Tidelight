@@ -28,6 +28,7 @@ Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it m
 - `--test-flows` trip, fishing, saving, losing and retrying
 - `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
+- `--test-play=<days>[,<seed>[,gentle|normal|fierce]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
 - `--test-tide` the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
 - `--test-trader` the trader's shop, every offer and effect, with the real mouse too
 - `--test-explore=<reef|wreck|gulls|garden|drowned>` a bot walks the island

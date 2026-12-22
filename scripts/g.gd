@@ -64,7 +64,17 @@ const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by
 	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17"}
 
 var state := {}
-var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false}
+var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal"}
+
+# how hard the nights are, chosen in Settings: how many come, and how tough each one is
+const NIGHT_LEVELS := {
+	"gentle": {"name": "Gentle", "many": 0.8, "tough": 0.85},
+	"normal": {"name": "Normal", "many": 1.0, "tough": 1.0},
+	"fierce": {"name": "Fierce", "many": 1.3, "tough": 1.3},
+}
+
+func night_level() -> Dictionary:
+	return NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
 
 # The copy of the game kept on GitHub has its models in a second file beside the exe (100 MB limit per file).
 func _init() -> void:
@@ -83,7 +93,7 @@ func new_state() -> Dictionary:
 		"pets": ["seal"], "boat_used": false, "kills": 0, "station": false, "pool": false,
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
-		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [], "wen": Trader.fresh(), "osk": false,
+		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
 	}
 
 func start_new() -> void:

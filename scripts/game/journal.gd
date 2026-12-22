@@ -1517,7 +1517,28 @@ func _creatures() -> Array:
 	var out: Array = [_beast_list]
 	for k in G.ENEMIES:
 		out.append(_beast_page.bind(k))
+	out.append(_names_page)
 	return out
+
+# the creatures the Keeper knows by name, and which of them have been sent home
+func _names_page(page: Control) -> void:
+	var y := put_title(page, "Creatures with Names", "The Keeper has met them before.") + 2.0
+	var got: Array = G.state.get("named", [])
+	for d in Nights.NAMED:
+		var n: Dictionary = Nights.NAMED[d]
+		var name := str(n.name)
+		var beaten := name in got
+		var heard := beaten or int(G.state.day) >= int(d)
+		put_wash(page, Rect2(4, y, 108, 78), Color(0.44, 0.36, 0.56, 0.36) if heard else Color(0.45, 0.38, 0.30, 0.28), 5.0 + float(d))
+		put_beast(page, _beast_pic(str(n.k)), Rect2(12, y + 2, 92, 72), "corrupt" if heard else "dark", {"col": Color(1, 1, 1, 1.0 if heard else 0.55)})
+		if heard:
+			put_text(page, name, Vector2(126, y + 4), 250, 22, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+			put_text(page, "Sent home" if beaten else "Still out there", Vector2(TEXT.x - 130, y + 8), 122, 18, {"align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.20, 0.38, 0.16) if beaten else Color(0.55, 0.16, 0.10)})
+			put_text(page, "Night %d. As tough as %d of its kind. Drops %d glass." % [int(d), int(round(float(n.hp))), int(n.glass)], Vector2(126, y + 34), TEXT.x - 134, 18, {"col": BROWN})
+		else:
+			put_hand(page, "One I have not told you about.", Vector2(126, y + 20), TEXT.x - 134, 25.0, {"col": Color(UI.INK, 0.75)})
+		y += 84.0
+		put_line(page, y - 2.0, 126.0, TEXT.x - 10.0, 0.18)
 
 # the first page: everything at a glance
 func _beast_list(page: Control) -> void:
@@ -1569,7 +1590,7 @@ func _beast_page(page: Control, kind: String) -> void:
 	put_text(page, str(n), Vector2(x, y - 6), w, 50, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)})
 	put_text(page, "sent back to the sea", Vector2(x, y + 52), w, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
 	put_line(page, y + 82.0, x + 20.0, TEXT.x - 20.0, 0.25)
-	var hp := float(info.hp) if kind == "boss" else float(info.hp) * G.hp_scale(int(G.state.day))
+	var hp := (float(info.hp) if kind == "boss" else float(info.hp) * G.hp_scale(int(G.state.day))) * float(G.night_level().tough)
 	var rows := [["Health tonight", str(int(round(hp)))], ["Armour", "none" if float(info.armor) <= 0.0 else "%d%%" % int(round(float(info.armor) * 100.0))],
 		["Pace", "%.1f m a second" % float(info.speed)], ["Light it takes", str(int(info.dmg))]]
 	var yy := y + 90.0

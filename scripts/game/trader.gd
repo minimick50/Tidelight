@@ -21,6 +21,7 @@ const SHUTTERS := 3            # creatures the storm shutters turn away
 const GOODS := {
 	"tank": {"name": "Bigger Oil Tank", "pic": "ware_tank", "sort": "good", "desc": "+2 to the most Light the lamp holds. For good."},
 	"rack": {"name": "Flare Rack", "pic": "ware_rack", "sort": "good", "desc": "One more signal flare every night. For good.", "cost": {"glass": 14, "brass": 150}, "from": 9},
+	"fittings": {"name": "Brass Fittings", "pic": "ware_fittings", "sort": "good", "desc": "New gears and springs all round: every defence does 6% more damage. For good.", "from": 12},
 	"flowers": {"name": "Tubs of Flowers", "pic": "deco_flowers", "sort": "good", "desc": "Flowers round the lighthouse door. Just because.", "cost": {"glass": 7, "brass": 60}},
 	"bunting": {"name": "Signal Flags", "pic": "deco_bunting", "sort": "good", "desc": "A line of bright flags over the plaza. Just because.", "cost": {"glass": 9, "brass": 80}},
 	"lights": {"name": "Sea-Glass Lights", "pic": "deco_lanterns", "sort": "good", "desc": "Coloured lights on Lantern Rock that glow all night.", "cost": {"glass": 12, "brass": 100}},
@@ -34,6 +35,8 @@ const GOODS := {
 	"bait": {"name": "Pot of Bait", "pic": "ware_bait", "sort": "day", "desc": "+2 fishing casts today.", "cost": {"brass": 45}},
 	"rumour": {"name": "A Rumour", "pic": "ware_rumour", "sort": "day", "desc": "Where to find something you have missed. Wen is never wrong.", "cost": {"glass": 2}},
 }
+const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}]
+const FIT := 0.06              # what each set of brass fittings adds to every defence's damage
 const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}]
 # she buys low and sells high, once each a visit, so trading back and forth only ever loses
 const SWAPS := {
@@ -65,7 +68,7 @@ var page: VBoxContainer = null
 
 # ---------- what is on ----------
 static func fresh() -> Dictionary:
-	return {"tanks": 0, "rack": false, "deco": [], "tonight": [], "bought": [], "heard": []}
+	return {"tanks": 0, "fits": 0, "rack": false, "deco": [], "tonight": [], "bought": [], "heard": []}
 
 static func st() -> Dictionary:
 	if not G.state.has("wen"):
@@ -77,6 +80,9 @@ static func on(what: String) -> bool:
 
 static func flares() -> int:
 	return (1 if st().rack else 0) + (1 if on("shell") else 0)
+
+static func dmg_k() -> float:
+	return 1.0 + FIT * int(st().get("fits", 0))
 
 static func light_max() -> int:
 	return int(st().tanks) * TANK
@@ -222,7 +228,11 @@ func dress() -> void:
 
 # ---------- the shop ----------
 func cost_of(k: String) -> Dictionary:
-	return TANK_COST[mini(int(st().tanks), TANK_COST.size() - 1)] if k == "tank" else GOODS[k].cost
+	if k == "tank":
+		return TANK_COST[mini(int(st().tanks), TANK_COST.size() - 1)]
+	if k == "fittings":
+		return FIT_COST[mini(int(st().get("fits", 0)), FIT_COST.size() - 1)]
+	return GOODS[k].cost
 
 # six things for today: two that last, two for tonight, two for the day, and more for tonight if there is room
 func offers() -> Array:
@@ -235,6 +245,8 @@ func offers() -> Array:
 	for k in s.bought:
 		if GOODS.has(k) and GOODS[k].sort == "good":
 			keep.append(k)
+	if not "fittings" in keep and int(s.get("fits", 0)) < FIT_COST.size() and d >= int(GOODS.fittings.from):
+		keep.append("fittings")
 	if not "tank" in keep and int(s.tanks) < TANK_COST.size():
 		keep.append("tank")
 	if not "rack" in keep and not s.rack and d >= int(GOODS.rack.from):
@@ -300,6 +312,10 @@ func buy(k: String) -> bool:
 			s.tanks = int(s.tanks) + 1
 			G.state.light_max = int(G.state.light_max) + TANK
 			G.state.light = int(G.state.light) + TANK
+		"fittings":
+			s.fits = int(s.get("fits", 0)) + 1
+			for tw in game.dir.towers.values():
+				game.fx.sparks(tw.top(), Color(1.0, 0.8, 0.4))
 		"rack":
 			s.rack = true
 		"flowers", "bunting", "lights":

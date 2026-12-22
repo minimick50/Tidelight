@@ -546,6 +546,20 @@ def _(p):
 	star(p, V(0, -0.064, 0.292), (0, -1, 0.2), 0.040)
 
 
+@ware("fittings")
+def _(p):
+	from towers import big_gear
+	n0 = len(P(p).chunks)
+	big_gear(p, V(-0.10, 0, 0.30), 0.26, 12, 0.08)
+	big_gear(p, V(-0.06, 0.24, 0.18), 0.15, 9, 0.07)
+	for bm, _a, _b in P(p).chunks[n0:]:
+		bmesh.ops.transform(bm, matrix=Euler((0, 0, math.radians(-68))).to_matrix().to_4x4(), verts=bm.verts)
+	pts = [V(0.05 + 0.085 * math.cos(a), -0.16 + 0.085 * math.sin(a), 0.42 + 0.028 * a / 1.0) for a in [k * 0.5 for k in range(38)]]
+	tube(p, "steel", [V(q.x + 0.22, q.y, q.z * 0.62 + 0.12) for q in pts], 0.016, n=6)
+	for x, y in ((-0.34, -0.22), (-0.18, -0.26), (0.02, -0.24)):
+		lathe(p, "brass", [(0.0, 0.0), (0.030, 0.0), (0.030, 0.10), (0.058, 0.10), (0.058, 0.135), (0.0, 0.15)], (x, y, 0), n=6, smooth=False)
+
+
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
 	for k, fn in ALL.items():

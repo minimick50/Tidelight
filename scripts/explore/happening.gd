@@ -314,13 +314,21 @@ func _lift(it: Dictionary) -> void:
 
 func _carry() -> void:
 	var g: Vector3 = ex.girl.position
-	if ex.tide - g.y < 0.02:
+	# a step from the water's edge is near enough
+	var fwd := Vector3.INF
+	var deep := 0.12
+	for i in 12:
+		var o := Vector3(cos(TAU * i / 12.0), 0, sin(TAU * i / 12.0))
+		var w: float = ex.tide - ex.height_at(g.x + o.x * 1.4, g.z + o.z * 1.4)
+		if w > deep and not ex._blocked(g.x + o.x * 1.4, g.z + o.z * 1.4, 0.2):
+			deep = w
+			fwd = o
+	if fwd == Vector3.INF or ex.tide - g.y < -0.9:
 		return
 	over = true
 	carried = false
-	var fwd := Vector3(sin(ex.girl.yaw), 0, cos(ex.girl.yaw))
 	pup.reparent(self, false)
-	pup.position = Vector3(g.x + fwd.x, ex.tide - 0.18, g.z + fwd.z)
+	pup.position = Vector3(g.x + fwd.x * 1.4, ex.tide - 0.18, g.z + fwd.z * 1.4)
 	pup.rotation = Vector3.ZERO
 	pup.face_moves = true
 	pup.set_sprite("pup_float")

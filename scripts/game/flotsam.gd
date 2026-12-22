@@ -7,7 +7,7 @@ extends Node3D
 # where things wash up: x, z, the part of the map, and whether it is dry only at low tide.
 # "from" is where she stands to reach something that floats beside the dock.
 const SPOTS := [
-	{"p": Vector2(-2.9, 36.3), "zone": 1}, {"p": Vector2(3.7, 36.6), "zone": 1}, {"p": Vector2(4.3, 34.3), "zone": 1}, {"p": Vector2(-3.2, 34.4), "zone": 1},
+	{"p": Vector2(-2.9, 36.3), "zone": 1}, {"p": Vector2(3.9, 36.3), "zone": 1}, {"p": Vector2(4.3, 34.3), "zone": 1}, {"p": Vector2(-2.4, 33.9), "zone": 1},
 	{"p": Vector2(2.2, 24.4), "zone": 4, "low": true}, {"p": Vector2(6.8, 24.6), "zone": 4, "low": true}, {"p": Vector2(6.5, 26.8), "zone": 4, "low": true},
 	{"p": Vector2(13.3, 3.3), "zone": 2, "from": Vector2(13.2, 2.1)}, {"p": Vector2(15.4, 1.0), "zone": 2, "from": Vector2(14.1, 1.2)},
 	{"p": Vector2(-33.4, 1.4), "zone": 3}, {"p": Vector2(-32.0, 5.4), "zone": 3},

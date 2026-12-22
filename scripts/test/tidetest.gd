@@ -47,6 +47,15 @@ func run(m) -> void:
 				if Vector2(p.pos.x - s.p.x, p.pos.z - s.p.y).length() < 1.75:
 					ok(name + " clear of pads", false, str(p.index))
 			ok(name + " not under cloud", not w.clouded(s.p.x, s.p.y))
+		# wild creatures keep off the pads, or a click meant for the pad would gather them instead
+		for c in g.wild:
+			for p in w.pads:
+				var gap := Vector2(p.pos.x - c.pos.x, p.pos.z - c.pos.z).length()
+				ok("day %d %s off pad %d" % [d, c.kind, p.index], gap > 1.8, "%.1f m" % gap if gap <= 1.8 else "")
+			ok("day %d %s on dry ground" % [d, c.kind], c.pos.y > w.tide_target, str(c.pos) if c.pos.y <= w.tide_target else "")
+			for x in fl.lying:
+				var gap := Vector2(x.node.position.x - c.pos.x, x.node.position.z - c.pos.z).length()
+				ok("day %d %s clear of the %s" % [d, c.kind, x.kind], gap > 1.1, "%.1f m" % gap if gap <= 1.1 else "")
 		if fl.lying.is_empty():
 			continue
 		# click them all, near and far, with the real mouse

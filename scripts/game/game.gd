@@ -424,10 +424,10 @@ func _spawn_wild() -> void:
 	wild.clear()
 	# wild creatures on the rocks that can be gathered by day, by zone
 	var spots := [
-		["wild_spearcrab", Vector3(-4.2, 0, 34.6), 1], ["wild_urchin", Vector3(3.6, 0, 36.4), 1],
+		["wild_spearcrab", Vector3(-4.2, 0, 34.6), 1], ["wild_urchin", Vector3(1.8, 0, 37.1), 1],
 		["wild_urchin", Vector3(-7.0, 0, 21.0), 4], ["wild_spearcrab", Vector3(8.4, 0, 27.0), 4],
 		["wild_heron", Vector3(-31.0, 0, 1.6), 3], ["wild_urchin", Vector3(-23.5, 0, -6.0), 3],
-		["wild_urchin", Vector3(19.5, 0, 6.5), 2], ["wild_spearcrab", Vector3(26.0, 0, -2.0), 2],
+		["wild_urchin", Vector3(24.9, 0, -2.5), 2], ["wild_spearcrab", Vector3(26.8, 0, -1.6), 2],
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(G.state.day) * 31
@@ -438,6 +438,10 @@ func _spawn_wild() -> void:
 			continue
 		var p: Vector3 = s[1] + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.3, 0.3))
 		p.y = world.ground_y(p.x, p.z)
+		if p.y < world.tide_target + 0.1:
+			# over the edge: back to the middle of its rock
+			p = s[1]
+			p.y = world.ground_y(p.x, p.z)
 		var b := _prop(s[0], p, G.SPRITE_H.get(s[0], 0.9), 0.7)
 		b.set_flip(rng.randf() < 0.5)
 		var spark := Sprite3D.new()

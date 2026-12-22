@@ -90,6 +90,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	maxhp = float(data.hp) * G.hp_scale(day)
 	if k == "boss":
 		maxhp = float(data.hp)
+	maxhp *= director.tough
 	hp = maxhp
 	speed = float(data.speed)
 	armor = float(data.armor)

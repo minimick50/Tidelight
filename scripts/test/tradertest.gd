@@ -60,6 +60,7 @@ func run(m) -> void:
 			glass_total += int(cost.get("glass", 0))
 			match k:
 				"tank": ok("  lamp holds more", int(G.state.light_max) == int(was.light_max) + 2 and int(G.state.light) == int(G.state.light_max))
+				"fittings": ok("  every defence hits harder", g.dir.towers.values().all(func(tw): return absf(tw.dmg_now() / tw.stat("dmg") / Trader.dmg_k() - 1.0) < 0.2) and absf(Trader.dmg_k() - 1.06) < 0.001)
 				"rack", "shell": ok("  one more flare", g._flares_tonight() == Trader.flares() + 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(d, "swarm") else 0) and Trader.flares() >= 1)
 				"chart": ok("  chart", int(G.state.charts) == int(was.charts) + 1)
 				"bait": ok("  casts", int(G.state.casts) == int(was.casts) + 2)
@@ -80,7 +81,7 @@ func run(m) -> void:
 				reload["bell"] = g.dir.rate_k(tw)
 			if tw.kind == "harpoon":
 				reload["harpoon"] = tw.dmg_now() / tw.stat("dmg")
-		ok("day %d: heads" % d, not Trader.on("heads") or absf(reload.harpoon - (1.265 if G.has_pet("spearcrab") else 1.15)) < 0.001)
+		ok("day %d: heads" % d, not Trader.on("heads") or absf(reload.harpoon - (1.265 if G.has_pet("spearcrab") else 1.15) * Trader.dmg_k()) < 0.001)
 		ok("day %d: ropes" % d, not Trader.on("rope") or absf(reload.bell - 0.8) < 0.001)
 		await sh._start_night()
 		ok("day %d: she has sailed" % d, not tr.here)

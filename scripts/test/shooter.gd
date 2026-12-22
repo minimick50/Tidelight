@@ -198,6 +198,12 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"book":
+			# the Journal at a page: book=creatures,3
+			var jb: Journal = Journal.open(game, a[0])
+			if a.size() > 1:
+				jb.spread += int(a[1])
+				jb._show_spread()
 		"zoom":
 			_cam().dist_target = float(val)
 			_cam().snap()

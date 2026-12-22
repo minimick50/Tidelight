@@ -102,7 +102,7 @@ func near_lantern() -> bool:
 	return _lan_near
 
 func dmg_now() -> float:
-	var d := stat("dmg")
+	var d := stat("dmg") * Trader.dmg_k()
 	if kind == "harpoon" and G.has_pet("spearcrab"):
 		d *= 1.1
 	if kind == "harpoon" and Trader.on("heads"):

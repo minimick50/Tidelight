@@ -40,6 +40,7 @@ var flare_zones: Array = []     # [{pos, t}]: flare light that makes creatures f
 var dark: Array = []            # road lanterns snuffed by moths tonight
 var lantern_epoch := 0          # bumped whenever a lantern goes out or comes back
 var _snuff_turn := 0
+var tough := 1.0                # how tough tonight's creatures are (Settings: Nights)
 var shutters := 0               # creatures the storm shutters will still turn away tonight
 
 const FLARE_LIGHT := 6.0
@@ -91,7 +92,7 @@ static func budget(d: int) -> float:
 	b *= float(Nights.info(d).k)
 	if Nights.has(d, "swarm"):
 		b *= 1.15
-	return b
+	return b * float(G.night_level().many)
 
 # on a crab run every Driftwood Crab is a small, quick one worth half the points
 static func pts_of(d: int, k: String) -> float:
@@ -164,6 +165,7 @@ func start_night(d: int) -> void:
 	day = d
 	phase = "night"
 	waves = plan(d)
+	tough = float(G.night_level().tough)
 	wave = -1
 	gap_t = 2.5
 	spawn_list.clear()
@@ -340,6 +342,8 @@ func _on_died(e: Enemy) -> void:
 		var gl := int(Nights.named(day).get("glass", 1))
 		G.add("glass", gl)
 		stats.named = {"name": e.title, "glass": gl}
+		if not e.title in G.state.named:
+			G.state.named.append(e.title)
 		fx.ring(e.global_position, 4.0, Color(0.5, 0.95, 0.9, 1.0), 0.8)
 		fx.text(e.hit_point() + Vector3(0, 1.5, 0), "+%d sea glass" % gl, Color(0.55, 0.95, 0.88), 28)
 		cam.shake = maxf(cam.shake, 0.6)

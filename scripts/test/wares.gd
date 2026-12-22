@@ -1,10 +1,14 @@
 extends Node3D
 # Takes the pictures of the trader's wares from their models, with nothing behind them:
 #   godot --path . res://scripts/test/wares.tscn      (writes art/sprites/ware_*.png and deco_*.png)
-const LIST := ["ware_oil", "ware_tank", "ware_shell", "ware_rack", "ware_heads", "ware_rope", "ware_glass", "ware_shutters", "ware_chart", "ware_bait", "ware_rumour",
+const LIST := ["ware_oil", "ware_tank", "ware_shell", "ware_rack", "ware_heads", "ware_rope", "ware_glass", "ware_shutters", "ware_chart", "ware_bait", "ware_rumour", "ware_fittings",
 	"deco_lanterns", "deco_flowers", "deco_bunting"]
 
 func _ready() -> void:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		print("ERROR: these pictures need Vulkan: export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json")
+		get_tree().quit(1)
+		return
 	var sv := SubViewport.new()
 	sv.size = Vector2i(512, 512)
 	sv.transparent_bg = true

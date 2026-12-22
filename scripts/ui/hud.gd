@@ -21,6 +21,7 @@ var speed_btn: Button
 var ctx: PanelContainer
 var ctx_box: VBoxContainer
 var preview: PanelContainer
+var lanes_lbl: Label             # which ways they come tonight: gives up its place when the panels below need it
 var preview_box: VBoxContainer
 var banner: Label
 var banner_sub: Label
@@ -164,7 +165,7 @@ func refresh_tide() -> void:
 			parts.append("LOW tide opens %s." % game.world.lanes[lane_low].title)
 		if lane_high != "":
 			parts.append("HIGH tide opens %s." % game.world.lanes[lane_high].title)
-		tip = ("The South Road and the West Causeway are always open. " if G.zone_open(3) else "The South Road is always open. ") + " ".join(parts)
+		tip = ("The South Road, the West Causeway and the Gale Road are always open. " if G.zone_open(10) else ("The South Road and the West Causeway are always open. " if G.zone_open(3) else "The South Road is always open. ")) + " ".join(parts)
 	if G.is_spring(d):
 		tip += "\nSpring tide tonight: expect more creatures."
 	var l := UI.label(tip, 15, Color(0.82, 0.9, 0.9))
@@ -316,6 +317,7 @@ func _preview() -> void:
 func refresh_preview() -> void:
 	for c in preview_box.get_children():
 		c.queue_free()
+	lanes_lbl = null
 	var d := int(G.state.day)
 	var h := HBoxContainer.new()
 	h.add_child(UI.icon("enemy", 28))
@@ -331,7 +333,7 @@ func refresh_preview() -> void:
 	var nl := UI.label(ni.name, 19, Color(1.0, 0.88, 0.6), "AlegreyaSans-Bold")
 	preview_box.add_child(nl)
 	for m in ni.mods:
-		if m == "boss" or m == "queen":
+		if m in ["boss", "queen", "hollow"]:
 			continue
 		var ml := UI.label("- " + Nights.MODS[m].name, 16, Color(0.75, 0.9, 0.95), "AlegreyaSans-Bold")
 		ml.tooltip_text = Nights.MODS[m].desc
@@ -364,7 +366,9 @@ func refresh_preview() -> void:
 		wl.mouse_filter = Control.MOUSE_FILTER_PASS
 		preview_box.add_child(wl)
 	var lanes_txt := "the South Road"
-	if G.zone_open(3):
+	if G.zone_open(10):
+		lanes_txt += ", the West Causeway, the Gale Road" + (", the Swell" if d >= int(MapData.LANES.swell.from_day) else "")
+	elif G.zone_open(3):
 		lanes_txt += " and the West Causeway"
 	var tl1: String = game.dir.tide_lane_name(Director.dusk_low(d))
 	var tl2: String = game.dir.tide_lane_name(not Director.dusk_low(d))
@@ -377,6 +381,7 @@ func refresh_preview() -> void:
 	var l2 := UI.label("They come by %s." % lanes_txt, 15, Color(0.8, 0.86, 0.86))
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l2.custom_minimum_size.x = 250
+	lanes_lbl = l2
 	preview_box.add_child(l2)
 
 # ---------- boss bar ----------
@@ -488,7 +493,9 @@ func refresh() -> void:
 
 func _process(_d: float) -> void:
 	if tide_panel and preview:
+		# a panel does not shrink by itself when there is less in it than the day before
 		tide_panel.reset_size()
+		preview.reset_size()
 		preview.position.y = tide_panel.position.y + tide_panel.size.y + 10
 	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
 		boss_box.visible = true

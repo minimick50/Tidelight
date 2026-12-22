@@ -12,6 +12,8 @@ const PROMPT_R := 1.9
 const PICK_PX := 46.0
 const SEA_COLOURS := {
 	"tropic": {"deep": Color(0.02, 0.30, 0.36), "mid": Color(0.04, 0.47, 0.49), "shallow": Color(0.09, 0.64, 0.58), "bright": Color(0.36, 0.84, 0.72)},
+	"windy": {"deep": Color(0.02, 0.26, 0.36), "mid": Color(0.03, 0.42, 0.50), "shallow": Color(0.08, 0.62, 0.62), "bright": Color(0.38, 0.84, 0.76)},
+	"storm": {"deep": Color(0.02, 0.09, 0.15), "mid": Color(0.04, 0.17, 0.25), "shallow": Color(0.08, 0.29, 0.36), "bright": Color(0.20, 0.44, 0.48), "clearness": 0.7},
 	"misty": {"deep": Color(0.03, 0.17, 0.21), "mid": Color(0.06, 0.28, 0.32), "shallow": Color(0.13, 0.42, 0.43), "bright": Color(0.30, 0.58, 0.55), "clearness": 0.8},
 	"ruin": {"deep": Color(0.02, 0.24, 0.29), "mid": Color(0.03, 0.38, 0.40), "shallow": Color(0.08, 0.56, 0.52), "bright": Color(0.30, 0.76, 0.66)},
 	"drowned": {"deep": Color(0.02, 0.10, 0.14), "mid": Color(0.04, 0.18, 0.23), "shallow": Color(0.08, 0.30, 0.33), "bright": Color(0.18, 0.44, 0.44), "clearness": 0.7},
@@ -65,6 +67,9 @@ var oil_out := false          # burnt dry: it has to fill up again before it can
 var raising := false
 var invuln := 0.0
 var knock := Vector3.ZERO
+var gust_t := 8.0               # until the next gust, on an island that has them
+var gusting := 0.0
+var streaks: CPUParticles3D
 var t := 0.0
 var warned := 0
 var rng := RandomNumberGenerator.new()
@@ -94,7 +99,7 @@ func start(g, level_id: String) -> void:
 	st.visits = int(st.get("visits", 0)) + 1
 	rng.seed = int(G.state.day) * 977 + id.hash()
 	if G.has_relic("compass"):
-		day_len += 45.0
+		day_len += 90.0 if G.woken("compass") else 45.0
 	var dl := Director.dusk_low(int(G.state.day))
 	tide_b = World.LOW_TIDE if dl else World.HIGH_TIDE
 	tide_a = World.HIGH_TIDE if dl else World.LOW_TIDE
@@ -208,6 +213,32 @@ func _ground() -> void:
 			"lamp_rack":
 				for i in 5:
 					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * (i - 2) * 0.8, 0.4])
+			"mill":
+				blocks.append([Vector2(p.x, p.z), 2.05])
+			"stump":
+				# a ring you can look into but not walk into
+				blocks.append([Vector2(p.x, p.z), 3.4])
+			"wind_harp":
+				blocks.append([Vector2(p.x, p.z), 1.6])
+			"kite_shed", "lost_house":
+				var hw := 2.5
+				var hd := 1.3 if pc.k == "kite_shed" else 1.9
+				for i in 6:
+					for j in 4:
+						blocks.append([Vector2(p.x, p.z) + Vector2((i / 5.0 - 0.5) * hw * 2.0, (j / 3.0 - 0.5) * hd * 2.0).rotated(-rot), 0.5])
+			"glider":
+				for i in 5:
+					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * (i - 2) * 1.15, 0.55])
+			"flag_line":
+				for sg in [-1.0, 1.0]:
+					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * 2.6 * sg, 0.25])
+			"cairn":
+				blocks.append([Vector2(p.x, p.z), 0.7])
+			"band":
+				blocks.append([Vector2(p.x, p.z), 1.15])
+			"bell_frame":
+				for i in 3:
+					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * (i - 1) * 0.8, 0.7])
 			"tree":
 				blocks.append([Vector2(p.x, p.z), 0.45 * s])
 			"column":
@@ -254,7 +285,7 @@ func _props() -> void:
 				ap.play("idle")
 		if q.get("afloat", false):
 			afloat.append(m)
-		else:
+		elif not q.get("free", false):
 			blocks.append([Vector2(q.p.x, q.p.z), 1.0])
 	for f in def.get("fires", []):
 		var l := OmniLight3D.new()
@@ -454,12 +485,15 @@ func _spawn(e: Dictionary) -> void:
 		mname = "it_daymark"
 	if e.t == "lantern" and e.get("statue", false):
 		mname = "it_none"
+	if e.get("kite", false):
+		mname = "it_kitepost"
+		e["light_at"] = Vector3(1.5, 4.7, -0.4)
 	var pup: Puppet = null
 	if mname != "" and mname != "it_none":
 		if e.t in ["pet", "gather"] and not mname.begins_with("it_"):
 			pup = Puppet.new()
 			n.add_child(pup)
-			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8, "wild_otter": 0.95}
+			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8, "wild_otter": 0.95, "helmcrab": 0.95}
 			pup.setup(null, mname, float(hh.get(mname, 0.9)) * (1.15 if e.t == "pet" else 1.0), 0.6)
 			pup.rotation.y = rng.randf_range(-0.6, 0.6)
 			e["pup"] = pup
@@ -536,7 +570,9 @@ func _set_lit(e: Dictionary, on: bool, instant := false) -> void:
 	e["lit"] = on
 	var ol: OmniLight3D = e.light
 	var energy := 2.2 if not e.get("statue", false) else 3.5
-	(e.flame as MeshInstance3D).visible = on
+	(e.flame as MeshInstance3D).visible = on and not e.get("kite", false)
+	if e.get("kite", false) and on:
+		_fly_kite(e, instant)
 	if instant:
 		ol.light_energy = energy if on else 0.0
 	else:
@@ -545,6 +581,20 @@ func _set_lit(e: Dictionary, on: bool, instant := false) -> void:
 	if e.has("model") and e.model is Node3D:
 		ModelLib.set_all(e.model, "glow_boost", 1.6 if on else 0.0)
 	lit_cache.clear()
+
+# a lamp goes up on a kite's line
+func _fly_kite(e: Dictionary, instant: bool) -> void:
+	var k := ModelLib.make("kite")
+	k.position = Vector3(0, 1.0, 0)
+	(e.node as Node3D).add_child(k)
+	ModelLib.set_all(k, "glow_boost", 1.8)
+	for ap in k.find_children("*", "AnimationPlayer", true, false):
+		ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+		ap.play("idle")
+	if not instant:
+		k.scale = Vector3(0.2, 0.05, 0.2)
+		create_tween().tween_property(k, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Audio.sfx("gust", 0.5)
 
 func lit_spots() -> Array:
 	if lit_cache.is_empty():
@@ -569,7 +619,7 @@ func _hazards() -> void:
 func _ambient_life() -> void:
 	var spots := []
 	for pc in def.pieces:
-		if str(pc.k) in ["rocks", "column", "crates", "mast", "claw_shell", "buoy_light", "broken_light", "burnt_boat", "heron_post", "heron_light", "upturned"]:
+		if str(pc.k) in ["rocks", "column", "crates", "mast", "claw_shell", "buoy_light", "broken_light", "burnt_boat", "heron_post", "heron_light", "upturned", "cairn", "band", "stump", "mill", "bell_frame"]:
 			spots.append([pc.p.x, pc.p.z, 0.8 * float(pc.get("s", 1.0))])
 	var keep_off: Array[Vector3] = [Vector3(def.boat.x, 0, def.boat.z)]
 	for it in items:
@@ -793,7 +843,7 @@ func _requirements(it: Dictionary) -> bool:
 		if missing > 0:
 			var txt: String = it.get("locked", "It won't open.")
 			if it.needs_lit.size() > 1:
-				txt += "\n\n(%d of %d lanterns still dark.)" % [missing, it.needs_lit.size()]
+				txt += ("\n\n(%d of %d kites still on the ground.)" if def.has("gusts") else "\n\n(%d of %d lanterns still dark.)") % [missing, it.needs_lit.size()]
 			_note_dialog("Not Yet", txt)
 			return false
 	return true
@@ -910,8 +960,9 @@ func _take_once(it: Dictionary) -> void:
 			_remove(it)
 			_note_dialog("A Chart", str(it.text) + "\n\n+1 Chart. Charts let the boat explore new waters.")
 		"key":
-			got.append("The Captain's key")
-			ui.add_find("The Captain's key", UI.GOLD)
+			var kn := "The Captain's key" if id == "wreck" else "A key"
+			got.append(kn)
+			ui.add_find(kn, UI.GOLD)
 			_remove(it)
 			_note_dialog("A Key", str(it.text))
 		"note":
@@ -955,10 +1006,10 @@ func _light(it: Dictionary) -> void:
 				if str(l) in st.done:
 					sets += 1
 	if total > 1:
-		ui.say("A lantern burns again. (%d of %d)" % [sets, total], 3.0)
+		ui.say(("A lamp is up in the wind. (%d of %d)" if it.get("kite", false) else "A lantern burns again. (%d of %d)") % [sets, total], 3.0)
 	else:
 		ui.say("The old lantern burns again.", 3.0)
-	ui.add_find("Lit an old lantern", Color(1.0, 0.85, 0.55))
+	ui.add_find("Flew a kite lamp" if it.get("kite", false) else "Lit an old lantern", Color(1.0, 0.85, 0.55))
 
 func _open(it: Dictionary) -> void:
 	_mark(it)
@@ -1138,14 +1189,15 @@ func ask_home() -> void:
 	v.add_child(UI.ink(txt, 20))
 	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home", func(): hud.close(v); end_trip("chose"), true)])
 
+static func feather_k() -> float:
+	return 1.0 if not G.has_relic("feather") else (1.4 if G.woken("feather") else 1.15)
+
 func end_trip(reason: String) -> void:
 	if ended:
 		return
 	ended = true
 	_cancel_action()
-	var mult := 1.2
-	if G.has_relic("feather"):
-		mult *= 1.15
+	var mult := 1.2 * feather_k()
 	var brass := int(round(int(bag.brass) * mult))
 	var result := {"brass": brass, "glass": int(bag.glass), "charts": int(bag.charts), "got": got, "reason": reason,
 		"raw_brass": int(bag.brass), "place": def.name}
@@ -1205,6 +1257,8 @@ func _physics_process(delta: float) -> void:
 		oil = minf(100.0, oil + 11.0 * delta)
 	lamp_light.light_energy = lerpf(lamp_light.light_energy, 3.2 if raising else 0.6, 1.0 - exp(-10.0 * delta))
 	lamp_light.omni_range = 6.5 if raising else 4.0
+	if def.has("gusts"):
+		_wind(delta)
 	# moving
 	var mv := Vector3.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
@@ -1265,6 +1319,31 @@ func _physics_process(delta: float) -> void:
 	if strand_t <= 0.0:
 		strand_t = 1.0
 		_check_stranded()
+
+# On the high ground of Kite Cliffs the wind comes in gusts from the west: first you hear it, then it pushes. A wall,
+# a rock or a cairn on that side of her keeps it off
+func _wind(delta: float) -> void:
+	if streaks == null:
+		streaks = NightSky.wind_streaks(34)
+		add_child(streaks)
+		streaks.emitting = true
+	streaks.position = cam.target + Vector3(-8.0, 4.0, 0.0)
+	gust_t -= delta
+	if gust_t <= 0.0 and gusting <= 0.0:
+		gusting = 2.9
+		gust_t = rng.randf_range(9.0, 14.0)
+		streaks.speed_scale = 1.8
+		Audio.sfx("gust", 0.7)
+	if gusting <= 0.0:
+		return
+	gusting -= delta
+	if gusting <= 0.0:
+		streaks.speed_scale = 1.0
+	var g := girl.position
+	if gusting < 2.1 and action.is_empty() and g.y > float(def.gusts) and not _blocked(g.x - 0.9, g.z, 0.35) and not _blocked(g.x - 1.6, g.z, 0.35):
+		_step(Vector3(1.7, 0, 0.25) * delta * smoothstep(0.0, 0.5, gusting))
+		if cam.shake < 0.12:
+			cam.shake = 0.12
 
 # cut off from the landing by the tide: the seal can tow her back across
 func _check_stranded() -> void:

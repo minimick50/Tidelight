@@ -93,8 +93,9 @@ func _ready() -> void:
 				x += bb.size.x + float(o.gap)
 			z += d + float(o.gap)
 			deep = z
-		for e in list:
-			e[0].position.z -= deep * 0.5 - float(o.gap)
+		if rows.size() > 1:
+			for e in list:
+				e[0].position.z -= deep * 0.5 - float(o.gap)
 	var cam := Camera3D.new()
 	cam.fov = 34
 	cam.near = 0.2

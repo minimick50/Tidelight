@@ -9,7 +9,7 @@ extends Node3D
 #   today       a chart, bait, a rumour
 # G.state.wen holds it all. Like everything else it is saved at dawn, so going back to dawn undoes the day's shopping.
 
-const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38]
+const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38, 41, 44, 48, 51, 55, 58]
 const BERTH := Vector3(14.9, 0.0, 4.15)
 const WAY_IN := [Vector3(52.0, 0.0, 4.0), Vector3(27.0, 0.0, 2.4), Vector3(20.6, 0.0, 2.3), BERTH]
 const WAY_OUT := [Vector3(18.4, 0.0, 2.6), Vector3(26.0, 0.0, 2.2), Vector3(54.0, 0.0, 3.0)]
@@ -33,8 +33,10 @@ const GOODS := {
 	"shutters": {"name": "Storm Shutters", "pic": "ware_shutters", "sort": "night", "desc": "The first 3 creatures to reach the lighthouse tonight do no harm.", "cost": {"glass": 4, "brass": 50}},
 	"buckets": {"name": "Fire Buckets", "pic": "ware_buckets", "sort": "night", "desc": "Fires on your defences burn out in half the time tonight.", "cost": {"glass": 3, "brass": 60}, "from": 22},
 	"anchors": {"name": "Spare Anchors", "pic": "ware_anchors", "sort": "night", "desc": "Anchor Mortars do 20% more damage tonight.", "cost": {"glass": 3, "brass": 70}, "from": 23},
+	"polish": {"name": "Lens Polish", "pic": "ware_polish", "sort": "night", "desc": "Beacon Lamps and Prism Towers burn 15% hotter tonight.", "cost": {"glass": 4, "brass": 90}, "from": 41},
 	"chart": {"name": "A Sea Chart", "pic": "ware_chart", "sort": "day", "desc": "+1 chart, for sailing to new waters.", "cost": {"glass": 2, "brass": 70}},
 	"bait": {"name": "Pot of Bait", "pic": "ware_bait", "sort": "day", "desc": "+2 fishing casts today.", "cost": {"brass": 45}},
+	"cullet": {"name": "Crate of Sea Glass", "pic": "ware_cullet", "sort": "day", "desc": "+6 sea glass, washed and sorted. Wen swears she picked it up herself.", "cost": {"brass": 420}, "from": 41},
 	"rumour": {"name": "A Rumour", "pic": "ware_rumour", "sort": "day", "desc": "Where to find something you have missed. Wen is never wrong.", "cost": {"glass": 2}},
 }
 const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}]
@@ -59,6 +61,12 @@ const HELLO := {
 	34: "You've gone dark. The whole coast can see you've gone dark. Quick, tell me what's broken, I might have one.",
 	36: "I passed a trawler this morning, walking. I said good morning to it. You do, don't you? It's the shock.",
 	38: "There's a lamp for you hanging on the front of that ship, and I'd like to see it hung on your wall instead. Anything on the counter, love. I mean it. Well. Nearly anything.",
+	41: "You sank her. YOU sank her. I've told everybody from here to Pell Bar and I've only made it a little bit bigger. Now what's this wind? I've had to tie the kettle down.",
+	44: "Eleven little ships with nobody telling them what to do. That's worse, love. One bully has a plan. Eleven have ideas.",
+	48: "I've polish for your lamps, the good sort, comes in a tin with a swan on. Don't let the seal have the tin.",
+	51: "I went past Stormhead. I didn't stop. There's a doorstep up there with no door. I took my hat off to it, I couldn't tell you why.",
+	55: "I put my lamps out tonight before I'd even seen anything. Forty years at sea and I put my lamps out. You'll leave yours on, won't you? Good.",
+	58: "They've asked me to carry word to the other lights. I'm to say: watch the small one. If it's still lit on the sixty-first morning, light everything. No pressure, love.",
 }
 
 var game
@@ -268,7 +276,7 @@ func offers() -> Array:
 	out.append_array(keep.slice(0, 2))
 	var night: Array = []
 	if not G.is_calm(d):
-		if Nights.has(d, "snuffers"):
+		if Nights.has(d, "snuffers") or Nights.has(d, "gale"):
 			night.append("proof")
 		var kinds := {}
 		for tw in game.dir.towers.values():
@@ -280,6 +288,8 @@ func offers() -> Array:
 			turn.insert(2, "rope")
 		if kinds.has("mortar") and d >= int(GOODS.anchors.from):
 			turn.insert(1, "anchors")
+		if (kinds.has("lamp") or kinds.has("prism")) and d >= int(GOODS.polish.from):
+			turn.insert(1, "polish")
 		var mix: Dictionary = Nights.info(d).get("mix", {})
 		if d >= int(GOODS.buckets.from) and (mix.has("rowboat") or mix.has("brig")):
 			night.append("buckets")
@@ -301,6 +311,8 @@ func offers() -> Array:
 		day.append("chart")
 	if not rumour().is_empty() and not "rumour" in day:
 		day.append("rumour")
+	if d >= int(GOODS.cullet.from) and not "cullet" in day:
+		day.push_front("cullet")
 	if not "bait" in day:
 		day.append("bait")
 	var tn := maxi(2, s.bought.filter(func(k): return GOODS.has(k) and GOODS[k].sort == "night").size())
@@ -341,6 +353,8 @@ func buy(k: String) -> bool:
 				game.fx.sparks(m.position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.45))
 		"chart":
 			G.state.charts = int(G.state.charts) + 1
+		"cullet":
+			G.state.glass = int(G.state.glass) + 6
 		"bait":
 			G.state.casts = int(G.state.get("casts", 0)) + 2
 		"rumour":

@@ -128,7 +128,7 @@ def skipper():
 
 
 # ------------------------------------------------------------------ Buoy Crab
-def buoy():
+def buoy(name="buoy", bands=("wood_dark", "white", "float_red", "white", "float_red")):
 	"""a crab under a channel buoy that has gone bad: whatever is in the lamp on top wants to get out"""
 	reset(351)
 	part("root")
@@ -146,7 +146,7 @@ def buoy():
 	part("buoy", "body", (0, 0.10, 0.95))
 	u = "buoy"
 	n0 = len(P(u).chunks)
-	buoy_ball(u, (0, 0, 0.42), 0.46, ("wood_dark", "white", "float_red", "white", "float_red"))
+	buoy_ball(u, (0, 0, 0.42), 0.46, bands)
 	lathe(u, "brass_old", [(0.24, 0.80), (0.27, 0.82), (0.25, 0.90), (0.18, 0.94), (0.0, 0.94)], n=16, smooth=False)
 	dead_lantern(u, V(0, 0, 1.46), 1.45, "fuse")
 	for k in range(5):
@@ -194,7 +194,7 @@ def buoy():
 	hide = {"buoy": lambda ph: ((0, 0, 0.02), (S(ph * 6, 6), C(ph * 5, 6), 0), (1 + 0.10 * abs(S(ph * 3)),) * 3), "body": lambda ph: ((0, 0, -0.10), None, None)}
 	sp["hide"] = (24, hide)
 	anims(sp)
-	export("buoy", ao_dist=0.35)
+	export(name, ao_dist=0.35)
 
 
 # ------------------------------------------------------------------ Tide Stalker

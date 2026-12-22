@@ -19,14 +19,15 @@ const DAY_LEN := 270.0          # seconds of daylight on a trip
 const WADE := 0.3               # how deep the girl can wade
 const STEP := 0.4               # ground grid spacing
 
-const LIST := ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove"]
+const LIST := ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead"]
 
 # the islands the Keeper talks about so far: the ones of chapter 2 only once it has begun
 static func known() -> Array:
-	return LIST.filter(func(l): return int(DEFS[l].from_day) <= G.CHAPTER_DAYS or int(G.state.get("day", 1)) > G.CHAPTER_DAYS)
+	return LIST.filter(func(l): return G.chapter(int(DEFS[l].from_day)) <= G.chapter(int(G.state.get("day", 1))))
 
 static func relics_known() -> Array:
-	return RELICS.keys().filter(func(r): return not r in ["mirror", "signals"] or int(G.state.get("day", 1)) > G.CHAPTER_DAYS)
+	var ch := G.chapter(int(G.state.get("day", 1)))
+	return RELICS.keys().filter(func(r): return ch >= {"mirror": 2, "signals": 2, "windrose": 3, "firstlamp": 3}.get(r, 1))
 
 const DEFS := {
 	"reef": {
@@ -466,6 +467,134 @@ const DEFS := {
 		"random": {"glass": [[-18.6, 14.8], [-20.2, 0.6], [-6.6, 2.0], [6.0, 5.6], [17.6, 11.0], [21.8, -1.6], [0.0, 0.2]], "glass_n": 4,
 			"dig": [[-14.6, 12.6], [-1.0, 5.2], [10.4, 7.8], [16.2, 10.6]], "dig_n": 2},
 	},
+	"kites": {
+		"name": "Kite Cliffs", "scene": "kite_cliffs", "from_day": 43, "palette": "windy", "fog": 0.0,
+		"blurb": "High gold grass and a wind that never stops. Somebody used to fly from here.",
+		"arrive": "Gold grass, white cliffs, and a windmill on the skyline going round and round. The wind is so steady you could lean on it. Rook says she learned to fly here. She also says not to stand up straight on the top when it gusts.",
+		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(12.4, 0, 21.0), "start": Vector3(10.6, 0, 17.0), "boat_yaw": 195.0,
+		"route": [Vector3(16.0, 0.0, -1.0), Vector3(28.0, 0.0, -12.0), Vector3(50.0, 0.0, -20.0)],
+		"gusts": 3.6,
+		"ground": [
+			{"t": "beach", "c": Vector2(9.0, 15.6), "r": Vector2(10.4, 4.8), "h": 0.7, "seed": 81},
+			{"t": "rock", "c": Vector2(4.0, 3.6), "r": Vector2(13.4, 7.8), "h": 2.4, "seed": 82, "flat": 0.12},
+			{"t": "rock", "c": Vector2(-3.0, -11.0), "r": Vector2(12.6, 7.0), "h": 4.6, "seed": 83, "flat": 0.12},
+			{"t": "rock", "c": Vector2(-20.5, -6.5), "r": Vector2(6.8, 6.6), "h": 6.4, "seed": 84, "flat": 0.14},
+			{"t": "rock", "c": Vector2(22.5, -5.0), "r": Vector2(6.0, 6.0), "h": 3.7, "seed": 85, "flat": 0.14},
+			{"t": "flat", "c": Vector2(-11.6, 13.6), "r": Vector2(6.0, 3.6), "h": -0.02, "seed": 86},
+			{"t": "beach", "c": Vector2(-23.0, 12.4), "r": Vector2(5.6, 4.6), "h": 0.8, "seed": 87},
+			{"t": "rock", "c": Vector2(12.0, -20.5), "r": Vector2(4.6, 3.4), "h": 5.6, "seed": 88, "flat": 0.3},
+			{"t": "rock", "c": Vector2(29.0, 10.0), "r": Vector2(3.0, 2.6), "h": 3.0, "seed": 89},
+			{"t": "rock", "c": Vector2(-30.6, 4.6), "r": Vector2(2.6, 2.6), "h": 3.6, "seed": 90},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(8.4, 0.58, 15.0), Vector3(7.6, 1.3, 13.0), Vector3(6.8, 2.36, 10.2)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-2.6, 2.36, 0.9), Vector3(-3.2, 3.3, -1.5), Vector3(-3.6, 4.54, -4.6)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-9.2, 4.54, -8.7), Vector3(-11.8, 5.4, -8.1), Vector3(-14.8, 6.34, -7.4)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(13.6, 2.36, 1.8), Vector3(16.0, 2.95, 0.4), Vector3(18.9, 3.64, -1.5)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(1.4, 0.5, 15.0), Vector3(-3.0, 0.18, 14.6), Vector3(-7.4, -0.02, 14.0)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-15.8, -0.02, 13.4), Vector3(-18.0, 0.24, 13.0), Vector3(-20.4, 0.66, 12.6)]},
+		],
+		"pieces": [
+			{"k": "mill", "p": Vector3(1.8, 0, -12.6), "rot": -8.0},
+			{"k": "kite_shed", "p": Vector3(9.6, 0, 1.4), "rot": -10.0},
+			{"k": "glider", "p": Vector3(4.2, 0, 4.6), "rot": 16.0},
+			{"k": "wind_harp", "p": Vector3(-21.6, 0, -9.0), "rot": 14.0},
+			{"k": "cairn", "p": Vector3(-24.6, 0, -4.0)}, {"k": "cairn", "p": Vector3(24.8, 0, -8.0)}, {"k": "cairn", "p": Vector3(-9.6, 0, -14.4)},
+			{"k": "flag_line", "p": Vector3(-4.2, 0, 6.8), "rot": 12.0}, {"k": "flag_line", "p": Vector3(-7.6, 0, -11.6), "rot": -14.0}, {"k": "flag_line", "p": Vector3(20.0, 0, -7.4), "rot": 24.0},
+			{"k": "ruin_wall", "p": Vector3(-6.8, 0, -7.6), "rot": 84.0, "len": 2.8}, {"k": "ruin_wall", "p": Vector3(-20.8, 0, -4.2), "rot": 78.0, "len": 2.6},
+			{"k": "ruin_wall", "p": Vector3(4.6, 0, -8.0), "rot": 88.0, "len": 2.6},
+			{"k": "pier", "p": Vector3(10.6, 0, 19.2), "rot": 0.0},
+			{"k": "tree", "p": Vector3(-5.6, 0, 3.4), "s": 1.1}, {"k": "tree", "p": Vector3(13.4, 0, 5.8)}, {"k": "tree", "p": Vector3(-1.2, 0, -7.6), "s": 0.8},
+			{"k": "tree", "p": Vector3(25.4, 0, -3.2), "s": 0.9}, {"k": "tree", "p": Vector3(-25.0, 0, 13.4), "s": 0.9},
+			{"k": "rocks", "p": Vector3(15.6, 0, 14.8)}, {"k": "rocks", "p": Vector3(1.0, 0, 7.6)}, {"k": "rocks", "p": Vector3(-10.4, 0, -5.4)}, {"k": "rocks", "p": Vector3(-20.6, 0, 15.0)},
+			{"k": "driftwood", "p": Vector3(4.4, 0, 16.6), "rot": 14.0}, {"k": "driftwood", "p": Vector3(-24.0, 0, 9.8), "rot": 60.0},
+			{"k": "crates", "p": Vector3(13.6, 0, 1.0)}, {"k": "grass", "p": Vector3(16.0, 0, 16.6)}, {"k": "grass", "p": Vector3(-1.0, 0, 13.8)},
+			{"k": "kelp", "p": Vector3(-13.0, 0, 15.6)}, {"k": "kelp", "p": Vector3(19.0, 0, 9.0)},
+		],
+		"props": [{"model": "mill_sails", "p": Vector3(2.02, 9.86, -11.08), "yaw": -8.0, "h": 5.4, "free": true}],
+		"items": [
+			{"id": "kites_n1", "t": "note", "p": Vector2(8.6, 3.6), "model": "it_barrel_note", "note": "kites_1"},
+			{"id": "kites_n2", "t": "note", "p": Vector2(-23.6, -5.4), "model": "it_carving", "note": "kites_2"},
+			{"id": "kites_n3", "t": "note", "p": Vector2(23.6, -6.4), "model": "it_bottle", "note": "kites_3"},
+			{"id": "kites_chart", "t": "chart", "p": Vector2(4.4, -10.4), "model": "it_chart", "text": "A chart pinned under a stone by the mill door, with every wind on this coast drawn on it in a different coloured pencil."},
+			{"id": "kites_k1", "t": "lantern", "p": Vector2(-1.8, 4.2), "kite": true},
+			{"id": "kites_k2", "t": "lantern", "p": Vector2(21.6, -3.6), "kite": true},
+			{"id": "kites_k3", "t": "lantern", "p": Vector2(-22.6, 11.6), "kite": true},
+			{"id": "kites_box", "t": "chest", "p": Vector2(-20.4, -7.4), "model": "it_coffer", "needs_lit": ["kites_k1", "kites_k2", "kites_k3"],
+				"locked": "A brass-bound box at the foot of the wind harp. There is no keyhole. Three little kites are drawn on the lid, each with a lamp on its line, and the harp is humming one note short of a tune.",
+				"loot": {"brass": 130, "glass": 4}, "relic": "windrose", "open_text": "Three lamps are up in the wind. The harp finds its tune, and the lid lifts by itself. Inside, on blue cloth, is a compass rose cut from one piece of brass. Whichever way she turns it, the wind goes with it."},
+			{"t": "gather", "p": Vector2(12.6, 13.4), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(-12.4, 12.6), "model": "wild_spearcrab"}, {"t": "gather", "p": Vector2(-20.4, 11.0), "model": "wild_urchin"},
+			{"t": "salvage", "p": Vector2(6.0, 15.0)}, {"t": "salvage", "p": Vector2(12.2, 3.6)}, {"t": "salvage", "p": Vector2(-8.4, -13.0)}, {"t": "salvage", "p": Vector2(-1.4, -14.2)},
+			{"t": "salvage", "p": Vector2(24.6, -5.8)}, {"t": "salvage", "p": Vector2(-24.8, 11.4)}, {"t": "salvage", "p": Vector2(0.6, 1.0)},
+			{"t": "fish", "p": Vector2(13.6, 18.4), "face": Vector2(0, 1)},
+		],
+		"random": {"glass": [[3.0, 14.6], [14.6, 13.0], [-6.8, 5.8], [11.8, 6.6], [-5.6, -10.2], [6.8, -11.8], [-19.0, -10.6], [22.4, -8.4]], "glass_n": 4,
+			"dig": [[8.8, 15.8], [-3.6, 2.0], [-10.2, -10.6], [-22.4, 13.4], [15.8, 3.2]], "dig_n": 2},
+	},
+
+	"stormhead": {
+		"name": "Stormhead", "scene": "stormhead", "from_day": 51, "palette": "storm", "fog": 0.34, "danger": true,
+		"blurb": "The Keeper learned the work here. There used to be a lighthouse on it.",
+		"arrive": "Black rock, rain in the air, and at the top a ring of torn stone where a lighthouse stood. Not fallen. Taken. The Keeper would not come. He gave the girl his old coat, told her where the strongroom is, and asked her to bring back whatever is in it.",
+		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(-16.4, 0, 21.0), "start": Vector3(-14.6, 0, 16.8), "boat_yaw": 165.0,
+		"route": [Vector3(16.0, 0.0, -1.0), Vector3(28.0, 0.0, -12.0), Vector3(50.0, 0.0, -26.0)],
+		"ground": [
+			{"t": "beach", "c": Vector2(-13.0, 15.0), "r": Vector2(9.0, 4.6), "h": 0.62, "seed": 91},
+			{"t": "rock", "c": Vector2(-6.0, 3.6), "r": Vector2(12.4, 7.6), "h": 2.2, "seed": 92, "flat": 0.16},
+			{"t": "rock", "c": Vector2(3.0, -10.4), "r": Vector2(12.6, 7.4), "h": 5.0, "seed": 93, "flat": 0.12},
+			{"t": "rock", "c": Vector2(18.4, 2.6), "r": Vector2(7.4, 6.4), "h": 3.0, "seed": 94, "flat": 0.16},
+			{"t": "beach", "c": Vector2(14.6, 14.4), "r": Vector2(7.0, 4.2), "h": 0.62, "seed": 95},
+			{"t": "rock", "c": Vector2(-24.0, -7.0), "r": Vector2(4.6, 4.6), "h": 4.4, "seed": 96, "flat": 0.3},
+			{"t": "rock", "c": Vector2(-14.6, -18.0), "r": Vector2(4.0, 3.0), "h": 6.0, "seed": 97, "flat": 0.4},
+			{"t": "rock", "c": Vector2(25.0, -14.0), "r": Vector2(4.6, 3.8), "h": 5.2, "seed": 98, "flat": 0.3},
+			{"t": "rock", "c": Vector2(29.0, 12.0), "r": Vector2(3.0, 2.8), "h": 2.6, "seed": 99},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-12.6, 0.52, 13.2), Vector3(-11.6, 1.2, 11.4), Vector3(-10.6, 2.16, 8.6)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-3.6, 2.16, 1.3), Vector3(-3.0, 3.4, -1.2), Vector3(-2.4, 4.94, -4.4)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(4.6, 2.16, 3.8), Vector3(8.4, 2.55, 3.4), Vector3(12.4, 2.96, 3.0)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(16.8, 2.96, 6.6), Vector3(16.2, 1.8, 9.4), Vector3(15.4, 0.56, 12.2)]},
+			{"t": "cut", "c": Vector2(-16.6, 13.6), "r": Vector2(1.4, 1.0), "h": -0.2},
+			{"t": "cut", "c": Vector2(11.4, 15.0), "r": Vector2(1.3, 1.0), "h": -0.2},
+		],
+		"pieces": [
+			{"k": "stump", "p": Vector3(3.6, 0, -11.6)},
+			{"k": "lost_house", "p": Vector3(-10.0, 0, 2.6), "rot": 8.0},
+			{"k": "band", "p": Vector3(9.8, 0, -7.4), "rot": -30.0}, {"k": "band", "p": Vector3(2.4, 0, 1.2), "rot": 24.0}, {"k": "band", "p": Vector3(22.2, 0, 5.4), "rot": 60.0},
+			{"k": "band", "p": Vector3(-4.4, 0, -13.4), "rot": 100.0},
+			{"k": "bell_frame", "p": Vector3(20.6, 0, -0.6), "rot": -14.0},
+			{"k": "claw_marks", "p": Vector3(0.4, 0, -6.6)}, {"k": "claw_marks", "p": Vector3(14.0, 0, 0.2)},
+			{"k": "ruin_wall", "p": Vector3(-3.4, 0, 6.8), "rot": -8.0, "len": 4.6}, {"k": "ruin_wall", "p": Vector3(-15.0, 0, 4.6), "rot": 80.0, "len": 3.4},
+			{"k": "jetty_stubs", "p": Vector3(-20.4, 0, 17.4), "rot": 18.0}, {"k": "upturned", "p": Vector3(17.8, 0, 14.6), "rot": -18.0},
+			{"k": "tree", "p": Vector3(-14.4, 0, -0.4)}, {"k": "tree", "p": Vector3(11.8, 0, -12.0), "s": 0.9}, {"k": "tree", "p": Vector3(23.4, 0, 1.8), "s": 0.9},
+			{"k": "rocks", "p": Vector3(-8.6, 0, 15.4)}, {"k": "rocks", "p": Vector3(-6.6, 0, -8.8)}, {"k": "rocks", "p": Vector3(14.8, 0, 5.8)}, {"k": "rocks", "p": Vector3(9.8, 0, 13.0)},
+			{"k": "driftwood", "p": Vector3(-11.0, 0, 16.6), "rot": 12.0}, {"k": "driftwood", "p": Vector3(13.0, 0, 16.4), "rot": 150.0},
+			{"k": "crates", "p": Vector3(-5.6, 0, 1.6)}, {"k": "kelp", "p": Vector3(-21.0, 0, 8.0)}, {"k": "kelp", "p": Vector3(5.6, 0, 12.6)},
+		],
+		"items": [
+			{"id": "storm_n1", "t": "note", "p": Vector2(-10.0, 5.4), "model": "it_carving", "note": "storm_1"},
+			{"id": "storm_n2", "t": "note", "p": Vector2(17.8, -1.8), "model": "it_barrel_note", "note": "storm_2"},
+			{"id": "storm_n3", "t": "note", "p": Vector2(-7.4, -11.4), "model": "it_bottle", "note": "storm_3"},
+			{"id": "storm_n4", "t": "note", "p": Vector2(10.6, -10.0), "model": "it_oar", "note": "storm_4"},
+			{"id": "storm_l1", "t": "lantern", "p": Vector2(-6.4, 4.6)},
+			{"id": "storm_l2", "t": "lantern", "p": Vector2(19.8, 3.0), "big": true},
+			{"id": "storm_l3", "t": "lantern", "p": Vector2(-0.6, -9.6)},
+			{"id": "storm_key", "t": "key", "p": Vector2(15.6, 15.8), "text": "A strongroom key on a cork float, washed up under the old boat. Somebody threw this into the sea a long time ago. The sea has thought about it and brought it back."},
+			{"id": "storm_crab", "t": "pet", "p": Vector2(12.6, 14.0), "pet": "helmcrab"},
+			{"id": "storm_room", "t": "chest", "p": Vector2(3.6, -7.0), "model": "it_hatch", "needs_key": "storm_key", "needs_lit": ["storm_l1", "storm_l2", "storm_l3"],
+				"locked": "The strongroom is under the doorstep, just where the Keeper said. It wants its key, and the girl wants every lantern on the rock lit before she turns her back on what is walking about up here.",
+				"loot": {"brass": 160, "glass": 6}, "relic": "firstlamp", "open_text": "Oilcloth, then straw, then a small plain lamp with a dent in it, polished every day for years by somebody who loved it. Two sets of initials are scratched on the base. She lights it. It has no business burning as brightly as it does."},
+			{"t": "salvage", "p": Vector2(-17.6, 15.6)}, {"t": "salvage", "p": Vector2(-12.6, 7.0)}, {"t": "salvage", "p": Vector2(3.6, 5.0)}, {"t": "salvage", "p": Vector2(7.6, -9.6), "model": "it_salvage"},
+			{"t": "salvage", "p": Vector2(22.6, -1.0)}, {"t": "salvage", "p": Vector2(17.4, 13.0)}, {"t": "salvage", "p": Vector2(-3.4, -11.2)},
+			{"t": "gather", "p": Vector2(-14.8, 14.0), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(18.8, 16.0), "model": "wild_urchin"},
+			{"t": "fish", "p": Vector2(-9.6, 17.8), "face": Vector2(0, 1)},
+		],
+		"hazards": [
+			{"k": "crab", "pts": [Vector2(-1.4, 4.4), Vector2(2.8, 3.2), Vector2(-2.0, 1.8)]},
+			{"k": "crab", "pts": [Vector2(-3.4, -8.0), Vector2(-7.8, -10.4)]},
+			{"k": "urchin", "pts": [Vector2(6.6, -6.4), Vector2(1.6, -5.8)]},
+			{"k": "crab", "pts": [Vector2(16.4, 0.6), Vector2(21.8, 3.4), Vector2(18.0, 5.0)]},
+			{"k": "urchin", "pts": [Vector2(12.0, -9.0), Vector2(9.4, -13.0)]},
+		],
+		"random": {"glass": [[-10.0, 14.2], [-13.4, 5.6], [0.4, 3.6], [-5.2, -7.0], [8.6, -12.6], [20.8, 5.0], [16.6, 3.8], [13.6, 12.6]], "glass_n": 5,
+			"dig": [[-15.4, 16.2], [-7.0, 8.2], [10.8, 13.6], [19.0, 13.8], [-4.8, 4.0]], "dig_n": 3},
+	},
 }
 
 # what the girl reads (the journal keeps every one she finds)
@@ -489,16 +618,25 @@ const NOTES := {
 	"cove_1": {"title": "Orders, nailed to a barrel", "text": "NO LAMPS IN CAMP. Fire only. Anyone found with a lamp hands it over for the rail. Boats go in first, guns after. The small rock with the old man on it is LAST and the Captain wants that lamp unbroken."},
 	"cove_2": {"title": "The Tally of Lamps", "text": "Saint Orrin's. The Two Sisters. Pell Bar. The Drowned Light (nothing left to take). Heron Point. Seven more, crossed through. At the bottom, one line with a box drawn round it and nothing written after it: The Tiny One."},
 	"cove_3": {"title": "Scratched on a Burnt Oar", "text": "He was a keeper before he was a captain. The night his own light failed nobody came. He says now that nobody will ever have to wait for a light again. He means it kindly. That is the worst of it."},
+	"kites_1": {"title": "Chalked on a Barrel", "text": "FLYING RULES. 1. Do not fly. 2. If you must fly, tell somebody. 3. If you have told somebody and they said no, see rule 1. Under it, in orange chalk, in a different hand: 4. Aunt Pell is asleep between two and four."},
+	"kites_2": {"title": "Cut into the Top Cairn", "text": "THREE LAMPS IN THE WIND AND THE HARP REMEMBERS THE TUNE. One on the meadow, one on the stack, one over the water at the end of the sand. We flew them on lines so the boats could see them over the fog. It was the first lighthouse on this coast, and it did not have a single stone in it."},
+	"kites_3": {"title": "Rook's First Letter Home", "text": "Dear Aunt Pell, I got as far as the third wave. The left wing is too long or the right wing is too short. I have your good sheets. I am sorry about your good sheets. I am going to look for the light in the east, the small one. If it can stay up through all that, somebody there must know how things are built. - R."},
+	"storm_1": {"title": "The Doorstep at Stormhead", "text": "Two sets of letters, cut deep and worn soft with standing on: K. and C., and a date forty-four years gone. Under them, KEEPERS OF THIS LIGHT. Someone has gone over the first letter with a chisel. They stopped halfway through the second."},
+	"storm_2": {"title": "The Watch Book", "text": "K. took the boat to the mainland for oil. Back in two days, he said. That was nine days ago. The wind is dead against him and I know it is, and I know he is sitting on a harbour wall somewhere looking at it. The oil is down to the last can. I have started burning the chairs. - C."},
+	"storm_3": {"title": "A Letter in a Bottle, never sent", "text": "The light went out at ten past four this morning. There was a ship. I shouted. I shouted until there was nobody left to shout to. Nobody will ever wait for a light again, K. If I have to take every lamp on this coast and carry it out to them myself. - C."},
+	"storm_4": {"title": "The Keeper's Hand, on an Old Oar", "text": "Got back on the eleventh day. No light, no C., no house to speak of. A boat gone. I sat on the step until it was dark and then I sat there in the dark. If you are reading this, C., I came as fast as the wind would let me. I am going to find a smaller rock. I will leave the lamp on. - K."},
 }
 
 const RELICS := {
-	"clapper": {"name": "Coral Clapper", "desc": "Fog Bells stun for 0.2s longer.", "icon": "bell_2"},
-	"compass": {"name": "Marigold's Compass", "desc": "Boat trips last 45 seconds longer.", "icon": "prop_gauge"},
-	"feather": {"name": "Storm Feather", "desc": "+15% brass from everything found on trips.", "icon": "gull_side"},
-	"wick": {"name": "Garden Wick", "desc": "The girl's lantern lasts twice as long. Road lanterns give defences near them +10% range.", "icon": "prop_lantern"},
-	"lens": {"name": "Old Light Lens", "desc": "The lighthouse beam does +50% damage and reaches 3m further.", "icon": "lighthouse_3"},
-	"mirror": {"name": "Osk's Mirror", "desc": "Heron Point is a light again. One more signal flare every night.", "icon": "lighthouse_2"},
-	"signals": {"name": "Raiders' Signal Book", "desc": "Everything does 15% more damage to ships.", "icon": "prop_sign"},
+	"clapper": {"name": "Coral Clapper", "desc": "Fog Bells stun for 0.2s longer.", "woken": "Fog Bells stun for 0.4s longer.", "icon": "bell_2"},
+	"compass": {"name": "Marigold's Compass", "desc": "Boat trips last 45 seconds longer.", "woken": "Boat trips last 90 seconds longer.", "icon": "prop_gauge"},
+	"feather": {"name": "Storm Feather", "desc": "+15% brass from everything found on trips.", "woken": "+40% brass from everything found on trips.", "icon": "gull_side"},
+	"wick": {"name": "Garden Wick", "desc": "The girl's lantern lasts twice as long. Road lanterns give defences near them +8% more range.", "woken": "The girl's lantern lasts twice as long. Road lanterns give defences near them +16% more range.", "icon": "prop_lantern"},
+	"lens": {"name": "Old Light Lens", "desc": "The lighthouse beam does +50% damage and reaches 3m further.", "woken": "The lighthouse beam does double damage and reaches 6m further.", "icon": "lighthouse_3"},
+	"mirror": {"name": "Osk's Mirror", "desc": "Heron Point is a light again. One more signal flare every night.", "woken": "Heron Point is a light again. Two more signal flares every night.", "icon": "lighthouse_2"},
+	"signals": {"name": "Raiders' Signal Book", "desc": "Everything does 15% more damage to ships.", "woken": "Everything does 30% more damage to ships.", "icon": "prop_sign"},
+	"windrose": {"name": "Wind Rose", "desc": "Everything that flies is 10% slower.", "woken": "Everything that flies is 20% slower.", "icon": "prop_gauge"},
+	"firstlamp": {"name": "The First Lamp", "desc": "Beacon Lamps and Prism Towers burn 12% hotter.", "woken": "Beacon Lamps and Prism Towers burn 24% hotter.", "icon": "prop_lantern"},
 }
 
 # ---------- ground ----------

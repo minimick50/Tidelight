@@ -9,12 +9,12 @@ var dist := 74.0
 var dist_target := 74.0
 var target_goal := Vector3(0, 2.0, 14.6)
 const MIN_D := 18.0
-const MAX_D := 84.0
+const MAX_D := 92.0
 var active := true
 var follow: Node3D = null
 var dragging := false
 var shake := 0.0
-var bounds := Rect2(-40, -24, 96, 70)
+var bounds := Rect2(-42, -24, 98, 70)
 var keys_pan := true
 
 func _ready() -> void:

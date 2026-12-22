@@ -14,6 +14,9 @@ var aim: Enemy = null
 var aim2: Enemy = null           # the Split Lens has a second beam
 var beams: Array = []            # [[glow, core], ...]
 var master := ""                 # which masterwork it is, if it is one (G.MASTER)
+var grabbed = null               # the Anchor Squid that has hold of it
+var targets: Array = []          # who a Prism Tower's beams are on
+var tune := 0                    # how many times Rook has tuned it
 var burning := 0.0               # set alight by raiders: does nothing until it is put out or burns out
 var wet := 0.0                   # too wet to catch fire: a good while after a bucket, a moment after burning out
 var flames: Node3D
@@ -30,16 +33,19 @@ const TOWER_SCALE := 1.15
 
 static var _beam_mats := {}
 
-static func beam_mat(core: bool) -> StandardMaterial3D:
-	if _beam_mats.has(core):
-		return _beam_mats[core]
+static func beam_mat(core: bool, pale := false) -> StandardMaterial3D:
+	var key := [core, pale]
+	if _beam_mats.has(key):
+		return _beam_mats[key]
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.albedo_color = Color(1.0, 0.92, 0.7, 0.95) if core else Color(1.0, 0.62, 0.25, 0.35)
+	if pale:
+		m.albedo_color = Color(1.0, 0.98, 0.90, 0.9) if core else Color(0.70, 0.95, 0.80, 0.26)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_beam_mats[core] = m
+	_beam_mats[key] = m
 	return m
 
 func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
@@ -55,6 +61,8 @@ func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
 	pup.setup(world, sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE, 0.0)
 	if kind == "lamp":
 		_add_beam()
+	elif kind == "prism":
+		_prism_beams()
 	ring = dir.fx.range_ring(position, range_now(), Color(1.0, 0.84, 0.5, 0.85))
 	ring.visible = false
 	_refresh_look()
@@ -64,17 +72,31 @@ func _add_beam() -> void:
 	for core in [false, true]:
 		var m := MeshInstance3D.new()
 		var c := CylinderMesh.new()
-		c.top_radius = 0.05 if core else 0.22
+		c.top_radius = (0.05 if core else 0.22) * (0.7 if kind == "prism" else 1.0)
 		c.bottom_radius = c.top_radius
 		c.height = 1.0
 		c.radial_segments = 8
 		m.mesh = c
-		m.material_override = beam_mat(core)
+		m.material_override = beam_mat(core, kind == "prism")
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
 		world.fx_root.add_child(m)
 		pair.append(m)
 	beams.append(pair)
+
+func _prism_beams() -> void:
+	while beams.size() < int(G.TOWERS.prism.beams[level]) + (2 if master == "fan" else 0):
+		_add_beam()
+
+# knocked out for a while by something that hit it
+func stun(secs: float) -> void:
+	if G.has_pet("helmcrab"):
+		secs *= 0.67
+	if G.built("mounts"):
+		secs = minf(secs, 2.0)
+	if disabled <= 0.0:
+		dir.fx.text(top() + Vector3(0, 0.5, 0), "stunned", Color(0.75, 0.6, 1.0), 20)
+	disabled = maxf(disabled, secs)
 
 func _exit_tree() -> void:
 	# the whole island leaves the tree during a boat trip and comes back: only clean up when really removed
@@ -98,7 +120,7 @@ func stat(n: String) -> float:
 
 # reach tonight: fog cuts it, a storm carries the bells, a lit road lantern beside it helps
 func range_now() -> float:
-	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0)
+	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0)
 
 var _lan_epoch := -1
 var _lan_near := false
@@ -114,13 +136,24 @@ func near_lantern() -> bool:
 	return _lan_near
 
 func dmg_now() -> float:
-	var d := stat("dmg") * Trader.dmg_k()
+	var d := stat("dmg") * Trader.dmg_k() * (1.0 + G.TUNE * tune)
 	if kind == "harpoon" and G.has_pet("spearcrab"):
 		d *= 1.1
 	if kind == "harpoon" and Trader.on("heads"):
 		d *= 1.15
 	if kind == "mortar" and Trader.on("anchors"):
 		d *= 1.2
+	if kind in ["mortar", "watch"] and G.built("rifled"):
+		d *= 1.18
+	if kind in ["lamp", "prism"]:
+		if Trader.on("polish"):
+			d *= 1.15
+		if G.built("silver"):
+			d *= 1.15
+		if G.has_pet("jelly"):
+			d *= 1.08
+		if G.has_relic("firstlamp"):
+			d *= 1.24 if G.woken("firstlamp") else 1.12
 	if master == "long":
 		d *= 1.15
 	elif master == "white":
@@ -128,19 +161,21 @@ func dmg_now() -> float:
 	return d
 
 func reload() -> float:
-	return stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0)
+	return stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
 
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
-	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8}[kind]
+	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8, "prism": 5.6}[kind]
 	# the glow of its lanterns, held a little towards the camera so the side we see is lit
-	world.set_light("tw%d" % int(pad.index), position + Vector3(0.25, pup.metres() * 0.55 + 0.55, 1.35), lr, 2.6 if kind != "lamp" else 3.6, Color(1.0, 0.76, 0.47))
+	world.set_light("tw%d" % int(pad.index), position + Vector3(0.25, pup.metres() * 0.55 + 0.55, 1.35), lr, 2.6 if not kind in ["lamp", "prism"] else 3.6, Color(1.0, 0.76, 0.47))
 	if master != "" and pennant == null:
 		pennant = ModelLib.make("master_flag")
 		add_child(pennant)
 		pennant.position = Vector3(-0.98, 0.0, 0.62)
 	if master == "split" and beams.size() < 2:
 		_add_beam()
+	if kind == "prism":
+		_prism_beams()
 
 func set_level(l: int) -> void:
 	level = l
@@ -155,6 +190,11 @@ func set_master(m: String) -> void:
 	dir.fx.build_dust(position)
 	dir.fx.ring(position, 3.0, Color(1.0, 0.85, 0.45, 1.0), 0.8)
 
+func set_tune(n: int) -> void:
+	tune = n
+	dir.fx.build_dust(position)
+	dir.fx.ring(position, 2.2, Color(1.0, 0.75, 0.35, 1.0), 0.6)
+
 func show_range(on: bool) -> void:
 	ring.visible = on
 
@@ -167,7 +207,9 @@ static func flat_dist(a: Vector3, b: Vector3) -> float:
 func _can_hit(e: Enemy) -> bool:
 	if e.dead or not e.visible or e.fuse > 0.0:
 		return false
-	if e.sunk and kind != "bell":
+	if e.sunk and kind != "bell" and not (e.kind == "graveeel" and kind in ["lamp", "prism"]):
+		return false
+	if e.misted and not kind in ["lamp", "prism", "bell"]:
 		return false
 	if not e.low_down() and not G.TOWERS[kind].air:
 		return false
@@ -191,7 +233,7 @@ func _pick(but: Enemy = null) -> Enemy:
 			# a ship if there is one, otherwise wherever the most of them are standing together
 			v = v * 0.2 - 100.0 * dir.around(e.global_position, blast()).size() - (400.0 if e.ship else 0.0)
 		elif kind == "net":
-			if e.held > 0.0 or e.ship:
+			if e.held > 0.0 or e.ship or e.kind in ["squid", "hollow"]:
 				continue
 			v -= 500.0 if e.fly else e.speed * 40.0
 		if v < best_v:
@@ -210,7 +252,7 @@ func ignite(secs: float) -> void:
 	if wet > 0.0:
 		dir.fx.puff(position + Vector3(0, 1.4, 0), Color(0.85, 0.88, 0.9, 0.7), 8, 0.8)
 		return
-	burning = maxf(burning, secs)
+	burning = maxf(burning, minf(secs, 3.0) if G.built("pumps") else secs)
 	if flames == null:
 		flames = dir.fx.blaze(1.25)
 		add_child(flames)
@@ -246,8 +288,10 @@ func _physics_process(delta: float) -> void:
 		if burning <= 0.0:
 			douse(false)
 		return
-	if disabled > 0.0:
-		disabled -= delta
+	if disabled > 0.0 or grabbed != null:
+		if grabbed != null and (not is_instance_valid(grabbed) or grabbed.dead):
+			grabbed = null
+		disabled = maxf(0.0, disabled - delta)
 		pup.set_param("tint", Color(0.6, 0.6, 0.78, 1.0))
 		_beam_off()
 		return
@@ -262,6 +306,9 @@ func _physics_process(delta: float) -> void:
 		pup.aim_at(aim.global_position)
 	if kind == "lamp":
 		_lamp(delta)
+		return
+	if kind == "prism":
+		_split(delta)
 		return
 	if echo_t > 0.0:
 		echo_t -= delta
@@ -316,7 +363,7 @@ func _ring_out(k: float) -> void:
 	Audio.sfx("bell", 0.4 + 0.6 * k)
 	for e in dir.enemies.duplicate():
 		if is_instance_valid(e) and _can_hit(e):
-			e.stagger((float(G.TOWERS.bell.stun[level]) + (0.2 if G.has_relic("clapper") else 0.0)) * k)
+			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0)) * k)
 			e.hurt(dmg_now() * k, "bell")
 
 func _muzzle() -> Vector3:
@@ -340,6 +387,8 @@ func _throw_net(e: Enemy) -> void:
 	var to := e.ahead(0.42) + Vector3(0, e.hit_point().y - e.global_position.y, 0)
 	var n := int(G.TOWERS.net["catch"][level]) + (2 if master == "wide" else 0)
 	var secs := float(G.TOWERS.net.hold[level]) + (0.4 if G.has_pet("tideeel") else 0.0)
+	if G.built("wire"):
+		secs *= 1.5
 	var dmg := dmg_now()
 	var tar := master == "tar"
 	Audio.sfx("net")
@@ -361,6 +410,26 @@ func _lamp(delta: float) -> void:
 	if beams.size() > 1:
 		_burn(1, aim2, delta, tick)
 
+# one light on as many creatures as it has beams, nearest to the door first
+func _split(delta: float) -> void:
+	lamp_tick -= delta
+	var tick := lamp_tick <= 0.0
+	if tick:
+		lamp_tick = 0.18
+		targets.clear()
+		for e in dir.enemies:
+			if is_instance_valid(e) and _can_hit(e):
+				targets.append(e)
+		targets.sort_custom(func(a, b): return a.remaining() < b.remaining())
+		if targets.size() > beams.size():
+			targets.resize(beams.size())
+	targets = targets.filter(func(e): return is_instance_valid(e) and not e.dead)
+	if pup.turret:
+		pup.turret.rotation.y += delta * (1.6 if targets.is_empty() else 0.5)
+	var spare := beams.size() - targets.size() if master == "focus" and not targets.is_empty() else 0
+	for i in beams.size():
+		_burn(i, targets[i] if i < targets.size() else null, delta * (1.0 + (spare if i == 0 else 0)), tick and i < 3)
+
 func _burn(i: int, e, delta: float, tick: bool) -> void:
 	if e == null or not is_instance_valid(e) or e.dead:
 		_one_beam_off(i)
@@ -372,13 +441,15 @@ func _burn(i: int, e, delta: float, tick: bool) -> void:
 		m.position = (a + b) * 0.5
 		var dvec := b - a
 		var up := dvec.normalized()
-		var wk := (1.0 + sin(t * 30.0) * 0.15) * (1.35 if master == "white" else 1.0)
+		var wk := (1.0 + sin(t * 30.0 + i) * 0.15) * (1.35 if master == "white" else 1.0)
 		var basis_x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 		var basis_z := basis_x.cross(up).normalized()
 		m.basis = Basis(basis_x * wk, up * dvec.length(), basis_z * wk)
-	world.set_light("lampbeam%d_%d" % [int(pad.index), i], b, 3.5, 2.5, Color(1.0, 0.75, 0.4))
-	e.hurt(dmg_now() * delta, "lamp")
-	e.slow = maxf(e.slow, 0.25)
+	if i < 2:
+		world.set_light("lampbeam%d_%d" % [int(pad.index), i], b, 3.5, 2.5, Color(1.0, 0.75, 0.4) if kind == "lamp" else Color(0.95, 0.92, 0.72))
+	e.hurt(dmg_now() * delta, kind)
+	if kind == "lamp":
+		e.slow = maxf(e.slow, 0.25)
 	if tick:
 		dir.fx.sparks(b, Color(1.0, 0.8, 0.4))
 

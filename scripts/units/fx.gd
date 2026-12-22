@@ -255,6 +255,60 @@ func sink(p: Puppet, at: Vector3, big: float) -> void:
 			splash(at + Vector3(randf_range(-2.0, 2.0) * big, 0, randf_range(-1.0, 1.0) * big))).set_delay(0.6 * i)
 	tw.chain().tween_callback(p.queue_free)
 
+# the mist that hangs round a Mist Buoy
+func mist(r: float) -> Node3D:
+	var root := Node3D.new()
+	for k in 5:
+		var q := QuadMesh.new()
+		var s := r * randf_range(1.5, 1.9)
+		q.size = Vector2(s, s * 0.62)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/cloud3d.gdshader")
+		m.set_shader_parameter("noise_tex", Models.noise_tex())
+		m.set_shader_parameter("seed", randf() * 10.0)
+		m.set_shader_parameter("alpha", 0.62)
+		m.set_shader_parameter("night", 0.55)
+		m.render_priority = 15
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * k / 5.0
+		mi.position = Vector3(cos(a) * r * 0.5, 0.9 + 0.35 * (k % 2), sin(a) * r * 0.42)
+		root.add_child(mi)
+	return root
+
+func mist_left(n: Node3D, k: float) -> void:
+	for c in n.get_children():
+		(c.material_override as ShaderMaterial).set_shader_parameter("alpha", 0.62 * k)
+
+# a shaft of light from one place to another, there and gone
+func ray(a: Vector3, b: Vector3, c: Color, dur: float) -> void:
+	var n := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.55
+	cm.bottom_radius = 0.16
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 10
+	cm.cap_top = false
+	cm.cap_bottom = false
+	n.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = c
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.fx_root.add_child(n)
+	var up := (b - a).normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	n.global_transform = Transform3D(Basis(side, up, side.cross(up)), (a + b) * 0.5)
+	var tw := n.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, dur)
+	tw.tween_callback(n.queue_free)
+
 static var _soft: Texture2D
 static func soft_tex() -> Texture2D:
 	if _soft == null:

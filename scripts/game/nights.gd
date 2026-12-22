@@ -1,6 +1,6 @@
 class_name Nights
 extends RefCounted
-# Every night of chapters 1 and 2, designed: a name, what the Keeper says at dusk, and what makes it
+# Every night of chapters 1 to 3, designed: a name, what the Keeper says at dusk, and what makes it
 # different. The waves themselves still come from Director.plan (enemy mix by day), scaled here.
 #
 # Conditions:
@@ -15,10 +15,11 @@ extends RefCounted
 #   ironshell the shells are hard tonight: +15% armour for everything that walks
 #   raiders   a ship with burning sails passes on the horizon. It does not land. Yet.
 #   calm      nothing comes
-#   boss      the One-Clawed Wreck, or the Cinder Queen
+#   boss      the One-Clawed Wreck, the Cinder Queen, or the Hollow Light
 #   fires     (chapter 2) every raider carries two fire pots, and fires burn longer
 #   blackout  (chapter 2) no lighthouse beam. Lit road lanterns are worth more to the defences beside them
-# Chapter 2 nights choose their own mixture of creatures: "mix" is how often each one is picked, "must" is
+#   gale      (chapter 3) wind from the west: flyers are faster, walkers slower, and it blows road lanterns out
+# From chapter 2 on, nights choose their own mixture of creatures: "mix" is how often each one is picked, "must" is
 # one that is always there.
 
 const MODS := {
@@ -34,6 +35,8 @@ const MODS := {
 	"fires": {"name": "Fire Night", "icon": "light", "desc": "Every raider carries two fire pots, and fires burn longer. Click a burning defence to send the Keeper to put it out. It stays too wet to burn for a while."},
 	"blackout": {"name": "Blackout", "icon": "moon", "desc": "The great lamp is dark: no beam tonight. Defences beside a lit road lantern reach 10% further than usual."},
 	"queen": {"name": "The Cinder Queen", "icon": "enemy", "desc": "The raiders' flagship comes up the Skerries Channel in the last wave. Sink her, and the Captain will come ashore himself."},
+	"gale": {"name": "Gale", "icon": "tide", "desc": "Wind from the west. Whatever flies is 20% faster, whatever walks is a little slower, and now and then it blows a road lantern out. Click a dark lantern to send the girl to it."},
+	"hollow": {"name": "The Hollow Light", "icon": "enemy", "desc": "It flies in along the Gale Road in the last wave, too high for anything but Beacon Lamps, Prism Towers, Net Casters and Watchtowers. When it is half beaten it comes down low, and everything can reach it."},
 }
 
 const NIGHTS := {
@@ -119,6 +122,48 @@ const NIGHTS := {
 		"brief": "All of them at once, except the big one. She's sitting out there with a lighthouse lamp hung under her bow. I know that lamp. That's Heron Point's."},
 	40: {"name": "The Cinder Queen", "mods": ["queen"], "k": 1.08, "mix": {"rowboat": 2.0, "skipper": 1.8, "buoy": 1.0, "stalker": 1.0, "brig": 0.8, "bellcrab": 1.0},
 		"brief": "Here she comes. She burns lighthouses down and keeps the lamps. She isn't having this one."},
+
+	# ---------- chapter 3: West Winds ----------
+	41: {"name": "West Wind", "mods": ["gale"], "k": 0.68, "mix": {"moth": 3.4, "skipper": 1.4, "crab": 2.4, "urchin": 1.0, "bellcrab": 0.8},
+		"brief": "The wind went round to the west in the night and it hasn't stopped. Moths ride a wind like this. Expect a great many of them, and expect to lose a lantern or two."},
+	42: {"name": "The Golden Tree", "mods": ["spring"], "k": 0.80, "mix": {"crab": 2.4, "bellcrab": 2.2, "urchin": 1.6, "buoy": 1.2, "stalker": 1.0},
+		"brief": "That island has been under cloud since before my time. There's a road on it. If I can see the road, so can they. Put something out there before dark."},
+	43: {"name": "Stormwings", "mods": [], "k": 0.90, "mix": {"stormwing": 2.8, "moth": 1.2, "crab": 2.0, "skipper": 1.2, "bellcrab": 1.0}, "must": "stormwing",
+		"brief": "Something new in the air. They don't come for the lamp first, they come for whatever is shooting at them. When one dives, everything you've got can hit it. That's the moment."},
+	44: {"name": "Sails Without a Queen", "mods": ["gale", "fires"], "k": 0.90, "mix": {"rowboat": 3.0, "brig": 1.6, "skipper": 1.4, "moth": 1.4}, "must": "brig",
+		"brief": "What's left of her fleet. No captain, no orders, and the wind behind them. They've brought every fire pot they had."},
+	45: {"name": "Heavy Weather", "mods": ["storm"], "k": 0.86, "mix": {"saltback": 1.6, "crab": 2.4, "bellcrab": 1.4, "stormwing": 1.0, "urchin": 1.2}, "must": "saltback",
+		"brief": "That shell has a ship's anchor grown into it. A bell won't stop one of those and neither will a flare. You just have to hit it until it's done. Start early."},
+	46: {"name": "The Swell", "mods": [], "k": 0.95, "mix": {"skipper": 3.4, "stalker": 2.4, "urchin": 1.4, "stormwing": 1.0, "crab": 1.4}, "must": "stalker",
+		"brief": "There's a swell running in from the west now, right up to the ridge below the door. Anything that swims can use it. I'd want a bell on that side."},
+	47: {"name": "What the Mist Brings", "mods": ["fog"], "k": 0.95, "mix": {"mistbuoy": 2.4, "bellcrab": 2.2, "crab": 2.4, "stalker": 1.0, "moth": 0.8}, "must": "mistbuoy",
+		"brief": "Those buoys make their own weather. You can shoot the buoy, but you can't see what's walking beside it. A lamp will burn the mist away. So will the beam, and so will a flare."},
+	48: {"name": "Split the Light", "mods": ["snuffers"], "k": 1.00, "mix": {"crab": 4.0, "moth": 2.0, "mistbuoy": 1.2, "stormwing": 1.2, "urchin": 1.6}, "must": "mistbuoy",
+		"brief": "A crowd tonight, on the ground and over it. Rook and I have built something for crowds. One light, four ways out."},
+	49: {"name": "The Eye", "mods": ["calm"], "k": 0.0,
+		"brief": "The wind's stopped. Just like that. I don't trust it, but I'll take it. Sleep if you can."},
+	50: {"name": "The Ragwing", "mods": [], "k": 0.86, "mix": {"ragwing": 1.5, "moth": 1.6, "stormwing": 1.2, "crab": 1.8, "saltback": 0.6}, "must": "ragwing",
+		"brief": "It's as wide as the dock is long, and it flies along the roads like it's reading them. Lanterns go out underneath it. Nets will bring it down, if you've got enough of them."},
+	51: {"name": "Salt and Iron", "mods": ["ironshell", "gale"], "k": 0.90, "mix": {"saltback": 1.8, "bellcrab": 2.6, "urchin": 1.4, "mistbuoy": 1.0, "stormwing": 0.8}, "must": "saltback",
+		"brief": "Hard shells and a hard wind. Lamps for the shells. For the wind, keep the girl's boots by the door."},
+	52: {"name": "The Longest Crab Run", "mods": ["swarm"], "k": 1.15, "mix": {"crab": 7.0, "mistbuoy": 1.2, "saltback": 0.8, "moth": 1.0, "buoy": 0.8}, "must": "mistbuoy",
+		"brief": "Every crab from here to Stormhead is on the move, and I'd like to know what they're running from."},
+	53: {"name": "Gravesails", "mods": [], "k": 0.88, "mix": {"graveeel": 2.6, "skipper": 1.6, "stalker": 1.4, "crab": 1.6, "stormwing": 0.8}, "must": "graveeel",
+		"brief": "Sails, with nothing under them. That's what the pilots used to say before they turned round. It swims under everything we've got until a light finds it. Then it stops swimming."},
+	54: {"name": "Sails and Wings", "mods": ["snuffers", "fires"], "k": 1.05, "mix": {"brig": 1.6, "rowboat": 2.0, "ragwing": 1.0, "stormwing": 1.6, "moth": 1.4}, "must": "ragwing",
+		"brief": "Ships low, wings high. Don't look at one so long that you forget the other."},
+	55: {"name": "Black Gale", "mods": ["gale", "blackout"], "k": 1.00, "mix": {"stormwing": 1.6, "graveeel": 1.4, "bellcrab": 1.6, "skipper": 1.6, "mistbuoy": 1.0, "crab": 1.4}, "must": "graveeel",
+		"brief": "The gale has taken two panes out of the lamp room. I can mend it by morning, not before. No beam tonight."},
+	56: {"name": "Anchors Up", "mods": ["spring"], "k": 0.82, "mix": {"squid": 1.0, "graveeel": 1.2, "stalker": 1.4, "crab": 1.8, "bellcrab": 1.2}, "must": "squid",
+		"brief": "Spring tide, and something down there has pulled up its anchor and brought it along. It takes hold of one defence and keeps it shut. Hit it with the others until it lets go."},
+	57: {"name": "Everything That Flies", "mods": ["gale", "snuffers"], "k": 1.10, "mix": {"stormwing": 2.4, "ragwing": 1.4, "moth": 2.6, "crab": 0.8}, "must": "ragwing",
+		"brief": "Look up tonight. Then keep looking up."},
+	58: {"name": "The Siege", "mods": ["fog", "fires"], "k": 1.10, "mix": {"brig": 1.6, "rowboat": 2.0, "saltback": 1.4, "mistbuoy": 1.6, "squid": 0.8, "bellcrab": 1.0}, "must": "squid",
+		"brief": "Ships, shells, mist and fire, all at once. If the lighthouse were a harbour town, this is the night they'd write songs about."},
+	59: {"name": "Before the Light", "mods": ["storm", "snuffers"], "k": 1.12, "mix": {"ragwing": 1.0, "stormwing": 1.6, "graveeel": 1.4, "saltback": 1.2, "squid": 0.8, "mistbuoy": 1.0, "crab": 1.4}, "must": "ragwing",
+		"brief": "There's a light out in the west that isn't a light. It went on at Stormhead the night I left, and I've been pretending not to see it for forty years. It's coming tomorrow."},
+	60: {"name": "The Hollow Light", "mods": ["hollow"], "k": 1.05, "mix": {"stormwing": 1.4, "moth": 1.6, "graveeel": 0.8, "crab": 1.8, "bellcrab": 1.2, "skipper": 1.2, "mistbuoy": 0.6},
+		"brief": "That's Stormhead. That's my lighthouse. It learned to fly, and it's coming home. We are going to bring it down as gently as we can, and then I'm going to light it again."},
 }
 
 # Creatures with names. One comes last in the last wave of these nights, in place of ordinary ones worth the same,
@@ -150,7 +195,47 @@ const NAMED := {
 		"says": "I know that hull. The Marigold. My brother fished off her. He got out. She didn't."},
 	38: {"k": "stalker", "name": "The Reaper of the Bar", "hp": 4.4, "size": 1.5, "glass": 4, "tint": Color(0.72, 0.82, 1.0),
 		"says": "The pilots used to leave a coin on the bar for this one. It never took the coins."},
+	43: {"k": "stormwing", "name": "The Weathercock", "hp": 3.6, "size": 1.35, "glass": 4, "tint": Color(1.0, 0.86, 0.62),
+		"says": "It sat on the chimney of the Drowned Light for a year, turning round with the wind. People set their boats by it. That was a mistake."},
+	45: {"k": "saltback", "name": "Old Harbour Wall", "hp": 1.8, "size": 1.2, "glass": 4, "tint": Color(0.84, 0.90, 1.0),
+		"says": "They built a harbour on that one once. Nobody noticed until the harbour left."},
+	47: {"k": "mistbuoy", "name": "Nobody's Mark", "hp": 3.4, "size": 1.35, "glass": 4, "tint": Color(0.80, 1.0, 0.94),
+		"says": "A buoy that isn't on any chart, and never in the same place twice. The Navigator would like a word with it."},
+	50: {"k": "ragwing", "name": "The Quiet Sail", "hp": 1.8, "size": 1.2, "glass": 5, "tint": Color(0.80, 0.86, 1.0),
+		"says": "You don't hear it. That's how you know. Everything else goes quiet first."},
+	52: {"k": "crab", "name": "The Doorknocker's Brother", "hp": 16.0, "size": 2.1, "glass": 5, "tint": Color(1.0, 0.72, 0.56),
+		"says": "The Doorknocker had a brother. He's bigger, and I've just finished painting the door."},
+	53: {"k": "graveeel", "name": "The Undertaker", "hp": 2.4, "size": 1.25, "glass": 5, "tint": Color(0.86, 0.80, 1.0),
+		"says": "It follows ships. Not the ones that are sinking. The ones that are going to."},
+	56: {"k": "squid", "name": "What It Holds It Keeps", "hp": 2.0, "size": 1.25, "glass": 5, "tint": Color(1.0, 0.80, 0.86),
+		"says": "The anchor it carries is from the Marigold's sister. She's still attached, for all I know."},
+	58: {"k": "saltback", "name": "The Breakwater", "hp": 2.6, "size": 1.3, "glass": 6, "tint": Color(1.0, 0.84, 0.70),
+		"says": "Waves stop when they get to it. So do most things."},
+	59: {"k": "ragwing", "name": "The Long Shadow", "hp": 2.6, "size": 1.3, "glass": 6, "tint": Color(0.94, 0.76, 1.0),
+		"says": "It flies ahead of Stormhead, the way a pilot boat does. If we're quick it'll have nothing to report."},
 }
+
+# What to say on the morning after a lost night about whatever got through the most
+const LESSONS := {
+	"fly": "Only Beacon Lamps, Watchtowers and Prism Towers can hit what flies, and a Net Caster pulls it down to where everything can. Put more of those near the door, or swap a Harpoon for one.",
+	"crab": "They come in crowds. Fog Bells hold a crowd still, and an Anchor Mortar hits all of it at once.",
+	"urchin": "They roll when they are hurt. Stun them with a Fog Bell, and hit them hard while they are held.",
+	"bellcrab": "Their armour turns harpoons. Beacon Lamps burn straight through it.",
+	"boss": "It is slow. Put everything you have along the South Road, and Fog Bells where it stops to slam.",
+	"skipper": "They are quicker than anything you can aim. Fog Bells and Net Casters stop them.",
+	"raider": "Sink their boats before they land: Anchor Mortars do double damage to them. Click a burning defence to have it put out.",
+	"buoy": "Shoot them early, while they are among their friends and far from your defences.",
+	"stalker": "Nothing can aim at it under the water unless a Fog Bell or a flare finds it. Put a bell by the water.",
+	"wreckback": "It is very tough and very slow. Start hitting it as far out as you can: Anchor Mortars and Beacon Lamps.",
+	"captain": "He walks slowly. Keep Fog Bells and Beacon Lamps near the end of the road for him.",
+	"saltback": "Nothing slows it down, so start early: Beacon Lamps, Prism Towers and Anchor Mortars along its whole way.",
+	"mistbuoy": "Its mist hides what walks beside it. Beacon Lamps and Prism Towers burn the mist off, and so does a flare.",
+	"graveeel": "It swims in unseen. Fog Bells, Beacon Lamps and Prism Towers find it under the water: put some on the west side.",
+	"squid": "It holds one defence at a time. Keep others close enough to shoot it off.",
+}
+
+static func lesson(kind: String) -> String:
+	return LESSONS.get("fly" if G.ENEMIES[kind].fly else kind, "")
 
 static func named(d: int) -> Dictionary:
 	return NAMED.get(d, {})
@@ -167,20 +252,24 @@ static func mods(d: int) -> Array:
 static func mod_names(d: int) -> String:
 	var out: Array = []
 	for m in mods(d):
-		if not m in ["calm", "boss", "queen"]:
+		if not m in ["calm", "boss", "queen", "hollow"]:
 			out.append(MODS[m].name)
 	return ", ".join(out)
 
 # the painting shown with the Keeper's dusk briefing
 static func image(d: int) -> String:
 	var m: Array = mods(d)
+	if d in [42, 50, 53, 57]:
+		return {42: "golden_tree", 50: "west_winds", 53: "west_winds", 57: "west_winds"}[d]
 	if G.is_boss(d) and d > 20:
-		return "cinder_queen"
+		return "cinder_queen" if d == 40 else "hollow_light"
 	for k in ["boss", "calm", "raiders", "storm", "fog", "snuffers", "spring", "swarm", "ironshell", "fires", "blackout"]:
 		if k in m:
 			return {"boss": "boss_night", "calm": "island_sunset", "raiders": "stranger_panels", "storm": "fort_night",
 				"fog": "boat_fog", "snuffers": "defence_dusk", "spring": "tides", "swarm": "night_one", "ironshell": "fort_night",
 				"fires": "stranger_panels", "blackout": "fort_night"}[k]
+	if d > 2 * G.CHAPTER_DAYS:
+		return "golden_tree" if d < 50 else "west_winds"
 	if d > G.CHAPTER_DAYS:
 		return NIGHTS[d].get("scene", "dusk_sea") if NIGHTS.has(d) else "dusk_sea"
 	if d == 3:
@@ -190,5 +279,5 @@ static func image(d: int) -> String:
 	return "night_one"
 
 const SRC_NAMES := {"harpoon": "Harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "Watchtowers",
-	"mortar": "Anchor Mortars", "net": "Net Casters", "burst": "Bursting buoys",
+	"mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers", "burst": "Bursting buoys",
 	"beam": "Lighthouse beam", "flare": "Signal flares", "storm": "Lightning", "tide": "The turning tide"}

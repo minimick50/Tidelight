@@ -3,9 +3,9 @@ extends Node
 signal changed
 signal toast(text)
 
-const VERSION := "0.7-chapter2"
+const VERSION := "0.8-chapter3"
 const CHAPTER_DAYS := 20
-const LAST_DAY := 40              # the last day there is so far
+const LAST_DAY := 60              # the last day there is so far
 
 const SPRITE_H := {
 	"keeper": 2.3, "girl": 2.1, "seal": 1.15,
@@ -22,6 +22,9 @@ const SPRITE_H := {
 	"mortar_1": 2.4, "mortar_2": 2.6, "mortar_3": 2.8, "net_1": 2.8, "net_2": 3.0, "net_3": 3.2,
 	"skipper": 1.75, "raider": 2.25, "rowboat": 2.0, "buoy": 2.7, "brig": 9.4, "stalker": 1.75, "wreckback": 4.6, "flagship": 13.6, "captain": 3.0,
 	"boat_sail": 3.0,
+	"prism_1": 2.7, "prism_2": 3.1, "prism_3": 3.6,
+	"stormwing": 2.9, "saltback": 4.0, "mistbuoy": 3.1, "ragwing": 4.4, "graveeel": 2.5, "squid": 3.6, "hollow": 8.4,
+	"engineer": 2.25, "bench": 2.4, "helmcrab": 0.95, "wild_jelly": 1.0,
 }
 
 const TOWERS := {
@@ -38,6 +41,9 @@ const TOWERS := {
 		"dmg": [70.0, 112.0, 175.0], "rate": [3.6, 3.4, 3.2], "air": false, "ground": true, "unlock": 22, "splash": [2.0, 2.2, 2.5], "near": 3.5},
 	"net": {"name": "Net Caster", "desc": "Nets fast things and holds them. Pulls flyers down to where every defence can reach them.", "cost": [120, 140, 210], "range": [7.6, 8.2, 8.8],
 		"dmg": [14.0, 22.0, 34.0], "rate": [3.8, 3.5, 3.1], "air": true, "ground": true, "unlock": 25, "hold": [1.7, 2.1, 2.5], "catch": [1, 2, 3]},
+	# chapter 3
+	"prism": {"name": "Prism Tower", "desc": "Splits one light into several beams, each on a different creature. Air and ground. Burns through mist.", "cost": [190, 230, 330], "range": [7.4, 8.0, 8.8],
+		"dmg": [21.0, 34.0, 54.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 48, "beams": [2, 3, 4]},
 }
 # A defence at its highest level can be made a masterwork, one of two ways, from day 24
 const MASTER_DAY := 24
@@ -49,7 +55,12 @@ const MASTER := {
 	"watch": [{"id": "flak", "name": "Flak", "desc": "Shells burst and hurt everything close by."}, {"id": "rapid", "name": "Quick Hands", "desc": "Fires 30% faster."}],
 	"mortar": [{"id": "heavy", "name": "Heavy Anchor", "desc": "Lands wider, and stuns what it hits."}, {"id": "pair", "name": "Second Barrel", "desc": "Every other shot throws two."}],
 	"net": [{"id": "wide", "name": "Wide Net", "desc": "Catches two more at once."}, {"id": "tar", "name": "Tarred Net", "desc": "What is netted takes 40% more damage from everything."}],
+	"prism": [{"id": "fan", "name": "Wide Fan", "desc": "Two more beams."}, {"id": "focus", "name": "Gathered Light", "desc": "When there are fewer creatures than beams, the spare beams all turn on the nearest one."}],
 }
+# From day 45 Rook can tune a masterwork, three times over, for brass alone
+const TUNE_DAY := 45
+const TUNE_COST := [400, 700, 1000]
+const TUNE := 0.08
 const MAX_LEVEL_CH1 := 2
 
 const ENEMIES := {
@@ -68,11 +79,20 @@ const ENEMIES := {
 	"wreckback": {"name": "Wreckback", "hp": 1250.0, "speed": 0.72, "armor": 0.35, "reward": 34, "dmg": 5, "pts": 8.0, "fly": false, "h": "wreckback"},
 	"flagship": {"name": "The Cinder Queen", "hp": 13000.0, "speed": 1.1, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "flagship", "ship": true, "human": true},
 	"captain": {"name": "The Cinder Captain", "hp": 4600.0, "speed": 0.8, "armor": 0.2, "reward": 200, "dmg": 20, "pts": 0.0, "fly": false, "h": "captain", "human": true},
+	# chapter 3
+	"stormwing": {"name": "Stormwing", "hp": 230.0, "speed": 2.2, "armor": 0.0, "reward": 14, "dmg": 2, "pts": 3.6, "fly": true, "h": "stormwing"},
+	"saltback": {"name": "Saltback", "hp": 1380.0, "speed": 0.66, "armor": 0.4, "reward": 36, "dmg": 5, "pts": 9.0, "fly": false, "h": "saltback"},
+	"mistbuoy": {"name": "Mist Buoy", "hp": 430.0, "speed": 1.05, "armor": 0.2, "reward": 17, "dmg": 2, "pts": 4.4, "fly": false, "h": "mistbuoy"},
+	"ragwing": {"name": "Ragwing Manta", "hp": 900.0, "speed": 0.95, "armor": 0.1, "reward": 36, "dmg": 4, "pts": 9.0, "fly": true, "h": "ragwing"},
+	"graveeel": {"name": "Gravesail Eel", "hp": 720.0, "speed": 1.75, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 6.4, "fly": false, "h": "graveeel"},
+	"squid": {"name": "Anchor Squid", "hp": 640.0, "speed": 3.2, "armor": 0.15, "reward": 32, "dmg": 4, "pts": 7.6, "fly": false, "h": "squid"},
+	"hollow": {"name": "The Hollow Light", "hp": 26000.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
 }
 
-const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36}
+const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,
+	"stormwing": 43, "saltback": 45, "mistbuoy": 47, "ragwing": 50, "graveeel": 53, "squid": 56}
 
-const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10, 8: 22}
+const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10, 8: 22, 10: 42}
 
 const PETS := {
 	"seal": {"name": "The Seal", "desc": "Explores with the girl. Digs faster, sniffs out buried things, +20% brass from trips.", "home": "station", "sprite": "seal_34", "model": "seal"},
@@ -86,12 +106,37 @@ const PETS := {
 	"spearcrab": {"name": "Spear Crab", "desc": "Sharpens the harpoon bolts with its claws. Harpoons do +10% damage.", "home": "station", "sprite": "wild_spearcrab", "model": "wild_spearcrab", "catch": 9, "from": 17},
 	"tideeel": {"name": "Tide Eel", "desc": "Lights up the tide pool. Net Casters hold for 0.4s longer.", "home": "pool", "sprite": "wild_tideeel", "model": "wild_tideeel", "fish": true, "from": 24},
 	"otter": {"name": "Scout Otter", "desc": "Carries water in its bags. Fires on your defences burn out in just over half the time.", "home": "station", "sprite": "wild_otter", "model": "wild_otter", "catch": 7, "from": 31},
+	"jelly": {"name": "Lantern Jelly", "desc": "Its lamp drifts over the tide pool. Beacon Lamps and Prism Towers burn 8% hotter.", "home": "pool", "sprite": "wild_jelly", "model": "wild_jelly", "fish": true, "from": 44},
+	"helmcrab": {"name": "Helmet Crab", "desc": "Nothing gets through that helmet. Stunned defences wake up in two thirds of the time.", "home": "station", "sprite": "helmcrab", "model": "helmcrab", "catch": 9, "from": 51},
 }
 
 # where each pet is found, for the Pets list
 const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by boat", "wavecrab": "the Wreck Shallows, by boat",
 	"puffer": "Fishing, once the Tide Pool is dug", "kelpeel": "Fishing, once the Tide Pool is dug", "puffin": "Gull Rocks, from day 16",
-	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17", "tideeel": "Fishing, from day 24", "otter": "Raiders' Cove, from day 31"}
+	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17", "tideeel": "Fishing, from day 24", "otter": "Raiders' Cove, from day 31",
+	"jelly": "Fishing, from day 44", "helmcrab": "Stormhead, from day 51"}
+
+# What the Engineer can build at her bench: one of each pair, from the day it says
+const INVENT := [
+	{"day": 42, "cost": {"brass": 500, "glass": 6}, "two": [
+		{"id": "wicks", "name": "Self-Lighting Wicks", "desc": "A road lantern that goes out lights itself again after 15 seconds."},
+		{"id": "cups", "name": "Wind Cups", "desc": "In a storm or a gale, every defence reloads 15% faster."}]},
+	{"day": 45, "cost": {"brass": 650, "glass": 8}, "two": [
+		{"id": "wire", "name": "Steel Wire", "desc": "Nets hold everything half as long again."},
+		{"id": "springs", "name": "Coil Springs", "desc": "Harpoons reload 18% faster."}]},
+	{"day": 48, "cost": {"brass": 800, "glass": 10}, "two": [
+		{"id": "rocket", "name": "Rook's Rocket", "desc": "One more signal flare every night, and every flare lands half as wide again."},
+		{"id": "silver", "name": "Silvered Mirrors", "desc": "Beacon Lamps and Prism Towers burn 15% hotter."}]},
+	{"day": 51, "cost": {"brass": 950, "glass": 12}, "two": [
+		{"id": "mounts", "name": "Shock Mounts", "desc": "No defence stays stunned for more than two seconds."},
+		{"id": "rifled", "name": "Rifled Barrels", "desc": "Anchor Mortars and Watchtowers do 18% more damage."}]},
+	{"day": 54, "cost": {"brass": 1100, "glass": 14}, "two": [
+		{"id": "pumps", "name": "Deck Pumps", "desc": "A burning defence puts itself out in three seconds."},
+		{"id": "deepbell", "name": "Diving Bell", "desc": "Fog Bells reach 20% further, and what they find under the water stays found."}]},
+	{"day": 57, "cost": {"brass": 1300, "glass": 16}, "two": [
+		{"id": "battery", "name": "Storm Battery", "desc": "The lighthouse beam burns twice as hot."},
+		{"id": "boom", "name": "Harbour Boom", "desc": "The first 8 Light you would lose each night is not lost."}]},
+]
 
 var state := {}
 var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal"}
@@ -133,7 +178,7 @@ func new_state() -> Dictionary:
 		"pets": ["seal"], "boat_used": false, "trips": 0, "hut": false, "kills": 0, "station": false, "pool": false,
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
-		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
+		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "built": [], "woken": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
 	}
 
 func start_new() -> void:
@@ -144,7 +189,7 @@ func has_pet(p: String) -> bool:
 
 # the pets the Journal knows of so far
 func pets_known() -> Array:
-	return PETS.keys().filter(func(p): return int(PETS[p].get("from", 1)) <= CHAPTER_DAYS or int(state.get("day", 1)) > CHAPTER_DAYS or has_pet(p))
+	return PETS.keys().filter(func(p): return chapter(int(PETS[p].get("from", 1))) <= chapter(int(state.get("day", 1))) or has_pet(p))
 
 # how many times the boat can go out in a day
 func trips_per_day() -> int:
@@ -152,6 +197,32 @@ func trips_per_day() -> int:
 
 func has_relic(r: String) -> bool:
 	return r in state.get("relics", [])
+
+# has a relic been woken at the standing stones? Then it does more
+func woken(r: String) -> bool:
+	return r in state.get("woken", [])
+
+func wake_cost() -> Dictionary:
+	return {"glass": 5 + 2 * state.get("woken", []).size()}
+
+# one of the Engineer's inventions
+func built(id: String) -> bool:
+	return id in state.get("built", [])
+
+# which of a pair of inventions has been built, if either
+func invented(step: int) -> String:
+	for o in INVENT[step].two:
+		if built(o.id):
+			return o.id
+	return ""
+
+# how many of her pairs are waiting to be chosen from
+func inventions_waiting() -> int:
+	var n := 0
+	for i in INVENT.size():
+		if int(state.get("day", 1)) >= int(INVENT[i].day) and invented(i) == "":
+			n += 1
+	return n
 
 func explored(lid: String) -> bool:
 	return lid in state.get("explored", [])
@@ -169,7 +240,7 @@ func is_spring(day: int) -> bool:
 	return day % 14 == 0
 
 func is_boss(day: int) -> bool:
-	return day == 20 or day == 40
+	return day % CHAPTER_DAYS == 0
 
 func chapter(day: int) -> int:
 	return 1 + (day - 1) / CHAPTER_DAYS
@@ -210,11 +281,14 @@ func light_full() -> int:
 func finished() -> bool:
 	return int(state.get("day", 1)) > LAST_DAY
 
+const HP_LATE := 0.10
+
 func hp_scale(day: int) -> float:
 	# steep through chapter 1, gentler just after it because the new creatures are tougher to begin with, then steeper
 	# again as every defence becomes a masterwork
-	var later := float(maxi(day - 20, 0))
-	return 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later
+	# from chapter 3 it goes up by the same amount each day: by then there are many more of them as well
+	var later := float(clampi(day - 20, 0, 20))
+	return HP_LATE * float(maxi(day - 40, 0)) + 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later
 
 # ---------- saving ----------
 const SAVE_DIR := "user://saves/"

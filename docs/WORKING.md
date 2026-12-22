@@ -40,15 +40,16 @@ high lie exactly at high water and turn into a sheet of white foam: keep them un
 ## Tests
 `godot --headless --path . -- <test>`, each with its own XDG_DATA_HOME so saves never mix:
 - `--test-flows` trip, fishing, saving, losing and retrying
-- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2` the pages of chapter 2 and the panels at the pads
+- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2` and `=3` the pages of chapters 2 and 3 and the panels at the pads
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
 - `--test-play=<days>[,<seed>[,gentle|normal|fierce[,<first day>[,<brass>]]]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
-- `--test-tide=<1|11|21|31>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
-- `--test-trader=<first visit>,<last visit>` (0 to 12; nothing = all) the trader's shop, every offer and effect, with the real mouse too
-- `--test-chapter=<1|2>` the end of a chapter: what is shown, what is saved, where it goes next
+- `--test-tide=<1|11|21|31|41|51>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
+- `--test-trader=<first visit>,<last visit>` (0 to 22; nothing = all) the trader's shop, every offer and effect, with the real mouse too
+- `--test-chapter=<1|2|3>` the end of a chapter: what is shown, what is saved, where it goes next
+- `--test-daybreak` the mornings on which something new opens, reached from the night before, and the new things used at once
 - `--test-named=<from day>,<to day>` the creatures with names
-- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove>` a bot walks the island
-- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapter 2 played by a simple player from any day on; run four side by side (23,5  28,5  33,4  37,4)
+- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove|kites|stormhead>` a bot walks the island
+- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapters 2 and 3 played by a simple player from any day on; run four side by side (23,5  28,5  33,4  37,4; then 41 to 60)
 - `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
@@ -89,8 +90,7 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 
 ## Still to do
 1. Nobody has listened to the new sounds yet.
-2. Chapter 3 (days 41 on) is only designed, in DESIGN_120_DAYS.md. Its creatures are on the boards in design/boards (Stormwing, Saltback, Ragwing Manta,
-   Gravesail Eel, Anchor Squid, Prism Tower).
+2. Chapter 4 (days 61 on) is only designed, in DESIGN_120_DAYS.md. The Anchor Squid and the Prism Tower planned for it came in chapter 3 already.
 3. Half of the game's size is the Godot program itself. A build of Godot with only what the game uses would be about half as big, but it has to be tried on a real
    Windows computer before anyone is given it.
 
@@ -104,3 +104,23 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
   the otter, the eel), pieces2.py and isle_heron.py, isle_cove.py (the islands). Materials called fire and fire_core use shaders/fire3d.gdshader.
 - Portraits: `res://scripts/test/wares.tscn -- --chapter2`. Pictures for cards and cutscenes (skerries, cinder_queen, heron_point, raiders_cove) were taken in the game.
 - Lights: clean amber = good. Fire = the raiders. No light or violet = corruption.
+
+## Chapter 3, West Winds (days 41 to 60)
+- Story: since the Cinder Queen sank the wind has not stopped blowing from the west. It uncovers an island with a golden tree and a ring of stones, and it brings the
+  Engineer (Rook, day 41). What is coming is the Hollow Light: Stormhead, the lighthouse where the Keeper (K.) learned the work with the man who became the Cinder Captain (C.).
+  K. was away for oil, the wind held him back, the lamp ran dry and a ship was lost. Day 60: it is brought down and lit again. Told in the notes on Stormhead and letters 24 and 25.
+- Ground: zone 10 in map.gd (day 42), the lanes `gale` (always open, joins the West Causeway) and `swell` (deep water from the west, joins the South Road, from day 46), pads 22 to 26.
+  World._golden_isle stands the tree and the stones there; the bench and Rook are Game._refresh_engineer.
+- Creatures: the "chapter 3" part of enemy.gd. `_stoop` (Stormwing), `heavy` (Saltback), `mist` and `misted` (Mist Buoy, worked out in Director._mists), `over_lane` and `_soar`
+  (Ragwing Manta and the boss follow a road from above), the stalker branch (Gravesail Eel), `_squid`, `_hollow`. Director: `shade`, `squid_picks`, `hollow_dark`, `hollow_calls`, `_gust`.
+- Tower.stun is the only way to knock a defence out (inventions and the Helmet Crab shorten it); `grabbed` is the squid that has hold of it.
+- Prism Tower: `_split` in tower.gd; G.TOWERS.prism.beams. Rook's inventions: G.INVENT, G.built(id). Relics woken at the stones: G.woken(id), the text is `woken` in Levels.RELICS.
+  Both pages are scripts/game/bench.gd.
+- Tuning: G.TUNE, G.TUNE_COST; `tune` on Tower and in the saved towers. It is there to give brass somewhere to go once every defence is a masterwork.
+- Toughness: G.hp_scale goes up by HP_LATE a day from day 41. Five waves.
+- Islands: Kite Cliffs (`gusts` in its definition: the height above which the wind pushes; `kite` on a lantern sends its lamp up) and Stormhead. Pieces: blender/pieces3.py,
+  isle_kites.py, isle_stormhead.py.
+- Models: blender/storm.py (creatures), west.py (Prism Tower, Rook, pets, tree, stones, bench). Portraits: wares.tscn `-- --chapter3`. The pictures golden_tree, west_winds,
+  hollow_light, kite_cliffs, stormhead and stormhead_lit were taken in the game with the shooter's `eye` step.
+- Balance is only honest over an unbroken run (`--test-play=60,<seed>,normal,41,3000`, about 40 minutes): dropped cold into day 53 a player has none of the inventions and loses.
+- tools/finish.sh, mk.sh and mki.sh share one oven: never run two of them at once.

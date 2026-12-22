@@ -1,4 +1,4 @@
-"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
+"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2, and the wind and wings of chapter 3: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
 import numpy as np, subprocess, wave, os, sys
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio")
@@ -209,9 +209,36 @@ def landing():
 	x += np.sin(2 * np.pi * 120 * k) * np.exp(-k * 14) * (t > 0.10) * 0.8
 	save("landing", room(x, 0.4, 0.2), 0.7)
 
+def screech():
+	d = 0.85
+	t = T(d)
+	f = 1500 * np.exp(-t * 0.9) * (1 + 0.10 * np.sin(2 * np.pi * 31 * t)) * (0.72 + 0.28 * np.exp(-((t - 0.10) / 0.09) ** 2))
+	x = tone(f, t, [1, .7, .55, .4, .22, .12]) * (0.55 + 0.45 * np.sin(2 * np.pi * 47 * t))
+	x += 0.55 * (low(R.normal(size=len(t)), 5200, 1) - low(R.normal(size=len(t)), 1500, 1)) * np.exp(-t * 3)
+	x = low(x, 4600 * np.exp(-t * 0.9) + 700, 1) * np.clip(t / 0.03, 0, 1) * np.clip((d - t) / 0.4, 0, 1)
+	save("screech", room(np.tanh(x * 1.2), 0.9, 0.45), 0.55)
+
+def gust():
+	d = 2.4
+	t = T(d)
+	e = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.6
+	x = low(R.normal(size=len(t)), 260 + 900 * e, 2) * e
+	w = 420 + 260 * e + 40 * np.sin(2 * np.pi * 1.7 * t)
+	x = x / np.abs(x).max() + 0.10 * np.sin(2 * np.pi * np.cumsum(w) / SR) * e ** 2
+	save("gust", room(x, 0.6, 0.25), 0.6)
+
+def wake():
+	d = 2.6
+	t = T(d)
+	x = np.zeros(len(t))
+	for k, (f, at) in enumerate(((392.0, 0.0), (587.3, 0.16), (783.9, 0.32), (1174.7, 0.50), (1568.0, 0.70))):
+		u = np.maximum(0, t - at)
+		x += (np.sin(2 * np.pi * f * u) + 0.4 * np.sin(2 * np.pi * f * 2.01 * u) + 0.16 * np.sin(2 * np.pi * f * 3.98 * u)) * np.exp(-u * (2.0 + 0.4 * k)) * np.clip(u / 0.012, 0, 1) * (0.9 - 0.12 * k)
+	save("wake", room(x, 1.6, 0.6), 0.6)
+
 ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
 	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
-	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing}
+	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

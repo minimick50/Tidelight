@@ -576,6 +576,12 @@ static func put_text(page: Control, text: String, at: Vector2, width: float, fs 
 	return at.y + h
 
 # The same in somebody's handwriting (see Pen.HANDS).
+# the largest size, going down from fs, at which one line of text fits a width
+static func one_line(text: String, font: String, fs: int, w: float) -> int:
+	while fs > 12 and UI.font(font).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		fs -= 1
+	return fs
+
 static func put_hand(page: Control, text: String, at: Vector2, width: float, fs := 28.0, opt := {}) -> float:
 	var s := Scrawl.new()
 	s.setup(text, opt.get("hand", "keeper"), fs, width, opt.get("col", UI.INK), opt.get("align", HORIZONTAL_ALIGNMENT_LEFT), opt.get("lead", 1.3))
@@ -1155,6 +1161,13 @@ const NOTE_LOOK := {
 	"cove_1": {"paper": "burnt", "hand": "captain", "pic": "fireboat"},
 	"cove_2": {"paper": "log", "hand": "captain", "pic": "dousedlamp"},
 	"cove_3": {"paper": "copy", "hand": "girl", "pic": "brand"},
+	"kites_1": {"paper": "copy", "hand": "girl", "pic": "kite"},
+	"kites_2": {"paper": "stone", "hand": "carved", "pic": "kite"},
+	"kites_3": {"paper": "letter", "hand": "emm", "pic": "plume"},
+	"storm_1": {"paper": "stone", "hand": "carved"},
+	"storm_2": {"paper": "damp", "hand": "captain", "pic": "dousedlamp"},
+	"storm_3": {"paper": "torn", "hand": "captain", "pic": "bottle"},
+	"storm_4": {"paper": "log", "hand": "keeper", "pic": "dousedlamp"},
 }
 
 # tint, ruled lines, how ragged each side is (left, top, right, bottom), burnt, damp, stone
@@ -1389,6 +1402,12 @@ const RELIC_PAGE := {
 	"signals": {"does": "Everything does 15% more damage to ships.",
 		"from": "From the quartermaster's chest in Raiders' Cove.",
 		"hint": "In Raiders' Cove, in the chest between the tents. They will not walk where clean light falls."},
+	"windrose": {"does": "Everything that flies is a tenth slower. The wind will not carry it.",
+		"from": "From the box under the wind harp on Kite Cliffs.",
+		"hint": "On Kite Cliffs, in a box with no keyhole under the wind harp. Three lamps have to be up in the wind before it opens."},
+	"firstlamp": {"does": "Beacon Lamps and Prism Towers burn 12% hotter, lit from the oldest flame we have.",
+		"from": "From the strongroom at Stormhead. It has a dent in it. The dent was me.",
+		"hint": "At Stormhead, under the doorstep. The key went into the sea, and the sea gives things back. Light the rock first."},
 	"lens": {"does": "The lighthouse beam hits half as hard again and reaches 3 metres further.",
 		"from": "From the top of the Drowned Light, wrapped in oilcloth.",
 		"hint": "At the top of the Drowned Light. The door is stuck and the stairs are dark, so light the three lanterns on the path first."},
@@ -1397,7 +1416,9 @@ const RELIC_PAGE := {
 func _relics() -> Array:
 	var out: Array = [_relic_page.bind(["clapper", "compass"], true), _relic_page.bind(["feather", "wick", "lens"], false)]
 	if Levels.relics_known().size() > 5:
-		out.append(_relic_page.bind(["mirror", "signals"], false))
+		out.append(_relic_page.bind(["mirror", "signals"] + (["windrose"] if Levels.relics_known().size() > 7 else []), false))
+	if Levels.relics_known().size() > 7:
+		out.append(_relic_page.bind(["firstlamp"], false))
 	return out
 
 func _relic_page(page: Control, ids: Array, head: bool) -> void:
@@ -1432,7 +1453,7 @@ func _put_relic(page: Control, id: String, y: float) -> void:
 	var w := TEXT.x - x
 	if own:
 		var yy := put_text(page, str(Levels.RELICS[id].name), Vector2(x, y + 8), w, 26, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) + 4.0
-		yy = put_text(page, str(look.does), Vector2(x, yy), w, 21) + 6.0
+		yy = put_text(page, str(look.does) if not G.woken(id) else "Awake. " + str(Levels.RELICS[id].woken), Vector2(x, yy), w, 21) + 6.0
 		put_hand(page, str(look.from), Vector2(x, yy), w, 25.0, {"col": BROWN, "lead": 1.2})
 	else:
 		var yy := put_text(page, "Not found yet", Vector2(x, y + 8), w, 24, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 4.0
@@ -1541,10 +1562,35 @@ const BEASTS := {
 	"captain": {"pic": "captain_main", "says": "He was a keeper once. That is the part I cannot forgive.",
 		"does": "Lands from the last boat and walks up the road, throwing fire further than any of his crew and never running out of it. If he reaches the door the light goes out.",
 		"works": {"harpoon": ["poor", "Loses a fifth"], "bell": ["good", "Stun him: no fire"], "lamp": ["good", "Burns and slows him"], "watch": ["poor", "Half, less a fifth"], "mortar": ["good", "He walks slowly"], "net": ["poor", "Only slows him"], "beam": ["good", "Burns him"], "flare": ["good", "Burns and stuns him"]}},
+	"stormwing": {"pic": "stormwing_main", "says": "I have been dived at by gulls. This is not that.",
+		"does": "Flies in high, picks a defence near its way and drops on it. The one it hits is stunned for four seconds. From the moment it folds its wings until it has climbed away again, three seconds in all, everything can hit it.",
+		"works": {"harpoon": ["poor", "Only when it dives"], "bell": ["poor", "Only when it dives"], "lamp": ["good", "Burns and slows it"], "watch": ["good", "Aims at flyers first"], "mortar": ["none", "Too quick for it"], "net": ["good", "Pulls it to the ground"], "prism": ["good", "High or low"], "beam": ["good", "Burns it"], "flare": ["poor", "Burns it, no stun"]}},
+	"saltback": {"pic": "saltback_main", "says": "There is an anchor in it. Nobody put it there.",
+		"does": "The armour takes two fifths off most blows, and nothing slows it down: not a bell, not a flare, not a lamp. It simply keeps walking. If it reaches the door it takes five Light with it. Start hitting it early.",
+		"works": {"harpoon": ["poor", "Loses two fifths"], "bell": ["none", "Does not even look up"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less two fifths"], "mortar": ["good", "Too slow to miss"], "net": ["poor", "Holds it half as long"], "prism": ["good", "Halves the armour"], "beam": ["good", "Burns through armour"], "flare": ["poor", "Burns it, no stun"]}},
+	"mistbuoy": {"pic": "mistbuoy_main", "says": "It brings its own weather, and it is always the same weather.",
+		"does": "Mist hangs three metres round it. Whatever walks in the mist cannot be aimed at, though the buoy itself can. A lamp, a prism or the lighthouse beam burns the mist off in three or four seconds. A flare does it at once.",
+		"works": {"harpoon": ["poor", "Only the buoy itself"], "bell": ["good", "Rings through mist"], "lamp": ["good", "Burns the mist off"], "watch": ["poor", "Half damage"], "mortar": ["good", "Hits all in the mist"], "net": ["poor", "Only the buoy itself"], "prism": ["good", "Burns the mist off"], "beam": ["good", "Burns the mist off"], "flare": ["good", "Clears it at once"]}},
+	"ragwing": {"pic": "ragwing_main", "says": "You do not see it come. You see the lanterns go.",
+		"does": "Follows a road from high above it, slowly, and every second lantern goes out in its shadow. It takes four Light at the door. A net brings it down for a moment, and in that moment everything can reach it.",
+		"works": {"harpoon": ["none", "Not unless netted"], "bell": ["none", "Not unless netted"], "lamp": ["good", "Burns and slows it"], "watch": ["good", "Aims at flyers first"], "mortar": ["none", "Not unless netted"], "net": ["good", "Brings it down"], "prism": ["good", "One beam at least"], "beam": ["good", "Burns it"], "flare": ["poor", "Burns it, no stun"]}},
+	"graveeel": {"pic": "graveeel_main", "says": "Two sails and no ship. Turn round. That is what they taught us.",
+		"does": "Swims in where nothing can aim at it, faster than most things walk. A bell or a flare finds it for four seconds, and any lamp that falls on it keeps it found. Out of the water it glides along just above the ground.",
+		"works": {"harpoon": ["poor", "Loses a fifth"], "bell": ["good", "Finds it, stuns it"], "lamp": ["good", "Sees it under water"], "watch": ["poor", "Half, less a fifth"], "mortar": ["poor", "Often lands behind"], "net": ["good", "Holds it, once found"], "prism": ["good", "Sees it under water"], "beam": ["good", "Sees it under water"], "flare": ["good", "Finds it, stuns it"]}},
+	"squid": {"pic": "squid_main", "says": "It does not want the lamp. It wants something to hold.",
+		"does": "Comes up beside a defence near the water and holds it shut for fourteen seconds, or until it is killed. Then it lets go and tries one more. If it finds nothing to hold it makes for the dock and takes four Light.",
+		"works": {"harpoon": ["good", "Loses very little"], "bell": ["good", "Shakes it, hurts it"], "lamp": ["good", "Burns it"], "watch": ["poor", "Half damage"], "mortar": ["good", "It is not moving"], "net": ["none", "Holding is its trade"], "prism": ["good", "Burns it"], "beam": ["poor", "Often too far out"], "flare": ["good", "Burns it"]}},
+	"hollow": {"pic": "hollow_main", "says": "I know every stone of it. I scrubbed most of them.",
+		"does": "Stormhead, on the back of something that flies. It comes down the Gale Road in the last wave of day 60, stunning the three nearest defences every ten seconds and calling Stormwings. When half its health is gone it comes down low, and everything can reach it.",
+		"works": {"harpoon": ["poor", "Once it is low"], "bell": ["poor", "Once it is low"], "lamp": ["good", "All the way in"], "watch": ["good", "All the way in"], "mortar": ["good", "Once it is low"], "net": ["poor", "Only slows it"], "prism": ["good", "All the way in"], "beam": ["good", "All the way in"], "flare": ["good", "Burns it"]}},
 }
-const WORKS_NAMES := {"mortar": "Anchor Mortar", "net": "Net Caster", "harpoon": "Harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "Watchtower", "beam": "Lighthouse beam", "flare": "Signal flare"}
+# what the Prism Tower does to the creatures that were here before it
+const PRISM := {"crab": ["good", "Several at once"], "urchin": ["good", "Rolling or not"], "bellcrab": ["good", "Halves the armour"], "moth": ["good", "Several at once"], "boss": ["good", "Halves the armour"],
+	"skipper": ["good", "Cannot be outrun"], "raider": ["good", "All three at once"], "rowboat": ["good", "Burns it"], "buoy": ["good", "Sets off the lot"], "brig": ["poor", "Seldom in reach"],
+	"stalker": ["good", "Once it is out"], "wreckback": ["good", "Gets the crabs too"], "flagship": ["poor", "Seldom in reach"], "captain": ["good", "Burns him"]}
+const WORKS_NAMES := {"prism": "Prism Tower", "mortar": "Anchor Mortar", "net": "Net Caster", "harpoon": "Harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "Watchtower", "beam": "Lighthouse beam", "flare": "Signal flare"}
 
-const WORKS_ORDER := ["harpoon", "bell", "lamp", "watch", "mortar", "net", "beam", "flare"]
+const WORKS_ORDER := ["harpoon", "bell", "lamp", "watch", "mortar", "net", "prism", "beam", "flare"]
 
 static func met(kind: String) -> bool:
 	return G.state.get("seen", {}).has(kind)
@@ -1554,31 +1600,31 @@ static func sent_back(kind: String) -> int:
 
 func _creatures() -> Array:
 	var out: Array = []
-	var later := int(G.state.day) > G.CHAPTER_DAYS
-	var kinds: Array = G.ENEMIES.keys().filter(func(k): return later or not _new_kind(k))
-	var old: Array = kinds.filter(func(k): return not _new_kind(k))
-	var fresh: Array = kinds.filter(_new_kind)
-	out.append(_beast_list.bind(old, true))
-	for i in range(0, fresh.size(), 5):
-		out.append(_beast_list.bind(fresh.slice(i, i + 5), false))
+	var now := G.chapter(int(G.state.day))
+	var kinds: Array = G.ENEMIES.keys().filter(func(k): return kind_chapter(k) <= now)
+	out.append(_beast_list.bind(kinds.filter(func(k): return kind_chapter(k) == 1), 0))
+	for ch in range(2, now + 1):
+		var these: Array = kinds.filter(func(k): return kind_chapter(k) == ch)
+		for i in range(0, these.size(), 5):
+			out.append(_beast_list.bind(these.slice(i, i + 5), ch * 2 - 3 + mini(i, 1)))
 	for k in kinds:
 		out.append(_beast_page.bind(k))
-	out.append(_names_page.bind(1))
-	if later:
-		out.append(_names_page.bind(2))
+	for ch in range(1, now + 1):
+		out.append(_names_page.bind(ch))
 	return out
 
-# a creature, or a raider, that only comes from chapter 2 on
-static func _new_kind(k: String) -> bool:
-	return int(G.ENEMY_UNLOCK.get(k, 1)) > G.CHAPTER_DAYS or k in ["raider", "flagship", "captain"]
+# the chapter in which a creature, or a raider, first comes
+static func kind_chapter(k: String) -> int:
+	return {"raider": 2, "flagship": 2, "captain": 2, "hollow": 3}.get(k, G.chapter(int(G.ENEMY_UNLOCK.get(k, 1))))
 
 static func _look(k: String) -> String:
 	return "clean" if G.ENEMIES[k].has("human") else "corrupt"
 
 # the creatures the Keeper knows by name, and which of them have been sent home
 func _names_page(page: Control, chapter: int) -> void:
-	var y := put_title(page, "Creatures with Names" if chapter == 1 else "More of Them", "The Keeper has met them before." if chapter == 1 else "The Keeper wishes he had not.") + 2.0
-	var step := 84.0 if chapter == 1 else 79.0
+	var y := put_title(page, ["Creatures with Names", "More of Them", "And Still More"][chapter - 1], ["The Keeper has met them before.", "The Keeper wishes he had not.", "The Keeper has stopped being surprised."][chapter - 1]) + 2.0
+	var step := 84.0 if chapter == 1 else (79.0 if chapter == 2 else 62.0)
+	var tall := minf(step - 1.0, 78.0)
 	var got: Array = G.state.get("named", [])
 	for d in Nights.NAMED:
 		if G.chapter(int(d)) != chapter:
@@ -1587,10 +1633,10 @@ func _names_page(page: Control, chapter: int) -> void:
 		var name := str(n.name)
 		var beaten := name in got
 		var heard := beaten or int(G.state.day) >= int(d)
-		put_wash(page, Rect2(4, y, 108, 78), Color(0.44, 0.36, 0.56, 0.36) if heard else Color(0.45, 0.38, 0.30, 0.28), 5.0 + float(d))
-		put_beast(page, _beast_pic(str(n.k)), Rect2(12, y + 2, 92, 72), "corrupt" if heard else "dark", {"col": Color(1, 1, 1, 1.0 if heard else 0.55)})
+		put_wash(page, Rect2(4, y, 108, tall), Color(0.44, 0.36, 0.56, 0.36) if heard else Color(0.45, 0.38, 0.30, 0.28), 5.0 + float(d))
+		put_beast(page, _beast_pic(str(n.k)), Rect2(12, y + 2, 92, tall - 6.0), "corrupt" if heard else "dark", {"col": Color(1, 1, 1, 1.0 if heard else 0.55)})
 		if heard:
-			put_text(page, name, Vector2(126, y + 4), 250, 22, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+			put_text(page, name, Vector2(126, y + 4), 270, one_line(name, "Cinzel", 22, 262.0), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
 			put_text(page, "Sent home" if beaten else "Still out there", Vector2(TEXT.x - 130, y + 8), 122, 18, {"align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.20, 0.38, 0.16) if beaten else Color(0.55, 0.16, 0.10)})
 			put_text(page, "Night %d. As tough as %d of its kind. Drops %d glass." % [int(d), int(round(float(n.hp))), int(n.glass)], Vector2(126, y + 34), TEXT.x - 134, 18, {"col": BROWN})
 		else:
@@ -1599,8 +1645,11 @@ func _names_page(page: Control, chapter: int) -> void:
 		put_line(page, y - 2.0, 126.0, TEXT.x - 10.0, 0.18)
 
 # the first page: everything at a glance
-func _beast_list(page: Control, kinds: Array, first: bool) -> void:
-	var y := put_title(page, "Creatures" if first else ("Sails and Shells" if "skipper" in kinds else "The Big Ones"), "What the dark tide sends up the beach." if first else "What came with the burning sails." if "skipper" in kinds else "Hard to stop, and harder to forget.") + 4.0
+func _beast_list(page: Control, kinds: Array, which: int) -> void:
+	var first := which == 0
+	var head: Array = [["Creatures", "What the dark tide sends up the beach."], ["Sails and Shells", "What came with the burning sails."], ["The Big Ones", "Hard to stop, and harder to forget."],
+		["On the West Wind", "What the weather brought."], ["Out of the Deep", "Things that should have stayed there."]][which]
+	var y := put_title(page, head[0], head[1]) + 4.0
 	var all := int(G.state.get("kills", 0))
 	var known := 0
 	for k in G.ENEMIES:
@@ -1614,7 +1663,7 @@ func _beast_list(page: Control, kinds: Array, first: bool) -> void:
 			put_text(page, str(sent_back(k)), Vector2(TEXT.x - 120, y + 2), 108, 36, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.30, 0.17, 0.06)})
 			put_text(page, "sent back", Vector2(TEXT.x - 120, y + 46), 108, 18, {"align": HORIZONTAL_ALIGNMENT_RIGHT, "col": BROWN})
 			if G.ENEMIES[k].fly:
-				put_text(page, "Flies", Vector2(136, y + 42), 260, 19, {"col": BROWN})
+				put_text(page, "Flies. Takes %d Light at the door" % int(G.ENEMIES[k].dmg) if not k in Enemy.BOSSES else "Flies. Puts out the light", Vector2(136, y + 42), 270, 19, {"col": BROWN})
 			else:
 				var harm := "Takes %d Light if it gets to the door" % int(G.ENEMIES[k].dmg)
 				if G.ENEMIES[k].has("ship"):
@@ -1659,7 +1708,7 @@ func _beast_page(page: Control, kind: String) -> void:
 	var big := kind in Enemy.BOSSES
 	var hp := (float(info.hp) if big else float(info.hp) * G.hp_scale(int(G.state.day))) * (G.boss_tough() if big else G.night_tough(int(G.state.day)))
 	var rows := [["Health tonight", str(int(round(hp)))], ["Armour", "none" if float(info.armor) <= 0.0 else "%d%%" % int(round(float(info.armor) * 100.0))],
-		["Pace", "%.1f m a second" % float(info.speed)], ["Light it takes", ("all of it" if kind in ["boss", "captain"] else str(int(info.dmg))) if not info.has("ship") else ("none" if kind == "rowboat" else ("1 a hit" if kind == "brig" else "2 a hit"))]]
+		["Pace", "%.1f m a second" % float(info.speed)], ["Light it takes", ("all of it" if kind in ["boss", "captain", "hollow"] else str(int(info.dmg))) if not info.has("ship") else ("none" if kind == "rowboat" else ("1 a hit" if kind == "brig" else "2 a hit"))]]
 	var yy := y + 90.0
 	for r in rows:
 		put_text(page, r[0], Vector2(x + 4, yy), w - 8, 19, {"col": BROWN})
@@ -1672,21 +1721,27 @@ func _beast_page(page: Control, kind: String) -> void:
 	if (b.works as Dictionary).is_empty():
 		return
 	# what works against it, in two columns
-	var works: Dictionary = b.works
-	var ds: Array = WORKS_ORDER.filter(func(d): return works.has(d) and (not G.TOWERS.has(d) or int(G.TOWERS[d].unlock) <= G.CHAPTER_DAYS or int(G.state.day) > G.CHAPTER_DAYS))
-	var rows2 := ceili(ds.size() / 2.0)
+	var works: Dictionary = b.works.duplicate()
+	if PRISM.has(kind):
+		works["prism"] = PRISM[kind]
+	var ds: Array = WORKS_ORDER.filter(func(d): return works.has(d) and (not G.TOWERS.has(d) or G.chapter(int(G.TOWERS[d].unlock)) <= G.chapter(int(G.state.day))))
+	# ...or in three once there are nine of them
+	var cols := 2 if ds.size() < 9 else 3
+	var rows2 := ceili(ds.size() / float(cols))
 	var step := 50.0 if rows2 <= 3 else 43.0
 	var top := maxf(y, TEXT.y - step * rows2 - 12.0)
 	put_line(page, top - 3.0, 0.0, TEXT.x, 0.22)
 	var i := 0
 	for d in ds:
-		var sort: String = b.works[d][0]
-		var at := Vector2((TEXT.x * 0.5 + 6.0) * (i / rows2), top + 6.0 + step * (i % rows2))
+		var sort: String = works[d][0]
+		var at := Vector2((TEXT.x / cols + 6.0) * (i / rows2), top + 6.0 + step * (i % rows2))
 		var col: Color = {"good": Color(0.24, 0.38, 0.14), "poor": Color(0.55, 0.38, 0.12), "none": RUST}[sort]
 		var tight := rows2 > 3
-		put_icon(page, d, at + Vector2(2 if tight else 0, 3), 32.0 if tight else 36.0, Color(col, 0.95))
-		put_text(page, WORKS_NAMES[d], at + Vector2(46, -5 if tight else -2), 214, 18 if tight else 20, {"font": "AlegreyaSans-Bold"})
-		put_text(page, str(b.works[d][1]), at + Vector2(46, 14 if tight else 21), 214, 17 if tight else 19, {"col": col})
+		put_icon(page, d, at + Vector2(2 if tight else 0, 3), (32.0 if tight else 36.0) if cols == 2 else 30.0, Color(col, 0.95))
+		var wide := 214.0 if cols == 2 else 138.0
+		var inset := 46.0 if cols == 2 else 38.0
+		put_text(page, WORKS_NAMES[d], at + Vector2(inset, -5 if tight else -2), wide, one_line(WORKS_NAMES[d], "AlegreyaSans-Bold", 18 if tight else 20, wide - 10.0), {"font": "AlegreyaSans-Bold"})
+		put_text(page, str(works[d][1]), at + Vector2(inset, 14 if tight else 21), wide, one_line(str(works[d][1]), "Alegreya", 17 if tight else 19, wide - 4.0), {"col": col})
 		i += 1
 
 func _unmet_page(page: Control, kind: String) -> void:
@@ -1705,11 +1760,17 @@ const HOME_AT := Vector2(0.200, 0.600)
 const BEARINGS_2 := {"drowned": Vector2(0.200, 0.130), "garden": Vector2(0.515, 0.125), "heron": Vector2(0.515, 0.455), "gulls": Vector2(0.515, 0.820),
 	"wreck": Vector2(0.835, 0.150), "reef": Vector2(0.835, 0.470), "cove": Vector2(0.835, 0.800)}
 
+# and once more, smaller, for nine
+const BEARINGS_3 := {"stormhead": Vector2(0.170, 0.095), "drowned": Vector2(0.500, 0.095), "garden": Vector2(0.830, 0.095), "kites": Vector2(0.500, 0.340), "wreck": Vector2(0.830, 0.340),
+	"heron": Vector2(0.500, 0.585), "reef": Vector2(0.830, 0.585), "gulls": Vector2(0.500, 0.830), "cove": Vector2(0.830, 0.830)}
+
 static func _bearing(lid: String) -> Vector2:
-	return BEARINGS_2[lid] if Levels.known().size() > 5 else BEARINGS[lid]
+	var n := Levels.known().size()
+	return BEARINGS_3[lid] if n > 7 else (BEARINGS_2[lid] if n > 5 else BEARINGS[lid])
 # what is drawn on a chart, for each kind of set piece in Levels
 const LANDMARKS := {"arch": 25.0, "hull": 44.0, "mast": 34.0, "nest": 22.0, "column": 22.0, "statue": 36.0, "broken_light": 46.0,
-	"buoy_light": 34.0, "tree": 26.0, "pier": 26.0, "claw_shell": 30.0, "burnt_boat": 32.0, "heron_light": 46.0, "upturned": 28.0, "tent": 26.0, "fire_pit": 26.0, "skull_gate": 28.0}
+	"buoy_light": 34.0, "tree": 26.0, "pier": 26.0, "claw_shell": 30.0, "burnt_boat": 32.0, "heron_light": 46.0, "upturned": 28.0, "tent": 26.0, "fire_pit": 26.0, "skull_gate": 28.0,
+	"mill": 42.0, "kite_shed": 32.0, "wind_harp": 32.0, "stump": 44.0, "lost_house": 32.0, "bell_frame": 28.0}
 const FOUND_MARKS := {"note": "Notes", "chest": "Chests", "lantern": "Old lanterns", "pet": "Friends", "chart": "Charts", "key": "Keys"}
 
 static var _lands := {}
@@ -1789,10 +1850,10 @@ func _bay_page(page: Control) -> void:
 		var on := G.explored(lid)
 		var from := int(Levels.DEFS[lid].from_day)
 		var open := int(G.state.day) >= from
-		var s := Vector2(136, 104)
+		var s := Vector2(136, 104) if Levels.known().size() < 8 else Vector2(118, 90)
 		_put_chart(page, lid, Rect2(p - s * 0.5, s), 1.0 if on else 0.0, true)
-		var w := 190.0
-		var yy := put_text(page, str(Levels.DEFS[lid].name), p + Vector2(-w * 0.5, 43), w, 19, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
+		var w := 190.0 if s.x > 120.0 else 170.0
+		var yy := put_text(page, str(Levels.DEFS[lid].name), p + Vector2(-w * 0.5, s.y * 0.5 - (9.0 if s.x > 120.0 else 4.0)), w, 19 if s.x > 120.0 else one_line(str(Levels.DEFS[lid].name), "Cinzel", 17, 164.0), {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
 		var note := "%d of %d found" % [found_on(lid), finds(lid).size()]
 		if not on:
 			note = "Not explored yet" if open else "Fog, until day %d" % from
@@ -1830,7 +1891,7 @@ func _island_page(page: Control, lid: String) -> void:
 	# how much of it has been found
 	var all := finds(lid).size()
 	var got := found_on(lid)
-	put_text(page, "%d of %d found" % [got, all], Vector2(0, y), 170, 23, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+	put_text(page, "%d of %d found" % [got, all], Vector2(0, y), 176, one_line("%d of %d found" % [got, all], "Cinzel", 23, 172.0), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
 	_put_gauge(page, Rect2(182, y + 8, TEXT.x - 184, 18), float(got) / maxf(1.0, all))
 	y += 38.0
 	var sorts := {}
@@ -1888,7 +1949,7 @@ static func _put_gauge(page: Control, r: Rect2, k: float) -> void:
 # ---------- Nights ----------
 const ROWS := 10
 const WEATHER := {"fog": "fog", "storm": "storm", "swarm": "swarm", "spring": "spring", "snuffers": "snuffers", "ironshell": "ironshell",
-	"raiders": "raiders", "calm": "calm", "boss": "boss", "fires": "flames", "blackout": "dark", "queen": "raiders"}
+	"raiders": "raiders", "calm": "calm", "boss": "boss", "fires": "flames", "blackout": "dark", "queen": "raiders", "gale": "gale", "hollow": "boss"}
 
 static func night_entry(d: int) -> Dictionary:
 	for e in G.state.get("night_log", []):
@@ -2405,6 +2466,9 @@ const ART := {
 	"lamp": [Vector2(48, 48), '<path d="M15 16 h18 l3 20 h-24 Z" fill="#fff" fill-opacity=".28"/><path d="M18 16 q6 -10 12 0 M12 41 h24 M24 21 c4 5 4 10 0 11 c-4 -1 -4 -6 0 -11"/>', 3.0],
 	"watch": [Vector2(48, 48), '<path d="M15 43 L18 20 h12 l3 23 Z" fill="#fff" fill-opacity=".28"/><path d="M14 20 h20 v-7 h-20 Z M17 13 L24 5 L31 13 M34 16 h9 M20 30 h8"/>', 3.0],
 	"mortar": [Vector2(48, 48), '<path d="M10 40 h28 l-4 -9 h-20 Z M14 30 L22 10 L35 15 L27 34 Z" fill="#fff" fill-opacity=".28"/><path d="M20 9 L37 15.5 M30 5 v-1 M36 8 l3 -4 M10 44 h28"/>', 3.0],
+	"prism": [Vector2(48, 48), '<path d="M16 44 L19 26 H29 L32 44 Z M17 26 V15 H31 V26 Z" fill="#fff" fill-opacity=".28"/><path d="M17 15 Q24 5 31 15 M24 26 V15 M12 17 L4 12 M12 22 L3 23 M36 17 L44 12 M36 22 L45 23"/>', 3.0],
+	"gale": [Vector2(48, 48), '<path d="M4 16 H28 a6 6 0 1 0 -6 -6 M4 25 H38 a6.5 6.5 0 1 1 -6.5 6.5 M8 34 H22 a5 5 0 1 1 -5 5"/>', 3.0],
+	"kite": [Vector2(120, 170), '<g stroke="#2a180a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M62 8 L104 52 L58 104 L18 44 Z" fill="#e8d3a0"/><path d="M62 8 L18 44 L60 49 Z M58 104 L104 52 L60 49 Z" fill="#cf6a35"/><path d="M62 8 L58 104 M18 44 L104 52" fill="none"/><path d="M58 104 C78 122 40 132 60 150 C66 156 62 162 54 166" fill="none"/><path d="M66 116 l12 -5 l-2 13 Z M50 134 l-13 -5 l3 13 Z M64 152 l12 -4 l-3 12 Z" fill="#5fa39c"/></g>'],
 	"net": [Vector2(48, 48), '<path d="M8 14 Q24 2 40 14 L36 38 Q24 46 12 38 Z" fill="#fff" fill-opacity=".28"/><path d="M8 14 Q24 24 40 14 M10 26 Q24 35 38 26 M18 9 L20 42 M30 9 L28 42"/>', 3.0],
 	"flames": [Vector2(48, 48), '<path d="M24 5 C28 14 38 18 37 30 C36 39 30 43 24 43 C17 43 11 38 11 30 C11 24 15 21 16 15 C20 18 21 21 21 24 C24 19 25 12 24 5 Z" fill="#fff" fill-opacity=".28"/><path d="M24 43 C19 39 20 33 24 29 C28 33 29 39 24 43"/>', 3.0],
 	"dark": [Vector2(48, 48), '<path d="M19 43 L21 21 h6 l2 22 Z M20 21 v-7 h8 v7 M20 14 L24 8 L28 14" fill="#fff" fill-opacity=".28"/><path d="M6 40 L42 8"/>', 3.0],
@@ -2452,6 +2516,14 @@ const ART := {
 	"m_claw_shell": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 40 C4 26 10 14 20 12 C20 4 38 4 40 18 C36 16 32 18 32 22 C36 24 36 30 32 34 C28 28 22 28 20 34 C18 38 14 42 8 40 Z" fill="#8d7f86"/></g>'],
 	"m_heron_light": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 43 L18 18 H30 L33 43 Z"/><path d="M17 26 H31 L31.6 32 H16.4 Z" fill="#5fa39c"/><path d="M15 18 H33 M19 18 V11 H29 V18"/><path d="M17 11 Q24 1 31 11 Z" fill="#7fb09a"/><path d="M32 43 V33 L38 28 L44 33 V43 Z" fill="#c9b48a"/></g>'],
 	"m_upturned": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32 Q12 14 24 14 Q36 14 44 32 Z" fill="#7fa39c"/><path d="M12 32 L10 42 M36 32 L38 42 M14 24 H34 M4 32 H44" fill="none"/></g>'],
+	"m_mill": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 44 L18 20 H30 L33 44 Z"/><path d="M16 20 Q24 9 32 20 Z" fill="#5fa39c"/><path d="M24 17 L6 8 L10 3 Z M24 17 L42 26 L38 31 Z M24 17 L33 1 L38 5 Z M24 17 L15 33 L10 29 Z" fill="#cf6a35"/></g>'],
+	"m_kite_shed": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 42 V22 H40 V42 Z"/><path d="M4 24 L10 11 H40 L45 24 Z" fill="#5fa39c"/><path d="M14 42 V28 H34 V42" fill="#6b5546"/></g>'],
+	"m_wind_harp": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 42 C6 22 14 8 24 5 C34 8 42 22 36 42" stroke-width="3.4"/><path d="M9 42 H39 M17 40 L21 12 M24 40 V8 M31 40 L27 12"/></g>'],
+	"m_stump": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M9 43 L11 24 L16 30 L20 17 L26 26 L31 14 L37 27 L39 43 Z"/><path d="M11 35 H38" fill="none" stroke="#5fa39c" stroke-width="4"/><path d="M20 43 V37 Q24 32 28 37 V43" fill="#6b5546"/></g>'],
+	"m_lost_house": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M6 42 V22 L12 26 L16 18 L22 27 L28 22 V10 H36 V24 L42 20 V42 Z"/><path d="M14 42 V33 H21 V42" fill="#6b5546"/></g>'],
+	"m_bell_frame": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#7fb09a"><path d="M10 44 L15 8 M38 44 L33 8 M9 9 H39" fill="none" stroke-width="3.4"/><path d="M16 34 Q19 30 19 22 Q19 15 24 15 Q29 15 29 22 Q29 30 32 34 Z"/><path d="M24 34 L23 27" fill="none"/></g>'],
+	"r_windrose": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a4"/><stop offset=".45" stop-color="#d09f48"/><stop offset="1" stop-color="#6d4415"/></linearGradient><linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a1e"/><stop offset="1" stop-color="#4c2d0c"/></linearGradient></defs><ellipse cx="82" cy="150" rx="46" ry="5" fill="#3a2410" opacity=".18"/><g stroke="#2a180a" stroke-linejoin="round" stroke-width="3"><path fill-rule="evenodd" d="M80 22 a56 56 0 1 1 -.1 0 Z M80 33 a45 45 0 1 0 .1 0 Z" fill="url(#b)"/><path d="M80 4 L91 67 L154 78 L91 89 L80 152 L69 89 L6 78 L69 67 Z" fill="url(#b)"/><path d="M80 4 L80 78 L91 67 Z M154 78 L80 78 L91 89 Z M80 152 L80 78 L69 89 Z M6 78 L80 78 L69 67 Z" fill="url(#d)"/><path d="M112 46 L88 70 M112 110 L88 86 M48 110 L72 86 M48 46 L72 70" fill="none" stroke-width="5"/><circle cx="80" cy="78" r="10" fill="#5fa39c"/></g><path d="M44 46 Q60 30 80 30" fill="none" stroke="#fff4d0" stroke-width="3" stroke-linecap="round" opacity=".8"/>'],
+	"r_firstlamp": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74491a"/><stop offset=".3" stop-color="#f6d48b"/><stop offset=".62" stop-color="#c8923d"/><stop offset="1" stop-color="#5f3a11"/></linearGradient><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffdf8e" stop-opacity=".95"/><stop offset=".5" stop-color="#ffc55e" stop-opacity=".35"/><stop offset="1" stop-color="#ffc55e" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="86" r="70" fill="url(#g)"/><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M56 44 Q80 -10 104 44" fill="none" stroke-width="4"/><path d="M58 60 L66 42 H94 L102 60 Z" fill="url(#b)"/><path d="M62 60 H98 L104 122 H56 Z" fill="#fff0c0" fill-opacity=".75"/><path d="M80 74 C94 92 92 112 80 116 C68 112 66 92 80 74 Z" fill="#ffb545"/><path d="M80 90 C87 99 86 110 80 112 C74 110 73 99 80 90 Z" fill="#fff6d6" stroke-width="1.6" stroke="#e09a30"/><path d="M50 122 H110 L114 146 H46 Z" fill="url(#b)"/><path d="M68 60 L62 122 M92 60 L98 122" fill="none"/><path d="M94 130 q8 3 6 10" fill="none"/></g><path d="M60 134 l5 6 l-5 0 M70 132 v9 M70 137 l6 -5 M70 137 l6 4" fill="none" stroke="#5f3a11" stroke-width="2"/>'],
 	"m_tent": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40 L24 9 L42 40 Z" fill="#6b5546"/><path d="M24 9 L20 40 L30 40 Z" fill="#2c211b"/><path d="M21 4 L27 14 M27 4 L21 14" fill="none"/></g>'],
 	"m_fire_pit": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 C27 15 36 19 35 29 C34 36 29 38 24 38 C18 38 13 35 13 28 C13 22 17 20 18 14 C21 17 22 19 22 22 C24 18 25 12 24 6 Z" fill="#e2703a"/><path d="M8 42 L40 36 M8 36 L40 42" fill="none" stroke-width="3.4"/></g>'],
 	"m_skull_gate": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 44 V12 M38 44 V12 M5 15 H43" fill="none" stroke-width="3.6"/><path d="M17 14 Q17 5 24 5 Q31 5 31 14 Q31 18 28 19 V23 H20 V19 Q17 18 17 14 Z" fill="#efe0bb"/><circle cx="21" cy="13" r="1.6" fill="#3a2410"/><circle cx="27" cy="13" r="1.6" fill="#3a2410"/></g>'],

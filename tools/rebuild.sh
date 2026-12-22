@@ -12,11 +12,11 @@ export -f job; export S P
 L=$S/logs/rb_jobs.txt; : > $L
 for g in $G; do case $g in
   home) printf 'world.py road\nworld.py plaza\nworld.py west\nworld.py pads\nworld.py dock\nworld.py island %s\n' "$FAST" >> $L;;
-  things) printf 'buildings.py\ntowers.py\ntowers2.py\ntrader.py\nflotsam.py\n' >> $L;;
-  creatures) printf 'creatures.py\ndeep.py\nraiders.py\n' >> $L;;
+  things) printf 'buildings.py\ntowers.py\ntowers2.py\ntrader.py\nflotsam.py\nwest.py\n' >> $L;;
+  creatures) printf 'creatures.py\ndeep.py\nraiders.py\nstorm.py\n' >> $L;;
   people) printf "people.py\npets.py\ncrew.py\n" >> $L;;
   nights) printf 'nights.py\n' >> $L;;
-  isles) for l in reef wreck gulls garden drowned heron cove; do echo "explore.py $l $FAST" >> $L; done; echo "explore.py items" >> $L;;
+  isles) for l in reef wreck gulls garden drowned heron cove kites stormhead; do echo "explore.py $l $FAST" >> $L; done; echo "explore.py items" >> $L;;
   *) echo "$g" >> $L;;
 esac; done
 touch $S/logs/rb_start

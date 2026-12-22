@@ -48,6 +48,20 @@ const SCRIPTS := {
 		{"scene": "lighthouse_stages", "text": "The Keeper hangs the stolen lamp on the wall, lit, and goes to bed for a day and a half.", "from": [1.04, 0.0, 0.0], "to": [1.14, 0.02, 0.0]},
 		{"scene": "four_islands", "text": "Somewhere north of the last chart, a light answers.", "sub": "End of chapter 2", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
 	],
+	"chapter3": [
+		{"scene": "island_sunset", "text": "The morning after the Cinder Queen went down, the wind went round to the west. It has not stopped since.", "from": [1.05, 0.0, 0.0], "to": [1.16, 0.04, 0.0], "music": "title"},
+		{"scene": "golden_tree", "text": "It blows the clouds off things that were better hidden, and some that were only waiting.", "from": [1.20, -0.05, 0.03], "to": [1.05, 0.03, 0.0]},
+		{"scene": "west_winds", "text": "And far out, a light goes round and round that lights up nothing at all.", "sub": "Chapter 3: West Winds", "from": [1.15, 0.05, 0.0], "to": [1.04, -0.02, 0.0]},
+	],
+	"boss3": [
+		{"scene": "hollow_light", "text": "Stormhead. Two keepers lit it, once. One of them walked away. The other let it go out.", "from": [1.25, -0.05, 0.03], "to": [1.06, 0.03, 0.0], "music": "boss"},
+		{"scene": "hollow_light", "text": "It has been looking for the first one ever since.", "sub": "Bring it down. Then light it.", "from": [1.55, 0.10, 0.10], "to": [1.36, 0.0, 0.05]},
+	],
+	"chapter_end3": [
+		{"scene": "stormhead_lit", "text": "It came down on the rocks west of the ridge, the right way up, as if somebody had set it there.", "from": [1.16, 0.0, 0.03], "to": [1.03, 0.0, 0.0], "music": "victory"},
+		{"scene": "stormhead_lit", "text": "The Keeper climbed ninety-one steps with a box of matches, and did not come down until morning.", "from": [1.30, 0.03, 0.12], "to": [1.18, 0.0, 0.06]},
+		{"scene": "four_islands", "text": "Two lights on one shore. In the north, under the last of the cloud, something very old opens an eye.", "sub": "End of chapter 3", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
+	],
 }
 
 func play(id: String) -> void:

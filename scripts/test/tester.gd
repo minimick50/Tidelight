@@ -59,8 +59,14 @@ func run(m, mode: String) -> void:
 		add_child(ck)
 		if mode.ends_with("=2"):
 			await ck.run2(main)
+		elif mode.ends_with("=3"):
+			await ck.run3(main)
 		else:
 			await ck.run(main)
+	elif mode.begins_with("--test-daybreak"):
+		var db = load("res://scripts/test/daybreak.gd").new()
+		add_child(db)
+		await db.run(main)
 	elif mode.begins_with("--test-trader"):
 		var tt = load("res://scripts/test/tradertest.gd").new()
 		add_child(tt)

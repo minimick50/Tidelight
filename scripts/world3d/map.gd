@@ -10,6 +10,9 @@ extends RefCounted
 #   The West Causeway (day 10): a second road from the west islet, past the big round platform.
 #   The air (day 14): lantern moths fly straight in from the north-west over the clouds.
 #   The Skerries (day 22, chapter 2): rocks and gun pads out in the south-east, round the channel the raiders' ships use.
+#   The Golden Tree (day 42, chapter 3): an island in the north-west with the old stones on it. Creatures come over it and
+#     down a second causeway (the Gale Road) that meets the West Causeway.
+#   The Swell (chapter 3): deep water in from the west, for the things that swim.
 #   North stays under cloud until later chapters.
 
 const PLATEAU := 3.2
@@ -19,6 +22,9 @@ const WORKSHOP := Vector3(-4.6, PLATEAU, -4.4)
 const DOOR := Vector3(-0.4, PLATEAU, 0.2)      # where creatures are headed
 const WEST_PLATFORM := Vector3(-17.0, 1.9, 1.8)
 const WEST_PLATFORM_R := 3.6
+const TREE := Vector3(-35.4, 3.0, -17.0)       # the golden tree
+const STONES := Vector3(-28.2, 3.0, -16.4)     # the ring of stones, where relics are woken
+const BENCH := Vector3(-38.0, 3.0, -15.9)      # the Engineer's bench, under the tree
 
 # Land, as blobs: c centre, r radii, h top height, seed, flat = top roughness, rot.
 # Every pad also gets a small rock under it automatically (see World), and the ridge under the
@@ -48,6 +54,11 @@ const LAND := [
 	{"c": Vector2(20.5, 32.0), "r": Vector2(3.0, 2.2), "h": 1.6, "seed": 32, "zone": 8},
 	{"c": Vector2(33.0, 32.5), "r": Vector2(3.4, 2.4), "h": 2.2, "seed": 33, "zone": 8, "rot": -0.4},
 	{"c": Vector2(26.5, 8.0), "r": Vector2(1.7, 1.4), "h": 1.0, "seed": 34, "zone": 8},
+	# the Golden Tree (chapter 3)
+	{"c": Vector2(-31.6, -14.6), "r": Vector2(8.6, 6.4), "h": 3.0, "seed": 51, "flat": 0.06, "zone": 10},
+	{"c": Vector2(-38.4, -13.0), "r": Vector2(3.6, 3.0), "h": 2.0, "seed": 52, "flat": 0.2, "zone": 10, "rot": 0.3},
+	{"c": Vector2(-27.8, -7.0), "r": Vector2(2.4, 2.4), "h": 1.6, "seed": 53, "flat": 0.3, "zone": 10},
+	{"c": Vector2(-37.6, -5.0), "r": Vector2(2.4, 1.8), "h": 1.3, "seed": 54, "zone": 10},
 	# north (later chapters) and far scenery
 	{"c": Vector2(0.0, -21.0), "r": Vector2(6.0, 4.5), "h": 2.6, "seed": 15, "zone": 9},
 	{"c": Vector2(-14.0, -16.0), "r": Vector2(3.5, 2.6), "h": 2.0, "seed": 16, "zone": 9},
@@ -79,6 +90,14 @@ const LANES := {
 		Vector3(-32.5, 1.45, 3.2), Vector3(-28.0, 1.55, 3.8), Vector3(-23.8, 1.7, 4.4), Vector3(-19.8, 1.9, 4.6),
 		Vector3(-14.4, 1.9, 4.4), Vector3(-10.8, 2.3, 2.6), Vector3(-7.6, 2.8, 1.2), Vector3(-4.6, PLATEAU, 0.8),
 		Vector3(-2.4, PLATEAU, 0.6), DOOR]},
+	# chapter 3. Over the island of the golden tree and down to the West Causeway
+	"gale": {"name": "the Gale Road", "rule": "always", "zone": 10, "from_day": 42, "join": "west", "pts": [
+		Vector3(-46.0, 0.06, -15.4), Vector3(-42.0, 0.5, -14.6), Vector3(-38.8, 2.1, -13.2), Vector3(-35.0, 3.05, -11.8), Vector3(-31.4, 3.05, -11.2),
+		Vector3(-28.6, 2.75, -8.8), Vector3(-27.2, 2.35, -5.4), Vector3(-27.0, 1.95, -1.6), Vector3(-26.9, 1.68, 1.4), Vector3(-26.0, 1.62, 4.1)]},
+	# the deep water on the west side: what swims comes this way, and climbs the ridge below the lighthouse
+	"swell": {"name": "the Swell", "rule": "swell", "zone": 10, "from_day": 46, "join": "road", "sea": true, "pts": [
+		Vector3(-50.0, 0.0, 12.6), Vector3(-40.0, 0.0, 14.0), Vector3(-30.0, 0.0, 13.0), Vector3(-21.0, 0.0, 12.0), Vector3(-13.0, 0.0, 13.2),
+		Vector3(-7.6, 0.2, 13.4), Vector3(-5.2, 1.2, 12.6), Vector3(-3.0, 2.1, 11.5), Vector3(-1.2, 2.5, 10.4)]},
 	# chapter 2. The channel: ships come up it, drop anchor at its end and open fire. They never land
 	"channel": {"name": "the Skerries Channel", "rule": "boats", "zone": 8, "from_day": 22, "sea": true, "ship": true, "pts": [
 		Vector3(50.0, 0.0, 27.0), Vector3(40.0, 0.0, 23.6), Vector3(32.0, 0.0, 21.6), Vector3(26.0, 0.0, 20.8), Vector3(21.6, 0.0, 20.6)]},
@@ -94,9 +113,10 @@ const BEACH := Vector3(9.3, 0.0, 18.0)
 const ROADS := [
 	{"lane": "road", "from": 0, "to": 9, "width": 2.6, "zone": 1},
 	{"lane": "west", "from": 0, "to": 7, "width": 2.4, "zone": 3},
+	{"lane": "gale", "from": 2, "to": 9, "width": 2.3, "zone": 10},
 ]
 # road points that run on top of land (ridge blobs are laid under them)
-const RIDGE := {"road": [5, 9], "west": [6, 7]}
+const RIDGE := {"road": [5, 9], "west": [6, 7], "gale": [2, 5]}
 
 # Build pads: position, zone, optional "platform" (the big round platform on the west).
 const PADS := [
@@ -108,6 +128,8 @@ const PADS := [
 	[Vector3(-24.6, 1.4, 8.2), 3],
 	[Vector3(13.4, 1.4, 21.0), 8], [Vector3(22.0, 1.5, 12.6), 8], [Vector3(30.4, 1.6, 13.4), 8], [Vector3(16.6, 1.4, 27.4), 8],
 	[Vector3(26.0, 1.5, 28.2), 8],
+	[Vector3(-33.4, 3.0, -8.9), 10], [Vector3(-32.2, 3.0, -13.9), 10], [Vector3(-24.6, 2.3, -7.4), 10], [Vector3(-30.2, 1.7, -2.4), 10],
+	[Vector3(-15.0, 1.4, 10.4), 10],
 ]
 
 const ZONES := {
@@ -117,7 +139,8 @@ const ZONES := {
 	3: {"name": "the West Causeway", "c": Vector2(-23, 1), "r": Vector2(13, 11)},
 	4: {"name": "the Tidal Flats", "c": Vector2(5, 25), "r": Vector2(6, 8), "no_cloud": true},
 	8: {"name": "the Skerries", "c": Vector2(28, 20), "r": Vector2(12, 12)},
-	9: {"name": "the North", "c": Vector2(0, -19), "r": Vector2(24, 8)},
+	9: {"name": "the North", "c": Vector2(4, -20), "r": Vector2(19, 8)},
+	10: {"name": "the Golden Tree", "c": Vector2(-34, -13), "r": Vector2(11, 7)},
 }
 
 const KEEPER_HOME := Vector3(2.0, PLATEAU, 0.4)

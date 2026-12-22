@@ -275,3 +275,104 @@ func run2(m) -> void:
 		await _wait(6.0)
 		await check("morning after %d" % d)
 	print("PAGES 2 DONE")
+
+# the pages of chapter 3:  --test-clicks=3
+func run3(m) -> void:
+	main = m
+	get_window().size = Vector2i(1600, 900)
+	var sh = load("res://scripts/test/shooter.gd").new()
+	sh.main = main
+	add_child(sh)
+	sh._state(52, true)
+	G.state.glass = 60
+	G.state.brass = 4000
+	G.state.relics = Levels.RELICS.keys()
+	await sh._begin()
+	var g = main.game
+	g.dir.phase = "day"
+	for d in range(41, 61):
+		G.state.day = d
+		g._briefing()
+		await check("evening %d" % d)
+	G.state.day = 58
+	for f in ["open_boat", "open_pets", "open_buildings", "_navigator_talks", "_rook_talks", "open_bench", "open_stones"]:
+		g.busy = false
+		G.state.boat_used = false
+		g.call(f)
+		await _wait(0.6)
+		await check(f)
+	for k in G.INVENT.size():
+		G.state.built.append(G.INVENT[k].two[k % 2].id)
+	G.state.woken = Levels.RELICS.keys()
+	for f in ["open_bench", "open_stones"]:
+		g.call(f)
+		await _wait(0.6)
+		await check(f + " with everything done")
+	G.state.built = []
+	G.state.woken = []
+	# Rook, her bench and the stones, with the mouse, near and from the usual view
+	for near in [true, false]:
+		for q in [["Rook", g.engineer.global_position + Vector3(0, 0.8, 0)], ["the bench", g.bench.global_position + Vector3(-0.6, 0.9, 0)], ["the stones", g.world.stones.global_position + Vector3(0, 0.3, 0.4)]]:
+			g.busy = false
+			if near:
+				g.rig.focus(q[1], 30.0)
+			else:
+				g.look_home()
+			g.rig.snap()
+			await _wait(0.3)
+			await click(g.rig.unproject_position(q[1]))
+			await _wait(0.4)
+			print("page click %s: " % q[0], "ok" if g.hud.has_dialog() else "PROBLEMS nothing opened at %s of %s, over %s, camera %s" % [g.rig.unproject_position(q[1]), get_viewport().get_visible_rect().size, get_viewport().gui_get_hovered_control(), g.rig.dist])
+			g.hud.close_dialogs()
+			await _wait(0.2)
+	# building an invention and waking a relic with the mouse
+	for q in [["open_bench", "Build this one", "built"], ["open_stones", "Wake", "woken"]]:
+		g.call(q[0])
+		await _wait(0.5)
+		await press(q[1])
+		await _wait(0.5)
+		print("page %s: " % q[1], "ok" if G.state[q[2]].size() == 1 else "PROBLEMS nothing happened")
+		g.hud.close_dialogs()
+		await _wait(0.2)
+	# tuning a masterwork with the mouse, three times, and what it does
+	for p in g.world.pads:
+		if p.tower and p.tower.master != "":
+			var was: float = p.tower.dmg_now()
+			G.state.brass = 2100
+			g.rig.focus(p.pos, 40.0)
+			g.rig.snap()
+			g.select_pad(-1)
+			await _wait(0.2)
+			await click(g.rig.unproject_position(p.pos + Vector3(0, 0.2, 0)))
+			await _wait(0.3)
+			for i in 3:
+				await press("Tune")
+				await _wait(0.3)
+			var saved: Array = G.state.towers.filter(func(t): return int(t.pad) == int(p.index))
+			print("page tune: ", "ok" if p.tower.tune == 3 and int(G.state.brass) == 0 and absf(p.tower.dmg_now() / was - 1.24) < 0.001 and int(saved[0].tune) == 3 else "PROBLEMS tuned %d, brass %d" % [p.tower.tune, int(G.state.brass)])
+			break
+	g.select_pad(-1)
+	g._update_actions()
+	await _wait(0.3)
+	var row: Rect2 = g.hud.main_btn.get_parent().get_global_rect()
+	print("page the buttons at the bottom: ", "ok" if get_viewport().get_visible_rect().encloses(row) else "PROBLEMS off the screen %s" % row)
+	main._chapter_done_note()
+	await check("chapter done")
+	for p in g.world.pads:
+		if int(p.index) < 22:
+			continue
+		g.select_pad(int(p.index))
+		await _wait(0.25)
+		var r: Rect2 = g.hud.ctx.get_global_rect()
+		print("page pad %d: " % int(p.index), "ok" if get_viewport().get_visible_rect().encloses(r) else "PROBLEMS off the screen %s" % r)
+	g.select_pad(-1)
+	for d in [44, 56, 58]:
+		G.state.day = d
+		g.dir.phase = "won"
+		G.state.light = 12
+		g.dir.stats = {"spawned": 90, "kills": 70, "leaked": 6, "light_lost": 9, "flares": 2, "snuffed": 13, "relit": 9, "fires": 24, "doused": 9, "landed": 5, "shelled": 6, "away": 1, "netted": 44, "shut_out": 3, "proofed": 2, "struck": 6,
+			"stooped": 14, "mists": 5, "squids": 6, "boomed": 8, "dmg": {"harpoon": 20000.0, "mortar": 15000.0, "net": 900.0, "bell": 2000.0, "lamp": 3000.0, "watch": 4000.0, "prism": 42500.0, "flare": 2000.0}, "named": {"name": "What It Holds It Keeps", "glass": 5}}
+		g._on_night_won()
+		await _wait(6.0)
+		await check("morning after %d" % d)
+	print("PAGES 3 DONE")

@@ -26,12 +26,12 @@ kit.PAL.update({
 
 # sea stacks and islets, clear of every lane: (x, z, radius, height)
 STACKS = [
-	(-12.0, 33.5, 2.3, 2.1), (-9.6, 36.4, 1.2, 0.9), (-14.2, 25.6, 1.5, 1.3), (-11.4, 15.6, 1.9, 1.9), (-13.6, 11.6, 1.0, 0.8),
+	(-12.0, 33.5, 2.3, 2.1), (-9.6, 36.4, 1.2, 0.9), (-14.2, 25.6, 1.5, 1.3), (-11.0, 18.6, 1.9, 1.9), (-9.4, 8.4, 1.0, 0.8),
 	(11.4, 34.6, 2.5, 2.4), (14.6, 32.0, 1.2, 0.9), (11.2, 24.8, 1.3, 1.1), (12.2, 29.6, 1.0, 0.8), (9.6, 13.4, 1.3, 1.1),
-	(20.4, 26.6, 0.9, 0.7), (-18.6, 30.0, 1.6, 1.2), (-19.2, 18.6, 2.2, 1.7), (-23.6, 14.4, 1.2, 1.0), (25.6, 12.4, 1.3, 1.2),
+	(20.4, 26.6, 0.9, 0.7), (-18.6, 30.0, 1.6, 1.2), (-19.2, 18.6, 2.2, 1.7), (-24.6, 17.4, 1.2, 1.0), (25.6, 12.4, 1.3, 1.2),
 	(28.4, 9.8, 1.0, 0.8), (20.4, -8.6, 1.6, 1.4), (30.6, -7.4, 2.3, 2.0), (39.0, 29.6, 1.8, 1.4), (-28.6, 21.6, 2.6, 2.0),
-	(36.6, 28.2, 2.4, 1.9), (-29.4, -4.6, 1.5, 1.2), (4.2, -11.4, 1.5, 1.4), (9.6, -10.2, 1.8, 1.9), (-6.6, -12.6, 1.8, 1.7),
-	(5.0, 38.6, 1.3, 0.8), (-4.6, 39.0, 1.0, 0.6), (35.6, 15.0, 1.5, 1.2), (-36.4, 11.8, 2.0, 1.6), (-20.6, -12.4, 1.5, 1.4),
+	(36.6, 28.2, 2.4, 1.9), (-32.8, -4.4, 1.2, 1.0), (4.2, -11.4, 1.5, 1.4), (9.6, -10.2, 1.8, 1.9), (-6.6, -12.6, 1.8, 1.7),
+	(5.0, 38.6, 1.3, 0.8), (-4.6, 39.0, 1.0, 0.6), (35.6, 15.0, 1.5, 1.2), (-37.4, 7.4, 1.9, 1.6), (-20.6, -12.4, 1.5, 1.4), (-41.8, -20.4, 1.9, 1.7), (-44.6, -9.0, 1.6, 1.2), (-42.6, 1.6, 2.2, 1.8), (-25.6, -22.6, 1.4, 1.2), (-34.6, 19.4, 1.4, 1.1), (-43.4, 20.4, 1.8, 1.5),
 ]
 
 # rock pools left on the flats when the tide is out: (x, z, rx, rz)
@@ -58,7 +58,7 @@ def world_ground():
 
 
 GROUND = world_ground()
-TAILS = {"road": [(0.13, 3.18, 4.30), (0.16, 3.16, 4.0), (0.16, 3.15, 3.66)], "west": []}      # the last steps up to the plaza's edge
+TAILS = {"road": [(0.13, 3.18, 4.30), (0.16, 3.16, 4.0), (0.16, 3.15, 3.66)], "west": [], "gale": []}      # the last steps up to the plaza's edge
 ROADS = [(N.Path([tuple(q) for q in r["pts"]] + TAILS[r["lane"]], GROUND, smooth=False), r["width"], r["lane"]) for r in D["roads"]]
 LANES = {k: N.Path([tuple(q) for q in v], GROUND, smooth=False) for k, v in D["lanes"].items()}
 PL = D["plaza"]
@@ -164,7 +164,7 @@ def home(fast=False):
 		return lim
 
 	def free(x, z):
-		if LANES["sea"].near(x, z) < 2.3 or LANES["flats"].near(x, z) < 2.4 or LANES["channel"].near(x, z) < 4.6 or LANES["landing"].near(x, z) < 2.2:
+		if LANES["sea"].near(x, z) < 2.3 or LANES["flats"].near(x, z) < 2.4 or LANES["channel"].near(x, z) < 4.6 or LANES["landing"].near(x, z) < 2.2 or LANES["swell"].near(x, z) < 2.6:
 			return False
 		if 16.0 < x < 27.0 and 17.4 < z < 24.0:
 			return False      # where the ships drop anchor
@@ -232,6 +232,7 @@ def home(fast=False):
 	N.soup_object(soil, "ground", "land_home", extra=join((rv, rp), (kv, kp)), ao_dist=1.6, ao_rays=rays)
 	N.soup_object(rock, "rock", "land_home", extra=join((sv, sp), (kv, kp)), ao_dist=1.4, ao_rays=rays)
 	# the falls
+	N.waterfall("fall_d", [(-36.0, 3.1, -9.6), (-36.1, 2.9, -8.9), (-36.2, 1.7, -8.3), (-36.3, 0.7, -7.9), (-36.3, -0.4, -7.7)], 0.9, g)
 	N.waterfall("fall_a", [(-12.4, 4.5, -6.2), (-12.1, 4.3, -5.2), (-11.9, 2.6, -4.6), (-11.8, 1.9, -4.2), (-11.7, 0.6, -3.9), (-11.7, -0.4, -3.8)], 1.1, g)
 	N.waterfall("fall_b", [(-15.8, 2.6, -5.0), (-15.7, 2.4, -4.2), (-15.6, 1.0, -3.8), (-15.6, -0.4, -3.6)], 0.8, g)
 	N.waterfall("fall_c", [(-7.6, 2.2, 2.9), (-8.0, 2.05, 3.5), (-8.25, 1.0, 3.9), (-8.3, -0.4, 4.0)], 0.7, g)
@@ -281,7 +282,7 @@ def home(fast=False):
 	for (x, y, z, r) in crag_spots:
 		if y > 2.6 and g.random() < 0.3:
 			F.plant(("pl_shrub_a", "pl_shrub_b"), x, z, (0.9, 1.4), room=0.5)
-	N.sea_garden(F, L, g, (-34, -14, 34, 40), coral=0.55, weed=0.8)
+	N.sea_garden(F, L, g, (-44, -24, 38, 40), coral=0.55, weed=0.8)
 	for (x, z, rx, rz) in POOLS:
 		N.pool_garden(F, x, z, rx, rz, L.at(x, z) + 0.24, g)
 	F.save()
@@ -363,9 +364,19 @@ def arch_at(arches, sg, m, pad=0.0):
 	return None
 
 
+def on_other(path, x, z, pad=0.0):
+	"""is this place on the paving of another road that meets this one?"""
+	for (p, w, _) in ROADS:
+		if p is not path and p.near(x, z) < w / 2 + pad:
+			return True
+	return False
+
+
 def build_road(p_, path, W, g):
 	"""big uneven slabs between chunky pale kerbs, on walls of heavy coursed stone with an arch wherever the causeway stands clear"""
 	total = path.len
+	while total > 1.0 and on_other(path, path.at(total)[0][0], path.at(total)[0][2], -0.12):
+		total -= 0.05
 	inner = W - 0.06
 	# the bed the slabs lie on
 	strip(p_, "joint", [[(q[0] + s[0] * u, q[1] - 0.035, q[2] + s[1] * u) for u in (W / 2 + 0.3, 0.0, -W / 2 - 0.3)]
@@ -378,7 +389,7 @@ def build_road(p_, path, W, g):
 
 	def skip(x, z):
 		"""no kerb where the road opens onto the plaza or a pad stands against it"""
-		if on_plaza(x, z, 0.12):
+		if on_plaza(x, z, 0.12) or on_other(path, x, z, 0.14):
 			return True
 		e, q = pad_near(x, z)
 		return e < (3.7 if q[4] else 1.45)

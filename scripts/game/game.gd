@@ -1,6 +1,6 @@
 class_name Game
 extends Node3D
-# One playthrough of chapter 1: the island by day, the defence by night.
+# One playthrough: the island by day, the defence by night.
 
 signal quit_to_title
 signal play_cutscene(id, cb)
@@ -40,6 +40,9 @@ var flotsam: Flotsam            # what the tide washed up this morning
 var navigator: Puppet           # the chart-maker, from day 30
 var hut: Node3D                 # ...and her hut, once it is built
 var nav_t := 0.0
+var engineer: Puppet            # Rook, from day 41
+var bench: Node3D               # ...and her bench under the golden tree
+var awake: Node3D               # the ring that turns over the standing stones once a relic has been woken there
 
 var KEEPER_HOME := MapData.KEEPER_HOME
 var GIRL_HOME := MapData.GIRL_HOME
@@ -74,6 +77,9 @@ func _ready() -> void:
 	dir.wave_started.connect(_on_wave)
 	dir.midnight.connect(_on_midnight)
 	dir.lantern_snuffed.connect(_on_snuffed)
+	dir.lantern_relit.connect(_on_relit)
+	dir.grabbed.connect(_on_grabbed)
+	dir.hollow_comes_down.connect(_on_hollow_low)
 	dir.burned.connect(_on_burned)
 	dir.unburned.connect(_on_unburned)
 	dir.ship_came.connect(_on_ship)
@@ -106,9 +112,12 @@ func _ready() -> void:
 	Audio.play_music("day")
 	start_day(true)
 
-# the usual view: a little wider and further east once the Skerries are part of it
+# the usual view: wider and further east once the Skerries are part of it, wider again and back to the middle with the Golden Tree
 func look_home() -> void:
 	var wide := G.zone_open(8)
+	if G.zone_open(10):
+		rig.focus(HOME_VIEW + Vector3(-6.4, 0, -3.4), Cam3D.MAX_D)
+		return
 	rig.focus(HOME_VIEW + (Vector3(4.4, 0, 0.8) if wide else Vector3.ZERO), HOME_DIST + (7.0 if wide else 0.0))
 
 func zone_name(z: int) -> String:
@@ -136,7 +145,7 @@ func _restore_from_state() -> void:
 		if int(tw.pad) >= world.pads.size():
 			continue
 		var p: Dictionary = world.pads[int(tw.pad)]
-		dir.place_tower(p, str(tw.kind), int(tw.level), str(tw.get("master", "")))
+		dir.place_tower(p, str(tw.kind), int(tw.level), str(tw.get("master", ""))).tune = int(tw.get("tune", 0))
 	world.set_lighthouse_level(int(G.state.lighthouse))
 	_refresh_buildings()
 
@@ -144,7 +153,7 @@ func _sync_towers() -> void:
 	var arr: Array = []
 	for i in dir.towers:
 		var tw: Tower = dir.towers[i]
-		arr.append({"pad": i, "kind": tw.kind, "level": tw.level, "master": tw.master})
+		arr.append({"pad": i, "kind": tw.kind, "level": tw.level, "master": tw.master, "tune": tw.tune})
 	# defences paid for but not finished yet count too, so a save never loses them
 	for i in pending:
 		arr.append({"pad": i, "kind": pending[i], "level": 0})
@@ -152,6 +161,7 @@ func _sync_towers() -> void:
 
 func _refresh_buildings() -> void:
 	_refresh_navigator()
+	_refresh_engineer()
 	station_node.visible = bool(G.state.station)
 	pool_node.visible = bool(G.state.pool)
 	if G.state.station:
@@ -187,6 +197,26 @@ const NAV_SAYS := {
 	38: "Eleven lighthouses crossed through, on this coast alone. I've drawn every one of them back in. In ink.",
 	39: "The whole fleet is behind the Skerries. I can hear them being quiet.",
 	40: "She draws nineteen feet. The channel has twenty, at high water. She won't be able to turn round. I thought you'd like to know that.",
+	41: "The wind has gone round to the west and my charts have all blown to the east side of the hut. I'm choosing to see it as filing.",
+	42: "An island with a tree and nine stones. I've sailed past that cloud a hundred times. I drew it as a cloud.",
+	43: "I've been timing the ones that dive. A breath and a half on the way down, and the same again to climb out. Not long, but it's always the same.",
+	44: "Eleven ships left of hers, by my count. I'd stopped counting. I've started again.",
+	45: "If a rock on the chart has moved, it was never a rock. I've gone through and put question marks on nine of them.",
+	46: "There's deep water on the west side, right up under the ridge. I should have told you sooner. I thought it was a smudge.",
+	47: "I can chart a coast in the rain, in the dark, with a cold. I can't chart mist. Burn it off for me, would you?",
+	48: "A tower that splits its light four ways. In my trade that's called a fix. You always know where you are with four bearings.",
+	49: "The glass has stopped falling. It's the middle of something, not the end of it.",
+	50: "I drew its shadow this morning, off my own roof. It didn't fit on the page.",
+	51: "Rook asked me for the bearing of Stormhead. I gave it to her twice. It had changed.",
+	52: "Every crab on the coast is walking the same way: east. Away. I've put a small arrow on the chart, and then a great many small arrows.",
+	53: "Two sails off the bar last night, and no hull under them. I wrote it down exactly like that. I've learned to.",
+	54: "Eight fathoms on the west side, in case anybody asks you where something large could come from.",
+	55: "I've lit a candle in every window of the hut. There are two windows. I know it doesn't help.",
+	56: "An anchor weighs a boat down so it can't leave. Think how strong you'd have to be to pick one up and go visiting.",
+	57: "My telescope only points down, at the water. I'm going to turn it round tonight.",
+	58: "If you draw a line round everything that's coming, it makes a ring, and we're the dot in the middle. It's a very good dot.",
+	59: "Stormhead isn't where I drew it. I've rubbed it out. I'm leaving the space.",
+	60: "I've got my pencil ready. When you bring it down, tell me where, and I'll put it on the chart for good.",
 }
 const NAV_AT := Vector3(-3.0, MapData.PLATEAU, 1.3)      # on the plaza by day; indoors at night
 
@@ -216,6 +246,80 @@ func _navigator_idles(delta: float) -> void:
 	if nav_t <= 0.0:
 		nav_t = randf_range(5.0, 11.0)
 		navigator.pose = "" if navigator.pose == "read" else "read"
+
+# ---------- the Engineer ----------
+const ROOK_SAYS := {
+	41: "Sorry about the cabbages. The kite pulls to the left. Everything on this island pulls to the left today, have you noticed? Is that the great lamp? Can I hold a spanner near it?",
+	42: "Look at this place! Shade, a view, and nobody has ever told me not to drill holes in it. I've put my bench under the tree. Bring brass.",
+	43: "I got a feather off one of those diving things. It isn't a feather. It's a slat from a rowing boat.",
+	44: "Fire pots. No aim, no range, and they burn your own sails if the wind turns. The wind is ALWAYS going to turn. Amateurs.",
+	45: "Your bell bounced off it. I heard it. I felt sorry for the bell.",
+	46: "I'm going to swim in the swell. The Keeper says I'm not. We'll see who's asleep first.",
+	47: "Mist is only water that hasn't decided. A lamp helps it decide.",
+	48: "I ground those lenses nine times. The tenth time I only pretended, and it came out perfect. Don't tell the Keeper.",
+	49: "No wind. No wind at all. I hate it. I've been blowing on the dial.",
+	50: "It has the wing of my old school's roof on it. I recognise the repair. It's a bad repair. It's mine.",
+	51: "My kite could make Stormhead from here with the wind behind it. Getting back is the part I'm still working on. Take the boat.",
+	52: "I tried counting the crabs from up the tree. I got to four hundred and then one of them waved.",
+	53: "Something swam under my raft and it took eleven seconds to finish going past. I counted. I had nothing else to do except scream.",
+	54: "I've built a thing that puts out fires. I had to start eleven fires to be sure.",
+	55: "Two panes out of the lamp room. I'd have caught them if I'd known. I'd have caught ONE.",
+	56: "Whatever you do, don't let it hold your hand. I'm joking. I'm not joking.",
+	57: "I'm not flying today. Let the record show that I, Rook, looked at the sky and stayed on the ground.",
+	58: "I've tightened everything that turns and oiled everything that squeaks. If it still falls off, it wanted to.",
+	59: "The Keeper told me about Stormhead last night. All of it. I've been hitting this bracket ever since. It's a very flat bracket now.",
+	60: "If that thing has a lamp in it, it has a mounting. If it has a mounting, it has bolts. I'm bringing the big spanner.",
+}
+
+func _rook_talks() -> void:
+	var v := hud.dialog("Rook", 620)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	v.add_child(h)
+	h.add_child(UI.sprite_rect("engineer", Vector2(130, 190)))
+	var l := UI.ink("\"%s\"" % ROOK_SAYS.get(int(G.state.day), ROOK_SAYS[58]), 21)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	var btns: Array = [UI.button("Good day", func(): hud.close(v), true, 160)]
+	if G.zone_open(10):
+		btns.push_front(UI.button("Her bench", func(): hud.close(v); open_bench()))
+	hud.button_row(v, btns)
+
+func _refresh_engineer() -> void:
+	var d := int(G.state.day)
+	var here := d >= 41 and dir.phase == "day"
+	if here and engineer == null:
+		engineer = _prop("engineer", Vector3.ZERO, G.SPRITE_H.engineer, 0.8)
+	if engineer:
+		engineer.visible = here
+		var at := MapData.BENCH + Vector3(0.35, 0, 1.25) if G.zone_open(10) else Vector3(-1.4, MapData.PLATEAU, 2.2)
+		at.y = world.ground_y(at.x, at.z) if G.zone_open(10) else at.y
+		engineer.position = at
+		engineer.pose = "work" if G.zone_open(10) else ""
+	if G.zone_open(10) and bench == null:
+		bench = ModelLib.make("bench")
+		bench.position = Vector3(MapData.BENCH.x, world.ground_y(MapData.BENCH.x, MapData.BENCH.z), MapData.BENCH.z)
+		world.units.add_child(bench)
+		ModelLib.set_all(bench, "rim", 0.45)
+		_keep_playing(bench)
+		world.set_light("bench", bench.position + Vector3(0.7, 1.5, 0.9), 4.5, 2.2, Color(1.0, 0.76, 0.47))
+	if not G.state.woken.is_empty() and awake == null:
+		awake = ModelLib.make("awake")
+		awake.position = world.stones.position + Vector3(0, 1.35, 0)
+		world.units.add_child(awake)
+		_keep_playing(awake)
+
+func _keep_playing(n: Node3D) -> void:
+	for ap in n.find_children("*", "AnimationPlayer", true, false):
+		if ap.has_animation("idle"):
+			ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+			ap.play("idle")
+
+func open_bench() -> void:
+	Bench.open(self)
+
+func open_stones() -> void:
+	Bench.open_stones(self)
 
 func _navigator_talks() -> void:
 	var d := int(G.state.day)
@@ -331,6 +435,7 @@ func start_day(fresh: bool) -> void:
 	G.state.light = int(G.state.light_max)
 	_spawn_wild()
 	_refresh_navigator()
+	_refresh_engineer()
 	trader.dawn()
 	flotsam.dawn()
 	_update_actions()
@@ -342,7 +447,7 @@ func start_day(fresh: bool) -> void:
 		await _day_events()
 	dir.lantern_epoch += 1
 	if G.is_boss(d):
-		hud.set_hint("Something huge stirs off the South Road. Prepare everything." if d == 20 else "Three masts off the Skerries. Prepare everything.")
+		hud.set_hint({20: "Something huge stirs off the South Road. Prepare everything.", 40: "Three masts off the Skerries. Prepare everything."}.get(d, "A dark light in the west, and it is coming closer. Prepare everything."))
 	elif d == 1:
 		hud.set_hint("Click a glowing pad to build a defence, then light the lamps.")
 	else:
@@ -351,10 +456,11 @@ func start_day(fresh: bool) -> void:
 func _day_events() -> void:
 	var d := int(G.state.day)
 	busy = true
-	if d == G.CHAPTER_DAYS + 1 and not G.state.unlock_seen.has("chapter2"):
-		G.state.unlock_seen["chapter2"] = true
+	var opening := "chapter%d" % G.chapter(d)
+	if d > 1 and d % G.CHAPTER_DAYS == 1 and not G.state.unlock_seen.has(opening):
+		G.state.unlock_seen[opening] = true
 		var told := [false]
-		play_cutscene.emit("chapter2", func(): told[0] = true)
+		play_cutscene.emit(opening, func(): told[0] = true)
 		while not told[0]:
 			await get_tree().process_frame
 	for z in G.ZONE_REVEAL_DAY:
@@ -384,6 +490,18 @@ func _day_events() -> void:
 	if d == 22 and not G.state.unlock_seen.has("skerries"):
 		G.state.unlock_seen["skerries"] = true
 		await _scene_card("The Skerries", "skerries", "The rocks to the south-east are clear of fog, and the Keeper has built five new pads on them.\n\nThe raiders come this way. Landing boats row in to the beach below the South Road and put raiders ashore. Bigger ships will come up the channel between the rocks, drop anchor and fire on the island. They never land, so only what stands near the water can reach them.")
+	if d == 41 and not G.state.unlock_seen.has("engineer"):
+		G.state.unlock_seen["engineer"] = true
+		await _info_card("The Engineer", "Something orange came down in the Keeper's cabbages at first light: a kite, with a young woman under it. Her name is Rook. She builds things, she says, and mostly they work, and she has never seen a lighthouse this close.\n\nShe means to stay. Click her to hear what she thinks of tonight. Once she has somewhere to put a bench, she can build you inventions.", "engineer", true)
+	if d == 42 and not G.state.unlock_seen.has("golden"):
+		G.state.unlock_seen["golden"] = true
+		await _scene_card("The Golden Tree", "golden_tree", "The west wind has blown the cloud off an island nobody knew was there: a golden tree, a ring of old stones, and a road down to the West Causeway. Creatures will come over it every night from now on. There are five new places to build.\n\nRook has set up her bench under the tree. Every few days she has two ideas for an invention, and you can afford one of them. At the standing stones, a relic can be woken with sea glass, and does more from then on.")
+	if d == 46 and not G.state.unlock_seen.has("swell"):
+		G.state.unlock_seen["swell"] = true
+		await _scene_card("The Swell", "tides", "The wind has pushed deep water up the west side of the island. Things that swim can come in that way now, under the West Causeway's south side, and climb the ridge below the lighthouse. It is open at every tide.\n\nThe pad out in the water there was made for watching it.")
+	if d == G.TUNE_DAY and not G.state.unlock_seen.has("tune"):
+		G.state.unlock_seen["tune"] = true
+		await _info_card("Rook's Spanner", "Rook has been up every defence on the island with a spanner between her teeth. She says she can make a masterwork hit harder: 8% each time, three times over, and all it costs is brass.\n\nClick a masterwork and choose Tune.", "engineer", true)
 	if d == G.MASTER_DAY and not G.state.unlock_seen.has("master"):
 		G.state.unlock_seen["master"] = true
 		await _info_card("Masterworks", "A defence at its highest level can now be made a masterwork. There are two ways to do it for each kind, and you choose one. It costs brass and sea glass.\n\nClick a finished defence to see its two choices.", "harpoon_3", true)
@@ -417,6 +535,9 @@ func reveal(z: int) -> void:
 	rig.focus(world.zone_center(z), 46.0)
 	await get_tree().create_timer(0.9).timeout
 	world.reveal_zone(z)
+	# what stands on the new ground, and the buttons that go with it
+	_refresh_engineer()
+	_update_actions()
 	Audio.sfx("reveal")
 	hud.show_banner(zname.capitalize() if zname.begins_with("the") else zname, "New ground revealed", UI.TEAL, 1.8)
 	await get_tree().create_timer(2.8).timeout
@@ -443,7 +564,13 @@ func _unlock_card(k: String, tower: bool) -> void:
 	if tower:
 		desc = G.TOWERS[k].desc
 	else:
-		desc = {"urchin": "Rolls into a fast spiked ball when hurt. Hit it early.",
+		desc = {"stormwing": "Flies high, and dives at your defences. The one it hits is stunned. While it is down low, everything you have can hit it.",
+			"saltback": "Very slow, very tough, and nothing stops it: not a bell, not a flare, not a lamp. A net holds it for half the usual time.",
+			"mistbuoy": "Carries its own mist. Whatever walks in the mist cannot be aimed at, except by Beacon Lamps, Prism Towers and Fog Bells. Lamps, the lighthouse beam and flares burn the mist away.",
+			"ragwing": "Huge and slow. It follows a road from above, and lanterns go out in its shadow. A net brings it down, for a moment.",
+			"graveeel": "Swims in under the water, where nothing can aim at it. A bell, a flare or any lamp will find it. On land it glides along just above the ground.",
+			"squid": "Comes up beside a defence near the water and holds it shut. The others can shoot it. After a while it lets go and tries another.",
+			"urchin": "Rolls into a fast spiked ball when hurt. Hit it early.",
 			"bellcrab": "Armoured. Hides in its bell to shrug off big hits. Lamps and the tide burn through armour.",
 			"moth": "Flies straight over the sea to the lighthouse. Only the Beacon Lamp and Storm Watchtower can hit flyers.",
 			"crab": "Scuttles along the road.",
@@ -496,13 +623,17 @@ func _update_actions() -> void:
 	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": "Everything found and learned so far. (J)", "look": Journal.dress})
 	if trader and trader.here:
 		list.append({"text": "Old Wen", "icon": "glass", "cb": trader.open, "tip": "The trader's barge is at the dock today. She sells for sea glass and brass."})
+	if G.zone_open(10):
+		var w := G.inventions_waiting()
+		list.append({"text": "Rook's Bench" + (" (%d)" % w if w > 0 else ""), "icon": "brass", "cb": open_bench, "tip": "The Engineer's inventions: one of two, every few days."})
+		list.append({"text": "Stones", "icon": "glass", "cb": open_stones, "tip": "The standing stones: wake a relic with sea glass, and it does more."})
 	if d >= 3 or G.state.station:
 		list.append({"text": "Buildings", "icon": "brass", "cb": open_buildings, "tip": "Pet Station, Tide Pool and the lighthouse."})
 	hud.set_actions(list)
 	if G.is_calm(d):
 		hud.main_btn.text = "Rest until Morning"
 	elif G.is_boss(d):
-		hud.main_btn.text = "Face the Deep" if d == 20 else "Face the Queen"
+		hud.main_btn.text = {20: "Face the Deep", 40: "Face the Queen"}.get(d, "Bring It Down")
 	else:
 		hud.main_btn.text = "Light the Lamps"
 
@@ -524,8 +655,9 @@ func _spawn_wild() -> void:
 	var spots := [
 		["wild_spearcrab", Vector3(-4.2, 0, 34.6), 1], ["wild_urchin", Vector3(1.8, 0, 37.1), 1],
 		["wild_urchin", Vector3(-7.0, 0, 21.0), 4], ["wild_spearcrab", Vector3(8.4, 0, 27.0), 4],
-		["wild_heron", Vector3(-31.0, 0, 1.6), 3], ["wild_urchin", Vector3(-23.5, 0, -6.0), 3],
+		["wild_heron", Vector3(-31.0, 0, 1.6), 3], ["wild_urchin", Vector3(-33.8, 0, 4.2), 3],
 		["wild_urchin", Vector3(24.9, 0, -2.5), 2], ["wild_spearcrab", Vector3(26.8, 0, -1.6), 2],
+		["wild_urchin", Vector3(-37.6, 0, -5.0), 10], ["wild_spearcrab", Vector3(-37.4, 0, -16.6), 10], ["wild_urchin", Vector3(-25.6, 0, -12.6), 10],
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(G.state.day) * 31
@@ -564,7 +696,7 @@ func _start_life() -> void:
 			keep_off.append(world.lanes[k].pts[i])
 	for p in world.pads:
 		keep_off.append(p.pos)
-	life.setup({"kind": "home", "rect": Rect2(-46, -32, 92, 76), "height": world.ground_y, "tide": func(): return world.tide,
+	life.setup({"kind": "home", "rect": Rect2(-50, -32, 96, 76), "height": world.ground_y, "tide": func(): return world.tide,
 		"perches": _bird_spots(), "flowers": [], "avoid": keep_off, "covered": world.clouded, "cam": rig, "seed": int(G.state.day) + 40})
 
 # roofs, flagpoles, lamp posts and the posts of the dock
@@ -639,6 +771,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			if navigator and navigator.visible and _sprite_rect(navigator.global_position, navigator.metres(), 0.34).has_point(e.position):
 				_navigator_talks()
 				return
+			if engineer and engineer.visible and _sprite_rect(engineer.global_position, engineer.metres(), 0.34).has_point(e.position):
+				_rook_talks()
+				return
+			if G.zone_open(10):
+				if _sprite_rect(bench.global_position, 2.2, 0.5).has_point(e.position):
+					open_bench()
+					return
+				if _sprite_rect(world.stones.global_position + Vector3(0, 0, 1.6), 2.6, 0.75).has_point(e.position):
+					open_stones()
+					return
 			for w in wild:
 				if not is_instance_valid(w.node):
 					continue
@@ -729,7 +871,7 @@ func _build_ctx(p: Dictionary) -> void:
 		box.add_child(sc)
 		for k in G.TOWERS:
 			var info: Dictionary = G.TOWERS[k]
-			if int(info.unlock) > G.CHAPTER_DAYS and int(G.state.day) <= G.CHAPTER_DAYS:
+			if G.chapter(int(info.unlock)) > G.chapter(int(G.state.day)):
 				continue
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
@@ -801,6 +943,8 @@ func _ctx_master(box: VBoxContainer, tw: Tower, pad: int) -> void:
 		dn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dn.custom_minimum_size.x = 290
 		box.add_child(dn)
+		if int(G.state.day) >= G.TUNE_DAY:
+			_ctx_tune(box, tw, pad)
 		return
 	if int(G.state.day) < G.MASTER_DAY:
 		box.add_child(UI.label("Masterworks from day %d." % G.MASTER_DAY if int(G.state.day) > G.CHAPTER_DAYS else "More upgrades in chapter 2.", 16, grey))
@@ -824,6 +968,32 @@ func _ctx_master(box: VBoxContainer, tw: Tower, pad: int) -> void:
 		row.add_child(b)
 		box.add_child(row)
 	box.add_child(UI.cost_row(G.MASTER_COST, 18))
+
+# what comes after that: Rook and her spanner
+func _ctx_tune(box: VBoxContainer, tw: Tower, pad: int) -> void:
+	var by := roundi(G.TUNE * 100.0)
+	if tw.tune > 0:
+		box.add_child(UI.label("Tuned %d of %d: +%d%% damage" % [tw.tune, G.TUNE_COST.size(), by * tw.tune], 17, UI.GOLD, "AlegreyaSans-Bold"))
+	if tw.tune >= G.TUNE_COST.size():
+		return
+	var cost := {"brass": G.TUNE_COST[tw.tune]}
+	var l := UI.label("Rook can tune it: %d%% more damage." % by if tw.tune == 0 else "Rook can tune it again: %d%% more." % by, 16, Color(0.8, 0.95, 0.85))
+	box.add_child(l)
+	var h := HBoxContainer.new()
+	h.add_child(UI.cost_row(cost, 18))
+	var b := UI.button("Tune", func(): order_tune(pad))
+	b.disabled = not G.can_afford(cost)
+	h.add_child(b)
+	box.add_child(h)
+
+func order_tune(i: int) -> void:
+	var tw: Tower = world.pads[i].tower
+	if tw == null or tw.master == "" or tw.tune >= G.TUNE_COST.size() or not G.spend({"brass": G.TUNE_COST[tw.tune]}):
+		return
+	tw.set_tune(tw.tune + 1)
+	Audio.sfx("build")
+	_sync_towers()
+	select_pad(i)
 
 func _master_info(tw: Tower) -> Dictionary:
 	for m in G.MASTER[tw.kind]:
@@ -849,6 +1019,8 @@ func _stat_line(k: String, l: int) -> String:
 	var s := "Range %.1f   " % float(info.range[l])
 	if k == "lamp":
 		s += "%d dmg/sec" % int(info.dmg[l])
+	elif k == "prism":
+		s += "%d beams, %d dmg/sec each" % [int(info.beams[l]), int(info.dmg[l])]
 	elif k == "net":
 		s += "%d dmg, holds %d for %.1fs, every %.1fs" % [int(info.dmg[l]), int(info["catch"][l]), float(info.hold[l]), float(info.rate[l])]
 	elif k == "bell":
@@ -863,6 +1035,8 @@ func _refund(tw: Tower) -> int:
 		spent += int(G.TOWERS[tw.kind].cost[i])
 	if tw.master != "":
 		spent += int(G.MASTER_COST.brass)
+	for i in tw.tune:
+		spent += int(G.TUNE_COST[i])
 	return int(spent * (0.9 if dir.phase == "day" else 0.6))
 
 func order_build(i: int, k: String) -> void:
@@ -1043,10 +1217,14 @@ func main_action() -> void:
 	if G.is_boss(int(G.state.day)):
 		busy = true
 		var done := [false]
-		play_cutscene.emit("boss" if int(G.state.day) == 20 else "boss2", func(): done[0] = true)
+		play_cutscene.emit("boss" + _boss_no(), func(): done[0] = true)
 		while not done[0]:
 			await get_tree().process_frame
 	await begin_night()
+
+# what the scenes of a chapter's last night are called: the first have no number
+func _boss_no() -> String:
+	return "" if int(G.state.day) == G.CHAPTER_DAYS else str(G.chapter(int(G.state.day)))
 
 func begin_night() -> void:
 	busy = true
@@ -1057,8 +1235,7 @@ func begin_night() -> void:
 	flotsam.hurry()
 	flotsam.clear()
 	trader.dusk()
-	if navigator:
-		navigator.visible = false
+	_indoors()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 2.0)
@@ -1082,13 +1259,17 @@ func begin_night() -> void:
 	_update_pads()
 	busy = false
 
+func _indoors() -> void:
+	for p in [navigator, engineer]:
+		if p:
+			p.visible = false
+
 func _calm_night() -> void:
 	busy = true
 	flotsam.hurry()
 	flotsam.clear()
 	trader.dusk()
-	if navigator:
-		navigator.visible = false
+	_indoors()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.4)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 1.6)
@@ -1105,8 +1286,10 @@ func _on_wave(i: int, n: int) -> void:
 	if i == n - 1 and G.is_boss(int(G.state.day)):
 		if int(G.state.day) == 20:
 			hud.show_banner("The Deep Rises", "The One-Clawed Wreck comes ashore", UI.VIOLET, 2.0)
-		else:
+		elif int(G.state.day) == 40:
 			hud.show_banner("The Cinder Queen", "She is coming up the channel", Color(1.0, 0.5, 0.2), 2.4)
+		else:
+			hud.show_banner("The Hollow Light", "Stormhead has come down the Gale Road", Color(0.55, 0.98, 0.90), 2.6)
 		rig.shake = 1.2
 
 func _on_midnight() -> void:
@@ -1153,7 +1336,7 @@ func _on_night_won() -> void:
 	world.set_daylight(0.0, 0.0)
 	if G.is_boss(d):
 		var done := [false]
-		play_cutscene.emit("chapter_end" if d == 20 else "chapter_end2", func(): done[0] = true)
+		play_cutscene.emit("chapter_end" + _boss_no(), func(): done[0] = true)
 		while not done[0]:
 			await get_tree().process_frame
 		if d >= G.LAST_DAY:
@@ -1224,6 +1407,25 @@ func _on_night_lost() -> void:
 	var v := hud.dialog("The Light Went Out", 640)
 	v.add_child(hud.scene_image("night_one", 220))
 	v.add_child(UI.ink("The creatures reached the lamp and the light failed. You can try this night again from this morning's save point, pick an older save point, or start the whole game over.", 20))
+	# what did the most harm, and what works against it
+	var through: Dictionary = dir.stats.get("through", {})
+	var worst := ""
+	for k in through:
+		if worst == "" or int(through[k]) > int(through[worst]):
+			worst = k
+	if worst != "" and Nights.lesson(worst) != "":
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 14)
+		h.add_child(UI.sprite_rect(worst + "_main", Vector2(84, 70)))
+		var c := VBoxContainer.new()
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_theme_constant_override("separation", 0)
+		c.add_child(UI.ink("Most of the harm was done by: %s" % G.ENEMIES[worst].name, 19, "AlegreyaSans-Bold"))
+		var tip := UI.ink(Nights.lesson(worst), 18)
+		tip.custom_minimum_size.x = 480
+		c.add_child(tip)
+		h.add_child(c)
+		v.add_child(h)
 	hud.button_row(v, [
 		UI.button("Try again from this morning", func(): hud.close(v); _retry_dawn(), true),
 		UI.button("Save points", func(): hud.close(v); open_saves(true)),
@@ -1397,8 +1599,8 @@ func _fish_done(v: Control, ok: bool) -> void:
 		requests.note("fish")
 		var pet := ""
 		if G.state.pool and int(G.state.day) >= 8:
-			for p in ["puffer", "kelpeel"] + (["tideeel"] if int(G.state.day) >= int(G.PETS.tideeel.from) else []):
-				if not G.has_pet(p) and randf() < 0.45:
+			for p in ["puffer", "kelpeel", "tideeel", "jelly"]:
+				if int(G.state.day) >= int(G.PETS[p].from) and not G.has_pet(p) and randf() < 0.45:
 					pet = p
 					break
 		if pet != "":
@@ -1425,8 +1627,13 @@ func open_boat() -> void:
 		return
 	var v := hud.dialog("The Chart", 1180)
 	v.add_child(UI.ink("The girl and the seal can take the boat out %s a day. Exploring new waters costs a Chart. Places you have found can be visited again: salvage, sea glass and buried things come back every day." % ("once" if G.trips_per_day() == 1 else "twice"), 19))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	# one row of islands, or two once there are too many for one
+	var row := GridContainer.new()
+	var many := Levels.known().size()
+	row.columns = many if many <= 7 else ceili(many / 2.0)
+	row.add_theme_constant_override("h_separation", 12)
+	row.add_theme_constant_override("v_separation", 14)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(row)
 	var d := int(G.state.day)
 	for lid in Levels.known():
@@ -1436,7 +1643,7 @@ func open_boat() -> void:
 		var c := VBoxContainer.new()
 		c.custom_minimum_size.x = 218
 		c.add_theme_constant_override("separation", 4)
-		var img := hud.scene_image(str(info.scene), 120)
+		var img := hud.scene_image(str(info.scene), 120 if many <= 7 else 104)
 		if not known:
 			img.modulate = Color(0.5, 0.55, 0.62) if open else Color(0.22, 0.24, 0.28)
 		c.add_child(img)
@@ -1454,7 +1661,7 @@ func open_boat() -> void:
 			desc += " Dangerous."
 		var dl := UI.ink(desc, 15)
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dl.custom_minimum_size.y = 66
+		dl.custom_minimum_size.y = 66 if many <= 7 else 58
 		c.add_child(dl)
 		var b: Button
 		var id2: String = lid
@@ -1589,7 +1796,7 @@ func _trip_summary(res: Dictionary) -> void:
 	if int(res.raw_brass) > 0:
 		var bonus := "The seal's nose for salvage adds 20%."
 		if G.has_relic("feather"):
-			bonus = "The seal's nose and the Storm Feather add 38%."
+			bonus = "The seal's nose and the Storm Feather add %d%%." % roundi((1.2 * Expedition.feather_k() - 1.0) * 100.0)
 		v.add_child(UI.ink(bonus, 16))
 	for line in res.got:
 		v.add_child(UI.ink("- " + str(line), 18))
@@ -1660,6 +1867,8 @@ func _process(delta: float) -> void:
 				sp.modulate.a = 0.35 + 0.5 * k
 				sp.position.y = w.node.metres() + 0.35 + k * 0.15
 	_navigator_idles(delta)
+	if not hold_marks.is_empty():
+		_watch_holds()
 	life.set_light(world.night, world.dusk)
 	life.set_calm(dir.phase != "night")
 	if Engine.get_process_frames() % 12 == 0:
@@ -1759,7 +1968,7 @@ func _briefing() -> int:
 	return 0 if go[0] == 1 else 1
 
 func _flares_tonight() -> int:
-	return 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(int(G.state.day), "swarm") else 0) + Trader.flares() + (1 if G.has_relic("mirror") else 0)
+	return Director.flares_max(int(G.state.day))
 
 # ---------- the signal flare ----------
 func toggle_flare() -> void:
@@ -1788,13 +1997,46 @@ func ground_pick(screen: Vector2) -> Vector3:
 	return Vector3.INF
 
 # ---------- lanterns snuffed by moths, and the girl who lights them again ----------
+var _dark_said := -99.0
+
 func _on_snuffed(l: Dictionary) -> void:
 	dark_marks[l.pos] = _mark((l.pos as Vector3) + Vector3(0, 2.0, 0), Color(1.0, 0.78, 0.35))
 	if not G.state.unlock_seen.has("snuff_tip"):
 		G.state.unlock_seen["snuff_tip"] = true
 		hud.show_banner("A Lantern Went Out", "Click the dark lantern to send the girl to relight it", UI.GOLD, 2.4)
+	elif t - _dark_said > 14.0:
+		# not one for every lantern: a gale or a manta takes a great many
+		_dark_said = t
+		G.toast.emit("A road lantern went out.")
+
+func _on_relit(l: Dictionary) -> void:
+	var m = dark_marks.get(l.pos)
+	if m and is_instance_valid(m):
+		m.queue_free()
+	dark_marks.erase(l.pos)
+
+# an Anchor Squid has hold of a defence: say so, and mark it until it lets go
+var hold_marks := {}
+func _on_grabbed(tw: Tower) -> void:
+	if hold_marks.has(tw):
+		return
+	hold_marks[tw] = _mark(tw.position + Vector3(0, tw.pup.metres() + 0.9, 0), Color(0.80, 0.62, 1.0))
+	if not G.state.unlock_seen.has("hold_tip"):
+		G.state.unlock_seen["hold_tip"] = true
+		hud.show_banner("Held Fast", "A defence is no use while an Anchor Squid has hold of it. The others can shoot it off", UI.VIOLET, 2.6)
 	else:
-		G.toast.emit("A moth put out a road lantern.")
+		G.toast.emit("An Anchor Squid has hold of a %s." % G.TOWERS[tw.kind].name)
+
+func _watch_holds() -> void:
+	for tw in hold_marks.keys():
+		if not is_instance_valid(tw) or tw.is_queued_for_deletion() or tw.grabbed == null or not is_instance_valid(tw.grabbed) or dir.phase != "night":
+			if is_instance_valid(hold_marks[tw]):
+				hold_marks[tw].queue_free()
+			hold_marks.erase(tw)
+
+func _on_hollow_low(_e: Enemy) -> void:
+	hud.show_banner("It's Coming Down", "Everything can reach it now", Color(0.55, 0.98, 0.90), 2.2)
+	rig.shake = 1.0
 
 # an exclamation mark over something that wants a click
 func _mark(at: Vector3, col: Color) -> Label3D:
@@ -1870,10 +2112,6 @@ func _relight_run() -> void:
 		if dir.phase != "night" or not relighting:
 			break
 		dir.relight_lantern(l)
-		var m = dark_marks.get(l.pos)
-		if m and is_instance_valid(m):
-			m.queue_free()
-		dark_marks.erase(l.pos)
 	girl.speed = 3.0
 	if relighting:
 		relighting = false
@@ -1899,7 +2137,7 @@ func _night_report(v: VBoxContainer, d: int, st: Dictionary) -> void:
 	if int(st.get("flares", 0)) > 0:
 		lines.append(["sun", "Signal flares fired: %d" % int(st.flares)])
 	if int(st.get("snuffed", 0)) > 0:
-		lines.append(["light", "Lanterns snuffed by moths: %d. Relit by the girl: %d." % [int(st.snuffed), int(st.get("relit", 0))]])
+		lines.append(["light", "Lanterns that went out: %d. Lit again: %d." % [int(st.snuffed), int(st.get("relit", 0))]])
 	if int(st.get("fires", 0)) > 0:
 		lines.append(["light", "Defences set alight: %d. Put out by the Keeper: %d." % [int(st.fires), int(st.get("doused", 0))]])
 	if int(st.get("landed", 0)) > 0:
@@ -1912,6 +2150,14 @@ func _night_report(v: VBoxContainer, d: int, st: Dictionary) -> void:
 		lines.append(["enemy", "Caught in nets: %d" % int(st.netted)])
 	if int(st.get("shut_out", 0)) > 0:
 		lines.append(["light", "Turned away by Wen's storm shutters: %d" % int(st.shut_out)])
+	if int(st.get("stooped", 0)) > 0:
+		lines.append(["enemy", "Defences stunned by Stormwings: %d" % int(st.stooped)])
+	if int(st.get("mists", 0)) > 0:
+		lines.append(["sun", "Mist burned away: %d" % int(st.mists)])
+	if int(st.get("squids", 0)) > 0:
+		lines.append(["enemy", "Defences an Anchor Squid took hold of: %d" % int(st.squids)])
+	if int(st.get("boomed", 0)) > 0:
+		lines.append(["light", "Light saved by the Harbour Boom: %d" % int(st.boomed)])
 	if int(st.get("proofed", 0)) > 0:
 		lines.append(["light", "Moths beaten by the moth-proof glass: %d" % int(st.proofed)])
 	if int(st.get("struck", 0)) > 0:

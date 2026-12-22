@@ -19,6 +19,7 @@ var zone_open := {}
 var zone_nodes := {}            # zone -> Array of nodes shown when the zone opens
 var clouds := {}                # zone -> Array of cloud sprites
 var edge_clouds: Array = []
+var stones: Node3D
 var lanterns: Array = []        # {light, pos, zone, node}
 var lighthouse: Dictionary
 var lh_level := 1
@@ -48,6 +49,7 @@ func build() -> void:
 	_buildings()
 	_dock()
 	_west_platform()
+	_golden_isle()
 	_pads()
 	# shore boulders are part of the Blender island
 	_clouds()
@@ -163,7 +165,7 @@ func set_daylight(n: float, d: float) -> void:
 	for id in lights:
 		if lights[id].has_meta("full"):
 			lights[id].light_energy = float(lights[id].get_meta("full")) * lit
-			lights[id].visible = lit > 0.01
+			lights[id].visible = lit > 0.01 and (id is not String or id != "stones" or zone_open.get(10, false))
 	for c in edge_clouds + _all_clouds():
 		(c.material_override as ShaderMaterial).set_shader_parameter("night", n)
 		(c.material_override as ShaderMaterial).set_shader_parameter("dusk", d)
@@ -209,7 +211,7 @@ func _land() -> void:
 		if pd.size() < 3 and pos.y < MapData.PLATEAU - 0.05:
 			blobs.append({"c": Vector2(pos.x, pos.z), "r": Vector2(1.9, 1.7), "h": pos.y - 0.18, "seed": 70 + i, "flat": 0.2, "rot": i * 0.7})
 		i += 1
-	land = Geo.terrain(blobs, MapData.MUD, MapData.MUD_Y, Rect2(-46, -32, 92, 76), 0.4)
+	land = Geo.terrain(blobs, MapData.MUD, MapData.MUD_Y, Rect2(-50, -32, 96, 76), 0.4)
 	# the heights stay here for the game; the island you see was built in Blender on the same heights
 	var m := ModelLib.make("island")
 	m.name = "Land"
@@ -276,7 +278,12 @@ func lane_open(k: String, low: bool) -> bool:
 			return low
 		"high":
 			return not low
+		"swell":
+			return dir_day() >= int(l.from_day)
 	return true
+
+func dir_day() -> int:
+	return int(G.state.day)
 
 # ---------- roads ----------
 func _roads() -> void:
@@ -302,7 +309,7 @@ func _roads() -> void:
 					var e: PackedVector3Array = left if (side_k + turn) % 2 == 0 else right
 					var o := (e[i] - pts[i]).normalized()
 					var p := e[i] + o * 0.16 + Vector3(0, 0.42, 0)
-					if _has_wall(p):
+					if _has_wall(p, r.lane):
 						_lantern(p, int(r.zone))
 						next_lamp = dist[i] + 5.5
 						side_k += 1 + turn
@@ -312,7 +319,7 @@ func _roads() -> void:
 					var e2: PackedVector3Array = left if sgn < 0 else right
 					var o2 := (e2[i] - pts[i]).normalized()
 					var bp := e2[i] + o2 * 0.16 + Vector3(0, 0.42, 0)
-					if not _has_wall(bp):
+					if not _has_wall(bp, r.lane):
 						last_post.erase(sgn)
 						continue
 					var b := ModelLib.make("bollard")
@@ -325,8 +332,13 @@ func _roads() -> void:
 
 # is there a kerb wall at this place beside a road? Not where the plaza, the west platform or a gun platform joins it,
 # and not right beside another lantern
-func _has_wall(p: Vector3) -> bool:
+func _has_wall(p: Vector3, lane: String) -> bool:
 	var q := Vector2(p.x, p.z)
+	for r in MapData.ROADS:
+		if r.lane != lane:
+			for w in lanes[r.lane].pts:
+				if q.distance_to(Vector2(w.x, w.z)) < r.width * 0.5 + 0.3:
+					return false
 	if (Vector2((q.x + 0.2) / 1.4, q.y + 1.2)).length() < 5.15:
 		return false
 	if q.distance_to(Vector2(MapData.WEST_PLATFORM.x, MapData.WEST_PLATFORM.z)) < MapData.WEST_PLATFORM_R + 0.3:
@@ -496,6 +508,26 @@ func _west_platform() -> void:
 		if near > 1.9:
 			_lantern(q, 3)
 
+# the island of the golden tree: the old tree and the ring of stones
+func _golden_isle() -> void:
+	var tree := ModelLib.make("goldtree")
+	tree.position = Vector3(MapData.TREE.x, ground_y(MapData.TREE.x, MapData.TREE.z), MapData.TREE.z)
+	add_child(tree)
+	_zone_add(10, tree)
+	stones = ModelLib.make("stones")
+	stones.position = Vector3(MapData.STONES.x, ground_y(MapData.STONES.x, MapData.STONES.z), MapData.STONES.z)
+	add_child(stones)
+	_zone_add(10, stones)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.72, 0.36)
+	l.omni_range = 7.0
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = false
+	l.position = stones.position + Vector3(0, 1.3, 0)
+	add_child(l)
+	l.set_meta("full", 3.4)
+	lights["stones"] = l
+
 # ---------- build pads ----------
 func _pads() -> void:
 	var i := 0
@@ -532,9 +564,9 @@ func _clouds() -> void:
 			var p := Vector3(c.x + cos(a) * r.x * d, rng.randf_range(3.0, 7.5), c.y + sin(a) * r.y * d)
 			clouds[z].append(_cloud(p, rng.randf_range(11.0, 18.0), cm, rng))
 	# a permanent ring of cloud around the edge of the world
-	for k in 110:
-		var a := TAU * k / 110.0 + rng.randf() * 0.05
-		var p := Vector3(cos(a) * rng.randf_range(46, 62), rng.randf_range(3.0, 9.0), sin(a) * rng.randf_range(42, 54) + 8.0)
+	for k in 120:
+		var a := TAU * k / 120.0 + rng.randf() * 0.05
+		var p := Vector3(cos(a) * rng.randf_range(52, 66) - 3.0, rng.randf_range(3.0, 9.0), sin(a) * rng.randf_range(43, 55) + 7.0)
 		edge_clouds.append(_cloud(p, rng.randf_range(16.0, 26.0), cm, rng))
 
 func _cloud(p: Vector3, size: float, sh: Shader, rng: RandomNumberGenerator) -> MeshInstance3D:
@@ -557,6 +589,12 @@ func _zone_add(z: int, n: Node3D) -> void:
 		zone_nodes[z] = []
 	zone_nodes[z].append(n)
 
+# What stands on the island of the golden tree is not even drawn while the cloud is over it
+func _show_ground(z: int, on: bool) -> void:
+	if z == 10:
+		for n in zone_nodes.get(z, []):
+			n.visible = on
+
 func set_zones_open(list: Array, instant := true) -> void:
 	for z in MapData.ZONES:
 		var o: bool = z in list
@@ -564,6 +602,7 @@ func set_zones_open(list: Array, instant := true) -> void:
 			reveal_zone(z)
 			continue
 		zone_open[z] = o
+		_show_ground(z, o)
 		for c in clouds.get(z, []):
 			(c as MeshInstance3D).visible = not o
 			(c.material_override as ShaderMaterial).set_shader_parameter("alpha", 0.0 if o else 1.0)
@@ -573,6 +612,7 @@ func set_zones_open(list: Array, instant := true) -> void:
 
 func reveal_zone(z: int) -> void:
 	zone_open[z] = true
+	_show_ground(z, true)
 	for c in clouds.get(z, []):
 		var m: ShaderMaterial = c.material_override
 		var tw := create_tween()
@@ -590,7 +630,7 @@ func clouded(x: float, z: float) -> bool:
 		var info: Dictionary = MapData.ZONES[k]
 		if not zone_open[k] and not info.get("no_cloud", false) and ((p - info.c) / (info.r + Vector2(6, 5))).length() < 1.0:
 			return true
-	return ((p - Vector2(0, 8)) / Vector2(38, 36)).length() > 1.0
+	return ((p - Vector2(-4, 7)) / Vector2(43, 38)).length() > 1.0
 
 func zone_center(z: int) -> Vector3:
 	var c: Vector2 = MapData.ZONES[z].c

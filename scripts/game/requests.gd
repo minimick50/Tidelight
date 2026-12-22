@@ -124,10 +124,29 @@ const LIST := {
 	"netted": {"when": "night", "goal": "Catch {n} things in nets",
 		"says": "I tied every knot in those nets myself. Let's see them full.",
 		"thanks": "Not one knot slipped. I checked. Twice."},
+	# chapter 3
+	"golden": {"when": "home", "goal": "Build on the island of the golden tree",
+		"says": "That tree has stood out there all my life and I never knew. Put something beside it that shoots straight.",
+		"thanks": "I sat under it for an hour. Don't tell anybody."},
+	"bench": {"when": "home", "goal": "Have Rook build an invention",
+		"says": "Rook has two ideas and she is explaining both of them to me at once. Pick one, for pity's sake.",
+		"thanks": "Quiet at last. She has started on the next two."},
+	"wake": {"when": "home", "goal": "Wake a relic at the standing stones",
+		"says": "The basin on that island hums at night, very low. I think it is hungry for glass.",
+		"thanks": "I felt that in my teeth. In a good way."},
+	"mists": {"when": "night", "goal": "Burn the mist off {n} buoys",
+		"says": "If I can't see it I can't hit it, and I can't see my own step. Get some light into that mist.",
+		"thanks": "Clear as a bell. I could see my whole step."},
+	"wings": {"when": "night", "goal": "Bring down {n} Stormwings",
+		"says": "One of them took my hat. It was a good hat. Bring some of them down and look for a hat.",
+		"thanks": "Not my hat. But a hat."},
+	"held": {"when": "night", "goal": "Kill an Anchor Squid",
+		"says": "Something had hold of the dock last night. It let go when I stamped. I would like it to let go for good.",
+		"thanks": "I've been up and down the dock. Nothing held on."},
 }
 
-const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster"}
-const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters"}
+const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster", "prism": "Prism Tower"}
+const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers"}
 
 const NEAR_LANTERN := 3.6       # as in Tower.near_lantern
 const BEND := 18.7              # how far the bend at the foot of the ridge is from the door, along the road
@@ -205,7 +224,7 @@ func new_day() -> void:
 	past_bend = 0
 	sent = {}
 	night = false
-	morning = {"towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
+	morning = {"built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
 	for tw in G.state.towers:
 		morning.towers[int(tw.pad)] = [str(tw.kind), int(tw.level)]
 	_fresh_card()
@@ -249,10 +268,10 @@ func choose(d: int) -> Dictionary:
 	for k in ["id", "n", "what", "pay"]:
 		if pick.has(k):
 			q[k] = pick[k]
-	# everything costs more in chapter 2, so he pays more
+	# everything costs more in each chapter, so he pays more
 	if d > G.CHAPTER_DAYS and q.pay.has("brass"):
 		q.pay = q.pay.duplicate()
-		q.pay.brass = int(q.pay.brass) * 2
+		q.pay.brass = int(q.pay.brass) * G.chapter(d)
 	return q
 
 # What a request would be today: how many, of what, the reward, and how well it suits the day (w).
@@ -362,7 +381,7 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 			if kinds.is_empty():
 				return {}
 			var kind: String = kinds[rng.randi() % kinds.size()]
-			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1}[kind], "pay": {"brass": 40}, "w": 0.9}
+			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1, "prism": 6}[kind], "pay": {"brass": 40}, "w": 0.9}
 		"skerries":
 			var out := _free_pads().filter(func(p): return int(p.zone) == 8)
 			return {"pay": {"brass": 40}, "w": 3.0} if G.zone_open(8) and not out.is_empty() and brass >= 70 else {}
@@ -379,6 +398,22 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 			return {"pay": {"glass": 1}, "w": 2.2} if coming.has("brig") else {}
 		"netted":
 			return {"n": 10, "pay": {"brass": 35}, "w": 1.4} if G.state.towers.any(func(t): return str(t.kind) == "net") else {}
+		"golden":
+			var out := _free_pads().filter(func(p): return int(p.zone) == 10)
+			return {"pay": {"brass": 40}, "w": 3.0} if G.zone_open(10) and not out.is_empty() and brass >= 70 else {}
+		"bench":
+			var ready := range(G.INVENT.size()).any(func(i): return d >= int(G.INVENT[i].day) and G.invented(i) == "" and G.can_afford(G.INVENT[i].cost))
+			return {"pay": {"glass": 2}, "w": 4.0} if G.zone_open(10) and ready else {}
+		"wake":
+			var asleep: bool = G.state.relics.any(func(r): return not G.woken(r))
+			return {"pay": {"brass": 45}, "w": 2.5} if G.zone_open(10) and asleep and G.can_afford(G.wake_cost()) else {}
+		"mists":
+			return {"n": mini(3, int(coming.mistbuoy)), "pay": {"brass": 40}, "w": 2.2} if coming.has("mistbuoy") else {}
+		"wings":
+			var n := int(int(coming.get("stormwing", 0)) * 0.6)
+			return {"n": mini(n, 8), "pay": {"brass": 45}, "w": 1.8} if n >= 2 else {}
+		"held":
+			return {"pay": {"glass": 1}, "w": 2.4} if coming.has("squid") else {}
 	return {}
 
 # the defence that would help most tonight, out of the ones that can be paid for
@@ -530,6 +565,18 @@ func _count(q: Dictionary) -> int:
 			return int(sent.get("brig", 0)) if night else 0
 		"netted":
 			return int(st.get("netted", 0))
+		"golden":
+			return _new_towers().filter(func(tw): return int(game.world.pads[int(tw.pad)].zone) == 10).size()
+		"bench":
+			return G.state.built.size() - int(morning.built)
+		"wake":
+			return G.state.woken.size() - int(morning.woken)
+		"mists":
+			return int(st.get("mists", 0))
+		"wings":
+			return int(sent.get("stormwing", 0)) if night else 0
+		"held":
+			return int(sent.get("squid", 0)) if night else 0
 	return 0
 
 # defences that were not there this morning, or are a different kind now
@@ -751,6 +798,8 @@ func _process(_delta: float) -> void:
 			words.visible = true
 			if card.get_combined_minimum_size().y > room:
 				words.visible = false
+			if card.get_combined_minimum_size().y > room and hud.lanes_lbl and is_instance_valid(hud.lanes_lbl):
+				hud.lanes_lbl.visible = false
 		card.reset_size()
 		card.position.y = y
 	var here := false

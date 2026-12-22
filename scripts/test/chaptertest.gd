@@ -1,7 +1,8 @@
 extends Node
 # From the last night of one chapter into the next, and what the old end-of-chapter save does now.
 #   godot --headless --path . -- "--test-chapter=1"    night 20 into day 21, and a save from when chapter 1 was the end
-#   godot --headless --path . -- "--test-chapter=2"    night 40: the end of what there is
+#   godot --headless --path . -- "--test-chapter=2"    night 40 into day 41, and the save from when chapter 2 was the end
+#   godot --headless --path . -- "--test-chapter=3"    night 60: the end of what there is
 var main
 var bad := 0
 func ok(what: String, yes: bool, extra := "") -> void:
@@ -22,7 +23,7 @@ func _win(sh) -> void:
 		for e in g.dir.enemies.duplicate():
 			if is_instance_valid(e) and not e.dead:
 				came[e.kind] = true
-				if e.kind in ["captain", "flagship"]:
+				if e.kind in ["captain", "flagship", "hollow"]:
 					e.hurt(e.maxhp * 0.05, "tide")
 				elif e.remaining() < 30.0:
 					e.hurt(1e9, "tide")
@@ -42,7 +43,7 @@ func run(m, which: int) -> void:
 	sh.main = main
 	add_child(sh)
 	sh._state(last, true)
-	G.state.unlock_seen.erase("chapter2")
+	G.state.unlock_seen.erase("chapter%d" % (which + 1))
 	await sh._begin()
 	await _win(sh)
 	ok("night %d is won" % last, main.game.dir.phase == "won")
@@ -57,12 +58,12 @@ func run(m, which: int) -> void:
 		n += 1
 	print("scenes: ", scenes.keys())
 	var saves := G.list_saves()
-	if which == 1:
-		ok("straight on into day 21", int(G.state.day) == 21 and main.game != null and is_instance_valid(main.game) and main.game.dir.phase == "day" and not (main.title and is_instance_valid(main.title)))
+	if last < G.LAST_DAY:
+		ok("straight on into the next chapter", int(G.state.day) == last + 1 and main.game != null and is_instance_valid(main.game) and main.game.dir.phase == "day" and not (main.title and is_instance_valid(main.title)))
 		ok("both scenes were shown", scenes.size() == 2, str(scenes.keys()))
-		ok("chapter 2 has its own save", saves.any(func(s): return s.file == "chapter_021.json"), str(saves.map(func(s): return G.save_name(s))))
+		ok("the next chapter has its own save", saves.any(func(s): return s.file == "chapter_%03d.json" % (last + 1)), str(saves.map(func(s): return G.save_name(s))))
 		ok("a full lamp again", int(G.state.light) == G.light_full())
-		# the save an older copy of the game left behind at the end of chapter 1
+		# the save an older copy of the game left behind, when this chapter was the end
 		G.state.chapter_done = true
 		G.delete_all_saves()
 		G.save_point("chapter")
@@ -75,7 +76,7 @@ func run(m, which: int) -> void:
 			tester._press_dialogs(main.game)
 			await get_tree().process_frame
 			n += 1
-		ok("the old last save goes on into chapter 2", main.game != null and is_instance_valid(main.game) and int(G.state.day) == 21 and not bool(G.state.chapter_done))
+		ok("the old last save goes on into the next chapter", main.game != null and is_instance_valid(main.game) and int(G.state.day) == last + 1 and not bool(G.state.chapter_done))
 	else:
 		await _wait(2.0)
 		ok("back to the title at the end", main.title != null and is_instance_valid(main.title))

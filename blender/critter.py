@@ -346,7 +346,7 @@ def leg(name, parent, hip, side, ang, reach, r, lift=0.3, mats=("shell_rust", "s
 	return out
 
 
-def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("shell_rust", "shell_teal"), rim=None, teeth=4, armour=10, seg=10):
+def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("shell_rust", "shell_teal"), rim=None, teeth=4, armour=10, seg=10, core=None):
 	"""an arm and a real pincer that opens sideways, so its jaws show from above. name+'_f' is the jaw that moves.
 	side = which way the big outer jaw curves; s = size of the hand"""
 	sh, wr = V(shoulder), V(wrist)
@@ -360,10 +360,12 @@ def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("she
 		return wr + M @ (V(side * x, y, z) * s)
 	hand = Dome((0, 0, 0), (0.37 * s, 0.44 * s, 0.27 * s))
 	hc = L(0.03, -0.28, 0.0)
-	sphere(name, mats[0], 1.0, hc, scale=(0.35 * s, 0.42 * s, 0.25 * s), rot=(tilt, 0, yaw), seg=seg + 4, rings=8, tint=0.75)
+	# core: something bright showing between the plates of the hand
+	k = 1.0 if core is None else 0.94
+	sphere(name, core or mats[0], 1.0, hc, scale=(0.35 * s * k, 0.42 * s * k, 0.25 * s * k), rot=(tilt, 0, yaw), seg=seg + 4, rings=8, tint=0.75 if core is None else 1.0)
 	n0 = len(P(name).chunks)
-	cracked(name, hand, armour, [(mats[1], 3), (mats[0], 1.2)], thick=0.06 * s, gap=0.012 * s, sub=3 if armour > 8 else 2,
-		keep=lambda d: d.z > -0.35 and d.y > -0.75, rough=0.012 * s)
+	cracked(name, hand, armour, [(mats[1], 3), (mats[0], 1.2)], thick=0.06 * s, gap=(0.012 if core is None else 0.020) * s, sub=3 if armour > 8 else 2,
+		keep=(lambda d: d.z > -0.35 and d.y > -0.75) if core is None else None, rough=0.012 * s)
 	X = Matrix.Translation(hc) @ M.to_4x4()
 	for bm, _, _ in P(name).chunks[n0:]:
 		bmesh.ops.transform(bm, matrix=X, verts=bm.verts)

@@ -10,6 +10,8 @@ const TEX := {
 const PAL := {
 	"home": {},
 	"tropic": {"rock_tint": Color(1.10, 1.02, 0.94), "sand_tint": Color(1.05, 1.02, 0.96), "turf_tint": Color(1.0, 1.05, 0.9)},
+	"windy": {"rock_tint": Color(1.14, 1.06, 0.98), "sand_tint": Color(1.06, 1.0, 0.90), "turf_tint": Color(1.30, 1.10, 0.62)},
+	"storm": {"rock_tint": Color(0.72, 0.78, 0.90), "sand_tint": Color(0.60, 0.64, 0.70), "moss_tint": Color(0.66, 0.76, 0.72), "turf_tint": Color(0.70, 0.80, 0.74), "muddy": 0.6},
 	"misty": {"rock_tint": Color(0.86, 0.92, 0.98), "sand_tint": Color(0.74, 0.76, 0.78), "moss_tint": Color(0.80, 0.86, 0.80), "turf_tint": Color(0.82, 0.88, 0.86), "muddy": 0.55},
 	"gull": {"rock_tint": Color(1.06, 1.02, 0.98), "guano": 1.0, "turf_tint": Color(1.02, 1.02, 0.9)},
 	"ruin": {"rock_tint": Color(1.12, 0.98, 0.84), "sand_tint": Color(1.0, 0.94, 0.84), "turf_tint": Color(0.92, 1.02, 0.86)},

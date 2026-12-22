@@ -81,6 +81,8 @@ func build(d: int) -> void:
 	var plan: Array = [3, 5, 4, 7, 0, 1, 2, 6, 8, 9, 10, 13, 12, 11, 14, 15, 16]
 	if G.zone_open(8):
 		plan = [19, 17, 21, 20, 18] + plan
+	if G.zone_open(10):
+		plan = [24, 23, 22, 25, 26] + plan
 	var spare := 60 if d in [2, 3] else 20
 	for rounds in 4:
 		var tw := 0
@@ -96,7 +98,8 @@ func build(d: int) -> void:
 			var up: bool = pad.tower != null
 			var top_level: bool = up and pad.tower.level >= mini(g.MAX_LEVEL(), G.TOWERS[pad.tower.kind].cost.size() - 1)
 			var gild: bool = top_level and d >= G.MASTER_DAY and pad.tower.master == "" and G.can_afford(G.MASTER_COST)
-			if up and (rounds == 0 or (top_level and not gild)):
+			var tuning: bool = up and pad.tower.master != "" and d >= G.TUNE_DAY and pad.tower.tune < G.TUNE_COST.size() and int(G.state.brass) >= int(G.TUNE_COST[pad.tower.tune]) + 200
+			if up and (rounds == 0 or (top_level and not gild and not tuning)):
 				continue
 			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
 			g.rig.snap()
@@ -107,16 +110,51 @@ func build(d: int) -> void:
 			if g.selected != i:
 				problem("clicking pad %d chose %d" % [i, g.selected])
 				continue
-			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Choose" if gild else ("Upgrade" if up else "Build")))
+			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Tune" if tuning else ("Choose" if gild else ("Upgrade" if up else "Build"))))
 			if l.is_empty():
 				await press("Close")
 				continue
-			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6] if i < 17 and d < 25 else [0, 4, 1, 4, 2, 3, 5][rng.randi() % 7]
+			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6] if i < 17 and d < 25 else ([0, 4, 1, 4, 2, 3, 5][rng.randi() % 7] if d < 48 else [0, 4, 6, 6, 2, 3, 5][rng.randi() % 7])
 			var had := int(G.state.brass)
 			await hit(l[mini(want, l.size() - 1)])
 			if int(G.state.brass) >= had:
 				problem("pressing %s on pad %d cost nothing" % ["Choose" if gild else ("Upgrade" if up else "Build"), i])
 			await ck.click(Vector2(900, 160))
+	g.select_pad(-1)
+
+# after a lost night: do what the page said, three harpoons (or bells) at a time
+var heed := ""
+func adapt() -> void:
+	if heed == "":
+		return
+	var g = main.game
+	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"]}.get(heed, ["mortar", "lamp"])
+	want = want.filter(func(k): return G.tower_unlocked(k))
+	var done := 0
+	for i in [0, 9, 2, 14, 15, 4, 24, 11, 6]:
+		var pad: Dictionary = g.world.pads[i]
+		if done >= 3 or pad.tower == null or not pad.tower.kind in ["harpoon", "bell"] or pad.tower.kind in want:
+			continue
+		var kind: String = want[done % want.size()]
+		for what in ["Sell*", "Build"]:
+			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
+			g.rig.snap()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await ck.click(g.rig.unproject_position(pad.pos + Vector3(0, 0.2, 0)))
+			await wait(0.15)
+			if what == "Sell*":
+				await press(what)
+			else:
+				var names: Array = G.TOWERS.keys().filter(func(k): return G.chapter(int(G.TOWERS[k].unlock)) <= G.chapter(int(G.state.day)))
+				var l: Array = []
+				ck._buttons(g.hud.ctx_box, l)
+				l = l.filter(func(b): return b.text == "Build")
+				await hit(l[names.find(kind)])
+			await wait(0.15)
+		done += 1
+	print("   took the advice about the %s: %d defences changed" % [heed, done])
+	heed = ""
 	g.select_pad(-1)
 
 func fetch() -> void:
@@ -172,6 +210,39 @@ func buildings() -> void:
 	await wait(0.2)
 	await settle()
 
+# Rook's bench, and a relic to wake
+func invent() -> void:
+	if not G.zone_open(10):
+		return
+	for q in [["Rook's Bench*", "Build this one", "built"], ["Stones", "Wake", "woken"]]:
+		if not await press(q[0]):
+			problem("no button for %s" % q[0])
+			continue
+		await wait(0.2)
+		var had: int = G.state[q[2]].size()
+		var can := buttons(main.game.hud.dialog_layer).filter(func(b): return b.text == q[1])
+		if not can.is_empty():
+			await hit(can[rng.randi() % can.size()])
+			await wait(0.3)
+			if G.state[q[2]].size() != had + 1:
+				problem("pressing %s did nothing" % q[1])
+		await settle()
+
+# what is really under the mouse where a button is
+func under(txt: String) -> String:
+	var out := ""
+	for b in buttons(main):
+		if b.text.begins_with(txt):
+			var at: Vector2 = b.get_global_transform() * (b.size * 0.5)
+			var m := InputEventMouseMotion.new()
+			m.position = at
+			m.global_position = at
+			get_viewport().push_input(m, true)
+			await get_tree().process_frame
+			var h := get_viewport().gui_get_hovered_control()
+			out += "%s at %s size %s, over %s in %s; " % [b.text, at, b.size, h, h.get_parent() if h else null]
+	return out
+
 func trip() -> String:
 	var g = main.game
 	if not await press("Boat Trip"):
@@ -182,6 +253,8 @@ func trip() -> String:
 	if go.is_empty():
 		go = l.filter(func(b): return b.text == "Visit")
 	if go.is_empty():
+		problem("the boat's page offers nothing: %s, busy %s, boat used %s, trips %s" % [str(l.map(func(b): return b.text)), g.busy, G.state.boat_used, G.state.get("trips", 0)])
+		print("   ", await under("Boat Trip"), " dialogs ", g.hud.dialog_layer.get_children(), " row ", g.hud.actions.get_children().map(func(c): return c.text))
 		await press("Not today")
 		return "nowhere to go"
 	await hit(go[rng.randi() % go.size()])
@@ -282,7 +355,7 @@ func _toward(ex, p: Vector3) -> Vector2:
 func night() -> void:
 	var g = main.game
 	var d := int(G.state.day)
-	if not await press({true: "Rest until Morning", false: ("Face the Deep" if d == 20 else "Face the Queen") if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
+	if not await press({true: "Rest until Morning", false: {20: "Face the Deep", 40: "Face the Queen"}.get(d, "Bring It Down") if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
 		problem("no button to start the night")
 	await wait(0.3)
 	var boss := ""
@@ -393,6 +466,7 @@ func run(m, arg: String) -> void:
 		await settle()
 		await shop()
 		await buildings()
+		await invent()
 		await fish()
 		Engine.time_scale = 4.0
 		var r := await trip() if d > 1 else "home"
@@ -400,6 +474,7 @@ func run(m, arg: String) -> void:
 		if d > 1 and not bool(G.state.boat_used):
 			r += " + " + await trip()
 			await settle()
+		await adapt()
 		await build(d)
 		var n := 0
 		while (g.keeper_busy or not g.pending.is_empty()) and n < 600:
@@ -416,6 +491,10 @@ func run(m, arg: String) -> void:
 		print("day %2d: %s | brass %d>%d glass %d>%d towers %d | night %s light %d/%d | %s" % [d, Nights.info(d).name, had[0], spent[0], had[1], spent[1], G.state.towers.size() if not is_instance_valid(g) else g.dir.towers.size(), phase, int(G.state.light), int(G.state.light_max), r])
 		if phase == "lost":
 			lost += 1
+			var th: Dictionary = g.dir.stats.get("through", {})
+			for k in th:
+				if heed == "" or int(th[k]) > int(th[heed]):
+					heed = k
 			if lost > 3:
 				print("gave up after losing ", lost, " times")
 				break

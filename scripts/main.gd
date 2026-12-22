@@ -116,7 +116,7 @@ func show_title() -> void:
 		mk.call("Save Points", func(): _title_saves())
 	mk.call("Settings", func(): open_settings(null))
 	mk.call("Quit", func(): get_tree().quit())
-	var ver := UI.label("Chapters 1 and 2  (days 1-%d)" % G.LAST_DAY, 16, Color(0.8, 0.8, 0.8))
+	var ver := UI.label("Chapters 1 to 3  (days 1-%d)" % G.LAST_DAY, 16, Color(0.8, 0.8, 0.8))
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN

@@ -1,5 +1,6 @@
-TIDELIGHT - Chapter 1: The Lone Light (days 1-20) and Chapter 2: Sails in the Dark (days 21-40)
-===============================================================================================
+TIDELIGHT - Chapter 1: The Lone Light (days 1-20), Chapter 2: Sails in the Dark (days 21-40)
+            and Chapter 3: West Winds (days 41-60)
+============================================================================================
 
 How to run
 ----------
@@ -8,8 +9,26 @@ Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).
 
-Carrying on into chapter 2: if you finished chapter 1 in an older copy, your last save now goes straight on into
-day 21. Copy nothing: the saves are kept outside the game folder.
+Carrying on: if you finished chapter 1 or 2 in an older copy, your last save now goes straight on into the next
+day. Copy nothing: the saves are kept outside the game folder.
+
+New in chapter 3
+----------------
+  - A new island on the home map (day 42): a golden tree, a ring of old stones, and the Gale Road down to the West
+    Causeway. Five new pads. From day 46 things can also swim in from the west.
+  - The Prism Tower (day 48): one light split between two, three or four creatures at once, on the ground or in the air.
+  - Rook the Engineer arrives on day 41. At her bench she has two ideas for an invention every three days, and you
+    can build one of them. Each one works every night from then on.
+  - Tuning (day 45): Rook can make a masterwork hit harder, three times over, for brass.
+  - The standing stones: wake a relic there with sea glass, and it does more for good.
+  - New enemies: Stormwings that dive at your defences, Saltbacks that nothing stops, Mist Buoys that hide whatever
+    walks beside them, the Ragwing Manta that puts lanterns out with its shadow, Gravesail Eels that swim in unseen,
+    Anchor Squids that take hold of a defence, nine more creatures with names, and the Hollow Light on night 60.
+  - Gales: flyers are faster, walkers are slower, and the wind blows road lanterns out.
+  - Five waves a night.
+  - Two new islands: Kite Cliffs (day 43), where the wind pushes you about on the high ground, and Stormhead (day 51).
+  - Two new pets, two new relics, seven more letters, new wares and six more visits from Old Wen, and the rest of
+    the story of the Keeper and the Captain.
 
 New in chapter 2
 ----------------
@@ -40,7 +59,7 @@ Day:
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
     while you are there, and you need to sail home before dark. Go back to an island you know and something
     new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind.
-  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, and seven more in chapter 2. Click her barge, or press Old Wen.
+  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, seven more in chapter 2 and six in chapter 3. Click her barge, or press Old Wen.
     She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
     lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.
   - The Keeper asks for something each day. Do it for a reward.
@@ -51,18 +70,20 @@ Day:
   - Click the wildlife with a gold sparkle on the rocks to gather brass and sea glass. It comes back every day.
   - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15),
     Storm Gallery (day 28), Cartographer's Hut (day 30).
+  - Rook's Bench and the Stones have buttons of their own from day 42, or click them on the island.
   - Check "The Tide" and "Tonight" panels on the left, then press Light the Lamps.
 
 Night:
   - Creatures come up the South Road to the lighthouse. Each one that reaches it drains the Light.
   - The tide opens a second lane. From day 3, LOW tide lets them cross the Tidal Flats.
     From day 5, HIGH tide lets them wade in from the East Sea onto the dock.
-    From day 10 the West Causeway is a third road, open every night.
-  - The tide turns at midnight (before the last wave), so the side lane swaps. Anything still in the
+    From day 10 the West Causeway is a third road, open every night, and from day 42 the Gale Road is a fourth.
+  - The tide turns at midnight (before the third wave), so the side lane swaps. Anything still in the
     water when its side closes is dragged back out, hurt, and has to come again by the road.
   - The lighthouse beam sweeps the island and burns what it passes over.
-  - Lantern Moths (from day 14) fly in over the sea. Only the Beacon Lamp and the Storm Watchtower can hit them.
-  - Every night is different: fog, storms, crab runs, moths that put out lanterns, and a boss on night 20.
+  - Lantern Moths (from day 14) fly in over the sea. Only the Beacon Lamp, the Storm Watchtower
+    and later the Prism Tower can hit what flies. A Net Caster pulls it down to where everything can.
+  - Every night is different: fog, storms, crab runs, moths that put out lanterns, and a boss on the last night of each chapter.
     If the boss reaches the lighthouse, the night is lost.
   - On nights 6, 10, 13, 15, 17 and 19 a creature with a name comes last of all. It is big and tough and drops sea glass.
   - Too easy or too hard? Menu, Settings, Nights: Gentle, Normal or Fierce.

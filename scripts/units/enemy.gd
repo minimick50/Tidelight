@@ -64,12 +64,35 @@ var volley := 0
 var gun_t := 0.0
 var boat_t := 0.0
 var leaving := false
+# chapter 3
+var heavy := false           # a Saltback: nothing slows it, and bells do not stop it
+var misted := false          # standing in a Mist Buoy's mist: most defences cannot aim at it
+var mist := 0.0              # how much mist a Mist Buoy has left
+var mist_node: Node3D
+var over_lane := false       # a flyer that keeps to a road
+var high := FLY_ALT
+var diving := 0.0            # a Stormwing on its way down (and back up)
+var dive_cd := 1.2
+var dives := 0
+var prey = null              # what a Stormwing or an Anchor Squid has picked
+var dive_from := Vector3.ZERO
+var struck := false
+var shade_t := 0.0
+var hold_t := 0.0            # how long an Anchor Squid goes on holding
+var holds := 0
+var spot := Vector3.INF      # the place in the water a squid is making for
+var low := false             # the Hollow Light has come down to where everything can reach it
+var dark_t := 9.0
+var call_t := 14.0
 var cargo := "raider"        # who a landing boat puts ashore
 var cargo_n := 3
 
 const FLY_ALT := 3.6
-const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0}
-const BOSSES := ["boss", "flagship", "captain"]
+const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, "saltback": 0.8, "ragwing": 1.4, "graveeel": 0.7, "squid": 0.8, "hollow": 3.2}
+const BOSSES := ["boss", "flagship", "captain", "hollow"]
+const DIVE := 1.5            # seconds from a Stormwing's stoop to its strike, and as long again to climb away
+const HOLD := 14.0           # an Anchor Squid lets go after this long and tries another
+const MIST := 3.4            # how long lamps have to burn on a Mist Buoy to be rid of its mist
 const VOLLEYS := 9           # a Gun-Brig fires this often, then stands out to sea again
 
 static var _aura_mat: StandardMaterial3D
@@ -118,6 +141,14 @@ func setup(k: String, director: Director, day: int) -> void:
 	elif k == "captain":
 		torches = 999
 		throw_cd = 5.0
+	elif k == "saltback":
+		heavy = true
+	elif k == "ragwing":
+		over_lane = true
+		high = 4.4
+	elif k == "hollow":
+		over_lane = true
+		high = 6.4
 	gun_t = randf_range(2.0, 3.5)
 	boat_t = 9.0
 	lateral = randf_range(-0.55, 0.55)
@@ -131,7 +162,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	add_child(aura)
 	pup = Puppet.new()
 	add_child(pup)
-	pup.setup(world, k, h, 0.0 if ship else (0.9 if not fly else 0.6))
+	pup.setup(world, k, h, 0.0 if ship or k == "squid" else (0.9 if not fly else 0.6))
 	pup.set_param("corrupt", 0.0 if human else 1.0)
 	if ship:
 		# the light of her own fires on the deck and the water
@@ -143,6 +174,18 @@ func setup(k: String, director: Director, day: int) -> void:
 			fl.shadow_enabled = false
 			fl.position = Vector3(q[0], q[1], 0)
 			pup.body.add_child(fl)
+	if k == "mistbuoy":
+		mist = MIST
+		mist_node = dir.fx.mist(Director.MIST_R)
+		add_child(mist_node)
+	elif k == "hollow":
+		var hl := OmniLight3D.new()
+		hl.light_color = Color(0.35, 0.95, 0.88)
+		hl.omni_range = 11.0
+		hl.light_energy = 3.0
+		hl.shadow_enabled = false
+		hl.position = Vector3(0, -0.6, 1.5)
+		pup.body.add_child(hl)
 	bar = Fx.make_bar(0.9 + girth * 0.5, 0.11)
 	bar.visible = false
 	add_child(bar)
@@ -193,7 +236,7 @@ func hit_point() -> Vector3:
 
 # where it will be in so many seconds, for anything that has to be thrown ahead of it
 func ahead(secs: float) -> Vector3:
-	if fly or held > 0.0 or stun > secs or fuse > 0.0 or hide_t > 0.0:
+	if (fly and not over_lane) or kind == "squid" or held > 0.0 or stun > secs or fuse > 0.0 or hide_t > 0.0:
 		return global_position
 	var going := speed * (1.0 - slow) * (2.3 if rolling > 0.0 else 1.0)
 	if anchor_d >= 0.0:
@@ -202,26 +245,27 @@ func ahead(secs: float) -> Vector3:
 
 # a flyer brought down in a net is within reach of everything
 func low_down() -> bool:
-	return not fly or held > 0.0
+	return not fly or held > 0.0 or diving > 0.0 or low
 
 func net(secs: float, tar: bool) -> void:
 	if dead:
 		return
-	if ship or kind in BOSSES:
+	if ship or kind in BOSSES or kind == "squid":
 		slow = maxf(slow, 0.45)
 		return
 	if held <= 0.0 and drape == null:
 		drape = ModelLib.make("net_drape")
 		add_child(drape)
 		var m := pup.metres()
-		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75}.get(kind, 0.85)
+		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7}.get(kind, 0.85)
 		drape.scale = Vector3(w, m * 1.06, w)
-	held = maxf(held, secs * (0.5 if title != "" or kind == "wreckback" else 1.0))
+	held = maxf(held, secs * (0.5 if title != "" or kind in ["wreckback", "saltback", "ragwing"] else 1.0))
+	diving = 0.0
 	tarred = tar
 	shown = maxf(shown, held)
 
 func stagger(secs: float) -> void:
-	if ship:
+	if ship or heavy or kind == "hollow":
 		return
 	stun = maxf(stun, secs)
 
@@ -229,7 +273,7 @@ func lane_len() -> float:
 	return float(world.lanes[lane].len)
 
 func on_tide_changed(_low: bool) -> void:
-	if fly or dead or swept > 0.0:
+	if fly or dead or swept > 0.0 or kind == "squid":
 		return
 	if world.lane_open(lane, dir.low):
 		return
@@ -258,16 +302,23 @@ func hurt(amount: float, src: String = "") -> void:
 		blocked_ms = Time.get_ticks_msec() + 900
 		dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "blocked", Color(0.8, 0.8, 0.9), 18)
 		return
-	if sunk and src != "bell" and src != "flare" and src != "storm" and src != "tide" and src != "burst":
+	if kind == "graveeel" and src in ["lamp", "prism", "beam"]:
+		# their light goes down through the water and finds it
+		shown = maxf(shown, 1.6)
+	elif sunk and src != "bell" and src != "flare" and src != "storm" and src != "tide" and src != "burst":
 		return
 	if src in ["bell", "flare", "storm"]:
-		shown = 4.0
+		shown = 60.0 if src == "bell" and G.built("deepbell") else 4.0
+	if mist > 0.0 and src in ["lamp", "prism", "beam", "flare"]:
+		burn_mist(amount / 45.0 if src != "flare" else MIST)
 	var a := armor
 	if src == "lamp" or src == "tide" or src == "beam":
 		a *= 0.25
+	elif src == "prism":
+		a *= 0.5
 	var dmg := amount * (1.0 - a)
 	if ship and G.has_relic("signals"):
-		dmg *= 1.15
+		dmg *= 1.3 if G.woken("signals") else 1.15
 	if rolling > 0.0:
 		dmg *= 0.6
 	if tarred and held > 0.0:
@@ -276,7 +327,7 @@ func hurt(amount: float, src: String = "") -> void:
 	last_src = src
 	hp -= dmg
 	# the lamps and the beam burn all the time, so they only warm it a little
-	hit_flash = maxf(hit_flash, 0.03) if src == "lamp" or src == "beam" else 0.12
+	hit_flash = maxf(hit_flash, 0.03) if src in ["lamp", "beam", "prism"] else 0.12
 	if kind == "urchin" and not rolled and hp < maxhp * 0.6:
 		rolled = true
 		rolling = 2.6
@@ -293,11 +344,15 @@ func hurt(amount: float, src: String = "") -> void:
 	bar.queue_redraw()
 	if hp <= 0.0:
 		dead = true
+		if kind == "squid":
+			let_go()
 		died.emit(self)
 		queue_free()
 
 func remaining() -> float:
-	if fly:
+	if kind == "squid":
+		return 30.0
+	if fly and not over_lane:
 		return fly_len * (1.0 - fly_t) * 0.8
 	if ship:
 		return maxf(0.0, (anchor_d if anchor_d >= 0.0 else dir.beach_d) - dist) + 14.0
@@ -325,13 +380,13 @@ func _physics_process(delta: float) -> void:
 	hit_flash = maxf(0.0, hit_flash - delta)
 	hide_cd -= delta
 	shown = maxf(0.0, shown - delta)
-	pup.set_param("flash", hit_flash * (4.0 if not ship else 1.2))
+	pup.set_param("flash", hit_flash * (4.0 if girth < 1.2 else 1.2))
 	if bar.visible:
 		bar_t -= delta
 		bar.set_alpha(clampf(bar_t / 0.6, 0.0, 1.0))
 		if bar_t <= 0.0:
 			bar.visible = false
-	var ar := pup.metres() * (1.1 if kind != "boss" else 0.8)
+	var ar := pup.metres() * (1.1 if not kind in ["boss", "hollow"] else 0.8)
 	aura.scale = Vector3(ar, 1, ar * 0.7)
 	aura.position = Vector3(0, 0.05, 0)
 	aura.visible = pup.alt < 1.0 and not human and not sunk
@@ -375,7 +430,7 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		return
-	var sp := speed * (1.0 - slow) * dir.speed_k(self)
+	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self)
 	slow = maxf(0.0, slow - delta * 0.5)
 	if rolling > 0.0:
 		rolling -= delta
@@ -389,6 +444,15 @@ func _physics_process(delta: float) -> void:
 	elif torches > 0 and _torch(delta):
 		return
 	elif kind == "buoy" and _reaches_defence():
+		return
+	elif kind == "squid":
+		_squid(sp, delta)
+		return
+	elif kind == "stormwing" and _stoop(delta):
+		return
+	if over_lane:
+		_soar(sp, delta)
+		_face()
 		return
 	if fly:
 		fly_t += sp * delta / fly_len
@@ -428,12 +492,17 @@ func _physics_process(delta: float) -> void:
 			pup.hold_pose = "swim" if in_water > 0.1 else ""
 			if in_water > 0.1:
 				dist += sp * delta * 0.35
-		elif kind == "stalker":
+		elif kind == "stalker" or kind == "graveeel":
 			var under := in_water > 0.12 and shown <= 0.0
 			if sunk and not under:
 				dir.fx.splash(position)
 			sunk = under
-			pup.alt = move_toward(alt_was, -0.62 if sunk else bob, delta * 2.6)
+			var eel := kind == "graveeel"
+			if eel:
+				# a sail showing above the water, then out of it and gliding along just over the ground
+				pup.hold_pose = "swim" if in_water > 0.12 else "fly"
+				bob = 0.0 if in_water > 0.12 else 0.75 + sin(t * 3.0) * 0.12
+			pup.alt = move_toward(alt_was, (-1.0 if eel else -0.62) if sunk else bob, delta * 2.6)
 			alt_was = pup.alt
 		if pup.shadow:
 			pup.shadow.visible = in_water < 0.1
@@ -450,6 +519,155 @@ func _face() -> void:
 	pup.set_flip(v.x > 0.0)
 
 var alt_was := 0.0
+
+# ---------- chapter 3: Stormwings, mantas, mist, squids and the Hollow Light ----------
+# a Stormwing picks a defence near its way, folds its wings and drops on it. True while it is at it
+func _stoop(delta: float) -> bool:
+	if diving > 0.0:
+		diving -= delta
+		var down := diving > DIVE
+		var k := clampf((DIVE * 2.0 - diving) / DIVE, 0.0, 1.0) if down else clampf(diving / DIVE, 0.0, 1.0)
+		k = k * k * (3.0 - 2.0 * k)
+		pup.hold_pose = "dive" if down else ""
+		if is_instance_valid(prey):
+			var over: Vector3 = prey.position + (dive_from - prey.position).normalized() * 0.5
+			position = dive_from.lerp(over, k) if down else over.lerp(dive_from, 1.0 - k)
+			position.y = MapData.PLATEAU
+			var land: float = prey.position.y + 1.3 - MapData.PLATEAU
+			pup.alt = lerpf(FLY_ALT + 0.6, land, k)
+		if diving <= DIVE and not struck:
+			struck = true
+			if is_instance_valid(prey) and prey.disabled <= 0.0:
+				prey.stun(4.0)
+				dir.stats.stooped = int(dir.stats.get("stooped", 0)) + 1
+			dir.fx.puff(global_position + Vector3(0, pup.alt, 0), Color(0.45, 0.35, 0.6, 0.8), 12, 0.9)
+			Audio.sfx("throw", 0.8)
+		if diving <= 0.0:
+			prey = null
+			pup.hold_pose = ""
+			start_flying(position, fly_to)
+			dive_cd = 5.5
+		_face()
+		return true
+	dive_cd -= delta
+	if dive_cd > 0.0 or dives >= 3 or held > 0.0:
+		return false
+	dive_cd = 0.3
+	var best := 6.5
+	for tw in dir.towers.values():
+		if tw.disabled <= 0.0 and tw.burning <= 0.0 and Tower.flat_dist(tw.position, position) < best:
+			best = Tower.flat_dist(tw.position, position)
+			prey = tw
+	if prey == null:
+		return false
+	dives += 1
+	diving = DIVE * 2.0
+	struck = false
+	dive_from = position
+	Audio.sfx("screech", 0.7)
+	return true
+
+# a big flyer that follows a road from above, with its shadow running along under it
+func _soar(sp: float, delta: float) -> void:
+	dist += sp * delta
+	if dist >= lane_len():
+		_reach()
+		return
+	_place()
+	var near_end := clampf((lane_len() - dist) / 7.0, 0.0, 1.0)
+	lift = minf(1.0, lift + delta * 0.5)
+	var up := (1.7 if low else high * (0.4 + 0.6 * near_end)) * lift + 0.4
+	pup.alt = move_toward(pup.alt, up + sin(t * 1.1) * 0.22, delta * 2.4)
+	pup.hold_pose = "low" if low else "fly"
+	shade_t -= delta
+	if shade_t <= 0.0 and held <= 0.0:
+		# one lantern in two or three along its way
+		shade_t = 3.0 if dir.shade(global_position, 2.6 if kind == "ragwing" else 4.6) else 0.3
+	if kind == "hollow":
+		_hollow(delta)
+
+func burn_mist(amount: float) -> void:
+	if mist <= 0.0:
+		return
+	mist -= amount
+	if mist_node:
+		dir.fx.mist_left(mist_node, clampf(mist / MIST, 0.0, 1.0))
+	if mist <= 0.0:
+		dir.stats.mists = int(dir.stats.get("mists", 0)) + 1
+		dir.fx.text(hit_point() + Vector3(0, 0.9, 0), "the mist burns off", Color(1.0, 0.9, 0.7), 20)
+		if mist_node:
+			mist_node.queue_free()
+			mist_node = null
+
+# an Anchor Squid: under the water to a defence near the edge, up beside it, and it holds on
+func _squid(sp: float, delta: float) -> void:
+	if spot == Vector3.INF:
+		var pick := dir.squid_picks(position)
+		if pick.is_empty() or holds >= 2:
+			# nothing to hold on to: up the dock steps, then
+			lane = "sea"
+			dist = lane_len() * 0.55
+			_reach()
+			return
+		prey = pick.tower
+		spot = pick.at
+	if hold_t <= 0.0:
+		var to := spot - position
+		to.y = 0.0
+		sunk = true
+		pup.alt = move_toward(pup.alt, -3.4, delta * 3.0)
+		visible = pup.alt > -3.3
+		if to.length() > sp * delta:
+			position += to.normalized() * sp * delta
+			position.y = world.tide
+			if randf() < delta * 3.0:
+				dir.fx.ring(Vector3(position.x, world.tide + 0.02, position.z), 1.3, Color(0.55, 0.45, 0.8, 0.6), 0.8)
+			return
+		position = Vector3(spot.x, world.tide, spot.z)
+		if not is_instance_valid(prey) or prey.is_queued_for_deletion() or prey.grabbed != null:
+			spot = Vector3.INF
+			return
+		hold_t = HOLD
+		holds += 1
+		prey.grabbed = self
+		visible = true
+		sunk = false
+		dir.fx.splash(position)
+		dir.squid_holds(self, prey)
+		return
+	hold_t -= delta
+	pup.alt = move_toward(pup.alt, -0.35 + sin(t * 1.4) * 0.05, delta * 5.0)
+	pup.hold_pose = "hold"
+	position.y = world.tide
+	if is_instance_valid(prey):
+		var d: Vector3 = prey.position - position
+		pup.yaw_target = atan2(d.x, d.z)
+		pup.still_t = 0.0
+	if hold_t <= 0.0 or not is_instance_valid(prey) or prey.is_queued_for_deletion():
+		let_go()
+		dir.fx.splash(position)
+		hold_t = 0.0
+		spot = Vector3.INF
+
+func let_go() -> void:
+	if is_instance_valid(prey) and prey is Tower and prey.grabbed == self:
+		prey.grabbed = null
+	prey = null
+
+# the boss of chapter 3: it puts lights out, calls Stormwings, and comes down low when it is half beaten
+func _hollow(delta: float) -> void:
+	dark_t -= delta
+	call_t -= delta
+	if dark_t <= 0.0:
+		dark_t = 9.5 if not low else 7.0
+		dir.hollow_dark(self)
+	if call_t <= 0.0:
+		call_t = 16.0
+		dir.hollow_calls(self)
+	if not low and hp < maxhp * 0.5:
+		low = true
+		speed *= 0.8
+		dir.hollow_comes_down.emit(self)
 
 # ---------- raiders ----------
 # stops beside a defence and throws fire at it. True while it stands still to throw

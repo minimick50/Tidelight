@@ -799,7 +799,7 @@ def pc_tree(pc):
 	if pal == "tropic":
 		return palm(pc)
 	g = pc.ground(0, 0)
-	if pal == "drowned":
+	if pal in ("drowned", "storm"):
 		hgt = rnd(2.8, 3.6)
 		tr = bez(V(0, 0, g - 0.3), V(rnd(-0.3, 0.3), 0, hgt * 0.5), V(rnd(0.3, 0.8), rnd(-0.2, 0.2), hgt), 7)
 		tube(p, "bark_pale", tr, [0.30, 0.24, 0.20, 0.17, 0.14, 0.11, 0.07, 0.03], n=9, tint=0.75)
@@ -815,8 +815,8 @@ def pc_tree(pc):
 				e = b1 + V(rnd(-0.35, 0.35), rnd(-0.35, 0.35), rnd(0.1, 0.4))
 				tube(p, "bark_pale", [b0.lerp(b1, rnd(0.6, 0.95)), e], [0.022, 0.005], n=4, tint=0.75)
 		return
-	lf = "leaf_olive" if pal == "ruin" else "leaf"
-	hgt, bend = rnd(2.7, 3.3), rnd(0.5, 1.0)
+	lf = {"ruin": "leaf_olive", "windy": "leaf_gold"}.get(pal, "leaf")
+	hgt, bend = rnd(2.7, 3.3), rnd(0.5, 1.0) if pal != "windy" else rnd(1.4, 1.9)      # leaning away from the wind
 	tr = bez(V(0, 0, g - 0.3), V(-0.25 * bend, 0.1, hgt * 0.45), V(0.8 * bend, 0.15, hgt), 7)
 	for k in range(3):
 		o = around(0.085, k * 2.1, 0)

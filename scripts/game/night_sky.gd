@@ -9,6 +9,8 @@ var fx: Fx
 var t := 0.0
 var fog_goal := 0.0
 var storm := false
+var gale := false
+var streaks: CPUParticles3D        # the wind made visible: long pale threads, leaves and spray going by from the west
 var rain: CPUParticles3D
 var ripple_t := 0.0
 var flash := 0.0
@@ -28,24 +30,29 @@ func setup(w: World, c: Cam3D, f: Fx) -> void:
 	cam = c
 	fx = f
 	_make_rain()
+	_make_streaks()
 
 func begin(mods: Array) -> void:
 	fog_goal = 0.0
 	if "fog" in mods:
 		fog_goal = 0.6
 	storm = "storm" in mods
+	gale = "gale" in mods
+	streaks.emitting = gale
 	if storm:
 		fog_goal = maxf(fog_goal, 0.32)
 	rain.emitting = storm
 	Audio.ambient("rain", storm, 0.55)
-	Audio.ambient("wind", "fog" in mods or storm, 0.45)
+	Audio.ambient("wind", "fog" in mods or storm or gale, 0.45 if not gale else 0.85)
 	if "raiders" in mods:
 		_ship_start()
 
 func end() -> void:
 	fog_goal = 0.0
 	storm = false
+	gale = false
 	rain.emitting = false
+	streaks.emitting = false
 	Audio.ambient_off()
 	if ship:
 		var tw := create_tween()
@@ -86,6 +93,53 @@ func _make_rain() -> void:
 	rain.mesh = q
 	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rain)
+
+# ---------- wind ----------
+func _make_streaks() -> void:
+	streaks = wind_streaks(90)
+	add_child(streaks)
+
+static func wind_streaks(n: int) -> CPUParticles3D:
+	var s := CPUParticles3D.new()
+	s.amount = n
+	s.lifetime = 1.7
+	s.preprocess = 1.7
+	s.local_coords = false
+	s.emitting = false
+	s.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	s.emission_box_extents = Vector3(24, 3.5, 22)
+	s.direction = Vector3(1, -0.02, 0.22)
+	s.spread = 4.0
+	s.initial_velocity_min = 15.0
+	s.initial_velocity_max = 24.0
+	s.gravity = Vector3.ZERO
+	var q := QuadMesh.new()
+	q.size = Vector2(3.4, 0.035)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Fx.soft_tex()
+	m.albedo_color = Color(0.80, 0.90, 1.0, 0.42)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	q.orientation = PlaneMesh.FACE_Y
+	s.mesh = q
+	s.rotation.y = -0.216
+	s.direction = Vector3(1, -0.02, 0)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
+	s.color_ramp = g
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return s
+
+# one great breath of it
+func gust() -> void:
+	cam.shake = maxf(cam.shake, 0.2)
+	Audio.sfx("gust", 0.8)
+	streaks.speed_scale = 1.8
+	get_tree().create_timer(1.6, false).timeout.connect(func(): streaks.speed_scale = 1.0)
 
 # ---------- lightning ----------
 func strike(pos: Vector3, near := true) -> void:
@@ -197,7 +251,7 @@ func launch_flare(from: Vector3, to: Vector3, cb: Callable) -> void:
 	Audio.sfx("flare")
 
 func _flare_burst(to: Vector3) -> void:
-	fx.ring(to, 4.5, Color(1.0, 0.55, 0.5, 1.0), 0.5)
+	fx.ring(to, Director.flare_r(), Color(1.0, 0.55, 0.5, 1.0), 0.5)
 	fx.puff(to + Vector3(0, 0.5, 0), Color(1.0, 0.75, 0.6, 0.85), 18, 1.1)
 	for k in 3:
 		fx.sparks(to + Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)), Color(1.0, 0.85, 0.7))
@@ -231,6 +285,8 @@ func _process(delta: float) -> void:
 	if absf(world.fog - fog_goal) > 0.002:
 		world.fog = move_toward(world.fog, fog_goal, delta * 0.12)
 		world.set_daylight(world.night, world.dusk)
+	if streaks.emitting:
+		streaks.global_position = cam.target + Vector3(-10.0, 5.0, 0.0)
 	# rain follows the camera
 	if rain.emitting:
 		rain.global_position = cam.target + Vector3(-3.0, 15.0, 0.0)

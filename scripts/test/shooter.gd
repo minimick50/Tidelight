@@ -7,6 +7,10 @@ extends Node
 #   home=<day>[,none]    the home island on that day, with defences built (none = no defences)
 #   night=<day>          the same, then light the lamps and start that night
 #   cam=x,z,dist         look at a point          cam=home    the usual view
+#   met   all   every creature met; everything found, befriended and woken
+#   eye=x,y,z,tx,ty,tz[,fov]   a camera of its own, standing at one point and looking at another (for story pictures)
+#   put=model,x,y,z,size,yaw   stand a model somewhere, with a warm light in it if its name starts with lighthouse
+#   bars=off             no health bars
 #   follow=girl|enemy|boss|none
 #   tday=0..1            time of day on a trip    tide=low|high
 #   lit=all              light every lantern on the island
@@ -30,7 +34,8 @@ var save_scale := 1.0
 
 const BUILD_ORDER := [[0, "harpoon"], [3, "bell"], [5, "harpoon"], [9, "harpoon"], [11, "bell"], [2, "harpoon"], [10, "harpoon"],
 	[4, "lamp"], [13, "watch"], [14, "harpoon"], [1, "lamp"], [6, "bell"], [7, "harpoon"], [8, "harpoon"], [12, "watch"], [15, "harpoon"], [16, "bell"],
-	[17, "mortar"], [18, "harpoon"], [19, "mortar"], [20, "net"], [21, "mortar"]]
+	[17, "mortar"], [18, "harpoon"], [19, "mortar"], [20, "net"], [21, "mortar"],
+	[22, "watch"], [23, "lamp"], [24, "harpoon"], [25, "net"], [26, "mortar"]]
 
 func run(m, spec: String) -> void:
 	main = m
@@ -109,6 +114,31 @@ func _step(key: String, val: String) -> void:
 			else:
 				c.focus(Vector3(float(a[0]), 1.5, float(a[1])), float(a[2]))
 			c.snap()
+		"bars":
+			for e in game.dir.enemies:
+				e.bar.scale = Vector3.ZERO
+		"put":
+			var m := ModelLib.make(a[0])
+			game.world.add_child(m)
+			m.position = Vector3(float(a[1]), float(a[2]), float(a[3]))
+			m.scale = Vector3.ONE * float(a[4])
+			m.rotation_degrees.y = float(a[5])
+			if a[0].begins_with("lighthouse"):
+				var l := OmniLight3D.new()
+				l.light_color = Color(1.0, 0.78, 0.45)
+				l.omni_range = 16.0
+				l.light_energy = 6.0
+				l.position = m.position + Vector3(0.0, 7.4 * float(a[4]), 0.0)
+				game.world.add_child(l)
+		"eye":
+			var e := Camera3D.new()
+			e.fov = float(a[6]) if a.size() > 6 else 40.0
+			e.far = 400.0
+			add_child(e)
+			e.global_position = Vector3(float(a[0]), float(a[1]), float(a[2]))
+			e.look_at(Vector3(float(a[3]), float(a[4]), float(a[5])))
+			e.make_current()
+			Gfx.fit_shadows(e.global_position.distance_to(Vector3(float(a[3]), float(a[4]), float(a[5]))) + 10.0)
 		"follow":
 			var c := _cam()
 			c.follow = null
@@ -213,12 +243,25 @@ func _step(key: String, val: String) -> void:
 				G.state.seen[k] = true
 				G.state.sent_back[k] = 3 + absi(k.hash()) % 60
 			G.state.kills = 900
+		"all":
+			# everything found, met, befriended and woken
+			G.state.explored = Levels.LIST.duplicate()
+			G.state.relics = Levels.RELICS.keys()
+			G.state.woken = Levels.RELICS.keys().slice(0, 4)
+			G.state.pets = G.PETS.keys()
+			G.state.journal = Levels.NOTES.keys() + Flotsam.LETTERS.keys()
+			for lid in Levels.LIST:
+				G.state.levels[lid] = {"done": Levels.DEFS[lid].items.filter(func(it): return it.has("id")).map(func(it): return it.id), "visits": 3}
+			G.state.named = Nights.NAMED.values().map(func(n): return n.name)
 		"shut":
 			for c in game.hud.dialog_layer.get_children():
 				if c is Journal:
 					c.queue_free()
 		"book":
 			# the Journal at a page: book=creatures,3
+			for c in game.hud.dialog_layer.get_children():
+				c.queue_free()
+			await _frames(3)
 			var jb: Journal = Journal.open(game, a[0])
 			if a.size() > 1:
 				jb.spread += int(a[1])
@@ -333,6 +376,15 @@ func _state(day: int, towers: bool) -> void:
 		G.state.lighthouse = 2
 		G.state.light_max = 32
 		G.state.light = 32
+	if day > 40:
+		# what a player has by then: a bigger lamp, the relics of the first two chapters and most of the pets
+		G.state.lighthouse = 3
+		G.state.glass = 30
+		G.state.hut = true
+		G.state.pets = ["seal", "gull", "hermit", "wavecrab", "puffer", "kelpeel", "puffin", "heron", "spearcrab", "tideeel", "otter"]
+		G.state.relics = ["clapper", "compass", "feather", "wick", "lens", "mirror", "signals"]
+		G.state.light_max = G.light_full()
+		G.state.light = G.state.light_max
 	for lid in Levels.LIST:
 		if int(Levels.DEFS[lid].from_day) < day:
 			G.state.explored.append(lid)
@@ -351,7 +403,11 @@ func _state(day: int, towers: bool) -> void:
 				continue
 			if int(G.TOWERS[kind].unlock) > day:
 				kind = "harpoon"
-			G.state.towers.append({"pad": pad, "kind": kind, "level": 2 if day >= 14 and i % 2 == 0 else (1 if day >= 6 and i % 2 == 0 else 0)})
+			if day > 47 and pad in [2, 15]:
+				kind = "prism"
+			var full := day > 40 and pad < 22
+			G.state.towers.append({"pad": pad, "kind": kind, "level": 2 if full or (day >= 14 and i % 2 == 0) else (1 if day >= 6 and i % 2 == 0 else 0),
+				"master": G.MASTER[kind][i / 2 % 2].id if full and i % 3 != 0 else ""})
 
 func _begin() -> void:
 	main.start_game(false)

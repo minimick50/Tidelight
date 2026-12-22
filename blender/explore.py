@@ -826,6 +826,8 @@ old_tree = pc_tree
 PIECES.update(pieces.TABLE)
 import pieces2
 PIECES.update(pieces2.TABLE)
+import pieces3
+PIECES.update(pieces3.TABLE)
 pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
 
 
@@ -869,6 +871,7 @@ class Isle:
 
 STYLE = dict(
 	paths="flag",        # flag: paved with kerbs, earth: trodden earth, sand: nothing but the sand
+	earth_from=0.3,      # trodden earth starts this high above the water
 	lush=1.0,            # how much grows
 	turf=0.85,           # how green the tops are
 	beach_turf=0.66,     # height at which grass starts on the beaches
@@ -906,7 +909,7 @@ def land_masks(isle):
 	S, L = isle.style, isle.land
 	def masks(x, z, h, slope, src):
 		sand = 0.0
-		if src in (2, 3) or (src == 4 and S["paths"] != "earth"):
+		if src in (2, 3) or (src == 4 and (S["paths"] != "earth" or 0.4 < S["earth_from"] > h - 0.12)):
 			sand = 1.0
 		elif src == 0:
 			sand = N.sstep(-1.3, -0.5, h)
@@ -919,7 +922,7 @@ def land_masks(isle):
 			if d < w / 2 + 0.6:
 				n = N.n2(x, z, 0.9, 14.0) - 0.5
 				k = 1.0 if S["paths"] == "earth" else (0.75 if src == 1 else 0.0)
-				earth = max(earth, N.sstep(w / 2 + 0.5, w / 2 - 0.2, d + n * 0.8) * (1.0 if h > 0.3 else 0.0) * k)
+				earth = max(earth, N.sstep(w / 2 + 0.5, w / 2 - 0.2, d + n * 0.8) * N.sstep(S["earth_from"], S["earth_from"] + (0.01 if S["earth_from"] < 0.4 else 0.25), h) * k)
 		return (1.0 if h > 0.5 else 0.4, max(0.0, sand * (1 - earth)), earth, turf)
 	return masks
 
@@ -1084,7 +1087,7 @@ def level(lid, fast=False):
 
 
 def Levels_index(lid):
-	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove"].index(lid)
+	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead"].index(lid)
 
 
 # ------------------------------------------------------------------ things to find
@@ -1390,6 +1393,6 @@ if __name__ == "__main__":
 	for k, fn in ITEMS.items():
 		if a or "items" in which or k in which:
 			fn()
-	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove"]:
+	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead"]:
 		if a or "levels" in which or lid in which:
 			level(lid, "fast" in which)

@@ -2,6 +2,7 @@ extends Node3D
 # Takes the pictures of the trader's wares from their models, with nothing behind them:
 #   godot --path . res://scripts/test/wares.tscn      (writes art/sprites/ware_*.png and deco_*.png)
 #   godot --path . res://scripts/test/wares.tscn -- --chapter2      (the creatures, defences and friends of chapter 2)
+#   godot --path . res://scripts/test/wares.tscn -- --chapter3      (and of chapter 3)
 #   ... -- --only=mortar_1,net_1                                    (just these)
 # A creature's picture is called <kind>_main; "corrupt" gives it the violet glow it has in the game.
 const LIST := ["ware_oil", "ware_tank", "ware_shell", "ware_rack", "ware_heads", "ware_rope", "ware_glass", "ware_shutters", "ware_chart", "ware_bait", "ware_rumour", "ware_fittings",
@@ -9,12 +10,18 @@ const LIST := ["ware_oil", "ware_tank", "ware_shell", "ware_rack", "ware_heads",
 
 const CH2 := {"skipper": "corrupt", "buoy": "corrupt", "stalker": "corrupt", "wreckback": "corrupt", "raider": "", "captain": "", "rowboat": "", "brig": "", "flagship": "",
 	"mortar_1": "own", "mortar_2": "own", "mortar_3": "own", "net_1": "own", "net_2": "own", "net_3": "own", "navigator": "own", "carto_hut": "own", "wild_otter": "own", "wild_tideeel": "own"}
-const TURN := {"brig": -28.0, "flagship": -28.0, "rowboat": -28.0, "wreckback": 32.0, "stalker": 12.0, "skipper": 24.0, "buoy": 24.0, "raider": 14.0, "captain": 14.0, "navigator": 12.0, "carto_hut": -14.0, "wild_otter": -32.0, "wild_tideeel": -50.0}
+const CH3 := {"stormwing": "corrupt", "saltback": "corrupt", "mistbuoy": "corrupt", "ragwing": "corrupt", "graveeel": "corrupt", "squid": "corrupt", "hollow": "corrupt",
+	"prism_1": "own", "prism_2": "own", "prism_3": "own", "engineer": "own", "helmcrab": "own", "wild_jelly": "own"}
+const TURN := {"stormwing": 26.0, "saltback": 24.0, "mistbuoy": 24.0, "ragwing": 24.0, "graveeel": -42.0, "squid": 16.0, "hollow": 20.0, "prism_1": 18.0, "prism_2": 18.0, "prism_3": 18.0, "engineer": 14.0, "helmcrab": 22.0,
+	"brig": -28.0, "flagship": -28.0, "rowboat": -28.0, "wreckback": 32.0, "stalker": 12.0, "skipper": 24.0, "buoy": 24.0, "raider": 14.0, "captain": 14.0, "navigator": 12.0, "carto_hut": -14.0, "wild_otter": -32.0, "wild_tideeel": -50.0}
 
 func _ready() -> void:
 	var list: Array = LIST
 	if "--chapter2" in OS.get_cmdline_user_args():
 		list = CH2.keys()
+	elif "--chapter3" in OS.get_cmdline_user_args():
+		list = CH3.keys()
+	var kinds := CH2.merged(CH3)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			list = a.substr(7).split(",")
@@ -50,13 +57,14 @@ func _ready() -> void:
 	sv.add_child(cam)
 	for n in list:
 		var m := ModelLib.make(n)
-		m.rotation_degrees.y = -22.0 if n in ["ware_tank", "ware_rack", "ware_shell"] else float(TURN.get(n, -20.0 if CH2.has(n) else 0.0))
+		m.rotation_degrees.y = -22.0 if n in ["ware_tank", "ware_rack", "ware_shell"] else float(TURN.get(n, -20.0 if kinds.has(n) else 0.0))
 		sv.add_child(m)
-		if CH2.get(n, "") == "corrupt":
+		if kinds.get(n, "") == "corrupt":
 			ModelLib.set_all(m, "corrupt", 1.0)
 		for ap in m.find_children("*", "AnimationPlayer", true, false):
-			if ap.has_animation("idle"):
-				ap.play("idle")
+			var act := "fly" if n in ["stormwing", "ragwing", "hollow"] else "idle"
+			if ap.has_animation(act):
+				ap.play(act)
 				ap.advance(0.3)
 				ap.pause()
 		await get_tree().process_frame
@@ -74,9 +82,9 @@ func _ready() -> void:
 		var img := sv.get_texture().get_image()
 		var used := img.get_used_rect()
 		img = img.get_region(used)
-		var k := (300.0 if CH2.has(n) else 230.0) / maxf(used.size.x, used.size.y)
+		var k := (300.0 if kinds.has(n) else 230.0) / maxf(used.size.x, used.size.y)
 		img.resize(int(used.size.x * k), int(used.size.y * k), Image.INTERPOLATE_LANCZOS)
-		img.save_png("res://art/sprites/%s.png" % (n + "_main" if CH2.get(n, "own") != "own" else n))
+		img.save_png("res://art/sprites/%s.png" % (n + "_main" if kinds.get(n, "own") != "own" else n))
 		m.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

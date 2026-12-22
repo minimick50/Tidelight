@@ -54,6 +54,7 @@
 - **Boss (day 40):** pirate flagship. *Art needed.*
 
 ### Chapter 3 — West Winds (days 41–60)
+*Built. The Anchor Squid and the Prism Tower came forward from chapter 4, the days below moved a little, and the engineer sells inventions instead of tower levels. docs/WORKING.md has how it really is.*
 - **Map:** the **west** road opens and the **air lane** begins.
 - **Enemies:** Lantern Moth swarms (day 41, big flocks now, flying straight over everything), Saltback (day 43, heavy anchor crab on the west road), Buoy mist crab (day 45; its mist hides enemies until your lamps burn it away), Stormwing (day 47, fast driftwood bird that dives at towers), Ragwing Manta (day 50, big slow flyer that soaks up damage), Gravesail Eel (day 55, sea; dives out of sight and can only be hit when it surfaces or when a lamp lights it up).
 - **Pets and friends:** the brass-helmet crab can be befriended (day 48). Lantern Jelly spirit (day 52).

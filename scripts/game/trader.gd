@@ -1,6 +1,6 @@
 class_name Trader
 extends Node3D
-# Old Wen, the lamp-oil trader. On six days of the chapter her barge comes in from the east, ties up at the
+# Old Wen, the lamp-oil trader. On some days of each chapter her barge comes in from the east, ties up at the
 # dock, and sells things for sea glass and brass. When the lamps are lit she sails away again.
 #
 # What she sells is of three sorts:
@@ -9,7 +9,7 @@ extends Node3D
 #   today       a chart, bait, a rumour
 # G.state.wen holds it all. Like everything else it is saved at dawn, so going back to dawn undoes the day's shopping.
 
-const DAYS := [6, 9, 12, 15, 17, 19]
+const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38]
 const BERTH := Vector3(14.9, 0.0, 4.15)
 const WAY_IN := [Vector3(52.0, 0.0, 4.0), Vector3(27.0, 0.0, 2.4), Vector3(20.6, 0.0, 2.3), BERTH]
 const WAY_OUT := [Vector3(18.4, 0.0, 2.6), Vector3(26.0, 0.0, 2.2), Vector3(54.0, 0.0, 3.0)]
@@ -31,13 +31,15 @@ const GOODS := {
 	"rope": {"name": "New Bell Ropes", "pic": "ware_rope", "sort": "night", "desc": "Fog Bells ring 20% faster tonight.", "cost": {"glass": 3, "brass": 40}},
 	"proof": {"name": "Moth-Proof Glass", "pic": "ware_glass", "sort": "night", "desc": "No moth can put out a road lantern tonight.", "cost": {"glass": 3, "brass": 40}},
 	"shutters": {"name": "Storm Shutters", "pic": "ware_shutters", "sort": "night", "desc": "The first 3 creatures to reach the lighthouse tonight do no harm.", "cost": {"glass": 4, "brass": 50}},
+	"buckets": {"name": "Fire Buckets", "pic": "ware_buckets", "sort": "night", "desc": "Fires on your defences burn out in half the time tonight.", "cost": {"glass": 3, "brass": 60}, "from": 22},
+	"anchors": {"name": "Spare Anchors", "pic": "ware_anchors", "sort": "night", "desc": "Anchor Mortars do 20% more damage tonight.", "cost": {"glass": 3, "brass": 70}, "from": 23},
 	"chart": {"name": "A Sea Chart", "pic": "ware_chart", "sort": "day", "desc": "+1 chart, for sailing to new waters.", "cost": {"glass": 2, "brass": 70}},
 	"bait": {"name": "Pot of Bait", "pic": "ware_bait", "sort": "day", "desc": "+2 fishing casts today.", "cost": {"brass": 45}},
 	"rumour": {"name": "A Rumour", "pic": "ware_rumour", "sort": "day", "desc": "Where to find something you have missed. Wen is never wrong.", "cost": {"glass": 2}},
 }
-const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}]
+const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}]
 const FIT := 0.06              # what each set of brass fittings adds to every defence's damage
-const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}]
+const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}, {"glass": 14, "brass": 160}, {"glass": 16, "brass": 200}]
 # she buys low and sells high, once each a visit, so trading back and forth only ever loses
 const SWAPS := {
 	"sell": {"give": {"glass": 3}, "get": {"brass": 60}},
@@ -50,6 +52,13 @@ const HELLO := {
 	15: "Moths in my lanterns, moths in my tea. Three lights went out along the coast this week. Not yours, though.",
 	17: "Did you see her? The ship with the burning sails. I put out every lamp I had and drifted till she'd passed. Buy something. It'll steady my hands.",
 	19: "I'll not lie to you, I'm sailing south until this is over. Whatever took the Drowned Light is coming here next. Take what you need.",
+	23: "South was no good. South is on fire. So I turned round, love, and here you still are, lit up like a birthday. I could have cried. I did cry. Now, what do you need?",
+	26: "I counted nine buoys on the way in and there are only meant to be five. Two of them waved.",
+	29: "They stopped me at the Skerries. Took my lamps, every one. Left me my tea, which I thought was odd. The big one had a list with him.",
+	32: "I've a new rule. If it has masts and it's in a hurry, I'm a rock. I sat very still and was a rock for four hours.",
+	34: "You've gone dark. The whole coast can see you've gone dark. Quick, tell me what's broken, I might have one.",
+	36: "I passed a trawler this morning, walking. I said good morning to it. You do, don't you? It's the shock.",
+	38: "There's a lamp for you hanging on the front of that ship, and I'd like to see it hung on your wall instead. Anything on the counter, love. I mean it. Well. Nearly anything.",
 }
 
 var game
@@ -240,6 +249,8 @@ func offers() -> Array:
 	var d := int(G.state.day)
 	var out: Array = []
 	var visit := maxi(0, DAYS.find(d))
+	if visit > 5:
+		visit -= 6
 	var keep: Array = []
 	# something bought today stays on the counter, marked as bought
 	for k in s.bought:
@@ -267,6 +278,11 @@ func offers() -> Array:
 			turn.insert(1, "heads")
 		if kinds.has("bell"):
 			turn.insert(2, "rope")
+		if kinds.has("mortar") and d >= int(GOODS.anchors.from):
+			turn.insert(1, "anchors")
+		var mix: Dictionary = Nights.info(d).get("mix", {})
+		if d >= int(GOODS.buckets.from) and (mix.has("rowboat") or mix.has("brig")):
+			night.append("buckets")
 		for i in turn.size():
 			night.append(turn[(i + visit) % turn.size()])
 	for k in s.bought:
@@ -278,7 +294,7 @@ func offers() -> Array:
 		if GOODS.has(k) and GOODS[k].sort == "day":
 			day.append(k)
 	var waters := 0
-	for lid in Levels.LIST:
+	for lid in Levels.known():
 		if not G.explored(lid) and d + 2 >= int(Levels.DEFS[lid].from_day):
 			waters += 1
 	if waters > int(G.state.charts) and not "chart" in day:
@@ -355,7 +371,7 @@ func swap(k: String) -> bool:
 # ---------- rumours: always about something that is really still there ----------
 func rumour() -> Dictionary:
 	var d := int(G.state.day)
-	for lid in Levels.LIST:
+	for lid in Levels.known():
 		var def: Dictionary = Levels.DEFS[lid]
 		if d < int(def.from_day):
 			continue

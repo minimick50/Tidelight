@@ -186,3 +186,78 @@ func _pages() -> void:
 		g._on_night_won()
 		await _wait(6.0)
 		await check("morning after %d" % d)
+
+# the pages of chapter 2:  --test-clicks=2
+func run2(m) -> void:
+	main = m
+	var sh = load("res://scripts/test/shooter.gd").new()
+	sh.main = main
+	add_child(sh)
+	sh._state(33, true)
+	G.state.glass = 40
+	await sh._begin()
+	var g = main.game
+	g.dir.phase = "day"
+	for d in range(21, 41):
+		G.state.day = d
+		g._briefing()
+		await check("evening %d" % d)
+	G.state.day = 33
+	G.state.towers[0].level = 2
+	for hut in [false, true]:
+		G.state.hut = hut
+		g._refresh_buildings()
+		for f in ["open_boat", "open_pets", "open_buildings", "open_fishing", "open_menu", "_navigator_talks"]:
+			g.busy = false
+			G.state.boat_used = false
+			g.call(f)
+			await _wait(0.6)
+			await check(f + (" with the hut" if hut else ""))
+	main._chapter_done_note()
+	await check("chapter done")
+	# the panel at a pad: something to build, something to upgrade, and the two masterworks
+	var seen := {}
+	for p in g.world.pads:
+		if not G.zone_open(int(p.zone)):
+			continue
+		if int(p.index) == 21:
+			g.dir.remove_tower(p)
+			g._sync_towers()
+		elif p.tower and p.tower.level < 2 and int(p.index) % 2 == 0:
+			p.tower.set_level(2)
+		g.select_pad(int(p.index))
+		await _wait(0.25)
+		var r: Rect2 = g.hud.ctx.get_global_rect()
+		var l: Array = []
+		_buttons(g.hud.ctx_box, l)
+		var on: bool = get_viewport().get_visible_rect().encloses(r)
+		var words := ", ".join(l.map(func(b): return b.text))
+		if not on or not seen.has(words):
+			seen[words] = true
+			print("page pad %d: " % int(p.index), "ok" if on else "PROBLEMS off the screen %s" % r, "  [", words, "]")
+	# choosing a masterwork with the mouse
+	for p in g.world.pads:
+		if p.tower and p.tower.level == 2 and p.tower.master == "" and int(G.TOWERS[p.tower.kind].cost.size()) == 3:
+			G.state.brass = 500
+			G.state.glass = 6
+			g.rig.focus(p.pos, 40.0)
+			g.rig.snap()
+			g.select_pad(-1)
+			await _wait(0.2)
+			await click(g.rig.unproject_position(p.pos + Vector3(0, 0.2, 0)))
+			await _wait(0.3)
+			await press("Choose")
+			await _wait(0.3)
+			print("page masterwork: ", "ok" if p.tower.master != "" and int(G.state.brass) == 50 and int(G.state.glass) == 0 else "PROBLEMS nothing happened", "  ", p.tower.kind, " ", p.tower.master)
+			break
+	g.select_pad(-1)
+	for d in [30, 37, 39]:
+		G.state.day = d
+		g.dir.phase = "won"
+		G.state.light = 12
+		g.dir.stats = {"spawned": 90, "kills": 70, "leaked": 6, "light_lost": 9, "flares": 2, "snuffed": 3, "relit": 2, "fires": 24, "doused": 9, "landed": 5, "shelled": 6, "away": 1, "netted": 44, "shut_out": 3, "proofed": 2, "struck": 6,
+			"dmg": {"harpoon": 20000.0, "mortar": 15000.0, "net": 900.0, "bell": 2000.0, "lamp": 3000.0, "watch": 4000.0, "burst": 2500.0, "flare": 2000.0}, "named": {"name": "The Reaper of the Bar", "glass": 4}}
+		g._on_night_won()
+		await _wait(6.0)
+		await check("morning after %d" % d)
+	print("PAGES 2 DONE")

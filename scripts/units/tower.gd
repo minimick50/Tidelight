@@ -11,8 +11,15 @@ var pup: Puppet
 var cd := 0.5
 var disabled := 0.0
 var aim: Enemy = null
-var beam: MeshInstance3D
-var beam_core: MeshInstance3D
+var aim2: Enemy = null           # the Split Lens has a second beam
+var beams: Array = []            # [[glow, core], ...]
+var master := ""                 # which masterwork it is, if it is one (G.MASTER)
+var burning := 0.0               # set alight by raiders: does nothing until it is put out or burns out
+var wet := 0.0                   # too wet to catch fire: a good while after a bucket, a moment after burning out
+var flames: Node3D
+var pennant: Node3D
+var echo_t := -1.0
+var shots := 0
 var ring: Fx.Ring
 var t := 0.0
 var recoil := 0.0
@@ -35,9 +42,10 @@ static func beam_mat(core: bool) -> StandardMaterial3D:
 	_beam_mats[core] = m
 	return m
 
-func setup(k: String, lvl: int, p: Dictionary, d: Director) -> void:
+func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
 	kind = k
 	level = lvl
+	master = mw
 	pad = p
 	dir = d
 	world = d.world
@@ -46,25 +54,27 @@ func setup(k: String, lvl: int, p: Dictionary, d: Director) -> void:
 	add_child(pup)
 	pup.setup(world, sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE, 0.0, 0.8)
 	if kind == "lamp":
-		for core in [false, true]:
-			var m := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.05 if core else 0.22
-			c.bottom_radius = c.top_radius
-			c.height = 1.0
-			c.radial_segments = 8
-			m.mesh = c
-			m.material_override = beam_mat(core)
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			m.visible = false
-			world.fx_root.add_child(m)
-			if core:
-				beam_core = m
-			else:
-				beam = m
+		_add_beam()
 	ring = dir.fx.range_ring(position, range_now(), Color(1.0, 0.84, 0.5, 0.85))
 	ring.visible = false
 	_refresh_look()
+
+func _add_beam() -> void:
+	var pair: Array = []
+	for core in [false, true]:
+		var m := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.05 if core else 0.22
+		c.bottom_radius = c.top_radius
+		c.height = 1.0
+		c.radial_segments = 8
+		m.mesh = c
+		m.material_override = beam_mat(core)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		world.fx_root.add_child(m)
+		pair.append(m)
+	beams.append(pair)
 
 func _exit_tree() -> void:
 	# the whole island leaves the tree during a boat trip and comes back: only clean up when really removed
@@ -72,11 +82,13 @@ func _exit_tree() -> void:
 		return
 	if ring:
 		ring.queue_free()
-	if beam:
-		beam.queue_free()
-		beam_core.queue_free()
+	for b in beams:
+		b[0].queue_free()
+		b[1].queue_free()
 	world.clear_light("tw%d" % int(pad.index))
-	world.clear_light("lampbeam%d" % int(pad.index))
+	world.clear_light("fire%d" % int(pad.index))
+	for i in 2:
+		world.clear_light("lampbeam%d_%d" % [int(pad.index), i])
 
 func sprite_name() -> String:
 	return "%s_%d" % [kind, level + 1]
@@ -86,7 +98,7 @@ func stat(n: String) -> float:
 
 # reach tonight: fog cuts it, a storm carries the bells, a lit road lantern beside it helps
 func range_now() -> float:
-	return stat("range") * dir.range_k(self)
+	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0)
 
 var _lan_epoch := -1
 var _lan_near := false
@@ -107,19 +119,41 @@ func dmg_now() -> float:
 		d *= 1.1
 	if kind == "harpoon" and Trader.on("heads"):
 		d *= 1.15
+	if kind == "mortar" and Trader.on("anchors"):
+		d *= 1.2
+	if master == "long":
+		d *= 1.15
+	elif master == "white":
+		d *= 1.35
 	return d
+
+func reload() -> float:
+	return stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0)
 
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
-	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0}[kind]
+	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8}[kind]
 	# the glow of its lanterns, held a little towards the camera so the side we see is lit
 	world.set_light("tw%d" % int(pad.index), position + Vector3(0.25, pup.metres() * 0.55 + 0.55, 1.35), lr, 2.6 if kind != "lamp" else 3.6, Color(1.0, 0.76, 0.47))
+	if master != "" and pennant == null:
+		pennant = ModelLib.make("master_flag")
+		add_child(pennant)
+		pennant.position = Vector3(-0.98, 0.0, 0.62)
+	if master == "split" and beams.size() < 2:
+		_add_beam()
 
 func set_level(l: int) -> void:
 	level = l
 	_refresh_look()
 	ring.radius = range_now()
 	dir.fx.build_dust(position)
+
+func set_master(m: String) -> void:
+	master = m
+	_refresh_look()
+	ring.radius = range_now()
+	dir.fx.build_dust(position)
+	dir.fx.ring(position, 3.0, Color(1.0, 0.85, 0.45, 1.0), 0.8)
 
 func show_range(on: bool) -> void:
 	ring.visible = on
@@ -131,38 +165,93 @@ static func flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func _can_hit(e: Enemy) -> bool:
-	if e.dead or not e.visible:
+	if e.dead or not e.visible or e.fuse > 0.0:
 		return false
-	if e.fly and not G.TOWERS[kind].air:
+	if e.sunk and kind != "bell":
 		return false
-	if not e.fly and not G.TOWERS[kind].ground:
+	if not e.low_down() and not G.TOWERS[kind].air:
 		return false
-	return flat_dist(position, e.global_position) <= range_now()
+	if e.low_down() and not G.TOWERS[kind].ground:
+		return false
+	var d := flat_dist(position, e.global_position)
+	if kind == "mortar" and d < float(G.TOWERS.mortar.near):
+		return false
+	return d - e.girth <= range_now()
 
-func _pick() -> Enemy:
+func _pick(but: Enemy = null) -> Enemy:
 	var best: Enemy = null
 	var best_v := INF
 	for e in dir.enemies:
-		if not is_instance_valid(e) or not _can_hit(e):
+		if e == but or not is_instance_valid(e) or not _can_hit(e):
 			continue
 		var v: float = e.remaining()
-		if kind == "watch" and not e.fly:
+		if kind == "watch" and e.low_down():
 			v += 1000.0
+		elif kind == "mortar":
+			# a ship if there is one, otherwise wherever the most of them are standing together
+			v = v * 0.2 - 100.0 * dir.around(e.global_position, blast()).size() - (400.0 if e.ship else 0.0)
+		elif kind == "net":
+			if e.held > 0.0 or e.ship:
+				continue
+			v -= 500.0 if e.fly else e.speed * 40.0
 		if v < best_v:
 			best_v = v
 			best = e
 	return best
 
+func blast() -> float:
+	return float(G.TOWERS.mortar.splash[level]) * (1.3 if master == "heavy" else 1.0)
+
+# ---------- fire ----------
+func can_burn() -> bool:
+	return burning <= 0.0 and wet <= 0.0
+
+func ignite(secs: float) -> void:
+	if wet > 0.0:
+		dir.fx.puff(position + Vector3(0, 1.4, 0), Color(0.85, 0.88, 0.9, 0.7), 8, 0.8)
+		return
+	burning = maxf(burning, secs)
+	if flames == null:
+		flames = dir.fx.blaze(1.25)
+		add_child(flames)
+		flames.position = Vector3(0, pup.metres() * 0.45, 0.35)
+		world.set_light("fire%d" % int(pad.index), position + Vector3(0, 1.6, 0.9), 6.0, 4.0, Color(1.0, 0.36, 0.08))
+		Audio.sfx("fire")
+		dir.burned.emit(self)
+
+func douse(by_hand: bool) -> void:
+	burning = 0.0
+	wet = 16.0 if by_hand else 4.0
+	if flames:
+		flames.queue_free()
+		flames = null
+	world.clear_light("fire%d" % int(pad.index))
+	if by_hand:
+		dir.fx.splash(position + Vector3(0, 1.0, 0))
+		Audio.sfx("douse")
+	dir.fx.puff(position + Vector3(0, 1.4, 0), Color(0.85, 0.88, 0.9, 0.7), 12, 1.1)
+	dir.unburned.emit(self)
+
 func _physics_process(delta: float) -> void:
 	t += delta
 	recoil = maxf(0.0, recoil - delta * 4.0)
+	wet = maxf(0.0, wet - delta)
 	pup.extra_scale = Vector2(1.0 + recoil * 0.03, 1.0 - recoil * 0.04)
+	if pennant:
+		pennant.rotation.y = sin(t * 1.7 + position.x) * 0.22
+	if burning > 0.0:
+		burning -= delta
+		pup.set_param("tint", Color(0.52, 0.42, 0.40, 1.0))
+		_beam_off()
+		if burning <= 0.0:
+			douse(false)
+		return
 	if disabled > 0.0:
 		disabled -= delta
 		pup.set_param("tint", Color(0.6, 0.6, 0.78, 1.0))
 		_beam_off()
 		return
-	pup.set_param("tint", Color(1, 1, 1, 1))
+	pup.set_param("tint", Color(0.80, 0.90, 1.0, 1.0) if wet > 4.0 else Color(1, 1, 1, 1))
 	if ring.visible:
 		ring.radius = range_now()
 	if dir.phase != "night":
@@ -174,6 +263,10 @@ func _physics_process(delta: float) -> void:
 	if kind == "lamp":
 		_lamp(delta)
 		return
+	if echo_t > 0.0:
+		echo_t -= delta
+		if echo_t <= 0.0:
+			_ring_out(0.5)
 	if cd > 0.0:
 		return
 	if kind == "bell":
@@ -184,61 +277,117 @@ func _physics_process(delta: float) -> void:
 				break
 		if not hit:
 			return
-		cd = stat("rate") * dir.rate_k(self)
-		recoil = 1.0
-		pup.play_once("ring")
-		dir.fx.ring(position, range_now(), Color(0.55, 0.85, 1.0, 0.9), 0.55)
-		world.flash_light(position + Vector3(0, 1.0, 0), range_now() * 1.2, 3.0, Color(0.5, 0.85, 1.0), 0.4)
-		Audio.sfx("bell")
-		for e in dir.enemies.duplicate():
-			if is_instance_valid(e) and _can_hit(e):
-				e.stun = maxf(e.stun, float(G.TOWERS.bell.stun[level]) + (0.2 if G.has_relic("clapper") else 0.0))
-				e.hurt(dmg_now(), "bell")
+		cd = reload()
+		if master == "echo":
+			echo_t = 0.65
+		_ring_out(1.0)
 		return
 	aim = _pick()
 	if aim == null:
 		return
 	pup.aim_at(aim.global_position)
-	cd = stat("rate") * dir.rate_k(self)
+	cd = reload()
 	recoil = 1.0
-	if kind == "harpoon":
-		dir.fx.bolt(top(), aim, dmg_now(), "harpoon")
-		Audio.sfx("harpoon")
-	elif kind == "watch":
-		var dmg := dmg_now() * (1.0 if aim.fly else 0.5)
-		alt = not alt
-		var off := Vector3(0.25 if alt else -0.25, 0, 0)
-		dir.fx.shell(top() + off, aim, dmg, "watch")
-		dir.fx.sparks(top() + off, Color(1.0, 0.85, 0.5))
-		Audio.sfx("cannon")
+	shots += 1
+	match kind:
+		"harpoon":
+			dir.fx.bolt(top(), aim, dmg_now(), "harpoon", 1 if master == "chain" else 0)
+			Audio.sfx("harpoon")
+		"watch":
+			var dmg := dmg_now() * (0.5 if aim.low_down() else 1.0)
+			alt = not alt
+			var off := Vector3(0.25 if alt else -0.25, 0, 0)
+			dir.fx.shell(top() + off, aim, dmg, "watch", 1.9 if master == "flak" else 0.0)
+			dir.fx.sparks(top() + off, Color(1.0, 0.85, 0.5))
+			Audio.sfx("cannon")
+		"mortar":
+			_throw_anchor(aim, 0.0)
+			if master == "pair" and shots % 2 == 0:
+				var other := _pick(aim)
+				_throw_anchor(other if other else aim, 0.7)
+		"net":
+			_throw_net(aim)
+
+func _ring_out(k: float) -> void:
+	recoil = 1.0
+	pup.play_once("ring")
+	dir.fx.ring(position, range_now(), Color(0.55, 0.85, 1.0, 0.9 * (0.4 + 0.6 * k)), 0.55)
+	world.flash_light(position + Vector3(0, 1.0, 0), range_now() * 1.2, 3.0 * k, Color(0.5, 0.85, 1.0), 0.4)
+	Audio.sfx("bell", 0.4 + 0.6 * k)
+	for e in dir.enemies.duplicate():
+		if is_instance_valid(e) and _can_hit(e):
+			e.stagger((float(G.TOWERS.bell.stun[level]) + (0.2 if G.has_relic("clapper") else 0.0)) * k)
+			e.hurt(dmg_now() * k, "bell")
+
+func _muzzle() -> Vector3:
+	var m := pup.model.find_child("muzzle", true, false) if pup.model else null
+	return (m as Node3D).global_position if m else top()
+
+const FLIGHT := 0.95
+func _throw_anchor(e: Enemy, off: float) -> void:
+	var from := _muzzle()
+	var to := e.ahead(FLIGHT) + Vector3(randf_range(-off, off), 0.15, randf_range(-off, off))
+	var dmg := dmg_now()
+	var r := blast()
+	var stuns := master == "heavy"
+	dir.fx.puff(from, Color(0.9, 0.86, 0.78, 0.8), 10, 0.8)
+	world.flash_light(from, 5.0, 3.5, Color(1.0, 0.75, 0.4), 0.2)
+	Audio.sfx("mortar")
+	dir.fx.lob(from, to, FLIGHT, "anchor_shot", 2.2 + flat_dist(from, to) * 0.18, func(at: Vector3): dir.anchor_lands(at, r, dmg, stuns), 1.0, 8.0)
+
+func _throw_net(e: Enemy) -> void:
+	var from := _muzzle()
+	var to := e.ahead(0.42) + Vector3(0, e.hit_point().y - e.global_position.y, 0)
+	var n := int(G.TOWERS.net["catch"][level]) + (2 if master == "wide" else 0)
+	var secs := float(G.TOWERS.net.hold[level]) + (0.4 if G.has_pet("tideeel") else 0.0)
+	var dmg := dmg_now()
+	var tar := master == "tar"
+	Audio.sfx("net")
+	dir.fx.lob(from, to, 0.42, "net_ball", 0.7, func(at: Vector3): dir.net_lands(at, n, secs, dmg, tar, e), 1.3, 9.0)
 
 func _lamp(delta: float) -> void:
 	if aim == null or not is_instance_valid(aim) or not _can_hit(aim):
-		aim = _pick()
-	if aim == null:
-		_beam_off()
+		aim = _pick(aim2 if is_instance_valid(aim2) else null)
+	if beams.size() > 1 and (aim2 == null or not is_instance_valid(aim2) or aim2 == aim or not _can_hit(aim2)):
+		aim2 = _pick(aim)
+	if aim == null and aim2 != null:
+		aim = aim2
+		aim2 = null
+	lamp_tick -= delta
+	var tick := lamp_tick <= 0.0
+	if tick:
+		lamp_tick = 0.18
+	_burn(0, aim, delta, tick)
+	if beams.size() > 1:
+		_burn(1, aim2, delta, tick)
+
+func _burn(i: int, e, delta: float, tick: bool) -> void:
+	if e == null or not is_instance_valid(e) or e.dead:
+		_one_beam_off(i)
 		return
 	var a := top()
-	var b := aim.hit_point()
-	for m in [beam, beam_core]:
+	var b: Vector3 = e.hit_point()
+	for m in beams[i]:
 		m.visible = true
 		m.position = (a + b) * 0.5
 		var dvec := b - a
 		var up := dvec.normalized()
-		var wk := 1.0 + sin(t * 30.0) * 0.15
+		var wk := (1.0 + sin(t * 30.0) * 0.15) * (1.35 if master == "white" else 1.0)
 		var basis_x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 		var basis_z := basis_x.cross(up).normalized()
 		m.basis = Basis(basis_x * wk, up * dvec.length(), basis_z * wk)
-	world.set_light("lampbeam%d" % int(pad.index), b, 3.5, 2.5, Color(1.0, 0.75, 0.4))
-	aim.hurt(dmg_now() * delta, "lamp")
-	aim.slow = maxf(aim.slow, 0.25)
-	lamp_tick -= delta
-	if lamp_tick <= 0.0:
-		lamp_tick = 0.18
+	world.set_light("lampbeam%d_%d" % [int(pad.index), i], b, 3.5, 2.5, Color(1.0, 0.75, 0.4))
+	e.hurt(dmg_now() * delta, "lamp")
+	e.slow = maxf(e.slow, 0.25)
+	if tick:
 		dir.fx.sparks(b, Color(1.0, 0.8, 0.4))
 
+func _one_beam_off(i: int) -> void:
+	if beams[i][0].visible:
+		beams[i][0].visible = false
+		beams[i][1].visible = false
+		world.clear_light("lampbeam%d_%d" % [int(pad.index), i])
+
 func _beam_off() -> void:
-	if beam and beam.visible:
-		beam.visible = false
-		beam_core.visible = false
-		world.clear_light("lampbeam%d" % int(pad.index))
+	for i in beams.size():
+		_one_beam_off(i)

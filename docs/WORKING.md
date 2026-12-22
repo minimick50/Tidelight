@@ -26,13 +26,16 @@ Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it m
 ## Tests
 `godot --headless --path . -- <test>`, each with its own XDG_DATA_HOME so saves never mix:
 - `--test-flows` trip, fishing, saving, losing and retrying
-- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen
+- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2` the pages of chapter 2 and the panels at the pads
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
 - `--test-play=<days>[,<seed>[,gentle|normal|fierce[,<first day>[,<brass>]]]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
-- `--test-tide` the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
-- `--test-trader` the trader's shop, every offer and effect, with the real mouse too
-- `--test-explore=<reef|wreck|gulls|garden|drowned>` a bot walks the island
-- `--test-sim` all 20 nights, about 8 minutes; `--test-last=<health>` night 20 from the newest save
+- `--test-tide=<1|11|21|31>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
+- `--test-trader=<first visit>,<last visit>` (0 to 12; nothing = all) the trader's shop, every offer and effect, with the real mouse too
+- `--test-chapter=<1|2>` the end of a chapter: what is shown, what is saved, where it goes next
+- `--test-named=<from day>,<to day>` the creatures with names
+- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove>` a bot walks the island
+- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapter 2 played by a simple player from any day on; run four side by side (23,5  28,5  33,4  37,4)
+- `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
 
@@ -42,7 +45,7 @@ Frame cost to stay near (day 11): 1.0M triangles and 900 draws seen, 0.85M and 7
 1. `godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe`
 2. After any model change: `godot --headless --path . -s res://scripts/test/packmodels.gd`
 3. Test the packs: put a copy of the Linux Godot program, named Tidelight, beside the two .pck files and run the tests with it.
-4. Copy the exe and both .pck files to `PLAY/` in the clone, commit, push. GitHub refuses files over 100 MB.
+4. Copy the exe and all three .pck files (what goes in the second model pack is listed in packmodels.gd) to `PLAY/` in the clone, commit, push. GitHub refuses files over 100 MB.
 Players download https://github.com/minimick50/Tidelight/archive/refs/heads/main.zip
 
 ## The trader
@@ -68,3 +71,14 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 ## Still to do
 1. Nobody has listened to the new sounds yet.
 2. Chapter 2 (days 21 on) is only designed, in DESIGN_120_DAYS.md.
+
+## Chapter 2 (days 21 to 40)
+- Nights: scripts/game/nights.gd. From day 21 each night names its own mixture (`mix`) and what must be in it (`must`). Four waves (Director.waves_of).
+- Lanes: `landing` (boats and swimmers, joins the South Road) and `channel` (ships, never land) in map.gd; zone 8 is the Skerries, pads 17 to 21.
+- Ships, fire, nets and buoys: the "chapter 2" part of director.gd, `_sail`, `_torch` and `net` in enemy.gd, `ignite` and `douse` in tower.gd. The Keeper puts
+  fires out as a job in Game._run_jobs, and rows to the Skerries for anything there.
+- Masterworks: G.MASTER, G.MASTER_COST; `master` on Tower and in the saved towers.
+- Models: blender/deep.py (creatures), raiders.py (people and ships), towers2.py (Anchor Mortar, Net Caster, what they throw), crew.py (the Navigator, her hut,
+  the otter, the eel), pieces2.py and isle_heron.py, isle_cove.py (the islands). Materials called fire and fire_core use shaders/fire3d.gdshader.
+- Portraits: `res://scripts/test/wares.tscn -- --chapter2`. Pictures for cards and cutscenes (skerries, cinder_queen, heron_point, raiders_cove) were taken in the game.
+- Lights: clean amber = good. Fire = the raiders. No light or violet = corruption.

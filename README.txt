@@ -1,12 +1,30 @@
-TIDELIGHT - Chapter 1: The Lone Light (days 1-20)
-====================================================
+TIDELIGHT - Chapter 1: The Lone Light (days 1-20) and Chapter 2: Sails in the Dark (days 21-40)
+===============================================================================================
 
 How to run
 ----------
-Unzip the whole folder, then double-click Tidelight.exe.
+Unzip the whole folder, then double-click Tidelight.exe. Keep the three .pck files beside it.
 Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).
+
+Carrying on into chapter 2: if you finished chapter 1 in an older copy, your last save now goes straight on into
+day 21. Copy nothing: the saves are kept outside the game folder.
+
+New in chapter 2
+----------------
+  - Five new pads on the Skerries, the rocks to the south-east (day 22). Raiders row in to the beach there, and
+    their ships drop anchor in the channel and fire on you.
+  - Raiders throw fire. A burning defence does nothing until it is out: click it and the Keeper runs over with a bucket.
+  - Two new defences. The Anchor Mortar (day 22) throws anchors a long way and does double damage to ships.
+    The Net Caster (day 25) holds fast things still and pulls flyers down to where every defence can reach them.
+  - Masterworks (day 24): a finished defence can be improved one last time, one of two ways. You choose.
+  - New enemies: Foam Skippers, Torch Raiders and their boats, Buoy Crabs that burst, Gun-Brigs, Tide Stalkers that
+    walk in under the water, Wreckbacks, seven more creatures with names, and the Cinder Queen on night 40.
+  - Four waves a night instead of three.
+  - Two new islands: Heron Point (day 23) and Raiders' Cove (day 31).
+  - The Navigator arrives on day 30. Build her hut and the boat can go out twice a day.
+  - A third lighthouse level (day 28), a Scout Otter, a Tide Eel, more letters, more from Old Wen.
 
 How to play
 -----------
@@ -17,12 +35,12 @@ Day:
     The gold ring shows how far a defence on that pad reaches.
   - Every pad takes any defence.
   - Click a built defence to upgrade it or sell it. Sell one to put a different defence on its pad.
-  - Boat Trip (once a day): sail to an island and walk around it yourself. There are five: the Quiet Reef,
-    the Wreck Shallows, Gull Rocks, the Sunken Garden and the Drowned Light. New ones cost a Chart.
+  - Boat Trip (once a day): sail to an island and walk around it yourself. There are five in chapter 1: the Quiet
+    Reef, the Wreck Shallows, Gull Rocks, the Sunken Garden and the Drowned Light. New ones cost a Chart.
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
     while you are there, and you need to sail home before dark. Go back to an island you know and something
     new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind.
-  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19. Click her barge, or press Old Wen.
+  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, and seven more in chapter 2. Click her barge, or press Old Wen.
     She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
     lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.
   - The Keeper asks for something each day. Do it for a reward.
@@ -31,7 +49,8 @@ Day:
   - Every morning the tide leaves a few things on the shore: crates, casks, glass floats, lost lanterns, and
     bottles with letters in them. Click one and the girl runs to fetch it. The letters are kept in the Journal.
   - Click the wildlife with a gold sparkle on the rocks to gather brass and sea glass. It comes back every day.
-  - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15).
+  - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15),
+    Storm Gallery (day 28), Cartographer's Hut (day 30).
   - Check "The Tide" and "Tonight" panels on the left, then press Light the Lamps.
 
 Night:
@@ -48,14 +67,14 @@ Night:
   - On nights 6, 10, 13, 15, 17 and 19 a creature with a name comes last of all. It is big and tough and drops sea glass.
   - Too easy or too hard? Menu, Settings, Nights: Gentle, Normal or Fierce.
   - Signal flare: press F, then click where it should land.
-  - Click a dark lantern to send the girl to relight it.
+  - Click a dark lantern to send the girl to relight it. Click a burning defence to send the Keeper to put it out.
   - You can still build and upgrade at night. Space changes the game speed.
 
 Saving:
   - Saves from the old 2D version still load: you keep your day, pets and items, and any towers
     are refunded as brass so you can rebuild them on the new map.
   - The game saves every dawn. If the light goes out you can retry from that morning,
-    load an older save point (last 3 dawns plus the chapter start), or restart the chapter.
+    load an older save point (last 3 dawns plus the start of each chapter), or start again.
 
 Controls
 --------

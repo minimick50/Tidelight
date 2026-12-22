@@ -44,7 +44,7 @@ func run(m) -> void:
 	var sh = load("res://scripts/test/shooter.gd").new()
 	add_child(sh)
 	sh.main = main
-	for mode in ["home=1,none", "night=18"]:
+	for mode in ["home=1,none", "night=18", "night=40;spawn=flagship,channel,28;spawn=brig,channel,14;spawn=rowboat,landing,24;spawn=wreckback,road,10;spawn=stalker,road,6;spawn=buoy,road,14;spawn=skipper,landing,20;spawn=raider,landing,42;wait=1;cam=home"]:
 		await sh.run(main, mode)
 		get_viewport().disable_3d = false
 		RenderingServer.render_loop_enabled = true

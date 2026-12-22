@@ -824,6 +824,8 @@ import pieces
 pieces.X = sys.modules[__name__]
 old_tree = pc_tree
 PIECES.update(pieces.TABLE)
+import pieces2
+PIECES.update(pieces2.TABLE)
 pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
 
 
@@ -992,6 +994,9 @@ def place_pieces(isle, own):
 		elif kind == "ruin_wall":
 			pc = Piece(name, x, z, q["rot"], 1.0)
 			(fn or pc_ruin_wall)(pc, q.get("len", 5.0))
+		elif kind == "palisade":
+			pc = Piece(name, x, z, q["rot"], 1.0)
+			pieces2.pc_palisade(pc, q.get("len", 5.0))
 		elif fn or kind in PIECES:
 			pc = Piece(name, x, z, q["rot"], q["s"])
 			pc.isle = isle
@@ -1079,7 +1084,7 @@ def level(lid, fast=False):
 
 
 def Levels_index(lid):
-	return ["reef", "wreck", "gulls", "garden", "drowned"].index(lid)
+	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove"].index(lid)
 
 
 # ------------------------------------------------------------------ things to find
@@ -1331,7 +1336,49 @@ def it_barrel_note():
 	export("it_barrel_note")
 
 
-ITEMS = {"it_lantern": it_lantern, "it_daymark": it_daymark, "it_salvage": it_salvage, "it_glass": it_glass, "it_dig": it_dig,
+def it_cage():
+	"""the raiders' cage: iron bars, a plank floor, a barred door on the front that swings"""
+	reset(49)
+	p = "it"
+	part(p)
+	w, d, h = 1.35, 1.15, 1.05
+	box(p, "wood_dark", (w + 0.12, d + 0.12, 0.10), (0, 0, 0.05), bevel=0.02)
+	for x in (-w / 2, w / 2):
+		for y in (-d / 2, d / 2):
+			box(p, "iron", (0.07, 0.07, h), (x, y, 0.10 + h / 2), bevel=0.01)
+	for z in (0.14, 0.62, 0.08 + h):
+		for y in (-d / 2, d / 2):
+			if y > 0 or z != 0.62:
+				box(p, "iron", (w, 0.05, 0.05), (0, y, z), bevel=0.008)
+		for x in (-w / 2, w / 2):
+			box(p, "iron", (0.05, d, 0.05), (x, 0, z), bevel=0.008)
+	n = 7
+	for k in range(1, n):
+		x = (k / n - 0.5) * w
+		tube(p, "iron", [(x, d / 2, 0.1), (x, d / 2, 0.08 + h)], 0.018, n=5)
+	for k in range(1, 6):
+		y = (k / 6 - 0.5) * d
+		for x in (-w / 2, w / 2):
+			tube(p, "iron", [(x, y, 0.1), (x, y, 0.08 + h)], 0.018, n=5)
+	for k in range(1, n):
+		x = (k / n - 0.5) * w
+		tube(p, "iron", [(x, -d / 2, 0.10 + h), (x, d / 2, 0.10 + h)], 0.018, n=5)
+	box(p, "wood", (w + 0.06, 0.24, 0.045), (0, d / 2 - 0.12, 0.14 + h), (0, 0, 1), bevel=0.010, tint=0.8)
+	for k in range(9):
+		tube(p, "twig", [(rnd(-0.5, 0.5), rnd(-0.4, 0.4), 0.12), (rnd(-0.5, 0.5), rnd(-0.4, 0.4), 0.14)], 0.008, n=4)
+	door = part("door", p, pivot=(-w / 2 + 0.04, -d / 2, 0))
+	for k in range(1, n):
+		x = (k / n - 0.5) * w
+		tube("door", "iron", [(x, -d / 2, 0.14), (x, -d / 2, 0.06 + h)], 0.018, n=5)
+	for z in (0.20, 0.62, 0.02 + h):
+		box("door", "iron", (w - 0.12, 0.045, 0.045), (0, -d / 2, z), bevel=0.008)
+	box("door", "brass_old", (0.14, 0.09, 0.16), (w / 2 - 0.16, -d / 2 - 0.03, 0.62), bevel=0.02)
+	build_objects()
+	anims({"open": (24, {"door": lambda ph: (None, (0, 0, -112 * sstep(0, 1, ph)), None)})}, n=12)
+	export("it_cage")
+
+
+ITEMS = {"it_cage": it_cage, "it_lantern": it_lantern, "it_daymark": it_daymark, "it_salvage": it_salvage, "it_glass": it_glass, "it_dig": it_dig,
 	"it_chart": it_chart, "it_bottle": it_bottle, "it_carving": it_carving, "it_key": it_key, "it_chest": it_chest,
 	"it_coffer": it_coffer, "it_vault": it_vault, "it_tower_door": it_tower_door, "it_nest_glass": it_nest_glass,
 	"it_urn": it_urn, "it_burnt": it_burnt, "it_oar": it_oar, "it_barrel_note": it_barrel_note}
@@ -1343,6 +1390,6 @@ if __name__ == "__main__":
 	for k, fn in ITEMS.items():
 		if a or "items" in which or k in which:
 			fn()
-	for lid in ["reef", "wreck", "gulls", "garden", "drowned"]:
+	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove"]:
 		if a or "levels" in which or lid in which:
 			level(lid, "fast" in which)

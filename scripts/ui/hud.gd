@@ -331,7 +331,7 @@ func refresh_preview() -> void:
 	var nl := UI.label(ni.name, 19, Color(1.0, 0.88, 0.6), "AlegreyaSans-Bold")
 	preview_box.add_child(nl)
 	for m in ni.mods:
-		if m == "boss":
+		if m == "boss" or m == "queen":
 			continue
 		var ml := UI.label("- " + Nights.MODS[m].name, 16, Color(0.75, 0.9, 0.95), "AlegreyaSans-Bold")
 		ml.tooltip_text = Nights.MODS[m].desc
@@ -349,8 +349,7 @@ func refresh_preview() -> void:
 	for k in pv:
 		var b := VBoxContainer.new()
 		b.add_theme_constant_override("separation", 0)
-		var spn: String = {"crab": "crab_main", "urchin": "urchin_main", "bellcrab": "bellcrab_main", "moth": "moth_main", "boss": "boss_main"}[k]
-		var r := UI.sprite_rect(spn, Vector2(44, 36))
+		var r := UI.sprite_rect(k + "_main", Vector2(44, 36))
 		b.add_child(r)
 		var l := UI.label("x%d" % pv[k], 17, UI.PALE, "AlegreyaSans-Bold")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -373,6 +372,8 @@ func refresh_preview() -> void:
 		lanes_txt += ", %s until midnight" % game.world.lanes[tl1].title
 	if tl2 != "":
 		lanes_txt += ", %s after" % game.world.lanes[tl2].title
+	if G.zone_open(8):
+		lanes_txt += (", and by" if pv.has("brig") or pv.has("flagship") else ", and by the Landing") + (" the Landing and the Skerries Channel" if pv.has("brig") or pv.has("flagship") else "")
 	var l2 := UI.label("They come by %s." % lanes_txt, 15, Color(0.8, 0.86, 0.86))
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l2.custom_minimum_size.x = 250
@@ -491,7 +492,10 @@ func _process(_d: float) -> void:
 		preview.position.y = tide_panel.position.y + tide_panel.size.y + 10
 	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
 		boss_box.visible = true
-		boss_lbl.text = game.dir.boss_ref.title if game.dir.boss_ref.title != "" else "The One-Clawed Wreck"
+		boss_lbl.text = game.dir.boss_ref.title if game.dir.boss_ref.title != "" else str(G.ENEMIES[game.dir.boss_ref.kind].name)
+		var hc := Color(1.0, 0.55, 0.22) if game.dir.boss_ref.human else UI.VIOLET
+		boss_lbl.add_theme_color_override("font_color", hc)
+		(boss_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.86, 0.36, 0.10) if game.dir.boss_ref.human else Color(0.55, 0.25, 0.85)
 		boss_bar.max_value = game.dir.boss_ref.maxhp
 		boss_bar.value = game.dir.boss_ref.hp
 	else:

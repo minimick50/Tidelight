@@ -6,13 +6,8 @@ from towers import beam, bolt, wave, lashing, star, around
 from buildings import barrel_on, crate_on, coil
 from people import lantern_big
 import explore as X
+from critter import tilt
 import trader as T
-
-
-def tilt(p, n0, loc, rot):
-	M = Matrix.Translation(V(loc)) @ Euler(tuple(math.radians(a) for a in rot)).to_matrix().to_4x4()
-	for bm, _a, _b in P(p).chunks[n0:]:
-		bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
 
 
 def wrack(p, r, n=7):

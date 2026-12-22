@@ -23,7 +23,8 @@ const SURFACES := {
 # old paint: the colour that shows through, how strongly, and how much of it stays covered
 const WEAR := {
 	"shell_teal": [Vector3(0.34, 0.115, 0.035), 0.85, 0.585], "shell_rust": [Vector3(0.46, 0.24, 0.10), 0.6, 0.62], "shell_dark": [Vector3(0.34, 0.14, 0.06), 0.6, 0.58],
-	"shell_tip": [Vector3(0.36, 0.15, 0.05), 0.5, 0.62], "spike": [Vector3(0.36, 0.16, 0.06), 0.5, 0.62], "flesh_red": [Vector3(0.40, 0.16, 0.08), 0.5, 0.60],
+	"shell_tip": [Vector3(0.36, 0.15, 0.05), 0.5, 0.62], "shell_red": [Vector3(0.10, 0.26, 0.24), 0.75, 0.60], "shell_orange": [Vector3(0.62, 0.50, 0.34), 0.6, 0.60],
+	"shell_slate": [Vector3(0.14, 0.27, 0.28), 0.35, 0.65], "shell_slate2": [Vector3(0.30, 0.16, 0.08), 0.35, 0.65], "shell_cream": [Vector3(0.50, 0.22, 0.10), 0.5, 0.62], "spike": [Vector3(0.36, 0.16, 0.06), 0.5, 0.62], "flesh_red": [Vector3(0.40, 0.16, 0.08), 0.5, 0.60],
 	"float_red": [Vector3(0.85, 0.75, 0.60), 0.8, 0.58], "white": [Vector3(0.62, 0.34, 0.16), 0.6, 0.60], "wing": [Vector3(0.62, 0.50, 0.34), 0.5, 0.56],
 	"coat_navy": [Vector3(0.30, 0.33, 0.36), 0.16, 0.62], "yellow": [Vector3(0.62, 0.36, 0.08), 0.35, 0.60],
 	"wood_teal": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60], "wood_orange": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60],
@@ -63,6 +64,12 @@ static func shader_mat(src: StandardMaterial3D) -> ShaderMaterial:
 	if src.resource_name.begins_with("land_"):
 		_mats[key] = Land.mat(src.resource_name.trim_prefix("land_"))
 		return _mats[key]
+	if src.resource_name == "fire" or src.resource_name == "fire_core":
+		var ff := ShaderMaterial.new()
+		ff.shader = preload("res://shaders/fire3d.gdshader")
+		ff.set_shader_parameter("heart", 1.0 if src.resource_name == "fire_core" else 0.0)
+		_mats[key] = ff
+		return ff
 	if src.resource_name == "fall":
 		var fm := ShaderMaterial.new()
 		fm.shader = preload("res://shaders/fall3d.gdshader")

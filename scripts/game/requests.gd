@@ -102,10 +102,32 @@ const LIST := {
 	"with": {"when": "night", "goal": "Stop {n} creatures with {many}",
 		"says": "Nobody ever thanks the {many}. Let them finish off a few tonight and I'll polish them myself.",
 		"thanks": "I have the polish out. A promise is a promise."},
+	# chapter 2
+	"skerries": {"when": "home", "goal": "Build on the Skerries",
+		"says": "I rowed five loads of stone out to the Skerries for those pads. It would be nice if something stood on them.",
+		"thanks": "Worth every blister. There were nine."},
+	"gallery": {"when": "home", "goal": "Build the Storm Gallery",
+		"says": "The lamp can go higher. I have never told anybody that. It can go a good deal higher.",
+		"thanks": "I went up and looked. Then I sat down for a while."},
+	"hut": {"when": "home", "goal": "Build the Cartographer's Hut",
+		"says": "The Navigator is drying her charts on my washing line. Build that woman a house.",
+		"thanks": "I have my line back, and somebody to disagree with about the weather."},
+	"douse": {"when": "night", "goal": "Put out {n} fires tonight",
+		"says": "I've filled every bucket we own. Point me at the fires and I'll do the running.",
+		"thanks": "My knees would like a word with you. Later. After tea."},
+	"boats": {"when": "night", "goal": "Sink {n} boats before they land",
+		"says": "Nobody ever climbed out of a boat that never arrived. Put {n} of them under for me.",
+		"thanks": "Wet, cross and rowing home. That's how I like them."},
+	"brig": {"when": "night", "goal": "Sink a Gun-Brig",
+		"says": "Every third shot is for the lamp. I take that personally. Put one of them on the bottom.",
+		"thanks": "She'll make a fine reef in a hundred years."},
+	"netted": {"when": "night", "goal": "Catch {n} things in nets",
+		"says": "I tied every knot in those nets myself. Let's see them full.",
+		"thanks": "Not one knot slipped. I checked. Twice."},
 }
 
-const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower"}
-const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers"}
+const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster"}
+const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters"}
 
 const NEAR_LANTERN := 3.6       # as in Tower.near_lantern
 const BEND := 18.7              # how far the bend at the foot of the ridge is from the door, along the road
@@ -165,7 +187,7 @@ static func done_count() -> int:
 
 # the island a pet lives on
 static func pet_place(pet: String) -> String:
-	for lid in Levels.LIST:
+	for lid in Levels.known():
 		for it in Levels.DEFS[lid].items:
 			if str(it.get("pet", "")) == pet:
 				return lid
@@ -230,6 +252,10 @@ func choose(d: int) -> Dictionary:
 	for k in ["id", "n", "what", "pay"]:
 		if pick.has(k):
 			q[k] = pick[k]
+	# everything costs more in chapter 2, so he pays more
+	if d > G.CHAPTER_DAYS and q.pay.has("brass"):
+		q.pay = q.pay.duplicate()
+		q.pay.brass = int(q.pay.brass) * 2
 	return q
 
 # What a request would be today: how many, of what, the reward, and how well it suits the day (w).
@@ -339,7 +365,23 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 			if kinds.is_empty():
 				return {}
 			var kind: String = kinds[rng.randi() % kinds.size()]
-			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3}[kind], "pay": {"brass": 40}, "w": 0.9}
+			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1}[kind], "pay": {"brass": 40}, "w": 0.9}
+		"skerries":
+			var out := _free_pads().filter(func(p): return int(p.zone) == 8)
+			return {"pay": {"brass": 40}, "w": 3.0} if G.zone_open(8) and not out.is_empty() and brass >= 70 else {}
+		"gallery":
+			return {"pay": {"glass": 2}, "w": 3.0} if d >= 28 and int(G.state.lighthouse) == 2 and G.can_afford({"brass": 520, "glass": 9}) else {}
+		"hut":
+			return {"pay": {"glass": 2}, "w": 4.0} if d >= 30 and not bool(G.state.get("hut", false)) and G.can_afford({"brass": 260, "glass": 6}) else {}
+		"douse":
+			return {"n": 3 if not Nights.has(d, "fires") else 5, "pay": {"brass": 40}, "w": 2.0} if int(coming.get("rowboat", 0)) + int(coming.get("brig", 0)) >= 3 else {}
+		"boats":
+			var n := int(int(coming.get("rowboat", 0)) * 0.4)
+			return {"n": mini(n, 4), "pay": {"brass": 45}, "w": 2.0} if n >= 1 else {}
+		"brig":
+			return {"pay": {"glass": 1}, "w": 2.2} if coming.has("brig") else {}
+		"netted":
+			return {"n": 10, "pay": {"brass": 35}, "w": 1.4} if G.state.towers.any(func(t): return str(t.kind) == "net") else {}
 	return {}
 
 # the defence that would help most tonight, out of the ones that can be paid for
@@ -373,7 +415,7 @@ func _by_lantern(p: Dictionary) -> bool:
 func _isles(d: int) -> Array:
 	if G.state.boat_used:
 		return []
-	return Levels.LIST.filter(func(l): return G.explored(l) or (d >= int(Levels.DEFS[l].from_day) and int(G.state.charts) >= 1))
+	return Levels.known().filter(func(l): return G.explored(l) or (d >= int(Levels.DEFS[l].from_day) and int(G.state.charts) >= 1))
 
 func _wild_left() -> int:
 	return game.wild.filter(func(w): return w.kind in ["wild_urchin", "wild_spearcrab"]).size()
@@ -477,6 +519,20 @@ func _count(q: Dictionary) -> int:
 			return int(sent.get("moth", 0)) if night else 0
 		"with":
 			return int(st.get("kills_by", {}).get(str(q.what), 0))
+		"skerries":
+			return _new_towers().filter(func(tw): return int(game.world.pads[int(tw.pad)].zone) == 8).size()
+		"gallery":
+			return int(int(G.state.lighthouse) >= 3)
+		"hut":
+			return int(bool(G.state.get("hut", false)))
+		"douse":
+			return int(st.get("doused", 0))
+		"boats":
+			return int(sent.get("rowboat", 0)) if night else 0
+		"brig":
+			return int(sent.get("brig", 0)) if night else 0
+		"netted":
+			return int(st.get("netted", 0))
 	return 0
 
 # defences that were not there this morning, or are a different kind now

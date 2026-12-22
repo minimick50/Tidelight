@@ -6,6 +6,7 @@ extends Node3D
 var world   # the World, or an Expedition: anything with fx_root and flash_light()
 var font: Font
 var _flyers: Array = []
+var dir                          # the Director, during a night: who else is close to where something lands
 
 const RING_SHADER := preload("res://shaders/ring3d.gdshader")
 const BAR_SHADER := preload("res://shaders/bar3d.gdshader")
@@ -119,7 +120,8 @@ static func glow_mat(c: Color, e: float) -> StandardMaterial3D:
 	_glow_mats[k] = m
 	return m
 
-func bolt(from: Vector3, target, dmg: float, src: String) -> void:
+# chain: how many more creatures the bolt goes on to after this one
+func bolt(from: Vector3, target, dmg: float, src: String, chain := 0) -> void:
 	var n := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = Vector3(0.06, 0.06, 0.75)
@@ -127,10 +129,11 @@ func bolt(from: Vector3, target, dmg: float, src: String) -> void:
 	n.material_override = glow_mat(Color(1.0, 0.82, 0.48), 2.0)
 	n.position = from
 	world.fx_root.add_child(n)
-	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 30.0, "shell": false})
+	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 30.0, "shell": false, "chain": chain})
 	world.flash_light(from, 3.0, 2.0, Color(1.0, 0.75, 0.4), 0.15)
 
-func shell(from: Vector3, target, dmg: float, src: String) -> void:
+# burst: how far from where it lands the shell hurts others, half as much
+func shell(from: Vector3, target, dmg: float, src: String, burst := 0.0) -> void:
 	var n := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = 0.12
@@ -139,7 +142,7 @@ func shell(from: Vector3, target, dmg: float, src: String) -> void:
 	n.material_override = glow_mat(Color(1.0, 0.86, 0.55), 4.0)
 	n.position = from
 	world.fx_root.add_child(n)
-	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 34.0, "shell": true})
+	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 34.0, "shell": true, "burst": burst})
 	world.flash_light(from, 3.5, 2.5, Color(1.0, 0.8, 0.5), 0.12)
 
 func _process(delta: float) -> void:
@@ -154,6 +157,16 @@ func _process(delta: float) -> void:
 		if to.length() <= step:
 			if is_instance_valid(tgt) and not tgt.dead:
 				tgt.hurt(d.dmg, d.src)
+			if float(d.get("burst", 0.0)) > 0.0 and dir:
+				ring(Vector3(d.last.x, d.last.y - 0.3, d.last.z), d.burst, Color(1.0, 0.75, 0.4, 0.8), 0.3)
+				for e in dir.around(d.last, d.burst):
+					if e != tgt:
+						e.hurt(d.dmg * 0.5, d.src)
+			if int(d.get("chain", 0)) > 0 and dir:
+				for e in dir.around(d.last, 4.0):
+					if e != tgt and not e.fly:
+						bolt(d.last, e, d.dmg * 0.75, d.src, int(d.chain) - 1)
+						break
 			if d.shell:
 				puff(d.last, Color(1.0, 0.8, 0.5, 0.9), 6, 0.6)
 				world.flash_light(d.last, 4.0, 2.5, Color(1.0, 0.7, 0.35), 0.2)
@@ -165,6 +178,82 @@ func _process(delta: float) -> void:
 		n.position += to.normalized() * step
 		if to.length() > 0.01:
 			n.look_at(n.position + to, Vector3.UP if absf(to.normalized().y) < 0.98 else Vector3.RIGHT)
+
+# something heavy thrown in an arc: a model turning over as it flies, and what happens where it comes down
+func lob(from: Vector3, to: Vector3, dur: float, model: String, rise: float, landed: Callable, size := 1.0, spin := 7.0) -> void:
+	var n := ModelLib.make(model)
+	n.scale = Vector3.ONE * size
+	n.position = from
+	world.fx_root.add_child(n)
+	var ax := Vector3(to.z - from.z, 0, from.x - to.x).normalized()
+	if ax.length() < 0.5:
+		ax = Vector3.RIGHT
+	var tw := n.create_tween()
+	tw.tween_method(func(k: float):
+		n.position = from.lerp(to, k) + Vector3(0, rise * 4.0 * k * (1.0 - k), 0)
+		n.basis = Basis(ax, k * spin).scaled(Vector3.ONE * size), 0.0, 1.0, dur)
+	tw.tween_callback(func():
+		n.queue_free()
+		landed.call(to))
+
+# flames that go on burning until the node is freed
+func blaze(size: float) -> Node3D:
+	var root := Node3D.new()
+	for k in 2:
+		var p := CPUParticles3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.50, 0.78) * size if k == 0 else Vector2(1.1, 1.1) * size
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = soft_tex()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		if k == 0:
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		q.material = m
+		p.mesh = q
+		p.amount = 34 if k == 0 else 12
+		p.lifetime = 0.75 if k == 0 else 1.9
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = Vector3(0.55, 0.25, 0.45) * size
+		p.direction = Vector3.UP
+		p.spread = 14.0
+		p.initial_velocity_min = 1.0 * size
+		p.initial_velocity_max = 2.3 * size
+		p.gravity = Vector3(0, 0.8, 0)
+		var g := Gradient.new()
+		if k == 0:
+			g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+			g.colors = PackedColorArray([Color(1.0, 0.40, 0.07, 0.62), Color(0.95, 0.17, 0.015, 0.50), Color(0.40, 0.03, 0.0, 0.0)])
+		else:
+			g.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+			g.colors = PackedColorArray([Color(0.10, 0.07, 0.06, 0.0), Color(0.09, 0.075, 0.07, 0.55), Color(0.12, 0.11, 0.12, 0.0)])
+			p.position.y = 0.7 * size
+		p.color_ramp = g
+		var c := Curve.new()
+		c.add_point(Vector2(0, 0.7 if k == 0 else 0.5))
+		c.add_point(Vector2(1, 0.25 if k == 0 else 1.5))
+		p.scale_amount_curve = c
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(p)
+	return root
+
+# a ship going down: she settles by the stern, rolls and is gone
+func sink(p: Puppet, at: Vector3, big: float) -> void:
+	p.get_parent().remove_child(p)
+	world.fx_root.add_child(p)
+	p.position = at
+	p.face_moves = false
+	p.hold_pose = "idle"
+	var tw := p.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(p, "rotation", Vector3(0.28, 0, 0.42 if randf() < 0.5 else -0.42), 3.6 * big).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(p, "position:y", at.y - 3.2 - 5.0 * big, 5.2 * big).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	for i in int(5 * big) + 2:
+		tw.tween_callback(func():
+			splash(at + Vector3(randf_range(-2.0, 2.0) * big, 0, randf_range(-1.0, 1.0) * big))).set_delay(0.6 * i)
+	tw.chain().tween_callback(p.queue_free)
 
 static var _soft: Texture2D
 static func soft_tex() -> Texture2D:

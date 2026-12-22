@@ -11,11 +11,13 @@ func ok(what: String, yes: bool, extra := "") -> void:
 	if not yes or extra != "":
 		print("   ok   " if yes else "   FAIL ", what, "  ", extra)
 
-func run(m) -> void:
+# ten days at a time: from = 1, 11, 21 or 31
+func run(m, from := 1) -> void:
 	main = m
 	var got := {}
-	var letters: Array = []
-	for d in range(1, 21):
+	var due := func(x: int) -> int: return Flotsam.LETTER_DAYS.filter(func(y): return y < x).size()
+	var letters: Array = Flotsam.LETTERS.keys().slice(0, due.call(from))
+	for d in range(from, from + 10):
 		var sh = load("res://scripts/test/shooter.gd").new()
 		sh.main = main
 		add_child(sh)
@@ -91,5 +93,5 @@ func run(m) -> void:
 		ck.queue_free()
 		sh.queue_free()
 	print("things found over the chapter: ", got, "  letters ", letters.size(), " of ", Flotsam.LETTERS.size())
-	ok("every letter came", letters.size() == Flotsam.LETTERS.size())
-	print("TIDE ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
+	ok("every letter came", letters.size() == due.call(from + 10), "%d of %d" % [letters.size(), due.call(from + 10)])
+	print("TIDE from day %d " % from, "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)

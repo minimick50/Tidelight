@@ -188,6 +188,32 @@ func _ground() -> void:
 				blocks.append([Vector2(p.x, p.z), 1.6])
 			"broken_light":
 				blocks.append([Vector2(p.x, p.z), 2.3])
+			"heron_light":
+				blocks.append([Vector2(p.x, p.z), 2.05])
+				for i in 4:
+					for j in 3:
+						blocks.append([Vector2(p.x + 1.7 + i * 0.8, p.z - 0.9 + j * 0.9), 0.5])
+			"heron_post":
+				blocks.append([Vector2(p.x, p.z), 0.3])
+			"upturned":
+				for i in 4:
+					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * (i - 1.5) * 0.85, 0.7])
+			"skull_gate":
+				for sg in [-1.0, 1.0]:
+					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * 1.68 * sg, 0.36])
+			"tent":
+				for i in 3:
+					for j in 3:
+						blocks.append([Vector2(p.x, p.z) + Vector2((i - 1) * 1.0, (j - 1) * 0.95).rotated(-rot), 0.62])
+			"fire_pit":
+				blocks.append([Vector2(p.x, p.z), 1.05])
+				for a3 in [0.9, 2.6, 4.2]:
+					blocks.append([Vector2(p.x + cos(a3) * 1.62, p.z - sin(a3) * 1.62), 0.35])
+			"firepots":
+				blocks.append([Vector2(p.x, p.z), 0.75])
+			"lamp_rack":
+				for i in 5:
+					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * (i - 2) * 0.8, 0.4])
 			"tree":
 				blocks.append([Vector2(p.x, p.z), 0.45 * s])
 			"column":
@@ -200,7 +226,7 @@ func _ground() -> void:
 				blocks.append([Vector2(p.x, p.z), 0.9 * s])
 			"burnt_boat":
 				blocks.append([Vector2(p.x, p.z), 1.2])
-			"ruin_wall":
+			"ruin_wall", "palisade":
 				var ln: float = pc.get("len", 5.0)
 				var dir := Vector2(cos(rot), -sin(rot))
 				var n := int(ln / 0.8) + 1
@@ -214,6 +240,60 @@ func _ground() -> void:
 					blocks.append([a2.lerp(b2, float(i) / 7.0), 0.35])
 	for b in def.get("blocks", []):
 		blocks.append([Vector2(b[0], b[1]), float(b[2])])
+	_props()
+
+# things that come from other models: ships at anchor, boats pulled up, and the light of open fires
+var afloat: Array = []
+var fire_lights: Array = []
+
+func _props() -> void:
+	for q in def.get("props", []):
+		var m := ModelLib.make(str(q.model))
+		add_child(m)
+		var hh := Puppet._aabb(m).size.y
+		m.scale = Vector3.ONE * float(q.h) / maxf(hh, 0.1)
+		m.position = q.p
+		m.rotation.y = deg_to_rad(float(q.get("yaw", 0.0)))
+		for ap in m.find_children("*", "AnimationPlayer", true, false):
+			if ap.has_animation("idle"):
+				ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+				ap.play("idle")
+		if q.get("afloat", false):
+			afloat.append(m)
+		else:
+			blocks.append([Vector2(q.p.x, q.p.z), 1.0])
+	for f in def.get("fires", []):
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.42, 0.12)
+		l.omni_range = f[3]
+		l.light_energy = 2.4
+		l.position = Vector3(f[0], height_at(f[0], f[1]) + f[2], f[1])
+		add_child(l)
+		fire_lights.append(l)
+	if "heron_door" in st.get("done", []):
+		_great_lamp()
+
+# Osk's lamp, once she has lit it
+func _great_lamp() -> void:
+	for pc in def.pieces:
+		if str(pc.k) != "heron_light":
+			continue
+		var at := Vector3(pc.p.x, height_at(pc.p.x, pc.p.z) + 6.35, pc.p.z)
+		var fl := MeshInstance3D.new()
+		var fs := SphereMesh.new()
+		fs.radius = 0.5
+		fs.height = 0.95
+		fl.mesh = fs
+		fl.material_override = Fx.glow_mat(Color(1.0, 0.78, 0.42), 6.0)
+		fl.position = at
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(fl)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.76, 0.44)
+		l.omni_range = 15.0
+		l.light_energy = 3.2
+		l.position = at + Vector3(0, 0.2, 1.6)
+		add_child(l)
 
 func height_at(x: float, z: float) -> float:
 	return Geo.height_at(ground, x, z)
@@ -385,10 +465,15 @@ func _spawn(e: Dictionary) -> void:
 		if e.t in ["pet", "gather"] and not mname.begins_with("it_"):
 			pup = Puppet.new()
 			n.add_child(pup)
-			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8}
+			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8, "wild_otter": 0.95}
 			pup.setup(null, mname, float(hh.get(mname, 0.9)) * (1.15 if e.t == "pet" else 1.0), 0.6)
 			pup.rotation.y = rng.randf_range(-0.6, 0.6)
 			e["pup"] = pup
+			if e.get("cage", false):
+				var cg := ModelLib.make("it_cage")
+				n.add_child(cg)
+				e["model"] = cg
+				pup.position = Vector3(0, 0.12, 0)
 		elif ModelLib.has(mname):
 			var m := ModelLib.make(mname)
 			m.rotation.y = rng.randf_range(-0.5, 0.5) if e.t != "chest" else 0.0
@@ -490,7 +575,7 @@ func _hazards() -> void:
 func _ambient_life() -> void:
 	var spots := []
 	for pc in def.pieces:
-		if str(pc.k) in ["rocks", "column", "crates", "mast", "claw_shell", "buoy_light", "broken_light", "burnt_boat"]:
+		if str(pc.k) in ["rocks", "column", "crates", "mast", "claw_shell", "buoy_light", "broken_light", "burnt_boat", "heron_post", "heron_light", "upturned"]:
 			spots.append([pc.p.x, pc.p.z, 0.8 * float(pc.get("s", 1.0))])
 	var keep_off: Array[Vector3] = [Vector3(def.boat.x, 0, def.boat.z)]
 	for it in items:
@@ -517,6 +602,11 @@ func _apply_tide() -> void:
 	sea.set_level(tide)
 	RenderingServer.global_shader_parameter_set("g_tide", tide)
 	boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
+	for m in afloat:
+		m.position.y = tide + sin(t * 0.9) * 0.05
+		m.rotation.z = sin(t * 0.7) * 0.015
+	for i in fire_lights.size():
+		fire_lights[i].light_energy = 2.4 + sin(t * 11.0 + i * 2.0) * 0.35 + sin(t * 17.0 + i) * 0.25
 
 func tide_text() -> String:
 	var low_now := tide < (World.LOW_TIDE + World.HIGH_TIDE) * 0.5
@@ -675,6 +765,15 @@ func interact(it: Dictionary) -> void:
 		"fish":
 			_fish(it)
 		"pet":
+			if not _requirements(it):
+				return
+			if it.get("cage", false) and not it.get("opened", false):
+				it["opened"] = true
+				Audio.sfx("light")
+				for ap in (it.model as Node3D).find_children("*", "AnimationPlayer", true, false):
+					if ap.has_animation("open"):
+						ap.get_animation("open").loop_mode = Animation.LOOP_NONE
+						ap.play("open")
 			_befriend(it)
 		"event":
 			if float(it.dur) > 0.0:
@@ -882,6 +981,8 @@ func _open(it: Dictionary) -> void:
 	var p: Vector3 = (it.node as Node3D).position
 	fx.sparks(p + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.5))
 	flash_light(p + Vector3(0, 1.0, 0), 6.0, 4.0, Color(1.0, 0.8, 0.5), 0.8)
+	if str(it.get("id", "")) == "heron_door":
+		_great_lamp()
 	var loot: Dictionary = it.get("loot", {})
 	_loot(loot, p + Vector3(0, 1.2, 0))
 	var lines: Array = []

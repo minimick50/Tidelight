@@ -23,11 +23,12 @@ func begin(day: int, glass: int, brass: int):
 	await sh._begin()
 	return sh
 
-func run(m) -> void:
+# visits first to last, counted from 0; "offered some day" needs them all
+func run(m, first := 0, last := 99) -> void:
 	main = m
 	var glass_total := 0
 	var seen := {}
-	for d in Trader.DAYS:
+	for d in Trader.DAYS.slice(first, last + 1):
 		var sh = await begin(d, 0, 0)
 		var g = main.game
 		var tr: Trader = g.trader
@@ -42,10 +43,10 @@ func run(m) -> void:
 			seen[k] = true
 		sh.queue_free()
 	print("offered over the chapter: ", seen.keys())
-	for k in Trader.GOODS:
-		ok("offered some day: " + k, seen.has(k) or k in ["lights", "bunting"])
+	for k in Trader.GOODS if first == 0 and last >= 99 else []:
+		ok("offered some day: " + k, seen.has(k) or k in ["lights", "bunting"] or (k == "rack" and Trader.st().rack))
 	# buy the lot
-	for d in Trader.DAYS:
+	for d in Trader.DAYS.slice(first, last + 1):
 		var sh = await begin(d, 500, 9000)
 		var g = main.game
 		var tr: Trader = g.trader
@@ -98,16 +99,16 @@ func run(m) -> void:
 			ok("day %d: shutters hold for three" % d, int(G.state.light) == l1 - 1, "%d -> %d" % [l1, int(G.state.light)])
 		ok("day %d: the night bar says so" % d, Trader.helps() == "" or "Wen" in g.hud.mods_lbl.text)
 		# straight to morning
-		g.dir.waves = [[], [], []]
+		g.dir.waves = [[], [], [], []]
 		g.dir.spawn_list.clear()
-		g.dir.wave = 2
+		g.dir.wave = 3
 		g.dir.clear_enemies()
 		var n := 0
 		while int(G.state.day) == d and n < 3000:
 			await get_tree().process_frame
 			n += 1
 		ok("day %d: morning uses the helps up" % d, int(G.state.day) == d + 1 and Trader.st().tonight.is_empty() and Trader.st().bought.is_empty())
-		ok("day %d: tanks last" % d, int(G.state.light_max) == 20 + (2 if G.has_pet("hermit") else 0) + (10 if int(G.state.lighthouse) >= 2 else 0) + 2 * int(Trader.st().tanks), str(G.state.light_max))
+		ok("day %d: tanks last" % d, int(G.state.light_max) == G.light_full(), str(G.state.light_max))
 		ok("day %d: saved" % d, G.load_save(G.latest_save()) and int(Trader.st().tanks) >= 0 and Trader.st().deco is Array)
 		sh.queue_free()
 	# and with the real mouse, at both window shapes: click the barge, buy, sell, say goodbye

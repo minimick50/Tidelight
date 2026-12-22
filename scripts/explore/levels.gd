@@ -19,7 +19,14 @@ const DAY_LEN := 270.0          # seconds of daylight on a trip
 const WADE := 0.3               # how deep the girl can wade
 const STEP := 0.4               # ground grid spacing
 
-const LIST := ["reef", "wreck", "gulls", "garden", "drowned"]
+const LIST := ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove"]
+
+# the islands the Keeper talks about so far: the ones of chapter 2 only once it has begun
+static func known() -> Array:
+	return LIST.filter(func(l): return int(DEFS[l].from_day) <= G.CHAPTER_DAYS or int(G.state.get("day", 1)) > G.CHAPTER_DAYS)
+
+static func relics_known() -> Array:
+	return RELICS.keys().filter(func(r): return not r in ["mirror", "signals"] or int(G.state.get("day", 1)) > G.CHAPTER_DAYS)
 
 const DEFS := {
 	"reef": {
@@ -329,6 +336,136 @@ const DEFS := {
 		"random": {"glass": [[-3.0, 2.0], [3.0, 6.0], [-2.0, -10.0], [4.0, -12.0], [12.0, 8.0], [-8.0, 16.0]], "glass_n": 3,
 			"dig": [[-6.0, 15.0], [2.0, 15.0], [14.0, 4.0], [-1.0, 12.0]], "dig_n": 2},
 	},
+	"heron": {
+		"name": "Heron Point", "scene": "heron_point", "from_day": 23, "palette": "misty", "fog": 0.28,
+		"blurb": "Osk's light, dark since the moths came. The marsh in front of it only dries at low tide.",
+		"arrive": "Grey water, wet grass, and a white lighthouse with one teal band. Not a stone of it is broken. The lamp is out, that's all. Old mooring posts stand in the marsh with herons' nests on them.",
+		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(8.4, 0, 20.6), "start": Vector3(6.0, 0, 16.2), "boat_yaw": 200.0,
+		"route": [Vector3(16.0, 0.0, -1.0), Vector3(30.0, 0.0, -6.0), Vector3(52.0, 0.0, -12.0)],
+		"ground": [
+			{"t": "beach", "c": Vector2(3.0, 14.6), "r": Vector2(11.0, 4.8), "h": 0.65, "seed": 61},
+			{"t": "rock", "c": Vector2(2.0, 1.5), "r": Vector2(8.5, 7.2), "h": 1.7, "seed": 62, "flat": 0.2},
+			{"t": "rock", "c": Vector2(-3.0, -13.0), "r": Vector2(8.5, 5.6), "h": 3.6, "seed": 63, "flat": 0.15},
+			{"t": "rock", "c": Vector2(17.0, -5.0), "r": Vector2(5.6, 6.4), "h": 2.6, "seed": 64, "flat": 0.2},
+			{"t": "flat", "c": Vector2(-16.5, 6.5), "r": Vector2(7.5, 5.5), "h": -0.02, "seed": 65},
+			{"t": "beach", "c": Vector2(-24.5, -1.5), "r": Vector2(4.8, 5.2), "h": 0.75, "seed": 66},
+			{"t": "rock", "c": Vector2(-27.5, -13.0), "r": Vector2(4.0, 3.6), "h": 2.4, "seed": 67},
+			{"t": "rock", "c": Vector2(27.5, 10.0), "r": Vector2(4.0, 3.0), "h": 1.9, "seed": 68},
+			{"t": "rock", "c": Vector2(10.5, -20.0), "r": Vector2(5.0, 3.6), "h": 4.6, "seed": 69, "flat": 0.3},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(2.5, 0.55, 12.6), Vector3(2.2, 1.0, 10.6), Vector3(2.0, 1.66, 8.2)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(-1.0, 1.66, -4.4), Vector3(-1.6, 2.5, -6.4), Vector3(-2.2, 3.52, -8.8)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(8.4, 1.66, -0.6), Vector3(11.0, 2.0, -1.6), Vector3(13.6, 2.54, -2.8)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-5.6, 0.5, 13.8), Vector3(-8.6, 0.16, 12.0), Vector3(-11.4, -0.02, 9.8)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(-20.6, -0.02, 4.2), Vector3(-22.4, 0.3, 2.2), Vector3(-23.6, 0.66, 0.4)]},
+			{"t": "cut", "c": Vector2(10.2, 12.4), "r": Vector2(1.5, 1.1), "h": -0.2},
+		],
+		"pieces": [
+			{"k": "heron_light", "p": Vector3(-4.0, 0, -14.0)},
+			{"k": "heron_post", "p": Vector3(-13.6, 0, 4.2)}, {"k": "heron_post", "p": Vector3(-19.4, 0, 8.4)},
+			{"k": "heron_post", "p": Vector3(-14.4, 0, 11.0)}, {"k": "heron_post", "p": Vector3(-10.0, 0, 5.6)},
+			{"k": "upturned", "p": Vector3(-25.4, 0, -1.6), "rot": 24.0},
+			{"k": "jetty_stubs", "p": Vector3(-28.4, 0, 1.6), "rot": 70.0},
+			{"k": "crates", "p": Vector3(-22.2, 0, -4.0)},
+			{"k": "pier", "p": Vector3(6.4, 0, 18.8), "rot": 0.0},
+			{"k": "tree", "p": Vector3(6.6, 0, -2.6), "s": 1.1}, {"k": "tree", "p": Vector3(-3.4, 0, 3.4)},
+			{"k": "tree", "p": Vector3(20.0, 0, -8.0), "s": 0.9}, {"k": "tree", "p": Vector3(2.4, 0, -15.6), "s": 0.9},
+			{"k": "ruin_wall", "p": Vector3(15.0, 0, -9.0), "rot": 12.0, "len": 4.4},
+			{"k": "rocks", "p": Vector3(8.4, 0, 5.4)}, {"k": "rocks", "p": Vector3(-5.4, 0, -0.6)},
+			{"k": "rocks", "p": Vector3(12.8, 0, 14.6)}, {"k": "rocks", "p": Vector3(-9.6, 0, -9.6)},
+			{"k": "driftwood", "p": Vector3(-1.6, 0, 16.2), "rot": 20.0}, {"k": "driftwood", "p": Vector3(-23.0, 0, 1.8), "rot": 80.0},
+			{"k": "kelp", "p": Vector3(-7.4, 0, 6.6)}, {"k": "kelp", "p": Vector3(-24.0, 0, 9.0)}, {"k": "kelp", "p": Vector3(14.0, 0, 7.0)},
+			{"k": "grass", "p": Vector3(-1.0, 0, 13.4)}, {"k": "grass", "p": Vector3(-26.0, 0, -4.2)},
+		],
+		"items": [
+			{"id": "heron_n1", "t": "note", "p": Vector2(-1.2, -10.4), "model": "it_carving", "note": "heron_1"},
+			{"id": "heron_n2", "t": "note", "p": Vector2(17.6, -7.4), "model": "it_bottle", "note": "heron_2"},
+			{"id": "heron_n3", "t": "note", "p": Vector2(-22.6, -2.2), "model": "it_barrel_note", "note": "heron_3"},
+			{"id": "heron_l1", "t": "lantern", "p": Vector2(0.4, 4.6)},
+			{"id": "heron_l2", "t": "lantern", "p": Vector2(19.0, -3.2), "big": true},
+			{"id": "heron_l3", "t": "lantern", "p": Vector2(-26.4, 0.8)},
+			{"id": "heron_key", "t": "key", "p": Vector2(-24.0, -4.6), "text": "The key to Osk's door, on a nail under the upturned boat, exactly where he said it would be."},
+			{"id": "heron_door", "t": "chest", "p": Vector2(-4.0, -11.2), "model": "it_tower_door", "needs_key": "heron_key", "needs_lit": ["heron_l1", "heron_l2", "heron_l3"],
+				"locked": "Osk's door. It needs its key, and by the look of the scratches round the lock something else has already tried. The girl wants every lantern on the Point lit before she climbs up there in the dark.",
+				"loot": {"brass": 90, "glass": 3}, "relic": "mirror", "open_text": "She climbs all sixty-one steps with the seal grumbling behind her, trims the wick, and lights it. The mirror turns. Far out over the grey water, Heron Point is a light again."},
+			{"t": "gather", "p": Vector2(-15.6, 7.4), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(-18.6, 5.0), "model": "wild_spearcrab"},
+			{"t": "salvage", "p": Vector2(9.0, 15.0)}, {"t": "salvage", "p": Vector2(5.4, 1.6)}, {"t": "salvage", "p": Vector2(-22.0, -0.4)},
+			{"t": "salvage", "p": Vector2(14.6, -4.8)}, {"t": "salvage", "p": Vector2(-7.4, -11.4)},
+			{"t": "fish", "p": Vector2(0.6, 17.4), "face": Vector2(0, 1)},
+		],
+		"random": {"glass": [[0.0, 14.8], [4.8, 4.8], [-1.6, -1.4], [15.8, -1.6], [-12.4, 7.6], [-6.8, -9.8], [-24.4, 2.0]], "glass_n": 3,
+			"dig": [[7.6, 14.2], [-2.4, 14.0], [3.6, -1.6], [-17.0, 6.4], [19.6, -5.6]], "dig_n": 2},
+	},
+
+	"cove": {
+		"name": "Raiders' Cove", "scene": "raiders_cove", "from_day": 31, "palette": "drowned", "fog": 0.30, "danger": true,
+		"blurb": "Smoke by day and fire by night. This is where the sails come from.",
+		"arrive": "A cove the charts leave blank. There is smoke behind the rocks, a fence of sharpened logs, and a brig lying at anchor with her sails down. They have put out every lantern on the path. Something small is whistling in a cage.",
+		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(-22.4, 0, 20.0), "start": Vector3(-20.0, 0, 15.6), "boat_yaw": 160.0,
+		"route": [Vector3(16.0, 0.0, -1.0), Vector3(34.0, 0.0, 16.0), Vector3(52.0, 0.0, 30.0)],
+		"ground": [
+			{"t": "beach", "c": Vector2(-18.0, 13.6), "r": Vector2(8.0, 4.6), "h": 0.6, "seed": 71},
+			{"t": "rock", "c": Vector2(-20.0, 1.0), "r": Vector2(6.5, 7.4), "h": 2.4, "seed": 72, "flat": 0.2},
+			{"t": "beach", "c": Vector2(3.0, 3.0), "r": Vector2(13.6, 9.0), "h": 1.15, "seed": 73},
+			{"t": "rock", "c": Vector2(3.0, -14.5), "r": Vector2(15.0, 4.8), "h": 5.4, "seed": 74, "flat": 0.35},
+			{"t": "rock", "c": Vector2(21.0, -4.0), "r": Vector2(5.8, 7.0), "h": 2.2, "seed": 75, "flat": 0.2},
+			{"t": "beach", "c": Vector2(16.0, 12.0), "r": Vector2(6.2, 4.2), "h": 0.5, "seed": 76},
+			{"t": "rock", "c": Vector2(29.0, 7.0), "r": Vector2(3.4, 3.4), "h": 3.4, "seed": 77},
+			{"t": "rock", "c": Vector2(-30.0, 9.0), "r": Vector2(3.2, 3.0), "h": 2.6, "seed": 78},
+			{"t": "rock", "c": Vector2(-15.5, -15.0), "r": Vector2(4.6, 3.6), "h": 3.6, "seed": 79, "flat": 0.3},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(-17.5, 0.5, 11.2), Vector3(-18.4, 1.3, 9.2), Vector3(-19.0, 2.34, 6.8)]},
+			{"t": "ramp", "w": 2.8, "pts": [Vector3(-12.4, 0.45, 12.6), Vector3(-9.0, 0.4, 10.8), Vector3(-4.6, 0.85, 7.4)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(-15.2, 2.34, 0.4), Vector3(-12.2, 1.6, 0.9), Vector3(-7.6, 0.95, 2.0)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(11.8, 0.85, 1.8), Vector3(14.8, 1.35, 0.4), Vector3(19.4, 2.2, -1.8)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(9.4, 0.5, 8.8), Vector3(12.0, 0.32, 10.4), Vector3(14.2, 0.42, 11.4)]},
+		],
+		"pieces": [
+			{"k": "skull_gate", "p": Vector3(-7.6, 0, 9.8), "rot": -56.0},
+			{"k": "palisade", "p": Vector3(-5.4, 0, 13.2), "rot": -56.0, "len": 4.2}, {"k": "palisade", "p": Vector3(-10.2, 0, 5.9), "rot": -56.0, "len": 4.4},
+			{"k": "tent", "p": Vector3(-1.6, 0, -2.2), "rot": 14.0}, {"k": "tent", "p": Vector3(4.6, 0, -3.8), "rot": -8.0}, {"k": "tent", "p": Vector3(10.6, 0, -1.8), "rot": -34.0},
+			{"k": "fire_pit", "p": Vector3(3.6, 0, 3.4)},
+			{"k": "firepots", "p": Vector3(-4.6, 0, 3.0), "rot": 10.0},
+			{"k": "crates", "p": Vector3(8.6, 0, 6.2)}, {"k": "crates", "p": Vector3(1.4, 0, -5.4)}, {"k": "crates", "p": Vector3(13.6, 0, 4.4)},
+			{"k": "lamp_rack", "p": Vector3(22.2, 0, -7.6)},
+			{"k": "burnt_boat", "p": Vector3(18.4, 0, 12.4), "rot": 30.0},
+			{"k": "jetty_stubs", "p": Vector3(-24.6, 0, 16.6), "rot": 20.0},
+			{"k": "tree", "p": Vector3(-22.6, 0, 3.8)}, {"k": "tree", "p": Vector3(24.4, 0, -1.4), "s": 0.9}, {"k": "tree", "p": Vector3(-23.4, 0, 12.6), "s": 0.9},
+			{"k": "rocks", "p": Vector3(-13.0, 0, 15.2)}, {"k": "rocks", "p": Vector3(-17.0, 0, -3.8)}, {"k": "rocks", "p": Vector3(12.4, 0, 13.4)},
+			{"k": "rocks", "p": Vector3(-1.4, 0, 10.4)}, {"k": "rocks", "p": Vector3(17.6, 0, -8.2)},
+			{"k": "driftwood", "p": Vector3(-20.6, 0, 12.0), "rot": 15.0}, {"k": "driftwood", "p": Vector3(4.6, 0, 9.4), "rot": 160.0},
+			{"k": "kelp", "p": Vector3(-12.0, 0, 5.0)}, {"k": "kelp", "p": Vector3(24.0, 0, 9.0)},
+		],
+		"props": [
+			{"model": "brig", "p": Vector3(4.0, 0, 20.6), "yaw": 5.0, "h": 7.5, "afloat": true},
+			{"model": "rowboat", "p": Vector3(8.0, 0.10, 11.0), "yaw": 115.0, "h": 1.6},
+		],
+		"fires": [[3.6, 3.4, 1.3, 9.0], [-8.4, 9.0, 2.2, 5.5], [-6.6, 10.8, 2.2, 5.5]],
+		"items": [
+			{"id": "cove_n1", "t": "note", "p": Vector2(1.0, 6.6), "model": "it_barrel_note", "note": "cove_1"},
+			{"id": "cove_n2", "t": "note", "p": Vector2(20.2, -6.4), "model": "it_barrel_note", "note": "cove_2"},
+			{"id": "cove_n3", "t": "note", "p": Vector2(15.6, 12.8), "model": "it_oar", "note": "cove_3"},
+			{"id": "cove_l1", "t": "lantern", "p": Vector2(-17.4, 4.0)},
+			{"id": "cove_l2", "t": "lantern", "p": Vector2(-5.0, 5.6)},
+			{"id": "cove_l3", "t": "lantern", "p": Vector2(12.2, 2.6)},
+			{"id": "cove_key", "t": "key", "p": Vector2(-22.4, -2.0), "text": "The lookout's stool, a cold pipe, and a heavy iron key on a string. Whoever sits here is not very good at it."},
+			{"id": "cove_otter", "t": "pet", "p": Vector2(19.6, -0.6), "pet": "otter", "cage": true, "needs_key": "cove_key",
+				"locked": "An otter in a teal scarf looks out between the bars and whistles, once, as if to say: well?\n\nThe lock is iron. The key must be somewhere in the camp."},
+			{"id": "cove_book", "t": "chest", "p": Vector2(7.4, -1.4), "model": "it_chest", "needs_lit": ["cove_l1", "cove_l2", "cove_l3"],
+				"locked": "The quartermaster's chest, between the tents, with raiders walking past it. They will not come near clean light. Light the path lanterns first.",
+				"loot": {"brass": 110, "glass": 4}, "relic": "signals", "open_text": "Under the brass is a book of flags: every signal the raiders' ships use, and where the thin places are in every hull they have."},
+			{"t": "salvage", "p": Vector2(-15.4, 14.0)}, {"t": "salvage", "p": Vector2(-1.8, 2.6)}, {"t": "salvage", "p": Vector2(6.6, 7.4)},
+			{"t": "salvage", "p": Vector2(14.0, 9.8), "model": "it_burnt"}, {"t": "salvage", "p": Vector2(23.8, -4.4)}, {"t": "salvage", "p": Vector2(-20.4, -4.4)}, {"t": "salvage", "p": Vector2(9.4, 1.0)},
+			{"t": "gather", "p": Vector2(-22.4, 14.4), "model": "wild_urchin"},
+			{"t": "fish", "p": Vector2(-16.0, 17.0), "face": Vector2(0, 1)},
+		],
+		"hazards": [
+			{"k": "raider", "pts": [Vector2(-3.0, 7.0), Vector2(1.6, 7.2), Vector2(0.4, 4.6)]},
+			{"k": "raider", "pts": [Vector2(-2.4, 1.0), Vector2(5.6, 0.0)]},
+			{"k": "raider", "pts": [Vector2(9.6, 4.2), Vector2(11.6, 6.8)]},
+			{"k": "raider", "pts": [Vector2(18.8, -4.6), Vector2(22.6, -3.0)]},
+		],
+		"random": {"glass": [[-18.6, 14.8], [-20.2, 0.6], [-6.6, 2.0], [6.0, 5.6], [17.6, 11.0], [21.8, -1.6], [0.0, 0.2]], "glass_n": 4,
+			"dig": [[-14.6, 12.6], [-1.0, 5.2], [10.4, 7.8], [16.2, 10.6]], "dig_n": 2},
+	},
 }
 
 # what the girl reads (the journal keeps every one she finds)
@@ -346,6 +483,12 @@ const NOTES := {
 	"drowned_1": {"title": "Keeper's Diary, a torn page", "text": "It came at the turn of the tide. It did not want me. It wanted the lamp. It tore the lamp room open like a shell and went back into the sea with the light in its claw."},
 	"drowned_2": {"title": "Keeper's Diary, the last page", "text": "If you are reading this, burn your lamp brighter than I did. The wreck is walking south along the seabed. The tiny lighthouse will be next. Take my lens. It is the only thing it did not take."},
 	"drowned_boat": {"title": "A Scorched Oar", "text": "The rowboat is burnt black. On its oar someone has carved a skull holding a torch. Whoever they are, they carry fire, not light. They were here after the wreck, picking through what it left."},
+	"heron_1": {"title": "Chalk on Osk's Doorstep", "text": "GONE FOR HELP. BACK BY THURSDAY. Then, under it, in smaller letters: it has been a number of Thursdays. If you are reading this and you are not a moth, the key is under the boat. - O."},
+	"heron_2": {"title": "Osk's Tide Table", "text": "Low water dries the marsh from the beach to the boat spit. Do NOT stop to talk to the herons. They will tell you about their feet and then it is high water and you are living on the spit until supper."},
+	"heron_3": {"title": "Osk's Lamp Book, last page", "text": "First lamp lost to moths. Second lamp lost to moths. Third lamp lost to a man in a very good hat, who said he was collecting. I said collecting for what. He said company. I did not care for his tone."},
+	"cove_1": {"title": "Orders, nailed to a barrel", "text": "NO LAMPS IN CAMP. Fire only. Anyone found with a lamp hands it over for the rail. Boats go in first, guns after. The small rock with the old man on it is LAST and the Captain wants that lamp unbroken."},
+	"cove_2": {"title": "The Tally of Lamps", "text": "Saint Orrin's. The Two Sisters. Pell Bar. The Drowned Light (nothing left to take). Heron Point. Seven more, crossed through. At the bottom, one line with a box drawn round it and nothing written after it: The Tiny One."},
+	"cove_3": {"title": "Scratched on a Burnt Oar", "text": "He was a keeper before he was a captain. The night his own light failed nobody came. He says now that nobody will ever have to wait for a light again. He means it kindly. That is the worst of it."},
 }
 
 const RELICS := {
@@ -354,6 +497,8 @@ const RELICS := {
 	"feather": {"name": "Storm Feather", "desc": "+15% brass from everything found on trips.", "icon": "gull_side"},
 	"wick": {"name": "Garden Wick", "desc": "The girl's lantern lasts twice as long. Road lanterns give defences near them +10% range.", "icon": "prop_lantern"},
 	"lens": {"name": "Old Light Lens", "desc": "The lighthouse beam does +50% damage and reaches 3m further.", "icon": "lighthouse_3"},
+	"mirror": {"name": "Osk's Mirror", "desc": "Heron Point is a light again. One more signal flare every night.", "icon": "lighthouse_2"},
+	"signals": {"name": "Raiders' Signal Book", "desc": "Everything does 15% more damage to ships.", "icon": "prop_sign"},
 }
 
 # ---------- ground ----------

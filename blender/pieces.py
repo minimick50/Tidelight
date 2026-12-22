@@ -706,7 +706,7 @@ def pc_claw_shell(pc):
 		weed(p, hand.u(V(rnd(-0.8, 0.6), rnd(-0.8, 0.8), 0.6)), 0.8, 4, (0, -0.1, 0), 0.16)
 
 
-def strakes(p, L, W, z0, mats, rows=5, skip=None, depth=0.62, dark=1.0):
+def strakes(p, L, W, z0, mats, rows=5, skip=None, depth=0.62, dark=1.0, end=0.02):
 	"""the planks of an open rowing boat"""
 	def at(t, s, sy):
 		half = W / 2 * math.sin(math.pi * min(1, max(0, t))) ** 0.55
@@ -723,7 +723,7 @@ def strakes(p, L, W, z0, mats, rows=5, skip=None, depth=0.62, dark=1.0):
 				continue
 			pts, nr, ws = [], [], []
 			for i in range(i0, i1 + 1):
-				t = 0.02 + 0.96 * i / n
+				t = end + (1 - 2 * end) * i / n
 				a, b = at(t, s0, sy), at(t, s1, sy)
 				pts.append((a + b) / 2)
 				nr.append(V(0.0, sy * max(0.2, s1), -0.6 * (1 - s0)))

@@ -14,7 +14,7 @@ const SPOTS := [
 ]
 const KINDS := ["crate", "barrel", "net", "crate", "lantern", "net", "barrel"]
 const NAMES := {"crate": "a crate", "barrel": "a cask", "net": "glass floats in a net", "lantern": "a lost lantern", "bottle": "a bottle with a letter in it", "tin": "a map tin"}
-const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19]
+const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19, 22, 24, 27, 30, 33, 37]
 const SIZE := 1.4
 
 # in the order they come ashore
@@ -43,6 +43,18 @@ const LETTERS := {
 		"They follow the wreck and pick over what it leaves. They think that if it takes every lamp, theirs will be the only light in the world. They are waiting to see if you fall. Please do not."},
 	"tide_12": {"title": "Pim, with a Drawing", "paper": "copy", "hand": "girl", "text":
 		"This is your lighthouse. This is me. This is the monster and it is VERY big but look, I drew your light bigger. Gran says we can visit when it is over. I am bringing the button's brother."},
+	"tide_13": {"title": "Two Harbours Over", "paper": "letter", "hand": "keeper", "text":
+		"We heard the crash from here. Somebody said thunder. Somebody else said no, that is a very large crab falling down. There was dancing. There was also a ship with no lamps on it at the harbour mouth, counting ours. Nobody danced for long."},
+	"tide_14": {"title": "Pim Learns to Row", "paper": "copy", "hand": "girl", "text":
+		"Gran says we cannot come yet because of the fire boats. I am practising rowing in the bath. I have got as far as the taps. If the pirates come I will throw the soap."},
+	"tide_15": {"title": "The Cook, Below Decks", "paper": "damp", "hand": "captain", "text":
+		"Chased by a black brig two days. The bosun wanted to throw the dumplings overboard to go faster. I said to throw them AT something. Holed her at the waterline. I have been given a medal and asked never to cook them again."},
+	"tide_16": {"title": "A Chart-Maker, Nearly There", "paper": "log", "hand": "emm", "text":
+		"To the keeper of the small light: I draw charts, and for three months every line I have drawn has bent towards you. I am coming to see why. I will need a wall with no damp, and tea. I am sorry for the short notice. - N."},
+	"tide_17": {"title": "From the One Who Left the Fire", "paper": "burnt", "hand": "diary", "text":
+		"He was not always the Captain. He kept a light, like you. One winter it failed, and he burned his furniture, and then his boats, and then the house, to keep something shining. A ship came in by it. After that he could not stop."},
+	"tide_18": {"title": "Osk, Being Brave", "paper": "letter", "hand": "keeper", "text":
+		"Eleven lamps on her rail. I counted them through the glass. If you can see my point from where you are, look tonight at ten. I shall do a small dance in front of the window. It is not much. It is so you know somebody is up."},
 }
 
 var game
@@ -88,7 +100,7 @@ func dawn() -> void:
 	var have: int = LETTERS.keys().filter(func(id): return id in G.state.get("journal", [])).size()
 	if have < due and next_letter() != "":
 		kinds.append("bottle")
-	if d >= 4 and int(G.state.charts) == 0 and Levels.LIST.any(func(l): return not G.explored(l) and d >= int(Levels.DEFS[l].from_day)):
+	if d >= 4 and int(G.state.charts) == 0 and Levels.known().any(func(l): return not G.explored(l) and d >= int(Levels.DEFS[l].from_day)):
 		kinds.append("tin")
 	for i in n:
 		kinds.append(KINDS[rng.randi() % KINDS.size()])

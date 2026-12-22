@@ -8,7 +8,11 @@ var log_lines: Array = []
 func run(m, mode: String) -> void:
 	main = m
 	DirAccess.make_dir_recursive_absolute(shots_dir)
-	if mode.begins_with("--test-sim"):
+	if mode.begins_with("--test-sim2="):
+		var s2 = load("res://scripts/test/ch2sim.gd").new()
+		add_child(s2)
+		await s2.run(main, mode.substr("--test-sim2=".length()))
+	elif mode.begins_with("--test-sim"):
 		await _sim()
 	elif mode.begins_with("--test-shots"):
 		await _shots(mode)
@@ -41,19 +45,28 @@ func run(m, mode: String) -> void:
 	elif mode.begins_with("--test-clicks"):
 		var ck = load("res://scripts/test/clicker.gd").new()
 		add_child(ck)
-		await ck.run(main)
+		if mode.ends_with("=2"):
+			await ck.run2(main)
+		else:
+			await ck.run(main)
 	elif mode.begins_with("--test-trader"):
 		var tt = load("res://scripts/test/tradertest.gd").new()
 		add_child(tt)
-		await tt.run(main)
+		var tr := mode.get_slice("=", 1).split(",") if "=" in mode else PackedStringArray(["0", "99"])
+		await tt.run(main, int(tr[0]), int(tr[1]))
 	elif mode.begins_with("--test-book"):
 		var bk = load("res://scripts/test/booktest.gd").new()
 		add_child(bk)
 		await bk.run(main)
+	elif mode.begins_with("--test-chapter="):
+		var ch = load("res://scripts/test/chaptertest.gd").new()
+		add_child(ch)
+		await ch.run(main, int(mode.get_slice("=", 1)))
 	elif mode.begins_with("--test-named"):
 		var nm = load("res://scripts/test/namedtest.gd").new()
 		add_child(nm)
-		await nm.run(main)
+		var nr := mode.get_slice("=", 1).split(",") if "=" in mode else PackedStringArray(["1", "99"])
+		await nm.run(main, int(nr[0]), int(nr[1]))
 	elif mode.begins_with("--test-happen"):
 		var hp = load("res://scripts/test/haptest.gd").new()
 		add_child(hp)
@@ -65,7 +78,7 @@ func run(m, mode: String) -> void:
 	elif mode.begins_with("--test-tide"):
 		var td = load("res://scripts/test/tidetest.gd").new()
 		add_child(td)
-		await td.run(main)
+		await td.run(main, int(mode.get_slice("=", 1)) if "=" in mode else 1)
 	elif mode.begins_with("--test-explore"):
 		await _explore_test(mode)
 	elif mode.begins_with("--test-shoot="):
@@ -316,7 +329,7 @@ func _shots(mode: String) -> void:
 		guard += 1
 	await _snap("t_night2")
 	game.rig.follow = null
-	game.rig.focus(game.HOME_VIEW, game.HOME_DIST)
+	game.look_home()
 	guard = 0
 	while guard < 60:
 		await _frames(1)

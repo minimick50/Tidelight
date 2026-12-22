@@ -33,7 +33,21 @@ const SCRIPTS := {
 	"chapter_end": [
 		{"scene": "fort_day", "text": "The wreck sinks back into the deep. The light still burns.", "from": [1.15, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
 		{"scene": "progression", "text": "The island grows. Word of the lighthouse spreads across the water.", "from": [1.04, -0.05, 0.0], "to": [1.18, 0.05, 0.0]},
-		{"scene": "four_islands", "text": "But out past the fog, fires burn on the horizon.", "sub": "Chapter 2: Sails in the Dark. Coming soon.", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
+		{"scene": "four_islands", "text": "But out past the fog, fires burn on the horizon.", "sub": "Something out there has seen the light, too.", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
+	],
+	"chapter2": [
+		{"scene": "island_sunset", "text": "The morning after the wreck, the sea is flat and empty.", "from": [1.05, 0.0, 0.0], "to": [1.16, 0.03, 0.0], "music": "title"},
+		{"scene": "stranger_panels", "text": "But there are people who go looking for lights in the dark. Not to be saved by them.", "from": [1.18, 0.0, 0.03], "to": [1.05, 0.0, -0.02]},
+		{"scene": "skerries", "text": "They come up between the Skerries, with fire in their hands.", "sub": "Chapter 2: Sails in the Dark", "from": [1.15, 0.05, 0.0], "to": [1.04, -0.02, 0.0]},
+	],
+	"boss2": [
+		{"scene": "cinder_queen", "text": "The Cinder Queen. Every lamp she carries was a lighthouse once.", "from": [1.25, -0.06, 0.03], "to": [1.06, 0.03, 0.0], "music": "boss"},
+		{"scene": "cinder_queen", "text": "There is one hook on her rail with nothing on it yet.", "sub": "Sink her. Then stop the man who comes ashore.", "from": [1.55, 0.14, -0.04], "to": [1.4, 0.02, 0.0]},
+	],
+	"chapter_end2": [
+		{"scene": "fort_day", "text": "In the morning the channel is full of rope and sailcloth, and nothing else.", "from": [1.12, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
+		{"scene": "lighthouse_stages", "text": "The Keeper hangs the stolen lamp on the wall, lit, and goes to bed for a day and a half.", "from": [1.04, 0.0, 0.0], "to": [1.14, 0.02, 0.0]},
+		{"scene": "four_islands", "text": "Somewhere north of the last chart, a light answers.", "sub": "End of chapter 2", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
 	],
 }
 

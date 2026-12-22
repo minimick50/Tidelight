@@ -443,3 +443,9 @@ def chain(p, pts, r=0.06, th=0.018, mat="bronze"):
 		if k % 2:
 			flat = d.cross(flat).normalized()
 		torus(p, mat, r, th, q, rot=rot_to(flat), seg=10, segr=5)
+
+
+def tilt(p, n0, loc, rot):
+	M = Matrix.Translation(V(loc)) @ Euler(tuple(math.radians(a) for a in rot)).to_matrix().to_4x4()
+	for bm, _a, _b in P(p).chunks[n0:]:
+		bmesh.ops.transform(bm, matrix=M, verts=bm.verts)

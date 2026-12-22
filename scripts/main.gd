@@ -113,7 +113,7 @@ func show_title() -> void:
 		mk.call("Save Points", func(): _title_saves())
 	mk.call("Settings", func(): open_settings(null))
 	mk.call("Quit", func(): get_tree().quit())
-	var ver := UI.label("Chapter 1: The Lone Light  (days 1-20)", 16, Color(0.8, 0.8, 0.8))
+	var ver := UI.label("Chapters 1 and 2  (days 1-%d)" % G.LAST_DAY, 16, Color(0.8, 0.8, 0.8))
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -146,8 +146,8 @@ func _start_loaded() -> void:
 		start_game(false)
 
 func _chapter_done_note() -> void:
-	var v := _title_dialog("Chapter 1 Complete", 560)
-	v.add_child(UI.ink("You have kept the light through all twenty nights. Chapter 2 is on its way. You can replay chapter 1 from any save point, or start fresh.", 20))
+	var v := _title_dialog("Chapter 2 Complete", 560)
+	v.add_child(UI.ink("You have kept the light through all forty nights so far. Chapter 3 is still to come. You can go back to any save point, or start fresh.", 20))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(UI.button("Close", func(): v.get_meta("holder").queue_free(), true))
@@ -185,7 +185,7 @@ func _title_saves() -> void:
 	for s in G.list_saves():
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 12)
-		var l := UI.ink("%s, Day %d" % [("Chapter complete" if s.day > 20 else "Chapter start") if s.kind == "chapter" else "Dawn", s.day], 22, "AlegreyaSans-Bold")
+		var l := UI.ink(G.save_name(s), 22, "AlegreyaSans-Bold")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 		h.add_child(UI.ink(s.at.replace("T", "  "), 15))

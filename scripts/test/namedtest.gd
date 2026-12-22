@@ -8,9 +8,12 @@ func ok(what: String, yes: bool, extra := "") -> void:
 		bad += 1
 	print("   ok   " if yes else "   FAIL ", what, "  ", extra)
 
-func run(m) -> void:
+# only the named creatures from one day to another
+func run(m, from := 1, to := 99) -> void:
 	main = m
 	for d in Nights.NAMED:
+		if d < from or d > to:
+			continue
 		var sh = load("res://scripts/test/shooter.gd").new()
 		sh.main = main
 		add_child(sh)
@@ -37,7 +40,7 @@ func run(m) -> void:
 			await get_tree().process_frame
 			n += 1
 		Engine.time_scale = 1.0
-		ok("night %d: %s came once, last of all" % [d, Nights.NAMED[d].name], came.size() == 1 and came[0][1] == 2 and came[0][2] == 0)
+		ok("night %d: %s came once, last of all" % [d, Nights.NAMED[d].name], came.size() == 1 and came[0][1] == dir.waves.size() - 1 and came[0][2] == 0)
 		ok("  its bar showed", bar)
 		ok("  it dropped its glass", int(G.state.glass) == glass + int(Nights.NAMED[d].glass), "%d -> %d" % [glass, int(G.state.glass)])
 		ok("  won, and it is in the report", dir.phase == "won" and dir.stats.has("named"))

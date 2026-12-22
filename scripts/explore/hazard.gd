@@ -14,6 +14,7 @@ var flee_t := 0.0
 var cool := 0.0
 var speed := 1.3
 var t := 0.0
+var human := false          # a raider: the same habits, but no corruption in it
 
 const SEE := 5.5
 const LOSE := 9.0
@@ -34,11 +35,13 @@ func setup(e, k: String, patrol: Array) -> void:
 	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	aura.scale = Vector3(1.5, 1, 1.1)
 	aura.position.y = 0.05
+	human = kind == "raider"
+	aura.visible = not human
 	add_child(aura)
 	pup = Puppet.new()
 	add_child(pup)
-	pup.setup(null, kind, 1.35 if kind == "crab" else 1.2, 0.8)
-	pup.set_param("corrupt", 1.0)
+	pup.setup(null, kind, 2.1 if human else (1.35 if kind == "crab" else 1.2), 0.8)
+	pup.set_param("corrupt", 0.0 if human else 1.0)
 	t = randf() * 5.0
 
 func _in_light(p: Vector3) -> bool:
@@ -61,7 +64,7 @@ func cleanse() -> void:
 	if mode == "gone":
 		return
 	mode = "gone"
-	ex.fx.death(position, true)
+	ex.fx.death(position, not human)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector3(0.05, 0.05, 0.05), 0.6)
 	tw.tween_callback(queue_free)
@@ -120,4 +123,4 @@ func _physics_process(delta: float) -> void:
 		else:
 			position = np
 	position.y = ex.height_at(position.x, position.z)
-	aura.visible = position.y > ex.tide - 0.1
+	aura.visible = not human and position.y > ex.tide - 0.1

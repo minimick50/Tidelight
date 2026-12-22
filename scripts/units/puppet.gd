@@ -15,10 +15,12 @@ const POSES := {"hide": "hide", "roll": "roll", "fix": "fix", "cheer": "cheer", 
 const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": "boat", "boat_packed": "boat", "boat_profile": "boat",
 	"girl_seal": "girl"}
 # models kept at the size they were built (defences and buildings sit on fixed pads and plots)
-const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
+const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar": 1.1, "net": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
 # shelled creatures scuttle sideways, turned so their faces show: how far round from the way they go
-const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0}
-const ONCE := ["ring", "hide"]
+const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0, "skipper": 1.1, "buoy": 1.2, "wreckback": 0.7}
+# ships are built bow to the left
+const BOW := {"rowboat": PI * 0.5, "brig": PI * 0.5, "flagship": PI * 0.5}
+const ONCE := ["ring", "hide", "throw"]
 
 var body: Node3D
 var model: Node3D
@@ -28,6 +30,7 @@ var model_name := ""
 var model_h := 1.0
 var fit := 1.0
 var pose := ""
+var hold_pose := ""             # an animation that takes the place of walking (swimming)
 var cur_anim := ""
 var yaw := 0.0
 var yaw_target := 0.0
@@ -272,6 +275,8 @@ func _update_anim(speed: float, delta: float) -> void:
 	var want := ""
 	if pose != "" and anim.has_animation(pose):
 		want = pose
+	elif hold_pose != "" and anim.has_animation(hold_pose):
+		want = hold_pose
 	elif speed > 0.12 and anim.has_animation("walk"):
 		want = "walk"
 	elif anim.has_animation("idle"):
@@ -290,6 +295,8 @@ func _update_anim(speed: float, delta: float) -> void:
 
 # which way to face when moving that way (0 = towards the camera)
 func _heading(way: float) -> float:
+	if BOW.has(model_name):
+		return way + float(BOW[model_name])
 	if not SIDLE.has(model_name) or pose == "roll":
 		return way
 	var off: float = SIDLE[model_name]
@@ -315,7 +322,7 @@ func _process(delta: float) -> void:
 	last_gp = gp
 	if speed <= 0.12:
 		still_t += delta
-		if face_moves and face_idle and still_t > 0.8 and pose != "swim" and pose != "sleep":
+		if face_moves and face_idle and still_t > 0.8 and not BOW.has(model_name) and pose != "swim" and pose != "sleep":
 			yaw_target = 0.35 if flip else -0.35
 			if model_name in ["keeper", "girl", "seal"]:
 				yaw_target *= 0.4

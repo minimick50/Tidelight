@@ -1,10 +1,23 @@
 extends Node3D
 # Takes the pictures of the trader's wares from their models, with nothing behind them:
 #   godot --path . res://scripts/test/wares.tscn      (writes art/sprites/ware_*.png and deco_*.png)
+#   godot --path . res://scripts/test/wares.tscn -- --chapter2      (the creatures, defences and friends of chapter 2)
+#   ... -- --only=mortar_1,net_1                                    (just these)
+# A creature's picture is called <kind>_main; "corrupt" gives it the violet glow it has in the game.
 const LIST := ["ware_oil", "ware_tank", "ware_shell", "ware_rack", "ware_heads", "ware_rope", "ware_glass", "ware_shutters", "ware_chart", "ware_bait", "ware_rumour", "ware_fittings",
 	"deco_lanterns", "deco_flowers", "deco_bunting"]
 
+const CH2 := {"skipper": "corrupt", "buoy": "corrupt", "stalker": "corrupt", "wreckback": "corrupt", "raider": "", "captain": "", "rowboat": "", "brig": "", "flagship": "",
+	"mortar_1": "own", "mortar_2": "own", "mortar_3": "own", "net_1": "own", "net_2": "own", "net_3": "own", "navigator": "own", "carto_hut": "own", "wild_otter": "own", "wild_tideeel": "own"}
+const TURN := {"brig": -28.0, "flagship": -28.0, "rowboat": -28.0, "wreckback": 32.0, "stalker": 12.0, "skipper": 24.0, "buoy": 24.0, "raider": 14.0, "captain": 14.0, "navigator": 12.0, "carto_hut": -14.0, "wild_otter": -32.0, "wild_tideeel": -50.0}
+
 func _ready() -> void:
+	var list: Array = LIST
+	if "--chapter2" in OS.get_cmdline_user_args():
+		list = CH2.keys()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			list = a.substr(7).split(",")
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		print("ERROR: these pictures need Vulkan: export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json")
 		get_tree().quit(1)
@@ -35,10 +48,17 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	sv.add_child(cam)
-	for n in LIST:
+	for n in list:
 		var m := ModelLib.make(n)
-		m.rotation_degrees.y = -22.0 if n in ["ware_tank", "ware_rack", "ware_shell"] else 0.0
+		m.rotation_degrees.y = -22.0 if n in ["ware_tank", "ware_rack", "ware_shell"] else float(TURN.get(n, -20.0 if CH2.has(n) else 0.0))
 		sv.add_child(m)
+		if CH2.get(n, "") == "corrupt":
+			ModelLib.set_all(m, "corrupt", 1.0)
+		for ap in m.find_children("*", "AnimationPlayer", true, false):
+			if ap.has_animation("idle"):
+				ap.play("idle")
+				ap.advance(0.3)
+				ap.pause()
 		await get_tree().process_frame
 		var bb := AABB()
 		var first := true
@@ -54,9 +74,9 @@ func _ready() -> void:
 		var img := sv.get_texture().get_image()
 		var used := img.get_used_rect()
 		img = img.get_region(used)
-		var k := 230.0 / maxf(used.size.x, used.size.y)
+		var k := (300.0 if CH2.has(n) else 230.0) / maxf(used.size.x, used.size.y)
 		img.resize(int(used.size.x * k), int(used.size.y * k), Image.INTERPOLATE_LANCZOS)
-		img.save_png("res://art/sprites/%s.png" % n)
+		img.save_png("res://art/sprites/%s.png" % (n + "_main" if CH2.get(n, "own") != "own" else n))
 		m.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

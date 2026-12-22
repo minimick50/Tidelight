@@ -3,8 +3,9 @@ extends Node
 signal changed
 signal toast(text)
 
-const VERSION := "0.4-chapter1-3d"
+const VERSION := "0.7-chapter2"
 const CHAPTER_DAYS := 20
+const LAST_DAY := 40              # the last day there is so far
 
 const SPRITE_H := {
 	"keeper": 2.3, "girl": 2.1, "seal": 1.15,
@@ -13,12 +14,15 @@ const SPRITE_H := {
 	"bell_1": 2.4, "bell_2": 2.6, "bell_3": 2.8,
 	"lamp_1": 3.1, "lamp_2": 3.4, "lamp_3": 3.7,
 	"watch_1": 3.2, "watch_2": 3.6, "watch_3": 3.9, "watch_4": 4.3,
+	"navigator": 2.3, "carto_hut": 3.9, "wild_otter": 0.9, "wild_tideeel": 0.9,
 	"lighthouse_1": 8.6, "lighthouse_2": 9.6, "lighthouse_3": 9.6, "lighthouse_4": 10.8,
 	"hut_front": 3.4, "boathouse": 5.2, "shed_1": 2.5, "workshop_lh": 6.0,
 	"prop_barrel": 0.9, "prop_rope": 0.55, "prop_bollard": 0.95, "prop_buoy": 1.5, "prop_lantern": 0.7,
 	"prop_sign": 1.4, "prop_kelp": 1.1, "prop_wreck": 2.6, "prop_tidepool": 0.9, "prop_wall": 1.1, "prop_gauge": 1.5,
 	"gull": 1.1, "wild_urchin": 0.8, "wild_hermit": 0.85, "wild_heron": 1.4, "wild_kelpeel": 0.9,
 	"wild_spearcrab": 0.9, "wild_puffer": 0.8, "pet_pebble_puffin": 0.8, "wavecrab": 0.9,
+	"mortar_1": 2.4, "mortar_2": 2.6, "mortar_3": 2.8, "net_1": 2.8, "net_2": 3.0, "net_3": 3.2,
+	"skipper": 1.75, "raider": 2.25, "rowboat": 2.0, "buoy": 2.7, "brig": 9.4, "stalker": 1.75, "wreckback": 4.6, "flagship": 13.6, "captain": 3.0,
 	"boat_sail": 3.0, "boat_packed": 2.6, "boat_profile": 2.4,
 }
 
@@ -31,8 +35,25 @@ const TOWERS := {
 		"dmg": [17.0, 28.0, 45.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 11},
 	"watch": {"name": "Storm Watchtower", "desc": "Rapid cannons for flyers. Half damage to ground.", "cost": [90, 110, 160, 220], "range": [9.0, 9.6, 10.3, 11.0],
 		"dmg": [20.0, 32.0, 50.0, 78.0], "rate": [0.7, 0.62, 0.55, 0.5], "air": true, "ground": true, "unlock": 13},
+	# chapter 2
+	"mortar": {"name": "Anchor Mortar", "desc": "Lobs an anchor a long way. Hits everything where it lands. Double damage to ships. Ground only.", "cost": [150, 180, 260], "range": [11.5, 12.5, 13.5],
+		"dmg": [70.0, 112.0, 175.0], "rate": [3.6, 3.4, 3.2], "air": false, "ground": true, "unlock": 22, "splash": [2.0, 2.2, 2.5], "near": 3.5},
+	"net": {"name": "Net Caster", "desc": "Nets fast things and holds them. Pulls flyers down to where every defence can reach them.", "cost": [120, 140, 210], "range": [7.6, 8.2, 8.8],
+		"dmg": [14.0, 22.0, 34.0], "rate": [3.8, 3.5, 3.1], "air": true, "ground": true, "unlock": 25, "hold": [1.7, 2.1, 2.5], "catch": [1, 2, 3]},
+}
+# A defence at its highest level can be made a masterwork, one of two ways, from day 24
+const MASTER_DAY := 24
+const MASTER_COST := {"brass": 450, "glass": 6}
+const MASTER := {
+	"harpoon": [{"id": "chain", "name": "Chain Shot", "desc": "The bolt goes through and strikes a second creature behind."}, {"id": "long", "name": "Long Barrel", "desc": "Reaches a quarter further and does 15% more damage."}],
+	"bell": [{"id": "deep", "name": "Deep Bell", "desc": "Carries a quarter further."}, {"id": "echo", "name": "Echo", "desc": "Rings twice: the echo is half as strong."}],
+	"lamp": [{"id": "split", "name": "Split Lens", "desc": "Burns two creatures at once."}, {"id": "white", "name": "White Flame", "desc": "Burns 35% hotter."}],
+	"watch": [{"id": "flak", "name": "Flak", "desc": "Shells burst and hurt everything close by."}, {"id": "rapid", "name": "Quick Hands", "desc": "Fires 30% faster."}],
+	"mortar": [{"id": "heavy", "name": "Heavy Anchor", "desc": "Lands wider, and stuns what it hits."}, {"id": "pair", "name": "Second Barrel", "desc": "Every other shot throws two."}],
+	"net": [{"id": "wide", "name": "Wide Net", "desc": "Catches two more at once."}, {"id": "tar", "name": "Tarred Net", "desc": "What is netted takes 40% more damage from everything."}],
 }
 const MAX_LEVEL_CH1 := 2
+const CHAPTERS := {1: "The Lone Light", 2: "Sails in the Dark"}
 
 const ENEMIES := {
 	"crab": {"name": "Driftwood Crab", "hp": 100.0, "speed": 1.55, "armor": 0.0, "reward": 5, "dmg": 1, "pts": 1.0, "fly": false, "h": "crab"},
@@ -40,11 +61,21 @@ const ENEMIES := {
 	"bellcrab": {"name": "Armored Bell Crab", "hp": 380.0, "speed": 0.95, "armor": 0.4, "reward": 14, "dmg": 2, "pts": 3.0, "fly": false, "h": "bellcrab"},
 	"moth": {"name": "Lantern Moth", "hp": 110.0, "speed": 2.1, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 2.0, "fly": true, "h": "moth"},
 	"boss": {"name": "The One-Clawed Wreck", "hp": 3600.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
+	# chapter 2
+	"skipper": {"name": "Foam Skipper", "hp": 105.0, "speed": 2.7, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "skipper"},
+	"raider": {"name": "Torch Raider", "hp": 170.0, "speed": 1.5, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.6, "fly": false, "h": "raider", "human": true},
+	"rowboat": {"name": "Landing Boat", "hp": 330.0, "speed": 1.7, "armor": 0.1, "reward": 16, "dmg": 0, "pts": 4.5, "fly": false, "h": "rowboat", "ship": true, "human": true},
+	"buoy": {"name": "Buoy Crab", "hp": 260.0, "speed": 1.35, "armor": 0.15, "reward": 11, "dmg": 3, "pts": 2.6, "fly": false, "h": "buoy"},
+	"brig": {"name": "Gun-Brig", "hp": 900.0, "speed": 2.0, "armor": 0.2, "reward": 40, "dmg": 0, "pts": 9.0, "fly": false, "h": "brig", "ship": true, "human": true},
+	"stalker": {"name": "Tide Stalker", "hp": 420.0, "speed": 1.35, "armor": 0.3, "reward": 16, "dmg": 2, "pts": 3.8, "fly": false, "h": "stalker"},
+	"wreckback": {"name": "Wreckback", "hp": 1250.0, "speed": 0.72, "armor": 0.35, "reward": 34, "dmg": 5, "pts": 8.0, "fly": false, "h": "wreckback"},
+	"flagship": {"name": "The Cinder Queen", "hp": 13000.0, "speed": 1.1, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "flagship", "ship": true, "human": true},
+	"captain": {"name": "The Cinder Captain", "hp": 4600.0, "speed": 0.8, "armor": 0.2, "reward": 200, "dmg": 20, "pts": 0.0, "fly": false, "h": "captain", "human": true},
 }
 
-const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14}
+const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36}
 
-const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10}
+const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10, 8: 22}
 
 const PETS := {
 	"seal": {"name": "The Seal", "desc": "Explores with the girl. Digs faster, sniffs out buried things, +20% brass from trips.", "home": "station", "sprite": "seal_34", "model": "seal"},
@@ -56,40 +87,44 @@ const PETS := {
 	"puffin": {"name": "Pebble Puffin", "desc": "Brings a pebble of sea glass each dawn.", "home": "station", "sprite": "pet_pebble_puffin", "model": "pet_pebble_puffin", "catch": 7, "from": 16},
 	"heron": {"name": "Old Grey Heron", "desc": "Stands by the pier and spots the fish. +1 fishing cast every day.", "home": "station", "sprite": "wild_heron", "model": "wild_heron", "catch": 8, "from": 11},
 	"spearcrab": {"name": "Spear Crab", "desc": "Sharpens the harpoon bolts with its claws. Harpoons do +10% damage.", "home": "station", "sprite": "wild_spearcrab", "model": "wild_spearcrab", "catch": 9, "from": 17},
+	"tideeel": {"name": "Tide Eel", "desc": "Lights up the tide pool. Net Casters hold for 0.4s longer.", "home": "pool", "sprite": "wild_tideeel", "model": "wild_tideeel", "fish": true, "from": 24},
+	"otter": {"name": "Scout Otter", "desc": "Carries water in its bags. Fires on your defences burn out in just over half the time.", "home": "station", "sprite": "wild_otter", "model": "wild_otter", "catch": 7, "from": 31},
 }
 
 # where each pet is found, for the Pets list
 const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by boat", "wavecrab": "the Wreck Shallows, by boat",
 	"puffer": "Fishing, once the Tide Pool is dug", "kelpeel": "Fishing, once the Tide Pool is dug", "puffin": "Gull Rocks, from day 16",
-	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17"}
+	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17", "tideeel": "Fishing, from day 24", "otter": "Raiders' Cove, from day 31"}
 
 var state := {}
 var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal"}
 
-# how hard the nights are, chosen in Settings: how many come, and how tough each one is
+# how hard the nights are, chosen in Settings: how many come, and how tough each one is (many2 and tough2 from chapter 2,
+# whose creatures are tougher to begin with)
 const NIGHT_LEVELS := {
 	"gentle": {"name": "Gentle", "many": 0.8, "tough": 0.85},
 	"normal": {"name": "Normal", "many": 1.0, "tough": 1.0},
-	"fierce": {"name": "Fierce", "many": 1.6, "tough": 1.9, "boss_many": 1.2, "boss_tough": 1.25},
+	"fierce": {"name": "Fierce", "many": 1.6, "tough": 1.9, "boss_many": 1.2, "boss_tough": 1.25, "many2": 1.3, "tough2": 1.35},
 }
 
 # the crowd on the boss's night grows less, because it shields the boss
 func night_many(day: int) -> float:
 	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
-	return float(l.get("boss_many", l.many)) if is_boss(day) else float(l.many)
+	return float(l.get("boss_many", l.many)) if is_boss(day) else float(l.get("many2", l.many) if day > CHAPTER_DAYS else l.many)
 
 func night_tough(day: int) -> float:
 	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
-	return float(l.get("boss_tough", l.tough)) if is_boss(day) else float(l.tough)
+	return float(l.get("boss_tough", l.tough)) if is_boss(day) else float(l.get("tough2", l.tough) if day > CHAPTER_DAYS else l.tough)
 
 func boss_tough() -> float:
 	return minf(night_tough(CHAPTER_DAYS), 1.1)
 
-# The copy of the game kept on GitHub has its models in a second file beside the exe (100 MB limit per file).
+# The copy of the game kept on GitHub has its models in two more files beside the exe (100 MB limit per file).
 func _init() -> void:
-	var extra := OS.get_executable_path().get_base_dir() + "/Tidelight_models.pck"
-	if FileAccess.file_exists(extra):
-		ProjectSettings.load_resource_pack(extra)
+	for n in ["/Tidelight_models.pck", "/Tidelight_models2.pck"]:
+		var extra: String = OS.get_executable_path().get_base_dir() + n
+		if FileAccess.file_exists(extra):
+			ProjectSettings.load_resource_pack(extra)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -99,7 +134,7 @@ func new_state() -> Dictionary:
 	return {
 		"version": VERSION, "day": 1, "phase": "day", "brass": 160, "glass": 0, "charts": 1,
 		"light": 20, "light_max": 20, "lighthouse": 1, "towers": [], "zones": [0, 1], "map": 3,
-		"pets": ["seal"], "boat_used": false, "kills": 0, "station": false, "pool": false,
+		"pets": ["seal"], "boat_used": false, "trips": 0, "hut": false, "kills": 0, "station": false, "pool": false,
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
 		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
@@ -110,6 +145,14 @@ func start_new() -> void:
 
 func has_pet(p: String) -> bool:
 	return p in state.get("pets", [])
+
+# the pets the Journal knows of so far
+func pets_known() -> Array:
+	return PETS.keys().filter(func(p): return int(PETS[p].get("from", 1)) <= CHAPTER_DAYS or int(state.get("day", 1)) > CHAPTER_DAYS or has_pet(p))
+
+# how many times the boat can go out in a day
+func trips_per_day() -> int:
+	return 2 if bool(state.get("hut", false)) else 1
 
 func has_relic(r: String) -> bool:
 	return r in state.get("relics", [])
@@ -130,7 +173,10 @@ func is_spring(day: int) -> bool:
 	return day % 14 == 0
 
 func is_boss(day: int) -> bool:
-	return day == 20
+	return day == 20 or day == 40
+
+func chapter(day: int) -> int:
+	return 1 + (day - 1) / CHAPTER_DAYS
 
 func tower_unlocked(kind: String) -> bool:
 	return state.day >= TOWERS[kind].unlock
@@ -154,8 +200,25 @@ func can_afford(cost: Dictionary) -> bool:
 			return false
 	return true
 
+# what a save point is called in the lists
+func save_name(s: Dictionary) -> String:
+	if s.kind == "chapter":
+		return "Chapter %d complete" % chapter(LAST_DAY) if int(s.day) > LAST_DAY else "Chapter %d, Day %d" % [chapter(int(s.day)), s.day]
+	return "Dawn, Day %d" % s.day
+
+# how much Light there is each morning
+func light_full() -> int:
+	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light()
+
+# the chapter just finished is the last there is so far
+func finished() -> bool:
+	return int(state.get("day", 1)) > LAST_DAY
+
 func hp_scale(day: int) -> float:
-	return 1.0 + 0.12 * float(day - 1)
+	# steep through chapter 1, gentler just after it because the new creatures are tougher to begin with, then steeper
+	# again as every defence becomes a masterwork
+	var later := float(maxi(day - 20, 0))
+	return 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later
 
 # ---------- saving ----------
 const SAVE_DIR := "user://saves/"
@@ -238,6 +301,9 @@ func load_save(file: String) -> bool:
 				nz.append(z)
 		data.zones = nz
 		data.map = 3
+	# chapter 1 used to be the end of the game: its last save goes on into chapter 2 now
+	if bool(data.get("chapter_done", false)) and int(data.day) <= LAST_DAY:
+		data.chapter_done = false
 	state = data
 	return true
 

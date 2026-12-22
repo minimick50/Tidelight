@@ -28,7 +28,8 @@ var fast := 1.0
 var save_scale := 1.0
 
 const BUILD_ORDER := [[0, "harpoon"], [3, "bell"], [5, "harpoon"], [9, "harpoon"], [11, "bell"], [2, "harpoon"], [10, "harpoon"],
-	[4, "lamp"], [13, "watch"], [14, "harpoon"], [1, "lamp"], [6, "bell"], [7, "harpoon"], [8, "harpoon"], [12, "watch"], [15, "harpoon"], [16, "bell"]]
+	[4, "lamp"], [13, "watch"], [14, "harpoon"], [1, "lamp"], [6, "bell"], [7, "harpoon"], [8, "harpoon"], [12, "watch"], [15, "harpoon"], [16, "bell"],
+	[17, "mortar"], [18, "harpoon"], [19, "mortar"], [20, "net"], [21, "mortar"]]
 
 func run(m, spec: String) -> void:
 	main = m
@@ -198,6 +199,23 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"net":
+			# throw a net over everything out there
+			for e in game.dir.enemies:
+				if not e.ship:
+					e.net(6.0, false)
+		"alight":
+			game.dir.towers[int(val)].ignite(20.0)
+		"met":
+			# every creature met and counted
+			for k in G.ENEMIES:
+				G.state.seen[k] = true
+				G.state.sent_back[k] = 3 + absi(k.hash()) % 60
+			G.state.kills = 900
+		"shut":
+			for c in game.hud.dialog_layer.get_children():
+				if c is Journal:
+					c.queue_free()
 		"book":
 			# the Journal at a page: book=creatures,3
 			var jb: Journal = Journal.open(game, a[0])

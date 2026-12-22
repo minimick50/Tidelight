@@ -1,4 +1,4 @@
-"""Makes the sounds of Old Wen, the creatures with names, coins and the seal: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
+"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
 import numpy as np, subprocess, wave, os, sys
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio")
@@ -109,7 +109,109 @@ def cork():
 	pop = np.sin(2 * np.pi * (300 + 520 * p / 0.05) * p) * np.exp(-p * 42) * (t >= 0.125)
 	save("cork", room(sq + pop, 0.18, 0.12), 0.65)
 
-ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork}
+# ---------- chapter 2: guns, fire, nets and ships ----------
+def boom(name, f0, d, crack, grit, tail, peak=0.85):
+	"""a heavy gun: a falling thump, a crack on top and the echo off the water"""
+	t = T(d)
+	f = f0 * (0.38 + 0.62 * np.exp(-t * 9))
+	x = tone(f, t, [1, .45, .2]) * np.exp(-t * 5.2 / d)
+	n = low(R.normal(size=len(t)), 300 + 2600 * np.exp(-t * 14), 1)
+	x += grit * n * np.exp(-t * 7.0 / d) * 3.0
+	x += crack * R.normal(size=len(t)) * np.exp(-t * 90)
+	save(name, room(np.tanh(x * 1.6), tail, 0.35), peak)
+
+def broadside():
+	out = np.zeros(int(SR * 1.5))
+	for at in (0.0, 0.10, 0.23, 0.31):
+		d = 0.75
+		t = T(d)
+		f = R.uniform(70, 95) * (0.4 + 0.6 * np.exp(-t * 9))
+		x = tone(f, t, [1, .5, .22]) * np.exp(-t * 6) + 1.9 * low(R.normal(size=len(t)), 250 + 2200 * np.exp(-t * 16), 1) * np.exp(-t * 8) + 0.5 * R.normal(size=len(t)) * np.exp(-t * 100)
+		i = int(at * SR); out[i:i + len(x)] += x * R.uniform(0.7, 1.0)
+	save("broadside", room(np.tanh(out * 1.3), 1.4, 0.45), 0.85)
+
+def hiss(name, d, lo, hi, a, bubbles=0, crackle=0):
+	t = T(d)
+	e = np.clip(t / a, 0, 1) * np.clip((d - t) / (d * 0.6), 0, 1) ** 1.4
+	n = R.normal(size=len(t))
+	x = (low(n, hi, 1) - low(n, lo, 1)) * e
+	for k in range(bubbles):
+		at = d * 0.8 * R.random(); u = T(0.05)
+		b = np.sin(2 * np.pi * (R.uniform(380, 900) + 5000 * u) * u) * np.exp(-u * 60) * 0.12
+		i = int(at * SR); x[i:i + len(b)] += b
+	for k in range(crackle):
+		at = d * 0.9 * R.random(); u = T(0.012)
+		b = R.normal(size=len(u)) * np.exp(-u * 420) * R.uniform(0.2, 0.6)
+		i = int(at * SR); x[i:i + len(b)] += b
+	save(name, room(x, 0.35, 0.15), 0.6)
+
+def whip():
+	t = T(0.5)
+	sweep = 500 + 5200 * np.exp(-((t - 0.10) / 0.06) ** 2)
+	x = low(R.normal(size=len(t)), sweep, 2) * np.exp(-((t - 0.12) / 0.07) ** 2) * 3
+	for k in range(5):
+		u = T(0.09); at = 0.20 + 0.025 * k
+		b = np.sin(2 * np.pi * R.uniform(1500, 2600) * u) * np.exp(-u * 45) * 0.22
+		i = int(at * SR); x[i:i + len(b)] += b
+	save("net", room(x, 0.25, 0.15), 0.6)
+
+def toss():
+	t = T(0.38)
+	x = low(R.normal(size=len(t)), 350 + 1500 * np.sin(np.pi * np.clip(t / 0.38, 0, 1)), 2) * np.sin(np.pi * t / 0.38) ** 2
+	save("throw", room(x, 0.15, 0.1), 0.45)
+
+def fuse():
+	d = 1.5
+	t = T(d)
+	n = R.normal(size=len(t))
+	x = (low(n, 7000, 1) - low(n, 2200, 1)) * (0.25 + 0.75 * t / d)
+	beep = np.sin(2 * np.pi * (330 + 320 * (t / d) ** 2) * t) * (np.sin(2 * np.pi * (4 + 9 * (t / d) ** 2) * t) > 0) * 0.35
+	save("fuse", room(low(x + beep, 5000, 1), 0.2, 0.12), 0.55)
+
+def burst():
+	t = T(0.9)
+	x = tone(150 * (0.3 + 0.7 * np.exp(-t * 8)), t, [1, .6, .3, .2]) * np.exp(-t * 6)
+	x += 2.2 * low(R.normal(size=len(t)), 500 + 5000 * np.exp(-t * 10), 1) * np.exp(-t * 7)
+	for k in range(9):
+		u = T(0.35); f = R.uniform(1200, 3400); at = 0.03 + 0.3 * R.random()
+		b = np.sin(2 * np.pi * f * u) * np.exp(-u * 16) * 0.16
+		i = int(at * SR); x[i:i + len(b)] += b[:len(x) - i]
+	save("burst", room(np.tanh(x), 0.9, 0.35), 0.8)
+
+def thud():
+	t = T(0.5)
+	x = tone(92 * (0.5 + 0.5 * np.exp(-t * 20)), t, [1, .4, .15]) * np.exp(-t * 13)
+	x += 1.4 * low(R.normal(size=len(t)), 900 * np.exp(-t * 9) + 120, 1) * np.exp(-t * 15)
+	for f, a in ((610, .10), (1240, .06), (1987, .03)):
+		x += a * np.sin(2 * np.pi * f * t) * np.exp(-t * 9)
+	save("thud", room(x, 0.4, 0.2), 0.7)
+
+def creak():
+	d = 1.7
+	t = T(d)
+	f = 95 + 60 * np.sin(2 * np.pi * 0.55 * t) + 25 * np.sin(2 * np.pi * 2.1 * t)
+	ph = np.cumsum(f) / SR
+	saw = (ph % 1.0) ** 6
+	x = low(saw - saw.mean(), 1500.0, 1) * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * 1.3 * t))) * np.sin(np.pi * t / d) ** 0.7
+	x += 0.25 * low(R.normal(size=len(t)), 260.0, 1) * np.sin(np.pi * t / d)
+	save("creak", room(x, 0.8, 0.3), 0.7)
+
+def landing():
+	d = 1.0
+	t = T(d)
+	n = R.normal(size=len(t))
+	x = low(n, 900 + 900 * np.exp(-((t - 0.25) / 0.2) ** 2), 1) * np.exp(-((t - 0.22) / 0.20) ** 2) * 1.6
+	for k in range(30):
+		u = T(0.02); at = 0.12 + 0.6 * R.random()
+		b = R.normal(size=len(u)) * np.exp(-u * 260) * 0.35
+		i = int(at * SR); x[i:i + len(b)] += b
+	k = np.maximum(0, t - 0.10)
+	x += np.sin(2 * np.pi * 120 * k) * np.exp(-k * 14) * (t > 0.10) * 0.8
+	save("landing", room(x, 0.4, 0.2), 0.7)
+
+ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
+	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
+	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

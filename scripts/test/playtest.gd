@@ -1,7 +1,7 @@
 extends Node
 # Plays the game like a person, with nothing but mouse clicks and keys, from New Game on: builds, trades, fetches,
 # fishes, sails, walks the islands and fights the nights. Says so whenever something does not answer.
-#   godot --headless --path . -- "--test-play=<days>[,<seed>[,<nights>[,<first day>[,<brass>]]]]"
+#   godot --headless --path . -- "--test-play=<days>[,<seed>[,<nights>[,<first day, or load>[,<brass>]]]]"
 var main
 var ck
 var rng := RandomNumberGenerator.new()
@@ -79,6 +79,8 @@ func settle(limit := 90.0) -> bool:
 func build(d: int) -> void:
 	var g = main.game
 	var plan: Array = [3, 5, 4, 7, 0, 1, 2, 6, 8, 9, 10, 13, 12, 11, 14, 15, 16]
+	if G.zone_open(8):
+		plan = [19, 17, 21, 20, 18] + plan
 	var spare := 60 if d in [2, 3] else 20
 	for rounds in 4:
 		var tw := 0
@@ -92,7 +94,9 @@ func build(d: int) -> void:
 				continue
 			var pad: Dictionary = g.world.pads[i]
 			var up: bool = pad.tower != null
-			if up and (rounds == 0 or pad.tower.level >= g.MAX_LEVEL()):
+			var top_level: bool = up and pad.tower.level >= mini(g.MAX_LEVEL(), G.TOWERS[pad.tower.kind].cost.size() - 1)
+			var gild: bool = top_level and d >= G.MASTER_DAY and pad.tower.master == "" and G.can_afford(G.MASTER_COST)
+			if up and (rounds == 0 or (top_level and not gild)):
 				continue
 			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
 			g.rig.snap()
@@ -103,15 +107,15 @@ func build(d: int) -> void:
 			if g.selected != i:
 				problem("clicking pad %d chose %d" % [i, g.selected])
 				continue
-			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Upgrade" if up else "Build"))
+			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Choose" if gild else ("Upgrade" if up else "Build")))
 			if l.is_empty():
 				await press("Close")
 				continue
-			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6]
+			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6] if i < 17 and d < 25 else [0, 4, 1, 4, 2, 3, 5][rng.randi() % 7]
 			var had := int(G.state.brass)
 			await hit(l[mini(want, l.size() - 1)])
 			if int(G.state.brass) >= had:
-				problem("pressing %s on pad %d cost nothing" % ["Upgrade" if up else "Build", i])
+				problem("pressing %s on pad %d cost nothing" % ["Choose" if gild else ("Upgrade" if up else "Build"), i])
 			await ck.click(Vector2(900, 160))
 	g.select_pad(-1)
 
@@ -278,10 +282,11 @@ func _toward(ex, p: Vector3) -> Vector2:
 func night() -> void:
 	var g = main.game
 	var d := int(G.state.day)
-	if not await press({true: "Rest until Morning", false: "Face the Deep" if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
+	if not await press({true: "Rest until Morning", false: ("Face the Deep" if d == 20 else "Face the Queen") if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
 		problem("no button to start the night")
 	await wait(0.3)
 	var boss := ""
+	var doused := 0
 	var t0 := Time.get_ticks_msec()
 	while g.dir.phase == "day" and int(G.state.day) == d and Time.get_ticks_msec() - t0 < 60000:
 		await settle()
@@ -311,8 +316,14 @@ func night() -> void:
 			if g.flare_aim:
 				await _key(KEY_ESCAPE)
 		var br = g.dir.boss_ref
-		if br and is_instance_valid(br) and br.kind == "boss":
-			boss = "%d of %d health, %.0f m to go" % [br.hp, br.maxhp, br.remaining()]
+		if br and is_instance_valid(br) and br.kind in Enemy.BOSSES:
+			boss = "%s, %d of %d health, %.0f m to go" % [br.kind, br.hp, br.maxhp, br.remaining()]
+		for tw in g.dir.towers.values():
+			if tw.burning > 2.0 and not g.jobs.any(func(j): return j.type == "douse" and int(j.pad) == int(tw.pad.index)):
+				var fp: Vector2 = g.rig.unproject_position(tw.position + Vector3(0, 0.6, 0))
+				if Rect2(320, 160, 1200, 600).has_point(fp) and not (g.keeper_busy and g.jobs.size() > 2):
+					await ck.click(fp)
+					doused += 1
 		for l in g.dir.dark.duplicate():
 			if not l in g.relight_queue and is_instance_valid(g):
 				var sp: Vector2 = g.rig.unproject_position((l.pos as Vector3) + Vector3(0, 0.8, 0))
@@ -320,6 +331,8 @@ func night() -> void:
 					await ck.click(sp)
 		await wait(0.1)
 	Engine.time_scale = 1.0
+	if doused > 0:
+		print("   clicked %d fires, the Keeper put out %d of %d" % [doused, int(g.dir.stats.get("doused", 0)), int(g.dir.stats.get("fires", 0))])
 	if boss != "":
 		print("   the boss: ", boss, "  defences ", g.dir.towers.values().map(func(tw): return "%s%d" % [tw.kind[0], tw.level + 1]))
 	if g.dir.phase == "night":
@@ -345,7 +358,13 @@ func run(m, arg: String) -> void:
 	ck = load("res://scripts/test/clicker.gd").new()
 	ck.main = main
 	add_child(ck)
-	if a.size() > 3:
+	if a.size() > 3 and a[3] == "load":
+		# go on from the newest save in this folder
+		main.show_title()
+		await wait(1.5)
+		await press("Continue")
+		await wait(1.5)
+	elif a.size() > 3:
 		# start later on, with the defences a player would have by then
 		var sh = load("res://scripts/test/shooter.gd").new()
 		sh.main = main
@@ -378,6 +397,9 @@ func run(m, arg: String) -> void:
 		Engine.time_scale = 4.0
 		var r := await trip() if d > 1 else "home"
 		await settle()
+		if d > 1 and not bool(G.state.boat_used):
+			r += " + " + await trip()
+			await settle()
 		await build(d)
 		var n := 0
 		while (g.keeper_busy or not g.pending.is_empty()) and n < 600:
@@ -385,7 +407,7 @@ func run(m, arg: String) -> void:
 			n += 1
 		if n >= 600:
 			problem("the Keeper never finished building")
-		g.rig.focus(g.HOME_VIEW, g.HOME_DIST)
+		g.look_home()
 		g.rig.snap()
 		Engine.time_scale = 1.0
 		var spent := [int(G.state.brass), int(G.state.glass)]
@@ -397,7 +419,7 @@ func run(m, arg: String) -> void:
 			if lost > 3:
 				print("gave up after losing ", lost, " times")
 				break
-		if d == 20 and phase == "won":
+		if d == G.LAST_DAY and phase == "won":
 			break
 		var t0 := Time.get_ticks_msec()
 		while (int(G.state.day) == d and phase != "lost") and Time.get_ticks_msec() - t0 < 60000:

@@ -9,7 +9,8 @@ extends RefCounted
 #   The East Sea Lane (day 5): at HIGH tide sea creatures swim in from the east and climb the dock.
 #   The West Causeway (day 10): a second road from the west islet, past the big round platform.
 #   The air (day 14): lantern moths fly straight in from the north-west over the clouds.
-#   North stays under cloud until chapter 2.
+#   The Skerries (day 22, chapter 2): rocks and gun pads out in the south-east, round the channel the raiders' ships use.
+#   North stays under cloud until later chapters.
 
 const PLATEAU := 3.2
 const LH := Vector3(-0.6, PLATEAU, -2.8)       # lighthouse centre
@@ -40,7 +41,14 @@ const LAND := [
 	{"c": Vector2(-17.0, 1.8), "r": Vector2(5.4, 4.6), "h": 1.75, "seed": 12, "zone": 3, "flat": 0.15},
 	{"c": Vector2(-31.5, 3.0), "r": Vector2(4.6, 3.6), "h": 1.4, "seed": 13, "zone": 3, "flat": 0.2},
 	{"c": Vector2(-23.5, -6.0), "r": Vector2(2.6, 2.0), "h": 1.3, "seed": 14, "zone": 3},
-	# north (chapter 2) and far scenery
+	# a ledge behind the dock, for the Navigator's hut (chapter 2)
+	{"c": Vector2(8.7, -4.3), "r": Vector2(2.7, 2.3), "h": PLATEAU, "seed": 19, "flat": 0.08, "zone": 0},
+	# the Skerries (chapter 2): the rocks round the ship channel. The pads bring their own
+	{"c": Vector2(35.5, 11.0), "r": Vector2(3.2, 2.4), "h": 2.0, "seed": 31, "zone": 8, "rot": 0.4},
+	{"c": Vector2(20.5, 32.0), "r": Vector2(3.0, 2.2), "h": 1.6, "seed": 32, "zone": 8},
+	{"c": Vector2(33.0, 32.5), "r": Vector2(3.4, 2.4), "h": 2.2, "seed": 33, "zone": 8, "rot": -0.4},
+	{"c": Vector2(26.5, 8.0), "r": Vector2(1.7, 1.4), "h": 1.0, "seed": 34, "zone": 8},
+	# north (later chapters) and far scenery
 	{"c": Vector2(0.0, -21.0), "r": Vector2(6.0, 4.5), "h": 2.6, "seed": 15, "zone": 9},
 	{"c": Vector2(-14.0, -16.0), "r": Vector2(3.5, 2.6), "h": 2.0, "seed": 16, "zone": 9},
 	{"c": Vector2(15.0, -17.0), "r": Vector2(4.0, 3.0), "h": 2.2, "seed": 17, "zone": 9},
@@ -71,7 +79,16 @@ const LANES := {
 		Vector3(-32.5, 1.45, 3.2), Vector3(-28.0, 1.55, 3.8), Vector3(-23.8, 1.7, 4.4), Vector3(-19.8, 1.9, 4.6),
 		Vector3(-14.4, 1.9, 4.4), Vector3(-10.8, 2.3, 2.6), Vector3(-7.6, 2.8, 1.2), Vector3(-4.6, PLATEAU, 0.8),
 		Vector3(-2.4, PLATEAU, 0.6), DOOR]},
+	# chapter 2. The channel: ships come up it, drop anchor at its end and open fire. They never land
+	"channel": {"name": "the Skerries Channel", "rule": "boats", "zone": 8, "from_day": 22, "sea": true, "ship": true, "pts": [
+		Vector3(50.0, 0.0, 27.0), Vector3(40.0, 0.0, 23.6), Vector3(32.0, 0.0, 21.6), Vector3(26.0, 0.0, 20.8), Vector3(21.6, 0.0, 20.6)]},
+	# the landing: boats row in and beach on the flats, swimmers and things that walk the bottom come the same way
+	"landing": {"name": "the Landing", "rule": "boats", "zone": 8, "from_day": 22, "join": "road", "sea": true, "pts": [
+		Vector3(50.0, 0.0, 20.0), Vector3(38.0, 0.0, 17.6), Vector3(28.0, 0.0, 16.8), Vector3(19.0, 0.0, 16.0), Vector3(13.0, 0.0, 16.2),
+		Vector3(9.8, 0.0, 17.8), Vector3(8.4, 0.06, 18.4), Vector3(6.4, 0.35, 18.5), Vector3(4.4, 1.0, 18.0), Vector3(2.6, 1.85, 16.4)]},
 }
+# how far along the landing the boats touch the ground
+const BEACH := Vector3(9.3, 0.0, 18.0)
 
 # where the roads are drawn: control-point ranges of the lanes above
 const ROADS := [
@@ -89,6 +106,8 @@ const PADS := [
 	[Vector3(-6.2, PLATEAU, -0.8), 0], [Vector3(10.2, 1.5, 5.2), 2], [Vector3(14.0, 1.6, -5.5), 2], [Vector3(19.5, 1.2, 6.5), 2],
 	[Vector3(-17.0, 1.9, 1.2), 3, "platform"], [Vector3(-10.4, 2.2, -1.4), 3], [Vector3(-24.0, 1.4, 0.2), 3],
 	[Vector3(-24.6, 1.4, 8.2), 3],
+	[Vector3(13.4, 1.4, 21.0), 8], [Vector3(22.0, 1.5, 12.6), 8], [Vector3(30.4, 1.6, 13.4), 8], [Vector3(16.6, 1.4, 27.4), 8],
+	[Vector3(26.0, 1.5, 28.2), 8],
 ]
 
 const ZONES := {
@@ -97,6 +116,7 @@ const ZONES := {
 	2: {"name": "the East Sea", "c": Vector2(22, 1), "r": Vector2(14, 12)},
 	3: {"name": "the West Causeway", "c": Vector2(-23, 1), "r": Vector2(13, 11)},
 	4: {"name": "the Tidal Flats", "c": Vector2(5, 25), "r": Vector2(6, 8), "no_cloud": true},
+	8: {"name": "the Skerries", "c": Vector2(28, 20), "r": Vector2(12, 12)},
 	9: {"name": "the North", "c": Vector2(0, -19), "r": Vector2(24, 8)},
 }
 
@@ -104,5 +124,6 @@ const KEEPER_HOME := Vector3(2.0, PLATEAU, 0.4)
 const GIRL_HOME := Vector3(8.2, 2.2, 2.6)
 const STATION := Vector3(5.2, PLATEAU, -0.6)
 const POOL := Vector3(5.4, PLATEAU, -4.0)
+const HUT := Vector3(8.7, PLATEAU, -4.3)
 const DOCK := Vector3(11.0, 0.0, 1.4)
 const DOCK_Y := 1.1

@@ -505,6 +505,7 @@ func dialog(title: String, width := 640, parch := true) -> VBoxContainer:
 		p.add_theme_stylebox_override("panel", UI.parchment_box())
 	p.custom_minimum_size.x = width
 	center.add_child(p)
+	UI.keep_on_screen(holder, center, p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)

@@ -16,6 +16,10 @@ func run(m, mode: String) -> void:
 		await _boss_shot()
 	elif mode.begins_with("--test-flows"):
 		await _flows(mode.ends_with("=shots"))
+	elif mode.begins_with("--test-clicks"):
+		var ck = load("res://scripts/test/clicker.gd").new()
+		add_child(ck)
+		await ck.run(main)
 	elif mode.begins_with("--test-explore"):
 		await _explore_test(mode)
 	elif mode.begins_with("--test-shoot="):

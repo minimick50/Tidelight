@@ -119,6 +119,32 @@ static func ink(text: String, size := 20, f := "Alegreya") -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
+# Keeps a page on the screen: text beside a picture stays on one line, and a page that is too tall
+# or too wide for the window is made smaller, so its buttons can always be reached.
+static func keep_on_screen(holder: Control, center: Control, page: Control) -> void:
+	var fit := func():
+		if not is_instance_valid(page) or not holder.is_inside_tree():
+			return
+		_one_line(page)
+		var room := holder.size
+		var need := page.get_combined_minimum_size()
+		if need.x < 1.0 or need.y < 1.0 or room.x < 1.0:
+			return
+		var k := minf(1.0, minf((room.x - 24.0) / need.x, (room.y - 24.0) / need.y))
+		center.size = (room / k).max(need)
+		center.scale = Vector2(k, k)
+		center.position = (room - center.size * k) * 0.5
+	center.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	holder.resized.connect(fit, CONNECT_DEFERRED)
+	page.minimum_size_changed.connect(fit, CONNECT_DEFERRED)
+	fit.call_deferred()
+
+static func _one_line(n: Node) -> void:
+	for c in n.get_children():
+		if c is Label and n is HBoxContainer and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.custom_minimum_size.x < 1.0 and not (c.size_flags_horizontal & Control.SIZE_EXPAND):
+			c.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_one_line(c)
+
 static func button(text: String, cb: Callable, gold := false, min_w := 0) -> Button:
 	var b := Button.new()
 	b.text = text

@@ -1,0 +1,188 @@
+extends Node
+# Plays the opening like a person: real mouse events at the place each button is drawn, from the title on.
+#   godot --headless --path . -- "--test-clicks"
+var main
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+func _buttons(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Button and c.is_visible_in_tree():
+			out.append(c)
+		_buttons(c, out)
+
+func click(at: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = at
+	m.global_position = at
+	get_viewport().push_input(m, true)
+	await get_tree().process_frame
+	for down in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = down
+		b.position = at
+		b.global_position = at
+		get_viewport().push_input(b, true)
+		await get_tree().process_frame
+
+func press(txt: String) -> bool:
+	var l: Array = []
+	_buttons(main, l)
+	for b in l:
+		if b.text == txt:
+			var hit := [false]
+			var cb := func(): hit[0] = true
+			b.pressed.connect(cb, CONNECT_ONE_SHOT)
+			var r: Rect2 = b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
+			if not get_viewport().get_visible_rect().encloses(r):
+				print("PROBLEM: '", txt, "' is off the screen at ", r)
+				return false
+			await click(r.get_center())
+			var h := get_viewport().gui_get_hovered_control()
+			print("click '", txt, "' at ", r.get_center().round(), " disabled ", b.disabled if is_instance_valid(b) else "-", " worked ", hit[0], "  under the mouse: ", h)
+			return true
+	print("NO BUTTON '", txt, "'; there are: ", l.map(func(b): return b.text))
+	return false
+
+func say(t: String) -> void:
+	var g = main.game
+	if g:
+		print(t, ": busy ", g.busy, " phase ", g.dir.phase, " day ", G.state.day, " pending ", g.pending, " towers ", g.dir.towers.size(), " paused ", get_tree().paused, " dialog ", g.hud.has_dialog())
+	else:
+		print(t, ": no game yet")
+
+func run(m) -> void:
+	main = m
+	get_window().size = Vector2i(1600, 900)
+	main.show_title()
+	await _wait(2.0)
+	print("window ", get_viewport().get_visible_rect().size)
+	await press("New Game")
+	await _wait(1.0)
+	if G.latest_save() != "":
+		await press("Start")
+	await _wait(2.0)
+	for i in 60:
+		for c in main.ui_layer.get_children():
+			if c is Cutscene and not c.finished:
+				c._end()
+		if main.game and main.game.hud and main.game.hud.has_dialog():
+			break
+		await _wait(0.5)
+	say("after intro")
+	var l: Array = []
+	_buttons(main.game.hud.dialog_layer, l)
+	print("first card: ", l.map(func(b): return b.text))
+	if not l.is_empty():
+		await press(l[-1].text)
+	await _wait(1.0)
+	say("card closed")
+	for k in 2:
+		var pad: Dictionary = main.game.world.pads[[0, 3][k]]
+		await click(main.game.rig.unproject_position(pad.pos))
+		await _wait(0.4)
+		l = []
+		_buttons(main.game.hud.ctx_box, l)
+		print("pad menu: ", l.map(func(b): return [b.text, b.disabled]))
+		for b in l:
+			if not b.disabled:
+				await click(b.get_global_transform() * (b.size * 0.5))
+				break
+		await _wait(0.3)
+		say("after ordering")
+	await press("Light the Lamps")
+	say("lamps, straight away")
+	for i in 30:
+		if main.game.pending.is_empty():
+			break
+		await _wait(0.5)
+	say("keeper done")
+	await press("Light the Lamps")
+	await _wait(1.0)
+	say("lamps")
+	l = []
+	_buttons(main.game.hud.dialog_layer, l)
+	print("evening page: ", l.map(func(b): return b.text))
+	await press("Light the lamps")
+	await _wait(6.0)
+	say("night")
+	print("creatures ", main.game.dir.enemies.size())
+	await _pages()
+
+# every page of the game: buttons on the screen, no text squeezed into a column of letters
+func check(name: String) -> void:
+	await _wait(0.45)
+	var g = main.game
+	var n := 0
+	for root in [g.hud.dialog_layer, main.ui_layer]:
+		n += _look(root, name)
+	var smallest := 1.0
+	for h in g.hud.dialog_layer.get_children() + main.ui_layer.get_children():
+		if h.get_child_count() > 1 and h.get_child(1) is Control:
+			smallest = minf(smallest, h.get_child(1).scale.x)
+	print("page ", name, ": ", "ok" if n == 0 else "PROBLEMS %d" % n, "  shown at ", snappedf(smallest, 0.01), "" if g.hud.has_dialog() or main.ui_layer.get_child_count() > 0 else "  (NOT OPEN)")
+	for h in main.ui_layer.get_children():
+		h.queue_free()
+	get_tree().paused = false
+	g.hud.close_dialogs()
+	await _wait(0.1)
+
+func _look(n: Node, name: String) -> int:
+	var bad := 0
+	for c in n.get_children():
+		if c is Control and c.is_visible_in_tree():
+			var r: Rect2 = c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
+			if c is Button and not get_viewport().get_visible_rect().encloses(r):
+				bad += 1
+				print("PROBLEM ", name, ": button '", c.text, "' off the screen ", r)
+			if c is Label and c.text.length() > 3 and c.get_line_count() > 1 and c.size.x < 60.0:
+				bad += 1
+				print("PROBLEM ", name, ": squeezed text '", c.text.left(40), "' ", c.size)
+		bad += _look(c, name)
+	return bad
+
+func _pages() -> void:
+	var g = main.game
+	g.dir.phase = "day"
+	g.dir.clear_enemies()
+	for d in range(1, 21):
+		G.state.day = d
+		g._briefing()
+		await check("evening %d" % d)
+	G.state.day = 12
+	G.state.station = true
+	G.state.pets = ["seal"]
+	g.busy = false
+	for f in ["open_boat", "open_pets", "open_buildings", "open_fishing", "open_menu", "_confirm_restart", "_on_night_lost"]:
+		g.busy = false
+		G.state.boat_used = false
+		g.call(f)
+		await _wait(0.8)
+		await check(f)
+	g.open_saves(false)
+	await check("saves")
+	main.open_settings(g.hud)
+	await check("settings")
+	main._title_saves()
+	await check("title saves")
+	main._chapter_done_note()
+	await check("chapter done")
+	for k in G.TOWERS:
+		g._unlock_card(k, true)
+		await check("card " + k)
+	for k in G.ENEMY_UNLOCK:
+		g._unlock_card(k, false)
+		await check("card " + k)
+	for pet in G.PETS:
+		if g.has_method("_catch"):
+			g._catch(pet)
+			await check("befriend " + pet)
+	for d in [3, 9, 14, 18]:
+		G.state.day = d
+		g.dir.phase = "won"
+		G.state.light = 12
+		g._on_night_won()
+		await _wait(6.0)
+		await check("morning after %d" % d)

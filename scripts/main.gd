@@ -35,7 +35,7 @@ func _ready() -> void:
 func apply_settings() -> void:
 	var fs: bool = G.settings.get("fullscreen", false)
 	if test_mode == "" and DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_MAXIMIZED)
 	Audio.set_volumes(float(G.settings.music), float(G.settings.sfx))
 
 func _fade(to: float, dur := 0.5) -> void:
@@ -210,6 +210,7 @@ func _title_dialog(t: String, w: int) -> VBoxContainer:
 	p.add_theme_stylebox_override("panel", UI.parchment_box())
 	p.custom_minimum_size.x = w
 	c.add_child(p)
+	UI.keep_on_screen(holder, c, p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)

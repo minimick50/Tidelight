@@ -184,6 +184,11 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"wen":
+			# put things from the trader on the island: wen=flowers,bunting,lights
+			Trader.st().deco = Array(a)
+			game.trader.dress()
+			game.world.set_daylight(game.world.night, game.world.dusk)
 		"press":
 			_press(val)
 			await _frames(6)

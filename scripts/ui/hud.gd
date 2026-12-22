@@ -262,6 +262,9 @@ func set_explore(on: bool) -> void:
 func refresh_night() -> void:
 	var d := int(G.state.day)
 	mods_lbl.text = Nights.mod_names(d)
+	var wen := Trader.helps()
+	if wen != "":
+		mods_lbl.text += ("  |  " if mods_lbl.text != "" else "") + "Wen's " + wen
 	mods_lbl.visible = mods_lbl.text != ""
 	flare_btn.text = "Flare (F) x%d" % game.dir.flares
 	flare_btn.disabled = game.dir.flares <= 0
@@ -349,6 +352,11 @@ func refresh_preview() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(b)
 	preview_box.add_child(row)
+	for k in Trader.st().tonight:
+		var wl := UI.label("+ " + str(Trader.GOODS[k].name), 16, Color(1.0, 0.84, 0.5), "AlegreyaSans-Bold")
+		wl.tooltip_text = str(Trader.GOODS[k].desc)
+		wl.mouse_filter = Control.MOUSE_FILTER_PASS
+		preview_box.add_child(wl)
 	var lanes_txt := "the South Road"
 	if G.zone_open(3):
 		lanes_txt += " and the West Causeway"
@@ -464,7 +472,7 @@ func refresh() -> void:
 	day_lbl.text = "Day %d" % int(G.state.day)
 	for k in ["brass", "glass", "charts"]:
 		res_lbls[k].text = str(int(G.state.get(k, 0)))
-	light_bar.max_value = float(G.state.light_max)
+	light_bar.max_value = float(maxi(int(G.state.light_max), int(G.state.light)))
 	light_bar.value = float(G.state.light)
 	res_lbls.light.text = "%d" % int(G.state.light)
 	phase_icon.texture = Art.tex("ui/icon_moon" if game and game.dir and game.dir.phase == "night" else "ui/icon_sun")

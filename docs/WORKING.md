@@ -28,6 +28,7 @@ Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it m
 - `--test-flows` trip, fishing, saving, losing and retrying
 - `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
+- `--test-trader` the trader's shop, every offer and effect, with the real mouse too
 - `--test-explore=<reef|wreck|gulls|garden|drowned>` a bot walks the island
 - `--test-sim` all 20 nights, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
@@ -42,8 +43,11 @@ Frame cost to stay near (day 11): 1.0M triangles and 900 draws seen, 0.85M and 7
 4. Copy the exe and both .pck files to `PLAY/` in the clone, commit, push. GitHub refuses files over 100 MB.
 Players download https://github.com/minimick50/Tidelight/archive/refs/heads/main.zip
 
+## The trader
+scripts/game/trader.gd (class Trader) holds her days, goods, prices, page and the things she leaves on the island. One-night helps are asked
+for with Trader.on("heads") and so on, in director.gd and tower.gd. State: G.state.wen. Models: blender/trader.py. Shop pictures are taken from
+the models by scripts/test/wares.tscn. `--test-trader` buys every offer on every visit and checks what it does.
+
 ## Still to do
-1. New models from the design boards: creatures and boss, defences, people and pets, lighthouse and buildings.
-2. Island ruins, arches and other set pieces.
-3. The trader. Players who explore every day end with far more sea glass and brass than they can spend.
-4. A click in the Journal is now and then ignored, probably during a page turn.
+1. More small things to find at home each morning (what the tide brings), more detail for the days and nights of chapter 1.
+2. A click in the Journal is now and then ignored, probably during a page turn.

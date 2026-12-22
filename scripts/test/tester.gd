@@ -42,6 +42,10 @@ func run(m, mode: String) -> void:
 		var ck = load("res://scripts/test/clicker.gd").new()
 		add_child(ck)
 		await ck.run(main)
+	elif mode.begins_with("--test-trader"):
+		var tt = load("res://scripts/test/tradertest.gd").new()
+		add_child(tt)
+		await tt.run(main)
 	elif mode.begins_with("--test-explore"):
 		await _explore_test(mode)
 	elif mode.begins_with("--test-shoot="):

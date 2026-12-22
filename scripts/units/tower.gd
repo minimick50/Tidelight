@@ -105,6 +105,8 @@ func dmg_now() -> float:
 	var d := stat("dmg")
 	if kind == "harpoon" and G.has_pet("spearcrab"):
 		d *= 1.1
+	if kind == "harpoon" and Trader.on("heads"):
+		d *= 1.15
 	return d
 
 func _refresh_look() -> void:

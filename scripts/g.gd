@@ -83,7 +83,7 @@ func new_state() -> Dictionary:
 		"pets": ["seal"], "boat_used": false, "kills": 0, "station": false, "pool": false,
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
-		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [],
+		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "journal": [], "wen": Trader.fresh(),
 	}
 
 func start_new() -> void:

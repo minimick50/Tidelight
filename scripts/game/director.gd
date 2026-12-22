@@ -40,6 +40,7 @@ var flare_zones: Array = []     # [{pos, t}]: flare light that makes creatures f
 var dark: Array = []            # road lanterns snuffed by moths tonight
 var lantern_epoch := 0          # bumped whenever a lantern goes out or comes back
 var _snuff_turn := 0
+var shutters := 0               # creatures the storm shutters will still turn away tonight
 
 const FLARE_LIGHT := 6.0
 const FLARE_R := 4.5
@@ -173,6 +174,7 @@ func start_night(d: int) -> void:
 	stats = {"spawned": 0, "kills": 0, "leaked": 0, "light_lost": 0, "dmg": {}, "flares": 0, "snuffed": 0,
 		"relit": 0, "struck": 0, "brass": 0, "light_start": int(G.state.light), "top_kill": ""}
 	flares = flares_max()
+	shutters = Trader.SHUTTERS if Trader.on("shutters") else 0
 	strike_t = randf_range(4.0, 7.0)
 	sea_strike_t = 1.5
 	flare_zones.clear()
@@ -191,7 +193,7 @@ func end_night() -> void:
 	lantern_epoch += 1
 
 func flares_max() -> int:
-	return 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if has_mod("swarm") else 0)
+	return 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if has_mod("swarm") else 0) + Trader.flares()
 
 func _next_wave() -> void:
 	wave += 1
@@ -338,12 +340,17 @@ func _on_leaked(e: Enemy) -> void:
 	enemies.erase(e)
 	# nothing survives the One-Clawed Wreck reaching the door
 	var dmg := int(G.state.light) if e.kind == "boss" else int(G.ENEMIES[e.kind].dmg)
+	# storm shutters from Old Wen turn the first few away
+	if e.kind != "boss" and shutters > 0:
+		shutters -= 1
+		dmg = 0
+		stats.shut_out = int(stats.get("shut_out", 0)) + 1
 	G.state.light = maxi(0, int(G.state.light) - dmg)
 	stats.leaked = int(stats.get("leaked", 0)) + 1
 	stats.light_lost = int(stats.get("light_lost", 0)) + dmg
 	G.changed.emit()
 	fx.ring(MapData.DOOR, 4.0, Color(0.6, 0.3, 1.0, 1.0), 0.7)
-	fx.text(world.lamp_pos() + Vector3(0, -1.5, 0), "-%d Light" % dmg, Color(0.8, 0.6, 1.0), 30)
+	fx.text(world.lamp_pos() + Vector3(0, -1.5, 0), "-%d Light" % dmg if dmg > 0 else "The shutters held", Color(0.8, 0.6, 1.0) if dmg > 0 else Color(1.0, 0.85, 0.5), 30)
 	world.flash_light(MapData.DOOR + Vector3(0, 1.0, 0), 7.0, 4.0, Color(0.6, 0.3, 1.0), 0.6)
 	cam.shake = 0.6
 	Audio.sfx("hurt")
@@ -450,6 +457,8 @@ func range_k(tw: Tower) -> float:
 func rate_k(tw: Tower) -> float:
 	if has_mod("storm") and (tw.kind == "harpoon" or tw.kind == "watch"):
 		return 1.15
+	if tw.kind == "bell" and Trader.on("rope"):
+		return 0.8
 	return 1.0
 
 # ---------- the signal flare ----------
@@ -512,6 +521,12 @@ func _lantern_for(from: Vector3):
 
 func snuff_lantern(l: Dictionary) -> void:
 	if l.get("snuffed", false):
+		return
+	if Trader.on("proof"):
+		# moth-proof glass: it beats its wings on it and gives up
+		stats.proofed = int(stats.get("proofed", 0)) + 1
+		fx.sparks((l.pos as Vector3) + Vector3(0, 0.9, 0), Color(0.7, 0.95, 1.0))
+		Audio.sfx("pop", 0.5)
 		return
 	world.set_lantern(l, false)
 	dark.append(l)

@@ -21,6 +21,9 @@ Day:
     the Wreck Shallows, Gull Rocks, the Sunken Garden and the Drowned Light. New ones cost a Chart.
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
     while you are there, and you need to sail home before dark.
+  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19. Click her barge, or press Old Wen.
+    She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
+    lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.
   - The Keeper asks for something each day. Do it for a reward.
   - The Journal keeps everything you have found.
   - Fishing (3 casts a day): stop the needle in the glowing band. Two hits out of three lands the catch.

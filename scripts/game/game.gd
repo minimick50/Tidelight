@@ -36,6 +36,7 @@ var relighting := false
 var dark_marks := {}            # lantern pos -> Label3D "!" over a snuffed lantern
 var life: Life
 var requests: Requests          # the Keeper's daily request
+var trader: Trader              # Old Wen's barge
 
 var KEEPER_HOME := MapData.KEEPER_HOME
 var GIRL_HOME := MapData.GIRL_HOME
@@ -86,6 +87,9 @@ func _ready() -> void:
 	add_child(requests)
 	requests.setup(self)
 	Journal.keep(self)
+	trader = Trader.new()
+	world.units.add_child(trader)
+	trader.setup(self)
 	_restore_from_state()
 	_start_life()
 	Audio.play_music("day")
@@ -248,6 +252,7 @@ func start_day(fresh: bool) -> void:
 	world.set_tide(World.LOW_TIDE if Director.dusk_low(d) else World.HIGH_TIDE, true)
 	G.state.light = int(G.state.light_max)
 	_spawn_wild()
+	trader.dawn()
 	_update_actions()
 	hud.refresh()
 	hud.refresh_tide()
@@ -385,6 +390,8 @@ func _update_actions() -> void:
 	list.append({"text": "Fishing (%d)" % int(G.state.get("casts", 3)), "icon": "tide", "cb": open_fishing, "disabled": int(G.state.get("casts", 3)) <= 0, "tip": "Cast a line off the pier for brass, sea glass and pets."})
 	list.append({"text": "Pets", "icon": "paw", "cb": open_pets, "tip": "Your pets and what they do."})
 	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": "Everything found and learned so far. (J)", "look": Journal.dress})
+	if trader and trader.here:
+		list.append({"text": "Old Wen", "icon": "glass", "cb": trader.open, "tip": "The trader's barge is at the dock today. She sells for sea glass and brass."})
 	if d >= 3 or G.state.station:
 		list.append({"text": "Buildings", "icon": "brass", "cb": open_buildings, "tip": "Pet Station, Tide Pool and the lighthouse."})
 	hud.set_actions(list)
@@ -512,6 +519,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				_send_girl(l)
 				return
 		if dir.phase == "day":
+			if trader.hit(e.position):
+				trader.open()
+				return
 			for w in wild:
 				if not is_instance_valid(w.node):
 					continue
@@ -771,6 +781,7 @@ func begin_night() -> void:
 	for w in wild:
 		if is_instance_valid(w.node):
 			w.node.visible = false
+	trader.dusk()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 2.0)
@@ -795,6 +806,7 @@ func begin_night() -> void:
 
 func _calm_night() -> void:
 	busy = true
+	trader.dusk()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.4)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 1.6)
@@ -885,7 +897,8 @@ func _on_night_won() -> void:
 		gifts.append(["glass", 1, "The Wave Crab found sea glass in the surf"])
 	G.state.boat_used = false
 	G.state.casts = G.casts_per_day()
-	G.state.light_max = 20 + (2 if G.has_pet("hermit") else 0) + (10 if int(G.state.lighthouse) >= 2 else 0)
+	G.state.light_max = 20 + (2 if G.has_pet("hermit") else 0) + (10 if int(G.state.lighthouse) >= 2 else 0) + Trader.light_max()
+	Trader.morning()
 	_update_actions()
 	G.save_point("dawn")
 	var v := hud.dialog("Morning, Day %d" % nd, 640)
@@ -1186,6 +1199,9 @@ func _boat_trip(lid: String, explore: bool) -> void:
 	var info: Dictionary = Levels.DEFS[lid]
 	var pts: Array = [boat.position]
 	pts.append_array(info.route)
+	if trader.here and pts.size() > 2:
+		# round the trader's barge, not through it
+		pts.insert(2, Vector3(24.0, 0.0, -1.0))
 	var old_t := rig.target_goal
 	var old_z := rig.dist_target
 	rig.follow = boat
@@ -1418,7 +1434,7 @@ func _briefing() -> int:
 	return 0 if go[0] == 1 else 1
 
 func _flares_tonight() -> int:
-	return 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(int(G.state.day), "swarm") else 0)
+	return 1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(int(G.state.day), "swarm") else 0) + Trader.flares()
 
 # ---------- the signal flare ----------
 func toggle_flare() -> void:
@@ -1553,6 +1569,10 @@ func _night_report(v: VBoxContainer, d: int, st: Dictionary) -> void:
 		lines.append(["sun", "Signal flares fired: %d" % int(st.flares)])
 	if int(st.get("snuffed", 0)) > 0:
 		lines.append(["light", "Lanterns snuffed by moths: %d. Relit by the girl: %d." % [int(st.snuffed), int(st.get("relit", 0))]])
+	if int(st.get("shut_out", 0)) > 0:
+		lines.append(["light", "Turned away by Wen's storm shutters: %d" % int(st.shut_out)])
+	if int(st.get("proofed", 0)) > 0:
+		lines.append(["light", "Moths beaten by the moth-proof glass: %d" % int(st.proofed)])
 	if int(st.get("struck", 0)) > 0:
 		lines.append(["moon", "Lightning strikes on the island: %d" % int(st.struck)])
 	for ln in lines:

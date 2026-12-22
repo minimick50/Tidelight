@@ -269,9 +269,14 @@ def leaf(p, mat, pts, w, side, twist=0.0, tint=None):
 	for i in range(m - 1):
 		for j in range(2):
 			faces.append(bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j])))
-	dup = bmesh.ops.duplicate(bm, geom=faces + list({v for f in faces for v in f.verts}) + list({e for f in faces for e in f.edges}))
-	bf = [g_ for g_ in dup["geom"] if isinstance(g_, bmesh.types.BMFace)]
-	bmesh.ops.reverse_faces(bm, faces=bf)
+	if mat.startswith(("leaf", "petal")):
+		# the plant shader lights both sides of one sheet, facing out of the clump
+		bm.normal_update()
+		if sum((f.normal.z - f.normal.y * 0.8) * f.calc_area() for f in faces) < 0:
+			bmesh.ops.reverse_faces(bm, faces=faces)
+	else:
+		dup = bmesh.ops.duplicate(bm, geom=faces + list({v for f in faces for v in f.verts}) + list({e for f in faces for e in f.edges}))
+		bmesh.ops.reverse_faces(bm, faces=[g_ for g_ in dup["geom"] if isinstance(g_, bmesh.types.BMFace)])
 	return kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), tint, True)
 
 

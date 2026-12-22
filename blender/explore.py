@@ -819,6 +819,14 @@ PIECES = {
 }
 
 
+# the landmarks themselves live in pieces.py
+import pieces
+pieces.X = sys.modules[__name__]
+old_tree = pc_tree
+PIECES.update(pieces.TABLE)
+pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
+
+
 # ------------------------------------------------------------------ the land
 kit.PAL.update({
 	"flag":  ((0.80, 0.64, 0.49), 0.9, 0.0, None, 0, 0.22),

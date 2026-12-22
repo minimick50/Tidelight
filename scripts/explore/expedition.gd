@@ -504,7 +504,7 @@ func _daylight() -> void:
 		d = (0.15 - tday) / 0.15 * 0.35
 	elif tday > 0.7:
 		d = clampf((tday - 0.7) / 0.3, 0.0, 1.0) * 0.75
-	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * (1.0 - tday * 0.4))
+	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4))
 	life.set_light(0.0, d)
 
 func _apply_tide() -> void:

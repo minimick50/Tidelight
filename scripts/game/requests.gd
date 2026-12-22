@@ -182,9 +182,6 @@ static func today() -> Dictionary:
 func settled() -> bool:
 	return not morning.is_empty() and int(G.state.request.get("d", 0)) == int(G.state.day)
 
-static func done_count() -> int:
-	return G.state.get("requests_done", []).size()
-
 # the island a pet lives on
 static func pet_place(pet: String) -> String:
 	for lid in Levels.known():

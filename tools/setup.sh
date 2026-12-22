@@ -1,5 +1,6 @@
 #!/bin/bash
-# setup.sh   put the tools back on a fresh machine: Godot, its Windows export template, Blender as a Python module.
+# setup.sh   put the tools back on a fresh machine: Godot, its Windows export template, Blender as a Python module, what slim.py needs,
+# and the models, which are taken out of the build in PLAY/.
 set -e
 export TL_S=${TL_S:-/tmp/claude-0/s/398655380597/scratchpad}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -18,5 +19,12 @@ if [ ! -f $T/windows_release_x86_64.exe ]; then
 	unzip -qojd $T Godot_v${V}_export_templates.tpz templates/windows_release_x86_64.exe templates/version.txt; rm -f *.tpz
 fi
 [ -x $TL_S/bvenv/bin/python ] || { python3.13 -m venv $TL_S/bvenv; $TL_S/bvenv/bin/pip -q install bpy numpy pillow; }
-cd /home/user/tidelight && godot --headless --path . --import 2>&1 | grep -iE "error|invalid" || true
+[ -x $TL_S/mv/bin/python ] || { python3 -m venv $TL_S/mv; $TL_S/mv/bin/pip -q install numpy embreex zstandard pillow; }
+if [ ! -f $TL_S/mopt/libmeshopt.so ]; then
+	mkdir -p $TL_S/mopt; cd $TL_S/mopt; curl -fsSL https://codeload.github.com/zeux/meshoptimizer/tar.gz/refs/tags/v0.25 | tar xz
+	g++ -O2 -shared -fPIC -o libmeshopt.so meshoptimizer-0.25/src/*.cpp
+fi
+cd /home/user/tidelight; mkdir -p build models; touch build/.gdignore
+[ -n "$(ls models)" ] || godot --headless --path . -s res://tools/unpack.gd -- $HERE/PLAY/Tidelight_models.pck
+godot --headless --path . --import 2>&1 | grep -iE "error|invalid" || true
 echo ready

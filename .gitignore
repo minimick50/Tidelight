@@ -5,3 +5,5 @@ preview/
 art_source/
 __pycache__/
 *.zip
+models/
+design/tex/

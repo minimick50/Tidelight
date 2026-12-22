@@ -73,19 +73,8 @@ func setup(w: World, f: Fx, c: Cam3D) -> void:
 func has_mod(m: String) -> bool:
 	return m in mods
 
-func tide_low() -> bool:
-	return low
-
 static func dusk_low(d: int) -> bool:
 	return d % 2 == 1
-
-# lanes creatures can use tonight at the current tide
-func open_lanes() -> Array:
-	var out: Array = []
-	for k in world.lanes:
-		if world.lane_open(k, low):
-			out.append(k)
-	return out
 
 func tide_lane_name(is_low: bool) -> String:
 	for k in world.lanes:

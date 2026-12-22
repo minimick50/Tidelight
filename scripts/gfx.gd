@@ -5,10 +5,10 @@ extends Node
 
 # scale = how sharp the 3D picture is drawn, tall = most lines it is ever drawn at
 const LEVELS := [
-	{"scale": 0.60, "tall": 620.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "ssao": false, "shadow": 2048, "soft": 0, "lod": 4.0},
-	{"scale": 0.75, "tall": 800.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "ssao": false, "shadow": 2048, "soft": 1, "lod": 3.0},
-	{"scale": 1.00, "tall": 1000.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "ssao": true, "shadow": 4096, "soft": 1, "lod": 2.0},
-	{"scale": 1.00, "tall": 1440.0, "msaa": Viewport.MSAA_4X, "fxaa": false, "ssao": true, "shadow": 4096, "soft": 2, "lod": 1.0},
+	{"scale": 0.60, "tall": 620.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "ssao": false, "shadow": 2048, "soft": 0, "lod": 1.2},
+	{"scale": 0.75, "tall": 800.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "ssao": false, "shadow": 2048, "soft": 1, "lod": 0.8},
+	{"scale": 1.00, "tall": 1000.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "ssao": true, "shadow": 4096, "soft": 1, "lod": 0.5},
+	{"scale": 1.00, "tall": 1440.0, "msaa": Viewport.MSAA_4X, "fxaa": false, "ssao": true, "shadow": 4096, "soft": 2, "lod": 0.35},
 ]
 const NAMES := {"auto": "Automatic", "0": "Fastest", "1": "Fast", "2": "Balanced", "3": "Best looking"}
 
@@ -50,6 +50,15 @@ static func fit_shadows(cam_dist: float) -> void:
 	for l in suns:
 		if is_instance_valid(l) and l.directional_shadow_max_distance != reach:
 			l.directional_shadow_max_distance = reach
+
+# the numbers the Blender scripts leave in data/: a length, then the bytes packed
+static func unpack(path: String) -> StreamPeerBuffer:
+	if not FileAccess.file_exists(path):
+		return null
+	var b := FileAccess.get_file_as_bytes(path)
+	var f := StreamPeerBuffer.new()
+	f.data_array = b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_DEFLATE)
+	return f
 
 func apply() -> void:
 	var q: Dictionary = LEVELS[level]

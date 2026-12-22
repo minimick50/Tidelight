@@ -29,6 +29,9 @@ func _ready() -> void:
 		if a.begins_with("--test"):
 			test_mode = a
 	if test_mode != "":
+		# the tests are not part of the game players get; tools/release.sh puts them in a pack beside its trial copy
+		if not ResourceLoader.exists("res://scripts/test/tester.gd"):
+			ProjectSettings.load_resource_pack(OS.get_executable_path().get_base_dir() + "/Tidelight_tests.pck")
 		var tester = load("res://scripts/test/tester.gd").new()
 		add_child(tester)
 		tester.run(self, test_mode)

@@ -440,7 +440,7 @@ func _osk() -> void:
 		if d < bd:
 			bd = d
 			at = s
-	var it := _thing(at, "osk", "Talk to him", 0.0, _talk, "girl_front")
+	var it := _thing(at, "osk", "Talk to him", 0.0, _talk, "girl")
 	for a in it.model.find_children("*", "AnimationPlayer", true, false):
 		a.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 		a.play("idle")

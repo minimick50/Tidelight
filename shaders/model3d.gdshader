@@ -5,22 +5,18 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // On top of that this paints the surface itself: tooled stone, wood grain, hammered brass, woven cloth.
 // Lamps and windows glow brighter at night. Enemies flash when hit.
 
-uniform float rough = 0.8;
-uniform float metal = 0.0;
-uniform vec3 emit_col : source_color = vec3(0.0);
-uniform float emit_k = 0.0;
-uniform float is_eye = 0.0;
-uniform sampler2D t_detail : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform sampler2DArray t_detail : filter_linear_mipmap_anisotropic, repeat_enable;   // stone, wood, metal, cloth
 uniform sampler2D t_moss : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D t_fleck : filter_linear_mipmap, repeat_enable, hint_default_white;
-uniform float detail_k = 0.0;         // how strong the painted surface is
-uniform float detail_scale = 0.5;     // repeats per metre
-uniform float edge_k = 0.0;           // how much paler the worn edges are
-uniform vec3 edge_add = vec3(0.0);
-uniform float mossy = 0.0;
-uniform float wear_k = 0.0;           // old paint and shell: patches where another colour shows through, with grime in the cracks
-uniform vec3 wear_col = vec3(0.5, 0.25, 0.1);
-uniform float wear_at = 0.56;
+// One material for every model. Each point carries the number of its material in UV2.y (blender/slim.py), and this holds
+// five rows for each number (ModelLib fills it in):
+//   rough, metal, detail_k, detail_scale       how strong the painted surface is, and its repeats per metre
+//   layer, edge_k, mossy, is_eye               which painted surface; how much paler the worn edges are
+//   edge_add, wear_at
+//   wear_col, wear_k                           old paint and shell: patches where another colour shows through, with grime in the cracks
+//   emit_col, emit_k
+const int MOST = 200;
+uniform vec4 table[1000];
 global uniform float g_night;
 global uniform float g_dusk;
 instance uniform float flash = 0.0;
@@ -29,17 +25,45 @@ instance uniform float corrupt = 0.0;
 instance uniform float glow_boost = 1.0;
 instance uniform float rim = 0.0;     // creatures: an outline of light so they read against the ground
 
+varying flat int number;
+varying flat vec4 plain;
+
+void vertex() {
+	float v = UV2.y + 100.0;
+	number = clamp(int(floor(v)), 0, MOST - 1);
+	UV2.y = clamp((v - floor(v) - 0.05) / 0.9, 0.0, 1.0);
+	plain = COLOR;
+}
+
 void fragment() {
-	vec3 c = COLOR.rgb * tint.rgb;
-	float edge = 1.0 - COLOR.a;
-	float shade = 1.0 - UV2.y;
+	vec4 a0 = table[number * 5];
+	vec4 a1 = table[number * 5 + 1];
+	vec4 a2 = table[number * 5 + 2];
+	vec4 a3 = table[number * 5 + 3];
+	vec4 a4 = table[number * 5 + 4];
+	float rough = a0.x;
+	float metal = a0.y;
+	float detail_k = a0.z;
+	float mossy = a1.z;
+	float is_eye = a1.w;
+	float wear_at = a2.w;
+	float wear_k = a3.w;
+	vec3 emit_col = a4.rgb;
+	float emit_k = a4.w;
+	// edges are smoothed by shading a little outside the face. On a face thinner than a pixel that overshoots, and shows as a white
+	// dot: such a face gets the plain colour of one of its corners
+	vec4 step4 = fwidth(COLOR);
+	vec4 col = clamp(mix(COLOR, plain, smoothstep(0.12, 0.30, max(step4.r, max(step4.g, step4.b)))), vec4(0.0), vec4(1.0));
+	vec3 c = col.rgb * tint.rgb;
+	float edge = 1.0 - col.a;
+	float shade = clamp(1.0 - UV2.y, 0.0, 1.0);
 	float gloss = rough;
 	if (detail_k > 0.0) {
-		vec3 d = texture(t_detail, UV * detail_scale).rgb;
+		vec3 d = texture(t_detail, vec3(UV * a0.w, a1.x)).rgb;
 		c *= mix(vec3(1.0), d * 2.0, detail_k);
 		gloss = clamp(rough + (0.5 - d.g) * 0.5 * detail_k, 0.08, 1.0);
 		float chip = edge * smoothstep(0.25, 0.60, d.g);
-		c = mix(c, c * (1.0 + edge_k) + edge_add * shade, chip);
+		c = mix(c, c * (1.0 + a1.y) + a2.rgb * shade, chip);
 	}
 	if (wear_k > 0.0) {
 		vec4 f1 = texture(t_fleck, UV * 0.42);
@@ -50,7 +74,7 @@ void fragment() {
 		float l = dot(c, vec3(0.35, 0.5, 0.15));
 		c *= mix(0.74, 1.16, f2.b);
 		c = mix(c, c * 1.35 + 0.02, lip * 0.7 * wear_k);
-		c = mix(c, wear_col * (0.45 + 1.5 * l), patch_k * wear_k);
+		c = mix(c, a3.rgb * (0.45 + 1.5 * l), patch_k * wear_k);
 		gloss = mix(gloss, 0.9, patch_k * wear_k);
 	}
 	if (mossy > 0.0) {

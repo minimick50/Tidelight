@@ -28,14 +28,14 @@ func setup(name: String, colours := {}) -> void:
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(surface)
 	var path := "res://data/water/%s.bin" % name
-	if FileAccess.file_exists(path):
-		var f := FileAccess.open(path, FileAccess.READ)
+	var f := Gfx.unpack(path)
+	if f:
 		var nx := int(f.get_float())
 		var nz := int(f.get_float())
 		var x0 := f.get_float()
 		var z0 := f.get_float()
 		var st := f.get_float()
-		_img = Image.create_from_data(nx, nz, false, Image.FORMAT_RGBAH, f.get_buffer(nx * nz * 8))
+		_img = Image.create_from_data(nx, nz, false, Image.FORMAT_RGBAH, f.get_data(nx * nz * 8)[1])
 		_box = Rect2(x0, z0, (nx - 1) * st, (nz - 1) * st)
 		mat.set_shader_parameter("shore_map", ImageTexture.create_from_image(_img))
 		mat.set_shader_parameter("map_origin", Vector2(x0 - st * 0.5, z0 - st * 0.5))

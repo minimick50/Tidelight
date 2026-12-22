@@ -43,9 +43,9 @@ float lum(vec3 c) {
 
 void fragment() {
 	vec3 n = normalize(wnrm);
-	float ao = UV.x;
-	float tint = UV.y;
-	float edge = UV2.x;
+	float ao = clamp(UV.x, 0.0, 1.0);
+	float tint = clamp(UV.y, 0.0, 1.0);
+	float edge = clamp(UV2.x, 0.0, 1.0);
 	float below = UV2.y;
 	vec4 m = COLOR;
 	vec3 p = wpos;
@@ -77,7 +77,13 @@ void fragment() {
 	c = mix(c, c * 1.75 + vec3(0.055, 0.052, 0.048), chip * 0.75);
 	// colder and darker down towards the sea
 	c *= mix(1.0, 0.72, smoothstep(0.4, 4.5, below));
-	c = mix(c, vec3(0.62, 0.62, 0.58), guano * smoothstep(0.62, 0.8, fl2.g + (1.0 - smoothstep(0.0, 2.6, below)) * 0.22 - 0.08) * 0.85);
+	if (guano > 0.0) {
+		// where the birds sit: white runs down the rock from every rim, thinning out as it goes
+		vec2 along = vec2(p.x + p.z * 0.7, p.y * 0.07) + off * 0.3;
+		float run = texture(t_fleck, along * 0.62).g * 0.6 + texture(t_fleck, along * vec2(1.9, 1.3) + 0.4).r * 0.4;
+		float far = smoothstep(0.0, 3.4, below + (fl.b - 0.5) * 1.6);
+		c = mix(c, vec3(0.60, 0.60, 0.55), guano * smoothstep(0.50 + far * 0.24, 0.66 + far * 0.24, run) * (1.0 - far * 0.75) * (0.55 + 0.45 * rock.a) * smoothstep(0.95, 0.5, n.y));
+	}
 
 	// ---- moss over the tops and down the cracks from the rim
 	vec2 mu = w.y > 0.25 ? p.xz * 0.25 : (w.x > w.z ? ux : uz);

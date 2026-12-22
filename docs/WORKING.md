@@ -3,10 +3,9 @@
 Godot 4.5.1, models made in Blender (as a Python module) by the scripts in `blender/`.
 
 ## On a fresh machine
-Clone the repository to /home/user/tidelight-repo and run `tools/setup.sh`. It copies the project to
-/home/user/tidelight (the working copy) and installs Godot, the Windows export template and Blender.
-Work in /home/user/tidelight, then copy changed files into the clone, commit and push to main.
-`TL_S` is the folder for logs and pictures. Pictures need a software Vulkan driver at /opt/lavapipe.
+Clone the repository to /home/user/tidelight-repo and run `tools/setup.sh`. It copies the project to /home/user/tidelight (the working copy),
+installs Godot, the Windows export template, Blender and the tools slim.py needs, and takes the models out of PLAY/Tidelight_models.pck.
+Work in /home/user/tidelight. `TL_S` is the folder for logs and pictures. Pictures need a software Vulkan driver at /opt/lavapipe.
 
 ## Designs
 - `design/boards/`: the design sheets for enemies, friends, pets and islands. `design/design_*.png`: towers, buildings, creatures, people.
@@ -15,9 +14,24 @@ Work in /home/user/tidelight, then copy changed files into the clone, commit and
 - Clean light is warm; violet is only for corrupted creatures. Every pad takes every defence. The camera angle is locked.
 
 ## Models
-`tools/rebuild.sh creatures` (also `things`, `people`, `nights`, `isles`, `home`), then import:
-`godot --headless --path . --import`. One island: `blender/explore.py -- reef`. Add `fast` for quick shading while trying things out.
-Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it must end ALL REACHABLE.
+From Blender to the game: `blender/<script>.py` leaves a rough model in build/glb, `blender/slim.py` trims it, Godot reads it in a project of its own
+with `tools/bake.gd`, `tools/squeeze.py` packs it, and the result is models/<name>.scn, the only form the game knows. One command does it all:
+- `tools/mk.sh towers.py harpoon_3 bell_1`   `tools/mki.sh cove,reef [fast]` (home = the home island)   `tools/rebuild.sh creatures` (also `things`, `people`, `nights`, `isles`, `home`)
+- `tools/finish.sh <model ...>` does the part after Blender again.
+
+What slim.py does, so that nothing it relies on is broken by accident:
+- Faces that neither the camera nor the sun and moon can reach are left out. The camera angle, the sun's path (World.sky_light) and how far things that
+  never turn are turned (FIXED in slim.py) are written into it: change one of those and the models must be finished again.
+- All ordinary materials become one (`all`); a point's material number is in UV2.y, and data/palette.json with ModelLib.SURFACES and WEAR says how each looks.
+  A new kind of material needs a new shader only if it moves or is see-through.
+- Islands are cut into 12 m squares. Every piece has simpler versions for far away; `lod` in Gfx.LEVELS is how many pixels they may be off by.
+
+Run `res://scripts/test/levelcheck.tscn` before building an island whose layout has changed; it must end ALL REACHABLE. Beaches and ramps between about 0.3 and 0.6 m
+high lie exactly at high water and turn into a sheet of white foam: keep them under 0.2 or over 0.62.
+
+## Pictures and other files
+`tools/art.gd` puts new pictures into the form the game keeps: PNG becomes WebP with the same pixels, JPG stays as it is, the painted surfaces
+(blender/paint_tex.py writes them to design/tex) become art/tex/*.res. `Art.tex("scenes/tides")` finds any of them, and warns "missing art" when there is none.
 
 ## Pictures from the real game
 `SHOT_DIR=<folder>/ tools/shoot.sh "home=9;cam=home;snap=day;night=9;wait=6;snap=night" 1280x720 <log>`
@@ -39,14 +53,19 @@ Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it m
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
 
-Frame cost to stay near (day 11): 1.0M triangles and 900 draws seen, 0.85M and 760 for shadows, 135 MB of textures.
+- `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does
+
+Frame cost to stay near, at 1600x900 on Balanced: day 1 0.63M triangles and 650 draws, night 18 0.78M and 650, night 40 with the whole fleet 0.92M and 750.
+Scripts: about 1.5 ms a frame on night 39. The download: under 140 MB; the game on disk: under 195 MB, half of it Godot itself.
 
 ## Releasing
-1. `godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe`
-2. After any model change: `godot --headless --path . -s res://scripts/test/packmodels.gd`
-3. Test the packs: put a copy of the Linux Godot program, named Tidelight, beside the two .pck files and run the tests with it.
-4. Copy the exe and all three .pck files (what goes in the second model pack is listed in packmodels.gd) to `PLAY/` in the clone, commit, push. GitHub refuses files over 100 MB.
-Players download https://github.com/minimick50/Tidelight/archive/refs/heads/main.zip
+`tools/release.sh "<what changed>"` exports the game, packs the models, plays the packed game for 45 seconds, copies everything to the clone and calls `tools/push.sh`.
+`tools/push.sh "<what changed>"` alone commits and pushes what is in the clone.
+
+What is on GitHub: the history holds only what people write (code, shaders, scripts, words, settings). Everything heavy (PLAY/, art, design, audio, fonts, data)
+is in one commit at the very end, "The newest build of the game", and every push replaces it, so there is one copy of each and the repository does not grow.
+Never commit a heavy file in an ordinary commit. GitHub refuses files over 100 MB. No e-mail address but the GitHub no-reply ones may appear anywhere.
+Players download https://github.com/minimick50/Tidelight/archive/refs/heads/main.zip (.gitattributes keeps everything but PLAY/ out of it).
 
 ## The trader
 scripts/game/trader.gd (class Trader) holds her days, goods, prices, page and the things she leaves on the island. One-night helps are asked
@@ -54,7 +73,7 @@ for with Trader.on("heads") and so on, in director.gd and tower.gd. State: G.sta
 the models by scripts/test/wares.tscn. `--test-trader` buys every offer on every visit and checks what it does.
 
 ## What the tide brings
-scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (12, shown in the Journal under Notes).
+scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (18, shown in the Journal under Notes).
 Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fetches everything with the real mouse.
 
 ## Creatures with names
@@ -70,7 +89,10 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 
 ## Still to do
 1. Nobody has listened to the new sounds yet.
-2. Chapter 2 (days 21 on) is only designed, in DESIGN_120_DAYS.md.
+2. Chapter 3 (days 41 on) is only designed, in DESIGN_120_DAYS.md. Its creatures are on the boards in design/boards (Stormwing, Saltback, Ragwing Manta,
+   Gravesail Eel, Anchor Squid, Prism Tower).
+3. Half of the game's size is the Godot program itself. A build of Godot with only what the game uses would be about half as big, but it has to be tried on a real
+   Windows computer before anyone is given it.
 
 ## Chapter 2 (days 21 to 40)
 - Nights: scripts/game/nights.gd. From day 21 each night names its own mixture (`mix`) and what must be in it (`must`). Four waves (Director.waves_of).

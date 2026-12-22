@@ -26,11 +26,21 @@ func tex(path: String) -> Texture2D:
 					t = ImageTexture.create_from_image(img)
 					break
 	if t == null:
-		for ext in [".png", ".jpg", ".webp"]:
-			var rp = "res://art/" + path + ext
-			if ResourceLoader.exists(rp):
-				t = load(rp)
-				break
+		var rp := "res://art/" + path
+		var pic := Image.new()
+		# tools/art.gd says which form each kind of picture is kept in, and why
+		if FileAccess.file_exists(rp + ".webp"):
+			pic.load_webp_from_buffer(FileAccess.get_file_as_bytes(rp + ".webp"))
+			pic.generate_mipmaps()
+		elif FileAccess.file_exists(rp + ".jpg"):
+			pic.load_jpg_from_buffer(FileAccess.get_file_as_bytes(rp + ".jpg"))
+			pic.generate_mipmaps()
+		elif ResourceLoader.exists(rp + ".res"):
+			pic = load(rp + ".res")
+		if not pic.is_empty():
+			t = ImageTexture.create_from_image(pic)
+		if t == null:
+			push_warning("missing art " + path)
 	_cache[path] = t
 	return t
 

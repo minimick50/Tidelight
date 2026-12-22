@@ -2,7 +2,8 @@ import bpy, bmesh, math, random, os, sys
 from mathutils import Vector, Matrix, Euler, noise
 from mathutils.bvhtree import BVHTree
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build", "glb")
+os.makedirs(OUT, exist_ok=True)
 
 # name: base colour, roughness, metallic, emission colour, emission strength, moss amount
 PAL = {

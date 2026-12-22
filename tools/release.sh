@@ -4,13 +4,13 @@ S=${TL_S:-/tmp/claude-0/s/398655380597/scratchpad}; T=/home/user/tidelight; R=/h
 cd $T; mkdir -p build/split
 godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe 2>&1 | grep -iE "^error|script error" | head -5 || true
 godot --headless --path . -s res://scripts/test/packmodels.gd 2>&1 | grep packed
-mkdir -p $S/splittest; cp build/split/*.pck $S/splittest/; [ -f $S/splittest/Tidelight ] || cp "$(readlink -f "$(which godot)")" $S/splittest/Tidelight
+rm -f build/split/*_models2.pck; mkdir -p $S/splittest; rm -f $S/splittest/*.pck; cp build/split/*.pck build/Tidelight_tests.pck $S/splittest/; [ -f $S/splittest/Tidelight ] || cp "$(readlink -f "$(which godot)")" $S/splittest/Tidelight
 rm -rf $S/ck/rel; mkdir -p $S/ck/rel
 (cd $S/splittest; XDG_DATA_HOME=$S/ck/rel timeout 150 ./Tidelight --headless -- --test-monkey=7,36,45 > $S/logs/rel.log 2>&1 || true)
 grep -q "END seed" $S/logs/rel.log || { echo "THE BUILD DID NOT RUN"; tail -5 $S/logs/rel.log; exit 1; }
-! grep -m3 "SCRIPT ERROR\|STUCK\|missing model\|missing sprite" $S/logs/rel.log || exit 1
+! grep -m3 "SCRIPT ERROR\|STUCK\|missing model\|missing art" $S/logs/rel.log || exit 1
 [ -z "$(find build/split -size +99M)" ] || { echo "A FILE IS OVER 100 MB"; exit 1; }
-cd $T; for d in scripts shaders models blender art audio data fonts tools docs; do rm -rf $R/$d; done
-tar c --exclude=__pycache__ scripts shaders models blender art audio data fonts tools docs project.godot export_presets.cfg main.tscn | tar x -C $R
+cd $T; for d in scripts shaders models blender art audio data design fonts tools docs; do rm -rf $R/$d; done
+tar c --exclude=__pycache__ --exclude=design/tex scripts shaders blender art audio data design fonts tools docs project.godot export_presets.cfg main.tscn | tar x -C $R
 rm -f $R/PLAY/*.pck; cp build/split/Tidelight.exe build/split/*.pck $R/PLAY/; cp $R/README.txt $R/PLAY/
-tools/push.sh "$1"
+[ -n "$NOPUSH" ] || tools/push.sh "$1"

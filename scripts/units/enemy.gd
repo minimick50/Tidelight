@@ -72,16 +72,6 @@ const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0}
 const BOSSES := ["boss", "flagship", "captain"]
 const VOLLEYS := 9           # a Gun-Brig fires this often, then stands out to sea again
 
-const SPRITES := {
-	"crab": {"front": "crab_front", "back": "crab_back", "side": "crab_34", "side_faces": -1, "alt": "crab_main", "alt_faces": -1},
-	"urchin": {"front": "urchin_front", "back": "urchin_back", "side": "urchin_side", "side_faces": -1, "alt": "urchin_main", "alt_faces": 1},
-	"bellcrab": {"front": "bellcrab_front", "back": "bellcrab_back", "side": "bellcrab_34", "side_faces": -1, "alt": "bellcrab_walk2", "alt_faces": 1},
-	"moth": {"front": "moth_front", "back": "moth_back", "side": "moth_34", "side_faces": -1, "alt": "moth_f2", "alt_faces": 1},
-	"boss": {"front": "boss_front", "back": "boss_back", "side": "boss_side", "side_faces": -1, "alt": "boss_a", "alt_faces": 1},
-	"skipper": ALIKE, "raider": ALIKE, "rowboat": ALIKE, "buoy": ALIKE, "brig": ALIKE, "stalker": ALIKE, "wreckback": ALIKE, "flagship": ALIKE, "captain": ALIKE,
-}
-const ALIKE := {}             # one model from every side
-
 static var _aura_mat: StandardMaterial3D
 
 static func aura_mat() -> StandardMaterial3D:
@@ -141,7 +131,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	add_child(aura)
 	pup = Puppet.new()
 	add_child(pup)
-	pup.setup(world, SPRITES[k].get("side", k), h, 0.0 if ship else (0.9 if not fly else 0.6), 0.8)
+	pup.setup(world, k, h, 0.0 if ship else (0.9 if not fly else 0.6))
 	pup.set_param("corrupt", 0.0 if human else 1.0)
 	if ship:
 		# the light of her own fires on the deck and the water
@@ -456,31 +446,8 @@ func _face() -> void:
 	var v := position - last_pos
 	if Vector2(v.x, v.z).length() < 0.0005:
 		return
-	var s: Dictionary = SPRITES[kind]
-	if s.is_empty():
-		return
-	if kind == "urchin" and rolling > 0.0:
-		pup.set_sprite("urchin_roll", h)
-		pup.set_flip(v.x < 0)
-		return
-	if kind == "moth":
-		var fr := 1 + int(t * 10.0) % 5
-		if absf(v.x) > absf(v.z) * 0.6:
-			pup.set_sprite("moth_f%d" % fr, h * 0.8)
-			pup.set_flip(v.x < 0)
-		else:
-			pup.set_sprite("moth_front" if v.z > 0 else "moth_back", h)
-			pup.set_flip(false)
-		return
-	if absf(v.z) > absf(v.x) * 1.6:
-		pup.set_sprite(s.front if v.z > 0 else s.back, h)
-		pup.set_flip(false)
-	else:
-		var use_alt := int(t * 2.2) % 2 == 0 and kind == "crab"
-		var nm: String = s.alt if use_alt else s.side
-		var faces: int = s.alt_faces if use_alt else s.side_faces
-		pup.set_sprite(nm, h)
-		pup.set_flip((v.x > 0) != (faces > 0))
+	pup.set_sprite("urchin_roll" if rolling > 0.0 else kind)
+	pup.set_flip(v.x > 0.0)
 
 var alt_was := 0.0
 

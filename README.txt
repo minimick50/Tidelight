@@ -3,7 +3,7 @@ TIDELIGHT - Chapter 1: The Lone Light (days 1-20) and Chapter 2: Sails in the Da
 
 How to run
 ----------
-Unzip the whole folder, then double-click Tidelight.exe. Keep the three .pck files beside it.
+Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the two .pck files beside it.
 Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).

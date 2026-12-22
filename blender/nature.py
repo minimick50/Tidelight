@@ -10,7 +10,7 @@ The land mesh carries data for shaders/land3d.gdshader instead of colours:
   UV    = baked shade, tint of this stone
   UV2   = sharp edge (chipped and pale), metres below the nearest rim
 """
-import bpy, math, random, os, json, struct
+import bpy, math, random, os, json, struct, zlib
 import numpy as np
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
@@ -979,11 +979,15 @@ def water_map(name, bvh, box, st=0.25, extra=None):
 	out[:, :, 3] = b
 	d = os.path.join(ROOT, "data", "water")
 	os.makedirs(d, exist_ok=True)
-	with open(os.path.join(d, name + ".bin"), "wb") as f:
-		f.write(struct.pack("<5f", nx, nz, x0, z0, st))
-		f.write(out.astype(np.float16).tobytes())
+	_store(os.path.join(d, name + ".bin"), struct.pack("<5f", nx, nz, x0, z0, st) + out.astype(np.float16).tobytes())
 	print("WATER", name, nx, nz, "land low %.1f%% high %.1f%%" % (land[0].mean() * 100, land[1].mean() * 100))
 	return land
+
+
+def _store(path, raw):
+	# its length, then the bytes packed (Gfx.unpack reads it)
+	with open(path, "wb") as f:
+		f.write(struct.pack("<I", len(raw)) + zlib.compress(raw, 9))
 
 
 # ------------------------------------------------------------------ plants
@@ -1041,11 +1045,7 @@ class Garden:
 		os.makedirs(d, exist_ok=True)
 		head = {k: len(v) for k, v in sorted(self.items.items())}
 		h = json.dumps(head).encode()
-		with open(os.path.join(d, self.name + ".bin"), "wb") as f:
-			f.write(struct.pack("<I", len(h)))
-			f.write(h)
-			for k in sorted(self.items):
-				f.write(np.array(self.items[k], dtype=np.float32).tobytes())
+		_store(os.path.join(d, self.name + ".bin"), struct.pack("<I", len(h)) + h + b"".join(np.array(self.items[k], dtype=np.float32).tobytes() for k in sorted(self.items)))
 		print("FLORA", self.name, sum(head.values()), head)
 
 

@@ -5,7 +5,6 @@ extends Node3D
 
 const LOW_TIDE := -0.35
 const HIGH_TIDE := 0.45
-const MAX_LANTERN_LIGHTS := 30
 
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
@@ -20,8 +19,7 @@ var zone_open := {}
 var zone_nodes := {}            # zone -> Array of nodes shown when the zone opens
 var clouds := {}                # zone -> Array of cloud sprites
 var edge_clouds: Array = []
-var lanterns: Array = []        # {glass, light, pos}
-var windows: Array = []
+var lanterns: Array = []        # {light, pos, zone, node}
 var lighthouse: Dictionary
 var lh_level := 1
 var lamp_light: OmniLight3D
@@ -121,7 +119,7 @@ static func make_sky(parent: Node) -> Dictionary:
 	Gfx.watch(e, [su, mo])
 	return {"env": e, "sky": sm, "sun": su, "moon": mo, "we": we}
 
-static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0) -> void:
+static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0, fog_low := false) -> void:
 	RenderingServer.global_shader_parameter_set("g_night", n)
 	RenderingServer.global_shader_parameter_set("g_dusk", d)
 	var sm: ProceduralSkyMaterial = s.sky
@@ -144,7 +142,10 @@ static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0) -> void:
 	e.ambient_light_color = Color(0.62, 0.74, 0.86).lerp(Color(0.62, 0.60, 0.78), d).lerp(Color(0.30, 0.50, 0.62), n)
 	e.ambient_light_energy = lerpf(lerpf(0.42, 0.46, d), 0.72, n) * (1.0 + fog_k * 0.4)
 	e.fog_light_color = Color(0.70, 0.80, 0.88).lerp(Color(0.82, 0.86, 0.88), fog_k).lerp(Color(0.78, 0.62, 0.56), d).lerp(Color(0.08, 0.14, 0.2), n)
-	e.fog_density = lerpf(lerpf(0.0004, 0.0012, d), 0.0022, n) + fog_k * 0.018
+	# mist lies on the water and thins out above it, so what stands on the land keeps its colour
+	e.fog_density = lerpf(lerpf(0.0004, 0.0012, d), 0.0022, n) + fog_k * (0.007 if fog_low else 0.018)
+	e.fog_height = 1.3
+	e.fog_height_density = fog_k * 0.42 if fog_low else 0.0
 	e.adjustment_brightness = lerpf(1.0, 1.08, n)
 
 # day 0..1 night, dusk 0..1
@@ -282,14 +283,7 @@ func _roads() -> void:
 	for r in MapData.ROADS:
 		var ctrl: Array = MapData.LANES[r.lane].pts.slice(r.from, r.to + 1)
 		var pts := Geo.spline(ctrl, 0.35)
-		# the road's sides go down to the rock, or, over the flats, to the underside of the causeway deck
-		var bottoms := PackedFloat32Array()
-		var deck := PackedFloat32Array()
-		for p in pts:
-			var g := ground_y(p.x, p.z)
-			deck.append(p.y - 0.75)
-			bottoms.append(maxf(minf(g, p.y - 0.75), Geo.SEABED))
-		var rd := Geo.road(pts, r.width, 0.42, bottoms)
+		var rd := Geo.road(pts, r.width)
 		# cobbles, walls and the arched causeway were laid in Blender along this same path
 		var rm := ModelLib.make("road_" + str(r.lane))
 		add_child(rm)
@@ -321,7 +315,7 @@ func _roads() -> void:
 					if not _has_wall(bp):
 						last_post.erase(sgn)
 						continue
-					var b := Models.bollard()
+					var b := ModelLib.make("bollard")
 					b.position = bp
 					add_child(b)
 					_zone_add(int(r.zone), b)
@@ -358,7 +352,7 @@ func _lantern(p: Vector3, zone: int, stone := true) -> void:
 	ol.shadow_enabled = false
 	ol.position = Vector3(0, lp.light_y, 0)
 	n.add_child(ol)
-	lanterns.append({"glass": lp.glass, "light": ol, "pos": p, "zone": zone, "node": n})
+	lanterns.append({"light": ol, "pos": p, "zone": zone, "node": n})
 
 # a moth puts a road lantern out, or the girl lights it again
 func set_lantern(l: Dictionary, lit: bool) -> void:
@@ -376,7 +370,6 @@ func _buildings() -> void:
 	var lh: Node3D = lighthouse.node
 	lh.position = MapData.LH
 	add_child(lh)
-	windows += lighthouse.windows
 	lamp_light = OmniLight3D.new()
 	lamp_light.light_color = Color(1.0, 0.75, 0.42)
 	lamp_light.omni_range = 16.0
@@ -391,13 +384,10 @@ func _buildings() -> void:
 	porch.position = MapData.LH + Vector3(0.7, 2.6, 3.4)
 	add_child(porch)
 	_beam()
-	var ct := Models.cottage()
-	var cn: Node3D = ct.node
+	var cn := ModelLib.make("cottage")
 	cn.position = MapData.COTTAGE
 	add_child(cn)
-	windows += ct.windows
-	var ws := Models.workshop()
-	var wn: Node3D = ws.node
+	var wn := ModelLib.make("workshop")
 	wn.position = MapData.WORKSHOP
 	wn.rotation_degrees.y = 10
 	add_child(wn)
@@ -408,7 +398,7 @@ func _buildings() -> void:
 	fl.position = wn.position + Vector3(-0.8, 1.2, -0.2)
 	add_child(fl)
 	for f in [Vector3(-2.8, MapData.PLATEAU, -1.4), Vector3(4.4, MapData.PLATEAU, -1.6)]:
-		var fg := Models.flag(3.4)
+		var fg := ModelLib.make("flagpole")
 		fg.position = f
 		add_child(fg)
 	for p in [Vector3(-1.9, MapData.PLATEAU, 3.6), Vector3(1.5, MapData.PLATEAU, 3.6), Vector3(-7.4, MapData.PLATEAU, -2.4), Vector3(6.4, MapData.PLATEAU, 1.6)]:
@@ -418,7 +408,7 @@ func _buildings() -> void:
 		cr.position = c[0]
 		add_child(cr)
 	for b in [Vector3(-3.2, MapData.PLATEAU, -0.6), Vector3(3.6, MapData.PLATEAU, -0.9)]:
-		var br := Models.barrel()
+		var br := ModelLib.make("barrel")
 		br.position = b
 		add_child(br)
 
@@ -453,13 +443,10 @@ func set_lighthouse_level(l: int) -> void:
 		return
 	lh_level = l
 	var old: Node3D = lighthouse.node
-	for w in lighthouse.windows:
-		windows.erase(w)
 	lighthouse = Models.lighthouse(l)
 	var lh: Node3D = lighthouse.node
 	lh.position = MapData.LH
 	add_child(lh)
-	windows += lighthouse.windows
 	old.queue_free()
 	lamp_light.position = MapData.LH + Vector3(0, lighthouse.lamp_y, 0)
 	beam.get_parent().position = lamp_light.position
@@ -483,7 +470,7 @@ func _dock() -> void:
 	root.add_child(ModelLib.make("dock"))
 	for x in [10.4, 14.4]:
 		for zz in [z - 1.15, z + 1.15]:
-			var b := Models.bollard()
+			var b := ModelLib.make("bollard")
 			b.position = Vector3(x, y + 0.05, zz)
 			root.add_child(b)
 	_lantern(Vector3(15.9, y + 0.05, z - 1.15), 0, false)
@@ -521,9 +508,6 @@ func _pads() -> void:
 		pads.append({"index": i, "pos": n.position + Vector3(0, pd.top, 0), "zone": int(p[1]), "platform": platform,
 			"node": n, "ring_mat": pd.ring_mat, "tower": null})
 		i += 1
-
-func pad_glow(i: int, g: float) -> void:
-	(pads[i].ring_mat as StandardMaterial3D).emission_energy_multiplier = g
 
 # glow: a free pad you can build on; hover: under the mouse or selected
 func pad_state(i: int, glow: float, hover: float) -> void:
@@ -645,9 +629,6 @@ func flash_light(pos: Vector3, radius: float, energy: float, col: Color, dur: fl
 	var tw := l.create_tween()
 	tw.tween_property(l, "light_energy", 0.0, dur)
 	tw.tween_callback(l.queue_free)
-
-func water_at(p: Vector3) -> bool:
-	return p.y < tide + 0.05
 
 func _process(delta: float) -> void:
 	t += delta

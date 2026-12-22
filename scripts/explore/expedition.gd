@@ -164,16 +164,10 @@ func _ground() -> void:
 	nz = ground.nz
 	org = ground.origin
 	var nm := "lvl_" + id
-	if ModelLib.has(nm):
-		add_child(ModelLib.make(nm))
-		flora = Flora.new()
-		add_child(flora)
-		flora.grow(nm)
-	else:
-		var mesh := Geo._height_mesh(ground.h, nx, nz, Levels.STEP, org)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.62, 0.58, 0.46)
-		Models.mi(mesh, m, Vector3.ZERO, self)
+	add_child(ModelLib.make(nm))
+	flora = Flora.new()
+	add_child(flora)
+	flora.grow(nm)
 	# what can't be walked through: set pieces, and the level's own list
 	for pc in def.pieces:
 		var p: Vector3 = pc.p
@@ -376,7 +370,7 @@ func _people() -> void:
 	girl = Puppet.new()
 	girl.position = sp
 	add_child(girl)
-	girl.setup(null, "girl_front", G.SPRITE_H.girl, 0.9)
+	girl.setup(null, "girl", G.SPRITE_H.girl, 0.9)
 	seal = Puppet.new()
 	seal.position = sp + Vector3(1.0, 0, 0.6)
 	seal.position.y = height_at(seal.position.x, seal.position.z)
@@ -595,7 +589,7 @@ func _daylight() -> void:
 		d = (0.15 - tday) / 0.15 * 0.35
 	elif tday > 0.7:
 		d = clampf((tday - 0.7) / 0.3, 0.0, 1.0) * 0.75
-	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4))
+	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4), true)
 	life.set_light(0.0, d)
 
 func _apply_tide() -> void:
@@ -829,7 +823,7 @@ func _cancel_action() -> void:
 	action = {}
 	girl.face_idle = true
 	bar.visible = false
-	girl.set_sprite("girl_front")
+	girl.set_sprite("girl")
 	seal.set_sprite("seal_34")
 
 func _finish_action() -> void:
@@ -837,7 +831,7 @@ func _finish_action() -> void:
 	action = {}
 	girl.face_idle = true
 	bar.visible = false
-	girl.set_sprite("girl_front")
+	girl.set_sprite("girl")
 	seal.set_sprite("seal_34")
 	var at: Vector3 = (it.node as Node3D).position + Vector3(0, 1.0, 0)
 	match str(it.t):
@@ -1061,7 +1055,7 @@ func _fish(it: Dictionary) -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.4).timeout
 	hud.close(v)
-	girl.set_sprite("girl_front")
+	girl.set_sprite("girl")
 	var at := girl.position + Vector3(0, 1.4, 0)
 	if res[0] == 2:
 		ui.say("It got away.")

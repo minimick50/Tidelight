@@ -1959,7 +1959,7 @@ static func mesh_of(name: String) -> ArrayMesh:
 	if _meshes.has(name):
 		return _meshes[name]
 	var out := ArrayMesh.new()
-	var root: Node = (load("res://models/%s.glb" % name) as PackedScene).instantiate()
+	var root: Node = (load("res://models/%s.scn" % name) as PackedScene).instantiate()
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var a := (mi as MeshInstance3D).mesh.surface_get_arrays(0)
 		var flags := 0

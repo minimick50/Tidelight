@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Paints the seamless surface textures in art/tex (l_*.png), stroke by stroke, from nothing but numbers.
+# Paints the seamless surface textures in design/tex (l_*.png; tools/art.gd then makes the ones the game uses), stroke by stroke, from nothing but numbers.
 #   python3 blender/paint_tex.py               paint them all, then the overview picture
 #   python3 blender/paint_tex.py rock moss     only these
 #   python3 blender/paint_tex.py preview       only the overview picture, from the files that are there
@@ -20,7 +20,7 @@ from scipy import fft as sfft
 from scipy.spatial import cKDTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "art", "tex")
+OUT = os.path.join(ROOT, "design", "tex")
 LOW = 24 / 255.0
 TAU = math.tau
 LIGHT = np.array([-0.64, -0.77])      # towards the light on the canvas: left and up (y runs down)

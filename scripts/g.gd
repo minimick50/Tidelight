@@ -15,15 +15,13 @@ const SPRITE_H := {
 	"lamp_1": 3.1, "lamp_2": 3.4, "lamp_3": 3.7,
 	"watch_1": 3.2, "watch_2": 3.6, "watch_3": 3.9, "watch_4": 4.3,
 	"navigator": 2.3, "carto_hut": 3.9, "wild_otter": 0.9, "wild_tideeel": 0.9,
-	"lighthouse_1": 8.6, "lighthouse_2": 9.6, "lighthouse_3": 9.6, "lighthouse_4": 10.8,
-	"hut_front": 3.4, "boathouse": 5.2, "shed_1": 2.5, "workshop_lh": 6.0,
-	"prop_barrel": 0.9, "prop_rope": 0.55, "prop_bollard": 0.95, "prop_buoy": 1.5, "prop_lantern": 0.7,
-	"prop_sign": 1.4, "prop_kelp": 1.1, "prop_wreck": 2.6, "prop_tidepool": 0.9, "prop_wall": 1.1, "prop_gauge": 1.5,
+	"lighthouse_2": 9.6, "lighthouse_3": 9.6, "shed_1": 2.5, "prop_lantern": 0.7,
+	"prop_sign": 1.4, "prop_tidepool": 0.9, "prop_gauge": 1.5,
 	"gull": 1.1, "wild_urchin": 0.8, "wild_hermit": 0.85, "wild_heron": 1.4, "wild_kelpeel": 0.9,
 	"wild_spearcrab": 0.9, "wild_puffer": 0.8, "pet_pebble_puffin": 0.8, "wavecrab": 0.9,
 	"mortar_1": 2.4, "mortar_2": 2.6, "mortar_3": 2.8, "net_1": 2.8, "net_2": 3.0, "net_3": 3.2,
 	"skipper": 1.75, "raider": 2.25, "rowboat": 2.0, "buoy": 2.7, "brig": 9.4, "stalker": 1.75, "wreckback": 4.6, "flagship": 13.6, "captain": 3.0,
-	"boat_sail": 3.0, "boat_packed": 2.6, "boat_profile": 2.4,
+	"boat_sail": 3.0,
 }
 
 const TOWERS := {
@@ -53,7 +51,6 @@ const MASTER := {
 	"net": [{"id": "wide", "name": "Wide Net", "desc": "Catches two more at once."}, {"id": "tar", "name": "Tarred Net", "desc": "What is netted takes 40% more damage from everything."}],
 }
 const MAX_LEVEL_CH1 := 2
-const CHAPTERS := {1: "The Lone Light", 2: "Sails in the Dark"}
 
 const ENEMIES := {
 	"crab": {"name": "Driftwood Crab", "hp": 100.0, "speed": 1.55, "armor": 0.0, "reward": 5, "dmg": 1, "pts": 1.0, "fly": false, "h": "crab"},
@@ -119,12 +116,11 @@ func night_tough(day: int) -> float:
 func boss_tough() -> float:
 	return minf(night_tough(CHAPTER_DAYS), 1.1)
 
-# The copy of the game kept on GitHub has its models in two more files beside the exe (100 MB limit per file).
+# The models are in a file of their own beside the exe: GitHub takes no file over 100 MB.
 func _init() -> void:
-	for n in ["/Tidelight_models.pck", "/Tidelight_models2.pck"]:
-		var extra: String = OS.get_executable_path().get_base_dir() + n
-		if FileAccess.file_exists(extra):
-			ProjectSettings.load_resource_pack(extra)
+	var models := OS.get_executable_path().get_base_dir() + "/Tidelight_models.pck"
+	if FileAccess.file_exists(models):
+		ProjectSettings.load_resource_pack(models)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

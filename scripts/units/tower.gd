@@ -52,7 +52,7 @@ func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
 	position = p.pos
 	pup = Puppet.new()
 	add_child(pup)
-	pup.setup(world, sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE, 0.0, 0.8)
+	pup.setup(world, sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE, 0.0)
 	if kind == "lamp":
 		_add_beam()
 	ring = dir.fx.range_ring(position, range_now(), Color(1.0, 0.84, 0.5, 0.85))

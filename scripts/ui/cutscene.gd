@@ -13,7 +13,6 @@ var sub: Label
 var skip_btn: Button
 var t := 0.0
 var dur := 6.0
-var typing := 0.0
 var cur: Dictionary
 var front: TextureRect
 var finished := false
@@ -31,7 +30,7 @@ const SCRIPTS := {
 		{"scene": "boss_night", "text": "The One-Clawed Wreck. Its lamp went out long ago.", "sub": "Stop it before it reaches the light.", "from": [1.5, 0.12, -0.05], "to": [1.3, -0.1, 0.0]},
 	],
 	"chapter_end": [
-		{"scene": "fort_day", "text": "The wreck sinks back into the deep. The light still burns.", "from": [1.15, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
+		{"scene": "fort_night", "text": "The wreck sinks back into the deep. The light still burns.", "from": [1.15, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
 		{"scene": "progression", "text": "The island grows. Word of the lighthouse spreads across the water.", "from": [1.04, -0.05, 0.0], "to": [1.18, 0.05, 0.0]},
 		{"scene": "four_islands", "text": "But out past the fog, fires burn on the horizon.", "sub": "Something out there has seen the light, too.", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
 	],
@@ -45,7 +44,7 @@ const SCRIPTS := {
 		{"scene": "cinder_queen", "text": "There is one hook on her rail with nothing on it yet.", "sub": "Sink her. Then stop the man who comes ashore.", "from": [1.55, 0.14, -0.04], "to": [1.4, 0.02, 0.0]},
 	],
 	"chapter_end2": [
-		{"scene": "fort_day", "text": "In the morning the channel is full of rope and sailcloth, and nothing else.", "from": [1.12, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
+		{"scene": "day_base", "text": "In the morning the channel is full of rope and sailcloth, and nothing else.", "from": [1.12, 0.0, 0.0], "to": [1.03, 0.0, 0.0], "music": "victory"},
 		{"scene": "lighthouse_stages", "text": "The Keeper hangs the stolen lamp on the wall, lit, and goes to bed for a day and a half.", "from": [1.04, 0.0, 0.0], "to": [1.14, 0.02, 0.0]},
 		{"scene": "four_islands", "text": "Somewhere north of the last chart, a light answers.", "sub": "End of chapter 2", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
 	],
@@ -149,7 +148,6 @@ func _next() -> void:
 	caption.visible_ratio = 0.0
 	sub.text = cur.get("sub", "")
 	sub.modulate.a = 0.0
-	typing = 0.0
 	Audio.sfx("page", 0.6)
 
 func _process(delta: float) -> void:

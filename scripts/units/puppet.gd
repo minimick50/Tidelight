@@ -1,19 +1,15 @@
 class_name Puppet
 extends Node3D
 # A unit, defence or prop standing in the world: a Blender model (res://models) with its own
-# animations, turned to face the way it moves. The sprite names the game uses ("crab_back",
-# "keeper_fix", "harpoon_2"...) pick the model and its pose. A name with no model falls back to
-# the painted sprite on a camera-facing card.
+# animations, turned to face the way it moves. The names the game uses ("keeper_fix", "seal_float",
+# "harpoon_2"...) pick the model and its pose.
 
-const SHADER := preload("res://shaders/unit3d.gdshader")
 const SCALE := 0.8               # sprite heights (G.SPRITE_H) to metres
 
 const FAMILIES := ["keeper", "girl", "seal", "pup", "crab", "urchin", "bellcrab", "moth", "boss", "gull"]
 const POSES := {"hide": "hide", "roll": "roll", "fix": "fix", "cheer": "cheer", "point": "point", "scope": "scope", "dig": "dig", "pick": "pick", "cast": "cast",
-	"sleep": "sleep", "float": "swim", "splash": "swim", "fly1": "fly", "fly2": "fly",
-	"f1": "fly", "f2": "fly", "f3": "fly", "f4": "fly", "f5": "fly"}
-const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": "boat", "boat_packed": "boat", "boat_profile": "boat",
-	"girl_seal": "girl"}
+	"sleep": "sleep", "float": "swim"}
+const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": "boat"}
 # models kept at the size they were built (defences and buildings sit on fixed pads and plots)
 const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar": 1.1, "net": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
 # shelled creatures scuttle sideways, turned so their faces show: how far round from the way they go
@@ -40,12 +36,6 @@ var face_moves := true
 var face_idle := true            # turn a little towards the camera when standing still
 var walk_ref := 1.4
 var sidle := 1.0 if randf() < 0.5 else -1.0
-
-# sprite fallback
-var quad: MeshInstance3D
-var qmesh: QuadMesh
-var mat: ShaderMaterial
-var aspect := 1.0
 
 var shadow: MeshInstance3D
 var tex_name := ""
@@ -93,7 +83,7 @@ static func model_for(sprite_name: String) -> Array:
 			return [fam, POSES.get(sprite_name.substr(us + 1), "")]
 	return ["", ""]
 
-func setup(w: World, sprite_name: String, h: float, shadow_k: float = 0.8, _glow: float = 0.7) -> Puppet:
+func setup(w: World, sprite_name: String, h: float, shadow_k: float = 0.8) -> Puppet:
 	world = w
 	height = h
 	shadow_size = shadow_k
@@ -122,16 +112,11 @@ func set_sprite(sprite_name: String, h: float = -1.0) -> void:
 			_load_model(mf[0])
 		pose = mf[1]
 		return
-	if h > 0.0:
-		height = h
-	_sprite(sprite_name)
+	push_warning("missing model " + sprite_name)
 
 func _load_model(n: String) -> void:
 	if model:
 		model.queue_free()
-	if quad:
-		quad.queue_free()
-		quad = null
 	model_name = n
 	model = ModelLib.make(n)
 	body.add_child(model)
@@ -161,34 +146,7 @@ func _load_model(n: String) -> void:
 	for p in params:
 		ModelLib.set_all(model, p, params[p])
 	_layout()
-	_update_anim(0.0, 0.0)
-
-func _sprite(sprite_name: String) -> void:
-	var t := Art.sprite(sprite_name)
-	if t == null:
-		push_warning("missing sprite " + sprite_name)
-		return
-	if model:
-		model.queue_free()
-		model = null
-		model_name = ""
-		anim = null
-		turret = null
-	if quad == null:
-		quad = MeshInstance3D.new()
-		qmesh = QuadMesh.new()
-		quad.mesh = qmesh
-		mat = ShaderMaterial.new()
-		mat.shader = SHADER
-		mat.set_shader_parameter("glow_power", 0.7)
-		quad.material_override = mat
-		body.add_child(quad)
-		for p in params:
-			mat.set_shader_parameter(p, params[p])
-	mat.set_shader_parameter("tex", t)
-	var sz := t.get_size()
-	aspect = sz.x / maxf(sz.y, 1.0)
-	_layout()
+	_update_anim(0.0)
 
 static func _aabb(n: Node3D) -> AABB:
 	var bb := AABB()
@@ -221,33 +179,23 @@ func _layout() -> void:
 	if model:
 		model.scale = Vector3(fit * extra_scale.x, fit * extra_scale.y, fit * extra_scale.x)
 		w = metres() * 0.8
-	elif quad:
-		var hm := height * SCALE
-		w = hm * aspect
-		qmesh.size = Vector2(w * extra_scale.x, hm * extra_scale.y)
-		qmesh.center_offset = Vector3(0, hm * extra_scale.y * 0.5, 0)
 	if shadow:
 		var sw := w * shadow_size * 0.9
 		shadow.scale = Vector3(sw, 1, sw * 0.75)
 		shadow.position = Vector3(0, 0.04, 0)
 		shadow.visible = alt < 2.0
 		var k := clampf(1.0 - alt / 2.0, 0.2, 1.0)
-		shadow.transparency = 1.0 - k * (0.6 if model else 1.0)
+		shadow.transparency = 1.0 - k * 0.6
 
 func set_flip(f: bool) -> void:
-	if f != flip:
-		flip = f
-		if quad:
-			mat.set_shader_parameter("flip", 1.0 if f else 0.0)
+	flip = f
 
 func set_param(p: String, v) -> void:
-	if p == "glow_power":
+	if params.get(p) == v:
 		return
 	params[p] = v
 	if model:
 		ModelLib.set_all(model, p, v)
-	elif mat:
-		mat.set_shader_parameter(p, v)
 
 func play_once(a: String) -> void:
 	if anim and anim.has_animation(a):
@@ -263,13 +211,10 @@ func aim_at(p: Vector3) -> void:
 	var target := atan2(d.x, d.z) - body.rotation.y
 	turret.rotation.y = lerp_angle(turret.rotation.y, target, 0.35)
 
-func px_height() -> float:
-	return metres()
-
 func top_point() -> Vector3:
 	return global_position + Vector3(0, alt + metres() * 0.72, 0)
 
-func _update_anim(speed: float, delta: float) -> void:
+func _update_anim(speed: float) -> void:
 	if anim == null:
 		return
 	var want := ""
@@ -308,8 +253,6 @@ func _heading(way: float) -> float:
 
 func _process(delta: float) -> void:
 	_layout()
-	if quad:
-		return
 	var gp := global_position
 	var speed := 0.0
 	if last_gp != Vector3.INF and delta > 0.0:
@@ -329,4 +272,4 @@ func _process(delta: float) -> void:
 	if face_moves:
 		yaw = lerp_angle(yaw, yaw_target, 1.0 - exp(-10.0 * delta))
 		body.rotation.y = yaw
-	_update_anim(speed, delta)
+	_update_anim(speed)

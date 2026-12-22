@@ -34,6 +34,18 @@ func run(m, mode: String) -> void:
 		var fs = load("res://scripts/test/findspot.gd").new()
 		add_child(fs)
 		await fs.run(main, mode.substr("--test-findspot=".length()))
+	elif mode.begins_with("--test-census="):
+		var cs = load("res://scripts/test/census.gd").new()
+		add_child(cs)
+		await cs.run(main, mode.substr("--test-census=".length()))
+	elif mode.begins_with("--test-cost="):
+		var ct = load("res://scripts/test/cost.gd").new()
+		add_child(ct)
+		await ct.run(main, mode.substr("--test-cost=".length()))
+	elif mode.begins_with("--test-cpu="):
+		var cp = load("res://scripts/test/cpu.gd").new()
+		add_child(cp)
+		await cp.run(main, mode.substr("--test-cpu=".length()))
 	elif mode.begins_with("--test-hitch"):
 		var hh = load("res://scripts/test/hitch.gd").new()
 		add_child(hh)

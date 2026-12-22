@@ -30,11 +30,6 @@ const NIGHT_INK := Color(0.13, 0.17, 0.27)
 # been read yet, for the mark on the ribbon and on the button at home.
 static var added: Array = []
 
-# a section from another file; one with the same id takes its place
-static func add_section(s: Dictionary) -> void:
-	added = added.filter(func(o): return o.id != s.id)
-	added.append(s)
-
 static func sections() -> Array:
 	return [
 		{"id": "notes", "title": "Notes", "icon": "notes", "col": Color(0.70, 0.49, 0.17), "build": func(b: Journal): return b._notes(), "new": new_notes},

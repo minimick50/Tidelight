@@ -19,6 +19,7 @@ extends Node
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
 #   set=key,value        change the saved state (numbers, true/false or text)
 #   press=Text           press a button in the open page   close   close every page
+#   hide=<class or name>   take something out of the picture
 #   hud=on|off           size=n  scale the picture is saved at (1 = full)
 #   snap=name            save a picture
 
@@ -252,6 +253,9 @@ func _step(key: String, val: String) -> void:
 		"close":
 			game.hud.close_dialogs()
 			await _frames(4)
+		"hide":
+			for n in main.find_children("*", val, true, false) + main.find_children(val, "", true, false):
+				n.visible = false
 		"hud":
 			for c in game.get_children():
 				if c is CanvasLayer:

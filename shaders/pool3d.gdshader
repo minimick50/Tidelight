@@ -33,7 +33,7 @@ void fragment() {
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dz, 1.0);
 	vp.xyz /= vp.w;
 	float gap = max(0.0, VERTEX.z - vp.z);
-	float look = exp(-gap * 0.95);
+	float look = exp(-gap * 1.25);
 	vec3 under = texture(screen_tex, SCREEN_UV + nw.xz * 0.05 * (1.0 - look)).rgb;
 	vec3 fp = (INV_VIEW_MATRIX * vec4(vp.xyz, 1.0)).xyz;
 	float ca = texture(t_water, fp.xz * 0.30 + vec2(t * 0.012, -t * 0.009)).b * texture(t_water, fp.xz * 0.23 - vec2(t * 0.010, t * 0.012)).b;
@@ -43,7 +43,7 @@ void fragment() {
 	body *= 1.0 + (w.r - 0.5) * 0.35;
 	body = mix(body, body * vec3(1.05, 0.90, 0.84), g_dusk * 0.6);
 	body = mix(body, body * vec3(0.32, 0.62, 0.64), g_night);
-	vec3 col = mix(body, under * mix(vec3(0.96, 1.0, 0.98), vec3(0.42, 0.90, 0.84), smoothstep(0.0, 1.0, gap)) + body * 0.10, look * 0.86);
+	vec3 col = mix(body, under * mix(vec3(0.90, 1.0, 0.97), vec3(0.40, 0.88, 0.82), smoothstep(0.0, 0.8, gap)) + body * 0.14, look * 0.80);
 
 	float n = texture(t_fleck, p * 0.5 + vec2(t * 0.01, 0.0)).g;
 	float edge = 1.0 - smoothstep(0.02, 0.05 + n * 0.10, gap);

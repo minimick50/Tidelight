@@ -29,7 +29,6 @@ var pet_nodes: Array = []
 var speed := 1
 var busy := false
 var t := 0.0
-var auto_test := false
 var flare_aim := false
 var relight_queue: Array = []
 var relighting := false
@@ -120,14 +119,14 @@ func zone_name(z: int) -> String:
 func _walker(b: String, h: float, at: Vector3) -> Walker:
 	var w := Walker.new()
 	world.units.add_child(w)
-	w.setup(world, b, h, 1, at)
+	w.setup(world, b, h, at)
 	return w
 
 func _prop(spr: String, at: Vector3, h: float, shadow: float) -> Puppet:
 	var p := Puppet.new()
 	p.position = at
 	world.units.add_child(p)
-	p.setup(world, spr, h, shadow, 0.6)
+	p.setup(world, spr, h, shadow)
 	return p
 
 # ---------- state ----------

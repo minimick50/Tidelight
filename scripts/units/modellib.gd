@@ -1,11 +1,12 @@
 class_name ModelLib
 extends RefCounted
-# Loads the Blender models (res://models/*.glb) and swaps their imported materials for the
-# shared model shader, keeping each material's roughness, metal and glow.
+# Loads the Blender models (res://models/*.scn) and gives them the game's own shaders. Everything but ground, leaves, water
+# and fire shares one material: blender/slim.py numbers the materials (data/palette.json), and table() below says what each
+# number looks like.
 
-const SHADER := preload("res://shaders/model3d.gdshader")
 const PLANT := preload("res://shaders/plant3d.gdshader")
 # the painted surface of each material, by the start of its name: [texture, strength, repeats per metre, edge lift, edge colour, moss]
+const LAYERS := ["l_stone", "l_wood", "l_metal", "l_cloth"]
 const STONE := ["l_stone", 0.85, 0.5, 0.30, Vector3(0.035, 0.030, 0.024), 1.0]
 const WOOD := ["l_wood", 0.80, 0.5, 0.35, Vector3(0.030, 0.020, 0.012), 0.6]
 const METAL := ["l_metal", 0.75, 0.8, 0.45, Vector3(0.04, 0.03, 0.015), 0.0]
@@ -15,7 +16,7 @@ const SURFACES := {
 	"lh": STONE, "coal": STONE, "slate": STONE, "roof": STONE, "barnacle": STONE, "marble": STONE, "tile": STONE, "mosaic": STONE, "bone": STONE, "coral": STONE, "plaster": STONE,
 	"plank": WOOD, "timber": WOOD, "thatch": WOOD, "reed": WOOD, "shingle": WOOD,
 	"wood": WOOD, "driftwood": WOOD, "bark": WOOD, "trunk": WOOD, "rope": WOOD,
-	"brass": METAL, "bronze": METAL, "verdigris": METAL, "iron": METAL, "steel": METAL, "gold": METAL, "copper": METAL, "rust": METAL, "lead": METAL, "chain": METAL, "hull": METAL,
+	"metal": METAL, "brass": METAL, "bronze": METAL, "verdigris": METAL, "iron": METAL, "steel": METAL, "gold": METAL, "copper": METAL, "rust": METAL, "lead": METAL, "chain": METAL, "hull": METAL,
 	"teal": CLOTH, "cream": CLOTH, "cloth": CLOTH, "navy": CLOTH, "leather": CLOTH, "boot": CLOTH, "yellow": CLOTH, "grey_cloth": CLOTH, "sock": CLOTH,
 	"knit": CLOTH, "coat": CLOTH, "cap": CLOTH, "lining": CLOTH, "scarf": CLOTH, "sail": CLOTH, "canvas": CLOTH, "net": CLOTH, "ribbon": CLOTH,
 	"shell": STONE, "horn": WOOD, "spike": STONE, "bell": METAL, "silver": METAL, "float": WOOD, "wing": CLOTH, "urchin": STONE, "flesh": CLOTH,
@@ -34,91 +35,99 @@ static var _cache := {}
 static var _mats := {}
 
 static func has(name: String) -> bool:
-	return ResourceLoader.exists("res://models/%s.glb" % name)
+	return ResourceLoader.exists("res://models/%s.scn" % name)
 
 static func make(name: String) -> Node3D:
 	var ps: PackedScene = _cache.get(name)
 	if ps == null:
-		var path := "res://models/%s.glb" % name
+		var path := "res://models/%s.scn" % name
 		if not ResourceLoader.exists(path):
 			push_warning("missing model " + name)
 			return Node3D.new()
 		ps = load(path)
 		_cache[name] = ps
-	var n: Node3D = ps.instantiate()
-	apply_mats(n)
-	return n
+		# the meshes are shared by every copy, so their materials are set once
+		var first := ps.instantiate()
+		for mi in first.find_children("*", "MeshInstance3D", true, false) + ([first] if first is MeshInstance3D else []):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			for s in mesh.get_surface_count():
+				mesh.surface_set_material(s, _mat(mesh.surface_get_material(s).resource_name))
+		first.free()
+	return ps.instantiate()
 
-static func apply_mats(root: Node) -> void:
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		var m: MeshInstance3D = mi
-		for s in m.mesh.get_surface_count():
-			var src = m.mesh.surface_get_material(s)
-			if src is StandardMaterial3D:
-				m.set_surface_override_material(s, shader_mat(src))
+static func _mat(name: String) -> ShaderMaterial:
+	if _mats.has(name):
+		return _mats[name]
+	var m := ShaderMaterial.new()
+	if name == "all":
+		m = painted()
+	elif name.begins_with("land_"):
+		m = Land.mat(name.trim_prefix("land_"))
+	elif name == "fire" or name == "fire_core":
+		m.shader = preload("res://shaders/fire3d.gdshader")
+		m.set_shader_parameter("heart", 1.0 if name == "fire_core" else 0.0)
+	elif name == "fall" or name == "still":
+		# falling water, and still water in rock pools and basins: a flat sheet at the water's height
+		m.shader = preload("res://shaders/fall3d.gdshader") if name == "fall" else preload("res://shaders/pool3d.gdshader")
+		m.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
+		m.set_shader_parameter("t_water", Art.tex("tex/l_water"))
+	elif name.begins_with("leaf") or name.begins_with("petal"):
+		# these move in the wind and let light through
+		m.shader = PLANT
+	else:
+		push_warning("a model with a material of its own: %s (run blender/slim.py on it)" % name)
+	_mats[name] = m
+	return m
 
-static func shader_mat(src: StandardMaterial3D) -> ShaderMaterial:
-	var key := "%s|%.2f|%.2f|%s|%.2f" % [src.resource_name, src.roughness, src.metallic, src.emission, src.emission_energy_multiplier if src.emission_enabled else 0.0]
-	if _mats.has(key):
-		return _mats[key]
-	if src.resource_name.begins_with("land_"):
-		_mats[key] = Land.mat(src.resource_name.trim_prefix("land_"))
-		return _mats[key]
-	if src.resource_name == "fire" or src.resource_name == "fire_core":
-		var ff := ShaderMaterial.new()
-		ff.shader = preload("res://shaders/fire3d.gdshader")
-		ff.set_shader_parameter("heart", 1.0 if src.resource_name == "fire_core" else 0.0)
-		_mats[key] = ff
-		return ff
-	if src.resource_name == "fall":
-		var fm := ShaderMaterial.new()
-		fm.shader = preload("res://shaders/fall3d.gdshader")
-		fm.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
-		fm.set_shader_parameter("t_water", Art.tex("tex/l_water"))
-		_mats[key] = fm
-		return fm
-	if src.resource_name == "still":
-		# still water in rock pools and basins: a flat sheet at the water's height
-		var pm := ShaderMaterial.new()
-		pm.shader = preload("res://shaders/pool3d.gdshader")
-		pm.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
-		pm.set_shader_parameter("t_water", Art.tex("tex/l_water"))
-		_mats[key] = pm
-		return pm
-	var sm := ShaderMaterial.new()
-	if src.resource_name.begins_with("leaf") or src.resource_name.begins_with("petal"):
-		# materials named leaf... or petal... move in the wind and let light through
-		sm.shader = PLANT
-		_mats[key] = sm
-		return sm
-	sm.shader = SHADER
-	sm.set_shader_parameter("rough", src.roughness)
-	sm.set_shader_parameter("metal", src.metallic)
-	if src.emission_enabled:
-		sm.set_shader_parameter("emit_col", src.emission)
-		sm.set_shader_parameter("emit_k", src.emission_energy_multiplier)
-	for k in SURFACES:
-		if src.resource_name.begins_with(k):
-			var q: Array = SURFACES[k]
-			sm.set_shader_parameter("t_detail", Art.tex("tex/" + q[0]))
-			sm.set_shader_parameter("detail_k", q[1])
-			sm.set_shader_parameter("detail_scale", q[2])
-			sm.set_shader_parameter("edge_k", q[3])
-			sm.set_shader_parameter("edge_add", q[4])
-			if q[5] > 0.0:
-				sm.set_shader_parameter("t_moss", Art.tex("tex/l_moss"))
-				sm.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
-				sm.set_shader_parameter("mossy", q[5])
-			break
-	if WEAR.has(src.resource_name):
-		var wr: Array = WEAR[src.resource_name]
-		sm.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
-		sm.set_shader_parameter("wear_col", wr[0])
-		sm.set_shader_parameter("wear_k", wr[1])
-		sm.set_shader_parameter("wear_at", wr[2])
-	sm.set_shader_parameter("is_eye", 1.0 if src.resource_name.begins_with("eye") and src.emission_enabled else 0.0)
-	_mats[key] = sm
-	return sm
+# the one material for wood, stone, metal, cloth, shell, skin and lamps
+static func painted() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/model3d.gdshader")
+	m.set_shader_parameter("table", table())
+	m.set_shader_parameter("t_moss", Art.tex("tex/l_moss"))
+	m.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
+	var layers: Array[Image] = []
+	for t in LAYERS:
+		var img := Art.tex("tex/" + t).get_image()
+		if img:
+			layers.append(img)
+	if layers.size() == LAYERS.size():
+		var arr := Texture2DArray.new()
+		if layers.any(func(l): return l.get_format() != layers[0].get_format() or l.get_size() != layers[0].get_size()):
+			# someone has put a picture of their own in the art folder
+			for l in layers:
+				l.decompress()
+				l.convert(Image.FORMAT_RGBA8)
+				l.resize(512, 512)
+				l.generate_mipmaps()
+		arr.create_from_images(layers)
+		m.set_shader_parameter("t_detail", arr)
+	return m
+
+static func table() -> PackedVector4Array:
+	var out := PackedVector4Array()
+	out.resize(1000)
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		var n: String = r.name
+		var o := i * 5
+		out[o] = Vector4(r.rough, r.metal, 0.0, 0.5)
+		for k in SURFACES:
+			if n.begins_with(k):
+				var q: Array = SURFACES[k]
+				out[o] = Vector4(r.rough, r.metal, q[1], q[2])
+				out[o + 1] = Vector4(LAYERS.find(q[0]), q[3], q[5], 0.0)
+				out[o + 2] = Vector4(q[4].x, q[4].y, q[4].z, 0.0)
+				break
+		if WEAR.has(n):
+			var w: Array = WEAR[n]
+			out[o + 2].w = w[2]
+			out[o + 3] = Vector4(w[0].x, w[0].y, w[0].z, w[1])
+		out[o + 4] = Vector4(r.glow[0], r.glow[1], r.glow[2], r.glow_k)
+		if n.begins_with("eye") and r.glow_k > 0.0:
+			out[o + 1].w = 1.0
+	return out
 
 static func set_all(root: Node, param: String, v) -> void:
 	for mi in root.find_children("*", "GeometryInstance3D", true, false):

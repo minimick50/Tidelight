@@ -19,4 +19,6 @@ for g in $G; do case $g in
   isles) for l in reef wreck gulls garden drowned heron cove; do echo "explore.py $l $FAST" >> $L; done; echo "explore.py items" >> $L;;
   *) echo "$g" >> $L;;
 esac; done
+touch $S/logs/rb_start
 xargs -P ${JOBS:-3} -I{} bash -c 'job {}' < $L
+cd ..; tools/finish.sh $(find build/glb -name '*.glb' -newer $S/logs/rb_start | xargs -rn1 basename | sed 's/\.glb$//')

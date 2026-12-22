@@ -330,7 +330,7 @@ func spawn_named() -> Enemy:
 	e.make_named(n)
 	boss_ref = e
 	cam.shake = maxf(cam.shake, 0.4)
-	Audio.sfx("slam", 0.6)
+	Audio.sfx("roar", 0.8)
 	named_came.emit(e)
 	return e
 

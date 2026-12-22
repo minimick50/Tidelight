@@ -20,7 +20,8 @@ Day:
   - Boat Trip (once a day): sail to an island and walk around it yourself. There are five: the Quiet Reef,
     the Wreck Shallows, Gull Rocks, the Sunken Garden and the Drowned Light. New ones cost a Chart.
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
-    while you are there, and you need to sail home before dark.
+    while you are there, and you need to sail home before dark. Go back to an island you know and something
+    new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind.
   - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19. Click her barge, or press Old Wen.
     She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
     lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.

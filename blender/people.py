@@ -168,7 +168,22 @@ def limbs(spec):
 
 
 # ------------------------------------------------------------------ the Keeper
-def keeper():
+OSK = {
+	"coat_navy": ((0.62, 0.36, 0.12), 0.85, 0.0, None, 0, 0.2), "beard": ((0.72, 0.36, 0.14), 0.9, 0.0, None, 0, 0.15),
+	"cap_cloth": ((0.30, 0.34, 0.24), 0.9, 0.0, None, 0, 0.15), "lining": ((0.30, 0.20, 0.13), 0.9, 0.0, None, 0, 0.1),
+	"knit_cream": ((0.28, 0.42, 0.44), 0.95, 0.0, None, 0, 0.1), "cloth_trim": ((0.80, 0.70, 0.50), 0.85, 0.0, None, 0, 0.1),
+}
+
+
+def osk():
+	"""Osk of Heron Point: the same trade, another man. Ginger where the Keeper is white, in an old mustard coat"""
+	was = {k: kit.PAL[k] for k in OSK if k in kit.PAL}
+	kit.PAL.update(OSK)
+	keeper("osk")
+	kit.PAL.update(was)
+
+
+def keeper(name="keeper"):
 	reset(400)
 	part("root")
 	hip = 0.54
@@ -287,7 +302,7 @@ def keeper():
 	point = {"arm_L": lambda ph: (None, (86 + S(ph, 2), 0, 14), None), "fore_L": lambda ph: (None, (4, 0, 0), None), "fore_R": lambda ph: (None, (10, 0, 0), None),
 		"head": lambda ph: (None, (-2, 0, 10 + S(ph, 3)), None), "body": lambda ph: ((0, 0, S(ph, 0.005)), (0, 0, 8), None)}
 	anims(limbs({"walk": (18, walk), "idle": (72, idle), "fix": (16, kneel), "cheer": (18, cheer), "point": (30, point)}), n=16)
-	export("keeper", ao_dist=0.22, ao_k=0.55)
+	export(name, ao_dist=0.22, ao_k=0.55)
 
 
 # ------------------------------------------------------------------ the girl
@@ -439,7 +454,17 @@ def girl():
 
 
 # ------------------------------------------------------------------ the seal
-def seal():
+def pup():
+	"""a stranded seal pup: the same shape in pale baby fur, and no scarf"""
+	look = {"seal": ((0.80, 0.78, 0.72), 0.7, 0.0, None, 0, 0.1), "seal_belly": ((0.93, 0.91, 0.86), 0.7, 0.0, None, 0, 0.1),
+		"seal_spot": ((0.56, 0.54, 0.52), 0.6, 0.0, None, 0, 0.1)}
+	was = {k: kit.PAL[k] for k in look}
+	kit.PAL.update(look)
+	seal("pup")
+	kit.PAL.update(was)
+
+
+def seal(name="seal"):
 	reset(420)
 	part("root")
 	part("body", "root", (0, 0, 0.0))
@@ -490,29 +515,32 @@ def seal():
 	sphere(h, "eye_dark", 1.0, hc + V(0, -0.302, -0.030), scale=(0.034, 0.022, 0.023), seg=10, rings=7)
 	tube(h, "mouth", [hc + V(-0.040, -0.292, -0.116), hc + V(0, -0.300, -0.104), hc + V(0.040, -0.292, -0.116)], 0.007, n=4)
 	# braided scarf and the anchor medal
-	for k, (r_, z) in enumerate(((0.275, 0.645), (0.262, 0.715))):
-		for st in range(3):
-			pts = []
-			for i in range(49):
-				a = i / 48 * 2 * math.pi
-				m = a * 9 + st * 2 * math.pi / 3
-				q = r_ + 0.030 * math.cos(m)
-				pts.append(V(math.cos(a) * q, -0.045 + math.sin(a) * q * 0.93, z + 0.030 * math.sin(m) + 0.012 * math.sin(a + k)))
-			tube(b, "knit_red", pts, 0.032, n=5, tint=[0.88, 1.08, 1.0][st])
-	for q, d in (((-0.235, 0.060, 0.660), (-0.55, 0.30, -0.75)), ((-0.215, 0.110, 0.655), (-0.30, 0.55, -0.80))):
-		q, d = V(q), V(d).normalized()
-		for st in range(3):
-			pts = [q + d * 0.24 * t + V(math.cos(t * 9 + st * 2.1) * 0.020, 0, math.sin(t * 9 + st * 2.1) * 0.020) for t in [i / 10 for i in range(11)]]
-			tube(b, "knit_red", pts, 0.022, n=5, tint=[0.88, 1.08, 1.0][st])
-		for k in range(5):
-			tube(b, "knit_red", [q + d * 0.24, q + d * 0.33 + V((k - 2) * 0.017, 0, -0.01)], [0.012, 0.007], n=4)
-	md = V(0, -0.345, 0.545)
-	lathe(b, "brass", [(0.0, 0.0), (0.064, 0.0), (0.070, 0.010), (0.064, 0.020), (0.052, 0.014), (0.0, 0.014)], md, n=18, rot=(78, 0, 0), smooth=False)
-	torus(b, "brass_old", 0.016, 0.006, md + V(0, 0.004, 0.080), rot=(0, 90, 0), seg=10, segr=4)
-	o = md + V(0, -0.020, 0)
-	tube(b, "bronze", [o + V(0, -0.004, 0.034), o + V(0, 0.002, -0.034)], 0.007, n=4)
-	tube(b, "bronze", [o + V(-0.018, -0.002, 0.020), o + V(0.018, -0.002, 0.020)], 0.006, n=4)
-	tube(b, "bronze", [o + V(-0.032, 0.002, -0.012), o + V(-0.016, 0.004, -0.034), o + V(0.016, 0.004, -0.034), o + V(0.032, 0.002, -0.012)], 0.006, n=4)
+	if name == "seal":
+		for k, (r_, z) in enumerate(((0.275, 0.645), (0.262, 0.715))):
+			for st in range(3):
+				pts = []
+				for i in range(49):
+					a = i / 48 * 2 * math.pi
+					m = a * 9 + st * 2 * math.pi / 3
+					q = r_ + 0.030 * math.cos(m)
+					pts.append(V(math.cos(a) * q, -0.045 + math.sin(a) * q * 0.93, z + 0.030 * math.sin(m) + 0.012 * math.sin(a + k)))
+				tube(b, "knit_red", pts, 0.032, n=5, tint=[0.88, 1.08, 1.0][st])
+		for q, d in (((-0.235, 0.060, 0.660), (-0.55, 0.30, -0.75)), ((-0.215, 0.110, 0.655), (-0.30, 0.55, -0.80))):
+			q, d = V(q), V(d).normalized()
+			for st in range(3):
+				pts = [q + d * 0.24 * t + V(math.cos(t * 9 + st * 2.1) * 0.020, 0, math.sin(t * 9 + st * 2.1) * 0.020) for t in [i / 10 for i in range(11)]]
+				tube(b, "knit_red", pts, 0.022, n=5, tint=[0.88, 1.08, 1.0][st])
+			for k in range(5):
+				tube(b, "knit_red", [q + d * 0.24, q + d * 0.33 + V((k - 2) * 0.017, 0, -0.01)], [0.012, 0.007], n=4)
+		md = V(0, -0.345, 0.545)
+		lathe(b, "brass", [(0.0, 0.0), (0.064, 0.0), (0.070, 0.010), (0.064, 0.020), (0.052, 0.014), (0.0, 0.014)], md, n=18, rot=(78, 0, 0), smooth=False)
+		torus(b, "brass_old", 0.016, 0.006, md + V(0, 0.004, 0.080), rot=(0, 90, 0), seg=10, segr=4)
+		o = md + V(0, -0.020, 0)
+		tube(b, "bronze", [o + V(0, -0.004, 0.034), o + V(0, 0.002, -0.034)], 0.007, n=4)
+		tube(b, "bronze", [o + V(-0.018, -0.002, 0.020), o + V(0.018, -0.002, 0.020)], 0.006, n=4)
+		tube(b, "bronze", [o + V(-0.032, 0.002, -0.012), o + V(-0.016, 0.004, -0.034), o + V(0.016, 0.004, -0.034), o + V(0.032, 0.002, -0.012)], 0.006, n=4)
+	else:
+		sphere(b, "seal", 1.0, (0, -0.055, 0.68), scale=(0.235, 0.215, 0.14), seg=18, rings=10)
 	for sd, nm in ((-1, "fl_L"), (1, "fl_R")):
 		sh = V(sd * 0.265, -0.115, 0.395)
 		part(nm, "body", sh)
@@ -535,11 +563,11 @@ def seal():
 	swim = {"body": lambda ph: ((0, 0.12, -0.16 + S(ph, 0.035)), (48 + S(ph, 5), 0, S(ph, 7)), None), "head": lambda ph: (None, (-42 - S(ph, 4), 0, 0), None),
 		"fl_L": lambda ph: (None, (S(ph, 34) - 20, 0, 0), None), "fl_R": lambda ph: (None, (-S(ph, 34) - 20, 0, 0), None)}
 	anims({"walk": (16, walk), "idle": (60, idle), "cheer": (16, cheer), "sleep": (72, sleep), "swim": (28, swim)}, n=14)
-	export("seal", ao_dist=0.22, ao_k=0.5)
+	export(name, ao_dist=0.22, ao_k=0.5)
 
 
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
-	for name, fn in [("keeper", keeper), ("girl", girl), ("seal", seal)]:
+	for name, fn in [("keeper", keeper), ("osk", osk), ("girl", girl), ("seal", seal), ("pup", pup)]:
 		if "all" in which or name in which:
 			fn()

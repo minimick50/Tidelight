@@ -54,6 +54,10 @@ func run(m, mode: String) -> void:
 		var nm = load("res://scripts/test/namedtest.gd").new()
 		add_child(nm)
 		await nm.run(main)
+	elif mode.begins_with("--test-happen"):
+		var hp = load("res://scripts/test/haptest.gd").new()
+		add_child(hp)
+		await hp.run(main, mode.substr("--test-happen=".length()))
 	elif mode.begins_with("--test-tide"):
 		var td = load("res://scripts/test/tidetest.gd").new()
 		add_child(td)

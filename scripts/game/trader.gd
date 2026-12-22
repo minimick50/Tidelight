@@ -124,6 +124,7 @@ func dawn() -> void:
 	pace = 7.5
 	_play("wave")
 	G.toast.emit("Old Wen's barge is coming in from the east.")
+	Audio.sfx("horn", 0.6)
 
 func dusk() -> void:
 	shut = SHUTTERS if on("shutters") else 0
@@ -135,6 +136,7 @@ func dusk() -> void:
 		route = WAY_OUT.duplicate()
 		pace = 9.0
 		_play("wave")
+		Audio.sfx("horn", 0.45)
 
 # the night is over: its helps are used up. Called before the dawn save.
 static func morning() -> void:
@@ -317,7 +319,9 @@ func buy(k: String) -> bool:
 	G.changed.emit()
 	game._update_actions()
 	game.hud.refresh_preview()
-	Audio.sfx("build" if GOODS[k].sort == "good" else "gather")
+	Audio.sfx("coins")
+	if GOODS[k].sort == "good":
+		Audio.sfx("build", 0.6)
 	_play("wave")
 	get_tree().create_timer(2.4).timeout.connect(func(): if here and route.is_empty(): _play("idle"))
 	return true
@@ -329,7 +333,7 @@ func swap(k: String) -> bool:
 	s.bought.append("swap_" + k)
 	for r in SWAPS[k].get:
 		G.add(r, int(SWAPS[k].get[r]))
-	Audio.sfx("gather")
+	Audio.sfx("coins")
 	return true
 
 # ---------- rumours: always about something that is really still there ----------

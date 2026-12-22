@@ -909,7 +909,7 @@ func _on_night_won() -> void:
 		gifts.append(["glass", 1, "The Wave Crab found sea glass in the surf"])
 	G.state.boat_used = false
 	G.state.casts = G.casts_per_day()
-	G.state.light_max = 20 + (2 if G.has_pet("hermit") else 0) + (10 if int(G.state.lighthouse) >= 2 else 0) + Trader.light_max()
+	G.state.light_max = 20 + (2 if G.has_pet("hermit") else 0) + (10 if int(G.state.lighthouse) >= 2 else 0) + Trader.light_max() + Happening.osk_light()
 	Trader.morning()
 	_update_actions()
 	G.save_point("dawn")
@@ -1190,8 +1190,8 @@ func _trip_status(lid: String) -> String:
 				continue
 			left += 1
 	if left == 0:
-		return "Explored. Everything there has been found, but the salvage comes back."
-	return "Explored. %d things still to find there." % left
+		return "Everything there has been found, but the salvage comes back, and something new is always going on."
+	return "%d things still to find there, and something new is always going on." % left
 
 func _boat_trip(lid: String, explore: bool) -> void:
 	busy = true
@@ -1235,6 +1235,10 @@ func _boat_trip(lid: String, explore: bool) -> void:
 		hud.show_banner(str(info.name), "New waters", UI.TEAL, 2.0)
 	else:
 		hud.show_banner(str(info.name), "", UI.TEAL, 1.6)
+		if ex.happening:
+			get_tree().create_timer(2.6).timeout.connect(func():
+				if is_instance_valid(ex) and ex.happening:
+					ex.happening.hello())
 	main._fade(0.0, 0.6)
 	if explore:
 		ex.busy = true

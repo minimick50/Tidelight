@@ -250,7 +250,7 @@ func _take(w: Dictionary, show: bool) -> void:
 				G.toast.emit("A letter from the tide: it is in the Journal.")
 	game.fx.puff(at + Vector3(0, 0.3, 0), Color(1, 0.95, 0.8, 0.8), 8, 0.5)
 	game.fx.text(at + Vector3(0, 1.4, 0), says, UI.GOLD, 20)
-	Audio.sfx("gather")
+	Audio.sfx("cork" if w.kind == "bottle" else "gather")
 	w.spark.queue_free()
 	var gone: Node3D = w.node
 	var tw := create_tween()

@@ -71,6 +71,7 @@ var rng := RandomNumberGenerator.new()
 var prompt_item = null
 var ambient: Array = []
 var life: Life
+var happening: Happening
 var seal_tip := 0.0
 var tide_warned := false
 var lit_cache: Array = []
@@ -119,6 +120,11 @@ func start(g, level_id: String) -> void:
 	home_cell = cell_of(Vector3(def.start.x, 0, def.start.z))
 	ui.say(def.name, 3.5)
 	live = true
+	var hk := Happening.choose(id, st)
+	if hk != "":
+		happening = Happening.new()
+		add_child(happening)
+		happening.setup(self, hk)
 
 func paused() -> bool:
 	return busy or ended or hud.has_dialog() or get_tree().paused
@@ -670,6 +676,11 @@ func interact(it: Dictionary) -> void:
 			_fish(it)
 		"pet":
 			_befriend(it)
+		"event":
+			if float(it.dur) > 0.0:
+				_begin(it, float(it.dur), "")
+			else:
+				it.cb.call(it)
 
 func _face(p: Vector3) -> void:
 	var d := p - girl.position
@@ -707,8 +718,9 @@ func _begin(it: Dictionary, dur: float, verb: String) -> void:
 	bar.visible = true
 	bar.ratio = 0.0
 	bar.queue_redraw()
-	girl.set_sprite({"lantern": "girl_point", "chest": "girl_point", "gather": "girl_pick"}.get(str(it.t), "girl_dig"))
-	ui.say(verb + "...", dur)
+	girl.set_sprite(it.get("pose", {"lantern": "girl_point", "chest": "girl_point", "gather": "girl_pick"}.get(str(it.t), "girl_dig")))
+	if verb != "":
+		ui.say(verb + "...", dur)
 	if it.t == "dig" and near_seal:
 		seal.set_sprite("seal_cheer")
 
@@ -760,6 +772,8 @@ func _finish_action() -> void:
 			_light(it)
 		"chest":
 			_open(it)
+		"event":
+			it.cb.call(it)
 
 func _gather(it: Dictionary, at: Vector3) -> void:
 	var what: String = it.get("what", str(it.get("model", "")))
@@ -1267,7 +1281,7 @@ func _prompts() -> void:
 		prompt_item = best
 		if best != null:
 			var lb: Label3D = best.label
-			var verb: String = VERBS.get(best.t, "Use")
+			var verb: String = best.get("verb", VERBS.get(best.t, "Use"))
 			if best.t == "pet":
 				verb = "Befriend the " + str(G.PETS[best.pet].name)
 			lb.text = "E  " + verb

@@ -56,6 +56,10 @@ Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fet
 ## Creatures with names
 Nights.NAMED: one comes last in the last wave of six nights, in place of ordinary creatures worth the same. `--test-named` plays each one.
 
+## Happenings
+scripts/explore/happening.gd (class Happening): one thing going on ashore on each visit after the first, and Osk on Gull Rocks from day 17 once his
+last letter is read. `--test-happen[=island]` plays them all. New sounds are made by tools/sounds.py.
+
 ## Still to do
-1. More to do on each island on later visits (only salvage, sea glass and digging come back now).
-2. Sound for Old Wen's arrival and for the named creatures (they borrow existing sounds).
+1. Nobody has listened to the new sounds yet.
+2. Chapter 2 (days 21 on) is only designed, in DESIGN_120_DAYS.md.

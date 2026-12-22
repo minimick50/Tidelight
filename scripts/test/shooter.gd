@@ -112,6 +112,16 @@ func _step(key: String, val: String) -> void:
 			c.follow = null
 			match val:
 				"girl": c.follow = _ex().girl if _ex() else game.girl
+				"event":
+					var hh: Happening = _ex().happening
+					var at: Vector3 = hh.crab.position if hh.crab else Vector3.ZERO
+					for q in _ex().items:
+						if q.t == "event":
+							at = q.node.position
+							break
+					_ex().girl.position = at + Vector3(-1.3, 0, 0.9)
+					_ex().girl.position.y = _ex().height_at(_ex().girl.position.x, _ex().girl.position.z)
+					c.follow = _ex().girl
 				"enemy": c.follow = game.dir.enemies[0] if game.dir.enemies.size() > 0 else null
 				"boss":
 					for e in game.dir.enemies:
@@ -188,6 +198,15 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"zoom":
+			_cam().dist_target = float(val)
+			_cam().snap()
+		"use":
+			# press E on the thing beside her
+			_ex().interact(_ex().prompt_item)
+		"happen":
+			# the next island trip has this going on: happen=thief
+			Happening.force = val
 		"washed":
 			# all the letters read, and something on every spot the tide can reach today
 			G.state.journal = Flotsam.LETTERS.keys()

@@ -110,7 +110,8 @@ func dmg_now() -> float:
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
 	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0}[kind]
-	world.set_light("tw%d" % int(pad.index), position + Vector3(0, pup.metres() * 0.7, 0), lr, 1.2 if kind != "lamp" else 2.0, Color(1.0, 0.72, 0.42))
+	# the glow of its lanterns, held a little towards the camera so the side we see is lit
+	world.set_light("tw%d" % int(pad.index), position + Vector3(0.25, pup.metres() * 0.55 + 0.55, 1.35), lr, 2.6 if kind != "lamp" else 3.6, Color(1.0, 0.76, 0.47))
 
 func set_level(l: int) -> void:
 	level = l

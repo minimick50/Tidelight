@@ -69,8 +69,8 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.15;
 	// lamps and windows: a creamy hot middle that falls away to deep amber at the edges of the glass
 	float core = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
-	vec3 hot = mix(emit_col * vec3(0.80, 0.48, 0.30), mix(emit_col, vec3(1.0, 0.72, 0.34), 0.45), core) * mix(0.50, 1.05, core);
-	vec3 e = hot * emit_k * mix(0.62, 1.0, max(g_night, g_dusk * 0.7)) * glow_boost;
+	vec3 hot = mix(emit_col * vec3(0.80, 0.48, 0.30), mix(emit_col, vec3(1.0, 0.66, 0.24), mix(0.15, 0.45, g_night)), core) * mix(0.50, 1.05, core);
+	vec3 e = hot * emit_k * mix(0.46, 1.7, max(g_night, g_dusk * 0.7)) * glow_boost;
 	if (emit_k > 0.0 && metal < 0.01 && is_eye < 0.5) {
 		ALBEDO *= 0.45;
 	}

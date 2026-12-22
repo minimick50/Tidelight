@@ -154,8 +154,7 @@ func _load_model(n: String) -> void:
 	if turret and fam == "harpoon":
 		turret.rotation.y = PI * 0.5
 	cur_anim = ""
-	if not NATIVE.has(fam):
-		ModelLib.set_all(model, "rim", 1.0)
+	ModelLib.set_all(model, "rim", 0.45 if NATIVE.has(fam) else 1.0)
 	for p in params:
 		ModelLib.set_all(model, p, params[p])
 	_layout()

@@ -45,6 +45,12 @@ PAL = {
 	"eye_dark":   ((0.04, 0.04, 0.05), 0.15, 0.0, None, 0, 0.0),
 	"urchin":     ((0.20, 0.40, 0.40), 0.6, 0.2, None, 0, 0.0),
 	"spike":      ((0.74, 0.58, 0.38), 0.5, 0.0, None, 0, 0.0),
+	"timber":     ((0.47, 0.285, 0.160), 0.85, 0.0, None, 0, 0.10),
+	"timber_dark": ((0.33, 0.200, 0.120), 0.88, 0.0, None, 0, 0.10),
+	"plank_teal": ((0.150, 0.330, 0.315), 0.80, 0.0, None, 0, 0.10),
+	"bell_green": ((0.300, 0.400, 0.290), 0.42, 0.35, None, 0, 0.0),
+	"roof_tile":  ((0.46, 0.170, 0.125), 0.75, 0.0, None, 0, 0.15),
+	"lens_hot":   ((1.0, 0.72, 0.30), 0.10, 0.0, (1.0, 0.56, 0.16), 3.4, 0.0),
 	"horn":       ((0.46, 0.30, 0.18), 0.6, 0.0, None, 0, 0.0),
 	"barnacle_in": ((0.20, 0.15, 0.12), 1.0, 0.0, None, 0, 0.0),
 	"coral_pink": ((0.78, 0.36, 0.46), 0.8, 0.0, None, 0, 0.0),
@@ -683,6 +689,7 @@ def colorize(ao=True, ao_dist=0.5, ao_rays=12, ao_k=0.7, grime=0.0, grime_h=1.0,
 		tints = [d.value for d in tint_a.data] if tint_a else [1.0] * len(me.polygons)
 		edges = [d.value for d in edge_a.data] if edge_a else [0] * len(me.polygons)
 		vao = [1.0] * len(me.vertices)
+		buried = []
 		if bvh:
 			for v in me.vertices:
 				wp = mw @ v.co
@@ -698,6 +705,20 @@ def colorize(ao=True, ao_dist=0.5, ao_rays=12, ao_k=0.7, grime=0.0, grime_h=1.0,
 					if loc is not None:
 						hit += 1.0 - dist / ao_dist * 0.6
 				vao[v.index] = 1.0 - ao_k * hit / len(dirs)
+				if hit > 0.62 * len(dirs):
+					buried.append(v.index)
+			# corners tucked inside another piece are never seen: they must not darken the part that is
+			if buried:
+				bs = set(buried)
+				near = {i: [] for i in buried}
+				for e in me.edges:
+					a, b = e.vertices
+					if a in bs and b not in bs:
+						near[a].append(vao[b])
+					elif b in bs and a not in bs:
+						near[b].append(vao[a])
+				for i in buried:
+					vao[i] = sum(near[i]) / len(near[i]) if near[i] else 1.0 - ao_k * 0.35
 		nl = len(me.loops)
 		cols = [1.0] * (nl * 4)
 		uv2 = [1.0] * (nl * 2)

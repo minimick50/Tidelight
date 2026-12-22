@@ -56,7 +56,7 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 - `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does
 
 Frame cost to stay near, at 1600x900 on Balanced: day 1 0.63M triangles and 650 draws, night 18 0.78M and 650, night 40 with the whole fleet 0.92M and 750.
-Scripts: about 1.5 ms a frame on night 39. The download: under 140 MB; the game on disk: under 195 MB, half of it Godot itself.
+On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: under 140 MB; the game on disk: under 195 MB, half of it Godot itself.
 
 ## Releasing
 `tools/release.sh "<what changed>"` exports the game, packs the models, plays the packed game for 45 seconds, copies everything to the clone and calls `tools/push.sh`.

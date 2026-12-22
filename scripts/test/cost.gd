@@ -2,6 +2,8 @@ extends Node
 # Which part of the picture costs what: the same frame with one thing left out at a time, timed on the graphics driver.
 # With no graphics card the driver is software, so the milliseconds are large; compare them with each other.
 #   godot --path . -- "--test-cost=night=18"      (steps as in shooter.gd)
+# WARM is how long to wait first, in milliseconds. Comparing two versions on a machine with no graphics card needs WARM=150000 for both:
+# until every shader is built the numbers mean nothing. BRIEF=1 stops after the first number.
 var main
 
 # the quickest of a few frames: the slower ones had something else going on

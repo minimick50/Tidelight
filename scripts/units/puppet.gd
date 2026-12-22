@@ -16,6 +16,8 @@ const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": 
 	"girl_seal": "girl"}
 # models kept at the size they were built (defences and buildings sit on fixed pads and plots)
 const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
+# shelled creatures scuttle sideways, turned so their faces show: how far round from the way they go
+const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0}
 const ONCE := ["ring", "hide"]
 
 var body: Node3D
@@ -34,6 +36,7 @@ var last_gp := Vector3.INF
 var face_moves := true
 var face_idle := true            # turn a little towards the camera when standing still
 var walk_ref := 1.4
+var sidle := 1.0 if randf() < 0.5 else -1.0
 
 # sprite fallback
 var quad: MeshInstance3D
@@ -286,6 +289,17 @@ func _update_anim(speed: float, delta: float) -> void:
 	else:
 		anim.speed_scale = 1.0
 
+# which way to face when moving that way (0 = towards the camera)
+func _heading(way: float) -> float:
+	if not SIDLE.has(model_name) or pose == "roll":
+		return way
+	var off: float = SIDLE[model_name]
+	var a := absf(angle_difference(0.0, way + off * sidle))
+	var b := absf(angle_difference(0.0, way - off * sidle))
+	if b < a - 0.5:
+		sidle = -sidle
+	return way + off * sidle
+
 func _process(delta: float) -> void:
 	_layout()
 	if quad:
@@ -297,7 +311,7 @@ func _process(delta: float) -> void:
 		v.y = 0.0
 		speed = v.length() / delta
 		if face_moves and speed > 0.12:
-			yaw_target = atan2(v.x, v.z)
+			yaw_target = _heading(atan2(v.x, v.z))
 			still_t = 0.0
 	last_gp = gp
 	if speed <= 0.12:

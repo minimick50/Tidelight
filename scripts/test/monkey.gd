@@ -86,7 +86,7 @@ func run(m, arg: String) -> void:
 						b = hit[rng.randi() % hit.size()]
 						break
 			var at: Vector2 = b.get_global_transform() * (b.size * 0.5)
-			if b.text in ["Quit", "Quit game"] or (b.text in ["Quit to title", "Full restart", "Full Restart", "Restart", "New Game", "Save points", "Save Points", "Load"] and rng.randf() < 0.85) or b is OptionButton or b is CheckButton:
+			if b.text in ["Quit", "Quit game", "Quit Game", "Exit"] or (b.text in ["Quit to title", "Full restart", "Full Restart", "Restart", "New Game", "Save points", "Save Points", "Load"] and rng.randf() < 0.85) or b is OptionButton or b is CheckButton:
 				continue
 			if not get_viewport().get_visible_rect().has_point(at):
 				print("OFF SCREEN: '", b.text, "' ", at, " | ", state())
@@ -102,7 +102,7 @@ func run(m, arg: String) -> void:
 			await click(at)
 			if top and not fired[0] and main.fade.color.a < 0.05:
 				print("DEAD BUTTON: '", b.text if is_instance_valid(b) else "?", "' | ", state(), " after ", " > ".join(trail))
-		elif r < 0.72:
+		elif r < 0.72 and main.game != null:
 			var at := Vector2(rng.randf_range(300, 1400), rng.randf_range(90, 790))
 			note("map")
 			await click(at, MOUSE_BUTTON_RIGHT if rng.randf() < 0.08 else MOUSE_BUTTON_LEFT)

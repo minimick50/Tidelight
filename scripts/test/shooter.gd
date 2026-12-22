@@ -37,6 +37,7 @@ func run(m, spec: String) -> void:
 		shots_dir = od.trim_suffix("/") + "/"
 	DirAccess.make_dir_recursive_absolute(shots_dir)
 	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = true
 	for raw in spec.split(";", false):
 		var s := raw.strip_edges()
 		var key := s
@@ -206,11 +207,13 @@ func _step(key: String, val: String) -> void:
 			print("unknown step ", key)
 
 func _snap(name: String) -> void:
+	get_viewport().disable_3d = false
 	RenderingServer.render_loop_enabled = true
 	await _frames(2)
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = true
 	if save_scale < 1.0:
 		img.resize(int(img.get_width() * save_scale), int(img.get_height() * save_scale), Image.INTERPOLATE_LANCZOS)
 	img.save_png(shots_dir + name + ".png")

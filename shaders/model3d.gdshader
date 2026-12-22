@@ -18,6 +18,9 @@ uniform float detail_scale = 0.5;     // repeats per metre
 uniform float edge_k = 0.0;           // how much paler the worn edges are
 uniform vec3 edge_add = vec3(0.0);
 uniform float mossy = 0.0;
+uniform float wear_k = 0.0;           // old paint and shell: patches where another colour shows through, with grime in the cracks
+uniform vec3 wear_col = vec3(0.5, 0.25, 0.1);
+uniform float wear_at = 0.56;
 global uniform float g_night;
 global uniform float g_dusk;
 instance uniform float flash = 0.0;
@@ -37,6 +40,18 @@ void fragment() {
 		gloss = clamp(rough + (0.5 - d.g) * 0.5 * detail_k, 0.08, 1.0);
 		float chip = edge * smoothstep(0.25, 0.60, d.g);
 		c = mix(c, c * (1.0 + edge_k) + edge_add * shade, chip);
+	}
+	if (wear_k > 0.0) {
+		vec4 f1 = texture(t_fleck, UV * 0.42);
+		vec4 f2 = texture(t_fleck, UV * 1.55 + 0.31);
+		float w = f1.g * 0.62 + f2.r * 0.38;
+		float patch_k = smoothstep(wear_at, wear_at + 0.045, w);
+		float lip = smoothstep(wear_at - 0.05, wear_at, w) * (1.0 - patch_k);
+		float l = dot(c, vec3(0.35, 0.5, 0.15));
+		c *= mix(0.74, 1.16, f2.b);
+		c = mix(c, c * 1.35 + 0.02, lip * 0.7 * wear_k);
+		c = mix(c, wear_col * (0.45 + 1.5 * l), patch_k * wear_k);
+		gloss = mix(gloss, 0.9, patch_k * wear_k);
 	}
 	if (mossy > 0.0) {
 		vec4 m = texture(t_moss, UV * 0.5);
@@ -60,12 +75,18 @@ void fragment() {
 		ALBEDO *= 0.45;
 	}
 	if (is_eye > 0.5) {
-		e = mix(vec3(0.55, 0.95, 0.7) * 0.6, vec3(0.6, 0.25, 1.0) * 2.2, max(corrupt, g_night)) * glow_boost;
+		// a glassy eye: deep teal round the edge, lime and amber in the middle; violet when the sea has got into it
+		float q = core * core;
+		vec3 clean = mix(vec3(0.0, 0.10, 0.10), mix(vec3(0.02, 0.42, 0.34), vec3(0.95, 0.90, 0.28), smoothstep(0.45, 0.95, q)), smoothstep(0.05, 0.5, q));
+		vec3 sick = mix(vec3(0.16, 0.02, 0.42), mix(vec3(0.55, 0.16, 1.0) * 1.5, vec3(1.0, 0.72, 1.0) * 2.4, smoothstep(0.55, 0.98, q)), smoothstep(0.05, 0.55, q));
+		e = mix(clean * 0.85, sick, corrupt) * glow_boost;
+		ALBEDO = vec3(0.03, 0.08, 0.08);
+		ROUGHNESS = 0.06;
 	}
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), mix(2.5, 3.6, corrupt));
 	vec3 rc = mix(vec3(1.0, 0.86, 0.62) * 0.35, vec3(0.42, 0.62, 0.95) * 0.55, g_night);
-	rc = mix(rc, vec3(0.62, 0.34, 1.0) * 0.9, corrupt);
+	rc = mix(rc, vec3(0.50, 0.24, 1.0) * 0.55, corrupt);
 	// moonlight fills the shadows a little so nothing turns into a black hole; people and creatures get more of it
-	vec3 fill = c * vec3(0.42, 0.62, 0.74) * mix(0.10, 0.26, rim) * g_night;
+	vec3 fill = c * mix(vec3(0.42, 0.62, 0.74), vec3(0.72, 0.66, 0.86), corrupt) * mix(0.10, mix(0.26, 0.42, corrupt), rim) * g_night;
 	EMISSION = e + fill + vec3(1.0, 0.9, 0.8) * flash * 0.6 + rc * fr * rim;
 }

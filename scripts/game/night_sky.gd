@@ -75,11 +75,11 @@ func _make_rain() -> void:
 	rain.initial_velocity_max = 25.0
 	rain.gravity = Vector3(0, -12, 0)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.035, 0.8)
+	q.size = Vector2(0.018, 0.7)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.72, 0.84, 0.95, 0.32)
+	m.albedo_color = Color(0.72, 0.84, 0.95, 0.26)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	m.billboard_keep_scale = true
 	q.material = m

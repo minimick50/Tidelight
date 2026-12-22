@@ -18,7 +18,13 @@ const SURFACES := {
 	"brass": METAL, "bronze": METAL, "verdigris": METAL, "iron": METAL, "steel": METAL, "gold": METAL, "copper": METAL, "rust": METAL, "lead": METAL, "chain": METAL, "hull": METAL,
 	"teal": CLOTH, "cream": CLOTH, "cloth": CLOTH, "navy": CLOTH, "leather": CLOTH, "boot": CLOTH, "yellow": CLOTH, "grey_cloth": CLOTH, "sock": CLOTH,
 	"knit": CLOTH, "sail": CLOTH, "canvas": CLOTH, "net": CLOTH, "ribbon": CLOTH,
-	"shell": STONE, "urchin": STONE, "flesh": CLOTH,
+	"shell": STONE, "horn": WOOD, "spike": STONE, "bell": METAL, "silver": METAL, "float": WOOD, "wing": CLOTH, "urchin": STONE, "flesh": CLOTH,
+}
+# old paint: the colour that shows through, how strongly, and how much of it stays covered
+const WEAR := {
+	"shell_teal": [Vector3(0.34, 0.115, 0.035), 0.85, 0.585], "shell_rust": [Vector3(0.46, 0.24, 0.10), 0.6, 0.62], "shell_dark": [Vector3(0.34, 0.14, 0.06), 0.6, 0.58],
+	"shell_tip": [Vector3(0.36, 0.15, 0.05), 0.5, 0.62], "spike": [Vector3(0.36, 0.16, 0.06), 0.5, 0.62], "flesh_red": [Vector3(0.40, 0.16, 0.08), 0.5, 0.60],
+	"float_red": [Vector3(0.85, 0.75, 0.60), 0.8, 0.58], "white": [Vector3(0.62, 0.34, 0.16), 0.6, 0.60], "wing": [Vector3(0.62, 0.50, 0.34), 0.5, 0.56],
 }
 static var _cache := {}
 static var _mats := {}
@@ -94,6 +100,12 @@ static func shader_mat(src: StandardMaterial3D) -> ShaderMaterial:
 				sm.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
 				sm.set_shader_parameter("mossy", q[5])
 			break
+	if WEAR.has(src.resource_name):
+		var wr: Array = WEAR[src.resource_name]
+		sm.set_shader_parameter("t_fleck", Art.tex("tex/l_fleck"))
+		sm.set_shader_parameter("wear_col", wr[0])
+		sm.set_shader_parameter("wear_k", wr[1])
+		sm.set_shader_parameter("wear_at", wr[2])
 	sm.set_shader_parameter("is_eye", 1.0 if src.resource_name.begins_with("eye") and src.emission_enabled else 0.0)
 	_mats[key] = sm
 	return sm

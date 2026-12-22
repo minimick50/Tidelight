@@ -35,6 +35,8 @@ func walk(points: PackedVector3Array) -> void:
 	idx = 0
 	walking = route.size() > 0
 	pose = ""
+	if not walking:
+		arrived.emit.call_deferred()
 
 # poses drawn kneeling or with an arm up are scaled so the body stays the same size as standing
 const POSE_H := {"keeper_fix": 0.8, "keeper_cheer": 1.08, "girl_point": 1.0, "girl_scope": 0.97}

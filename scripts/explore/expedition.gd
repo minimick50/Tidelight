@@ -147,6 +147,7 @@ func _cloud(p: Vector3, size: float, sh: Shader, r: RandomNumberGenerator) -> vo
 	m.set_shader_parameter("noise_tex", Models.noise_tex())
 	m.set_shader_parameter("seed", r.randf() * 10.0)
 	m.set_shader_parameter("alpha", 1.0)
+	m.render_priority = 20
 	var mi := Models.mi(q, m, p, self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ambient.append({"cloud": mi})

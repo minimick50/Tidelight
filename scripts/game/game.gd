@@ -51,6 +51,8 @@ const BOAT_ZONE_NAMES := {5: "the Quiet Reef", 6: "the Wreck Shallows", 7: "Gull
 func _ready() -> void:
 	world = World.new()
 	add_child(world)
+	if world.env:
+		Gfx.watch(world.env, [world.sun, world.moon])
 	world.build()
 	rig = Cam3D.new()
 	add_child(rig)
@@ -739,15 +741,12 @@ func main_action() -> void:
 	if busy or dir.phase != "day":
 		return
 	select_pad(-1)
-	if not pending.is_empty():
-		G.toast.emit("Wait for the Keeper to finish building.")
-		return
 	if G.is_calm(int(G.state.day)):
 		if await _briefing() == 0:
 			return
 		await _calm_night()
 		return
-	if dir.towers.is_empty():
+	if dir.towers.is_empty() and pending.is_empty():
 		var v := hud.dialog("No defences", 560)
 		v.add_child(UI.ink("You have not built anything yet. The creatures will walk straight to the lighthouse. Light the lamps anyway?", 21))
 		var go := [0]
@@ -956,8 +955,12 @@ func _confirm_restart() -> void:
 
 # ---------- menus ----------
 func open_menu() -> void:
-	if hud.has_dialog():
+	# not while a scene is playing: its next page would open on a paused game
+	if hud.has_dialog() or (busy and not hud.exploring):
 		return
+	for c in get_children():
+		if c is Expedition and (c.ended or c.busy or not c.live):
+			return
 	get_tree().paused = true
 	var v := hud.dialog("Paused", 420, false)
 	var col := VBoxContainer.new()
@@ -1218,6 +1221,8 @@ func _boat_trip(lid: String, explore: bool) -> void:
 	await main._fade(1.0, 0.6)
 	ex.queue_free()
 	add_child(world)
+	if world.env:
+		Gfx.watch(world.env, [world.sun, world.moon])
 	move_child(world, 0)
 	rig.active = true
 	rig.make_current()

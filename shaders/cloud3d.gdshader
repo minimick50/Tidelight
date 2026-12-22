@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode blend_mix, unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode blend_mix, unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 // Billowing sea cloud over unexplored water: soft puffs facing the camera, lit warm at dusk
-// and cool blue-grey at night, with the moon catching their tops.
+// and cool blue-grey at night, with the moon catching their tops. Drawn over the sea and falls without a
+// depth test (they are see-through and would cut it); solid things in front hide it through depth_tex.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
 uniform float seed = 0.0;
@@ -31,9 +32,10 @@ void fragment() {
 	sp.xyz /= sp.w;
 	a *= clamp((VERTEX.z - sp.z) / 4.0, 0.0, 1.0);
 	// lighter tops, shaded bellies
-	float lightk = clamp(0.5 - uv.y * 0.6 + (n2 - 0.5) * 0.6, 0.0, 1.0);
-	vec3 day_lo = vec3(0.50, 0.57, 0.65);
-	vec3 day_hi = vec3(0.88, 0.90, 0.92);
+	if (a < 0.004) discard;
+	float lightk = smoothstep(0.05, 0.95, 0.46 - uv.y * 0.75 + (n2 - 0.5) * 1.1 + (n3 - 0.5) * 0.5);
+	vec3 day_lo = vec3(0.34, 0.45, 0.55);
+	vec3 day_hi = vec3(0.80, 0.83, 0.86);
 	vec3 dusk_lo = vec3(0.50, 0.40, 0.48);
 	vec3 dusk_hi = vec3(1.0, 0.78, 0.58);
 	vec3 night_lo = vec3(0.07, 0.10, 0.15);

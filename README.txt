@@ -61,6 +61,11 @@ Controls
   Esc               menu
   F12               screenshot (saved in %APPDATA%\Godot\app_userdata\Tidelight\screenshots)
 
+If it runs slowly
+----------------
+The game lowers its picture quality by itself if your computer cannot keep up. You can also choose it:
+Menu, Settings, Graphics ("Fastest" to "Best looking").
+
 Using your own art
 ------------------
 The world, buildings, defences, creatures and characters are 3D models made in Blender from your

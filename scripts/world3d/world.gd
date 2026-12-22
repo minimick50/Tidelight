@@ -103,15 +103,18 @@ static func make_sky(parent: Node) -> Dictionary:
 	parent.add_child(we)
 	var su := DirectionalLight3D.new()
 	su.shadow_enabled = true
+	su.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	su.directional_shadow_max_distance = 120.0
 	su.rotation_degrees = Vector3(-48, -35, 0)
 	parent.add_child(su)
 	var mo := DirectionalLight3D.new()
 	mo.shadow_enabled = true
+	mo.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	mo.directional_shadow_max_distance = 120.0
 	mo.rotation_degrees = Vector3(-55, 150, 0)
 	mo.light_color = Color(0.60, 0.78, 0.96)
 	parent.add_child(mo)
+	Gfx.watch(e, [su, mo])
 	return {"env": e, "sky": sm, "sun": su, "moon": mo, "we": we}
 
 static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0) -> void:
@@ -368,7 +371,6 @@ func _buildings() -> void:
 	lamp_light.light_color = Color(1.0, 0.75, 0.42)
 	lamp_light.omni_range = 16.0
 	lamp_light.omni_attenuation = 1.3
-	lamp_light.shadow_enabled = true
 	lamp_light.position = MapData.LH + Vector3(0, lighthouse.lamp_y, 0)
 	add_child(lamp_light)
 	_beam()
@@ -542,6 +544,8 @@ func _cloud(p: Vector3, size: float, sh: Shader, rng: RandomNumberGenerator) -> 
 	m.set_shader_parameter("noise_tex", Models.noise_tex())
 	m.set_shader_parameter("seed", rng.randf() * 10.0)
 	m.set_shader_parameter("alpha", 1.0)
+	# over the sea and the waterfalls, which are see-through too
+	m.render_priority = 20
 	var mi := Models.mi(q, m, p, self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
@@ -635,5 +639,3 @@ func _process(delta: float) -> void:
 	beam_mat.set_shader_parameter("strength", lit)
 	beam.visible = lit > 0.05
 	beam_spot.light_energy = 6.0 * lit
-	for c in edge_clouds:
-		pass

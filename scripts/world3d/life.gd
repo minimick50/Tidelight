@@ -290,7 +290,7 @@ func setup(o: Dictionary) -> void:
 	for n in get_parent().get_children():
 		if n is DirectionalLight3D and sun == null:
 			sun = n
-		elif n is MeshInstance3D and n.mesh is PlaneMesh and n.material_override is ShaderMaterial:
+		elif n is MeshInstance3D and n.mesh is PlaneMesh and not n.mesh is QuadMesh and n.material_override is ShaderMaterial:
 			# the sea goes first of all see-through things; then come shoals and rings, and clouds cover both
 			n.material_override.render_priority = -2
 			after_sea = -1

@@ -2,6 +2,7 @@ extends Node
 # Boots the game: title screen, cutscenes, settings, and the running chapter.
 
 var game: Game
+var gfx: Gfx
 var title: Control
 var ui_layer: CanvasLayer
 var fade: ColorRect
@@ -21,6 +22,8 @@ func _ready() -> void:
 	add_child(fl)
 	fl.add_child(fade)
 	apply_settings()
+	gfx = Gfx.new()
+	add_child(gfx)
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--test"):
@@ -285,6 +288,26 @@ func open_settings(_hud) -> void:
 	fsb.add_theme_font_size_override("font_size", 21)
 	fsb.toggled.connect(func(on): G.settings.fullscreen = on; apply_settings())
 	v.add_child(fsb)
+	var gh := HBoxContainer.new()
+	gh.add_theme_constant_override("separation", 12)
+	var gl := UI.ink("Graphics", 21, "AlegreyaSans-Bold")
+	gl.custom_minimum_size.x = 170
+	gh.add_child(gl)
+	var gb := OptionButton.new()
+	gb.focus_mode = Control.FOCUS_NONE
+	gb.custom_minimum_size.x = 240
+	for k in Gfx.NAMES:
+		gb.add_item(Gfx.NAMES[k])
+		gb.set_item_metadata(gb.item_count - 1, k)
+		if k == str(G.settings.get("graphics", "auto")):
+			gb.select(gb.item_count - 1)
+	gb.item_selected.connect(func(i):
+		G.settings["graphics"] = gb.get_item_metadata(i)
+		if i == 0:
+			G.settings["graphics_auto"] = 2
+		gfx.choose())
+	gh.add_child(gb)
+	v.add_child(gh)
 	v.add_child(UI.ink("Controls: left-click to select and build. Right-drag or WASD to move the camera, mouse wheel to zoom. Space changes night speed. F aims a signal flare at night. On an island: click or WASD to walk, E to use things, hold Q or the right mouse button to raise the lantern. Esc opens the menu. F12 saves a screenshot.", 17))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER

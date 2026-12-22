@@ -201,8 +201,6 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	get_tree().paused = was_paused
-	if is_instance_valid(game) and game is Node:
-		game.process_mode = Node.PROCESS_MODE_INHERIT
 
 func close() -> void:
 	if closing:

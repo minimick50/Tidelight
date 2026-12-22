@@ -38,6 +38,7 @@ func _place() -> void:
 	var back := Vector3(0, sin(deg_to_rad(-PITCH)), cos(deg_to_rad(-PITCH))) * dist
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.3
 	position = target + back + sh
+	Gfx.fit_shadows(dist)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active:

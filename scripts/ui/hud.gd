@@ -492,6 +492,8 @@ func dialog(title: String, width := 640, parch := true) -> VBoxContainer:
 	var holder := Control.new()
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_STOP
+	# a page always answers, even if it opens while the game is paused
+	holder.process_mode = Node.PROCESS_MODE_ALWAYS
 	dialog_layer.add_child(holder)
 	var d := ColorRect.new()
 	d.color = Color(0.01, 0.03, 0.05, 0.55)

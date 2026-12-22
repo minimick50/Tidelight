@@ -16,6 +16,20 @@ func run(m, mode: String) -> void:
 		await _boss_shot()
 	elif mode.begins_with("--test-flows"):
 		await _flows(mode.ends_with("=shots"))
+	elif mode.begins_with("--test-last="):
+		await _last_night(float(mode.substr("--test-last=".length())))
+	elif mode.begins_with("--test-monkey="):
+		var mk = load("res://scripts/test/monkey.gd").new()
+		add_child(mk)
+		await mk.run(main, mode.substr("--test-monkey=".length()))
+	elif mode.begins_with("--test-hitch"):
+		var hh = load("res://scripts/test/hitch.gd").new()
+		add_child(hh)
+		await hh.run(main)
+	elif mode.begins_with("--test-perf"):
+		var pf = load("res://scripts/test/perf.gd").new()
+		add_child(pf)
+		await pf.run(main)
 	elif mode.begins_with("--test-clicks"):
 		var ck = load("res://scripts/test/clicker.gd").new()
 		add_child(ck)
@@ -644,3 +658,37 @@ func _explore_test(mode: String) -> void:
 		g += 1
 	print("explore %s: brass %d->%d glass %d->%d charts %d->%d relics %s pets %s journal %d done %s" % [lid, before[0], G.state.brass, before[1], G.state.glass, before[2], G.state.charts, G.state.relics, G.state.pets, G.state.journal.size(), G.state.levels.get(lid, {}).get("done", [])])
 	print("world back in tree ", game.world.is_inside_tree(), " busy ", game.busy)
+
+# night 20 again from the newest saved morning, with the boss at a chosen health
+func _last_night(hp: float) -> void:
+	G.load_save(G.latest_save())
+	G.state.day = 20
+	main.start_game(false)
+	await _wait(1.0)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
+	var game: Game = main.game
+	while game.busy or game.hud.has_dialog():
+		_press_dialogs(game)
+		await _frames(2)
+	G.state.light = 1000
+	Engine.time_scale = 8.0
+	game.dir.leaked.connect(func(d): print("  reached the door: -", d))
+	game.begin_night()
+	var best := 999.0
+	var left := 0.0
+	var g := 0
+	while game.dir.phase != "won" and game.dir.phase != "lost" and g < 60000:
+		await _frames(1)
+		g += 1
+		for e in game.dir.enemies:
+			if is_instance_valid(e) and e.kind == "boss":
+				if not e.has_meta("tuned"):
+					e.set_meta("tuned", true)
+					print("  boss in play has ", e.maxhp)
+					e.maxhp = hp
+					e.hp = hp
+				best = e.remaining()
+				left = e.hp
+	Engine.time_scale = 1.0
+	print("BOSS hp ", hp, ": ", game.dir.phase, ", last seen ", snappedf(best, 0.1), " m from the door with ", int(left), " health")

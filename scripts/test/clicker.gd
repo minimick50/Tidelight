@@ -376,3 +376,135 @@ func run3(m) -> void:
 		await _wait(6.0)
 		await check("morning after %d" % d)
 	print("PAGES 3 DONE")
+
+# chapter 4: its evenings, Pell, the north, what to aim at, dark crystals and the beam by hand
+func run4(m) -> void:
+	main = m
+	get_window().size = Vector2i(1600, 900)
+	var sh = load("res://scripts/test/shooter.gd").new()
+	sh.main = main
+	add_child(sh)
+	sh._state(73, true)
+	G.state.glass = 90
+	G.state.brass = 9000
+	G.state.relics = Levels.RELICS.keys()
+	G.state.lighthouse = 4
+	await sh._begin()
+	var g = main.game
+	g.dir.phase = "day"
+	for d in range(61, 81):
+		G.state.day = d
+		g._briefing()
+		await check("evening %d" % d)
+	G.state.day = 78
+	for f in ["open_boat", "open_pets", "open_buildings", "_navigator_talks", "_rook_talks", "_pell_talks", "open_bench", "open_stones"]:
+		g.busy = false
+		G.state.boat_used = false
+		g.call(f)
+		await _wait(0.6)
+		await check(f)
+	for k in G.INVENT.size():
+		G.state.built.append(G.INVENT[k].two[k % 2].id)
+	G.state.woken = Levels.RELICS.keys()
+	for f in ["open_bench", "open_stones"]:
+		g.call(f)
+		await _wait(0.6)
+		await check(f + " with everything done")
+	G.state.built = []
+	G.state.woken = []
+	# Pell with the mouse, near and from the usual view
+	for near in [true, false]:
+		g.busy = false
+		if near:
+			g.rig.focus(g.diver.global_position, 30.0)
+		else:
+			g.look_home()
+		g.rig.snap()
+		await _wait(0.3)
+		await click(g.rig.unproject_position(g.diver.global_position + Vector3(0, 0.9, 0)))
+		await _wait(0.4)
+		print("page click Pell: ", "ok" if g.hud.has_dialog() else "PROBLEMS nothing opened")
+		g.hud.close_dialogs()
+		await _wait(0.2)
+	# a crystal bud
+	var buds: Array = g.wild.filter(func(w): return w.kind == "crystal_bud")
+	var had := int(G.state.glass)
+	if not buds.is_empty():
+		g.rig.focus(buds[0].pos, 34.0)
+		g.rig.snap()
+		await _wait(0.2)
+		await click(g.rig.unproject_position(buds[0].node.global_position + Vector3(0, 0.3, 0)))
+		await _wait(0.6)
+	print("page click a crystal bud: ", "ok" if int(G.state.glass) == had + 2 else "PROBLEMS glass %d -> %d of %d buds" % [had, int(G.state.glass), buds.size()])
+	# what a defence aims at, with the mouse
+	for p in g.world.pads:
+		if p.tower and p.tower.kind == "harpoon":
+			g.rig.focus(p.pos, 40.0)
+			g.rig.snap()
+			g.select_pad(-1)
+			await _wait(0.2)
+			await click(g.rig.unproject_position(p.pos + Vector3(0, 0.2, 0)))
+			await _wait(0.3)
+			await press("Aims at: nearest the door")
+			await _wait(0.3)
+			var saved: Array = G.state.towers.filter(func(t): return int(t.pad) == int(p.index))
+			print("page aims: ", "ok" if p.tower.aims == "tough" and str(saved[0].aims) == "tough" else "PROBLEMS aims at %s, saved %s" % [p.tower.aims, saved[0].get("aims", "?")])
+			break
+	for p in g.world.pads:
+		if int(p.index) < 27:
+			continue
+		g.select_pad(int(p.index))
+		await _wait(0.25)
+		var r: Rect2 = g.hud.ctx.get_global_rect()
+		print("page pad %d: " % int(p.index), "ok" if get_viewport().get_visible_rect().encloses(r) else "PROBLEMS off the screen %s" % r)
+	g.select_pad(-1)
+	g._update_actions()
+	await _wait(0.3)
+	var row: Rect2 = g.hud.main_btn.get_parent().get_global_rect()
+	print("page the buttons at the bottom: ", "ok" if get_viewport().get_visible_rect().encloses(row) else "PROBLEMS off the screen %s" % row)
+	main._chapter_done_note()
+	await check("chapter done")
+	for d in [65, 73, 79]:
+		G.state.day = d
+		g.dir.phase = "won"
+		G.state.light = 12
+		g.dir.stats = {"spawned": 190, "kills": 170, "leaked": 6, "light_lost": 19, "flares": 2, "snuffed": 13, "relit": 9, "fires": 24, "doused": 9, "netted": 44, "washed": 120, "hosed": 4, "rammed": 9, "tripped": 5,
+			"tolls": 9, "shards": 8, "shards_broken": 6, "finished": 7, "mended": 4000.0, "guarded": 5, "held_beam": 4, "stooped": 14, "mists": 5, "squids": 6, "boomed": 8,
+			"dmg": {"harpoon": 20000.0, "mortar": 15000.0, "net": 900.0, "bell": 2000.0, "lamp": 3000.0, "watch": 4000.0, "prism": 42500.0, "flare": 2000.0, "wave": 9000.0, "beam": 12000.0}}
+		g._on_night_won()
+		await _wait(6.0)
+		await check("morning after %d" % d)
+	# a real night: dark crystal broken by a click, and the beam held by the button
+	sh.queue_free()
+	var s2 = load("res://scripts/test/shooter.gd").new()
+	s2.main = main
+	add_child(s2)
+	s2._state(73, true)
+	G.state.lighthouse = 4
+	await s2._begin()
+	g = main.game
+	await s2._start_night()
+	g.dir._grow_shards(3)
+	await _wait(1.2)
+	print("page dark crystals: ", "ok" if g.dir.shards.size() >= 1 else "PROBLEMS none grew")
+	if not g.dir.shards.is_empty():
+		var s: Dictionary = g.dir.shards[0]
+		g.rig.focus(s.pos, 40.0)
+		g.rig.snap()
+		await _wait(0.2)
+		await click(g.rig.unproject_position(s.pos + Vector3(0, 0.6, 0)))
+		Engine.time_scale = 6.0
+		var n := 0
+		while s in g.dir.shards and n < 3000 and g.dir.phase == "night":
+			await get_tree().process_frame
+			n += 1
+		Engine.time_scale = 1.0
+		print("page the Keeper breaks it: ", "ok" if not s in g.dir.shards and int(g.dir.stats.get("shards_broken", 0)) == 1 else "PROBLEMS still there after %d frames" % n)
+	g.dir.mods.erase("blackout")
+	g.hud.refresh_beam()
+	await _wait(0.3)
+	print("page the beam button: ", "ok" if g.hud.beam_btn.visible and not g.hud.beam_btn.disabled else "PROBLEMS visible %s" % g.hud.beam_btn.visible)
+	await press(g.hud.beam_btn.text)
+	await _wait(0.4)
+	print("page the beam is held: ", "ok" if int(g.dir.stats.get("held_beam", 0)) == 1 else "PROBLEMS it is not")
+	print("PAGES 4 DONE")

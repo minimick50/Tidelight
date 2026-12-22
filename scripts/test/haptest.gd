@@ -26,7 +26,7 @@ func _walk(ex, p: Vector3, near := 1.6) -> bool:
 func run(m, only: String) -> void:
 	main = m
 	for lid in Levels.LIST if only == "" else [only]:
-		for k in Happening.KINDS + (["osk"] if lid == "gulls" else []):
+		for k in Happening.kinds_for(lid) + (["osk"] if lid == "gulls" else []):
 			var sh = load("res://scripts/test/shooter.gd").new()
 			sh.main = main
 			add_child(sh)

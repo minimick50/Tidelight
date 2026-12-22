@@ -19,6 +19,7 @@ const int MOST = 200;
 uniform vec4 table[1000];
 global uniform float g_night;
 global uniform float g_dusk;
+global uniform float g_under;
 instance uniform float flash = 0.0;
 instance uniform vec4 tint : source_color = vec4(1.0);
 instance uniform float corrupt = 0.0;
@@ -33,6 +34,15 @@ void vertex() {
 	number = clamp(int(floor(v)), 0, MOST - 1);
 	UV2.y = clamp((v - floor(v) - 0.05) / 0.9, 0.0, 1.0);
 	plain = COLOR;
+}
+
+
+// under the sea (g_under = 1): moving nets of sunlight on whatever faces up
+float sun_net(vec2 p) {
+	vec2 q = p * 0.115 + texture(t_fleck, p * 0.031 + TIME * 0.006).rg * 0.16;
+	float a = texture(t_fleck, q + vec2(TIME * 0.0085, TIME * 0.0042)).r;
+	float b = texture(t_fleck, q * 1.27 + vec2(-TIME * 0.0066, TIME * 0.0075) + 0.37).g;
+	return pow(clamp(1.0 - abs(a - b) * 5.5, 0.0, 1.0), 4.0);
 }
 
 void fragment() {
@@ -115,4 +125,9 @@ void fragment() {
 	// moonlight fills the shadows a little so nothing turns into a black hole; people and creatures get more of it
 	vec3 fill = c * mix(vec3(0.42, 0.62, 0.74), vec3(0.72, 0.66, 0.86), corrupt) * mix(0.10, mix(0.26, 0.42, corrupt), rim) * g_night;
 	EMISSION = e + fill + vec3(1.0, 0.9, 0.8) * flash * 0.6 + rc * fr * rim;
+	if (g_under > 0.0) {
+		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		EMISSION += c * vec3(0.72, 1.05, 1.0) * sun_net(wp.xz + wp.y * 0.4) * smoothstep(0.10, 0.8, up) * shade * 1.0 * g_under;
+	}
 }

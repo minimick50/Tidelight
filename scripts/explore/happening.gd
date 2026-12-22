@@ -48,7 +48,12 @@ static func choose(lid: String, st: Dictionary) -> String:
 		return ""
 	if lid == "gulls" and int(G.state.day) >= 17 and "tide_10" in G.state.get("journal", []) and not "gulls_osk" in st.get("done", []):
 		return "osk"
-	return KINDS[(int(st.visits) + Levels.LIST.find(lid) * 3) % KINDS.size()]
+	var l := kinds_for(lid)
+	return l[(int(st.visits) + Levels.LIST.find(lid) * 3) % l.size()]
+
+# nothing gets stranded on the sea bed, and there is no wind down there
+static func kinds_for(lid: String) -> Array:
+	return ["trail", "thief"] if Levels.DEFS[lid].has("under") else KINDS
 
 func setup(e, k: String) -> void:
 	ex = e

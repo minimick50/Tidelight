@@ -2,7 +2,7 @@ class_name Expedition
 extends Node3D
 # A day trip: the girl and the seal ashore on one of the islands in Levels. You walk her around
 # (WASD or click), search and dig, read what was left behind, relight old lanterns, open chests,
-# befriend creatures and fish, while the sun crosses the sky and the tide turns. When the light
+# turn crystals that send a beam of light on, befriend creatures and fish, while the sun crosses the sky and the tide turns. When the light
 # goes, or you choose to, they sail home with the bag.
 
 signal finished(result)
@@ -16,6 +16,7 @@ const SEA_COLOURS := {
 	"storm": {"deep": Color(0.02, 0.09, 0.15), "mid": Color(0.04, 0.17, 0.25), "shallow": Color(0.08, 0.29, 0.36), "bright": Color(0.20, 0.44, 0.48), "clearness": 0.7},
 	"misty": {"deep": Color(0.03, 0.17, 0.21), "mid": Color(0.06, 0.28, 0.32), "shallow": Color(0.13, 0.42, 0.43), "bright": Color(0.30, 0.58, 0.55), "clearness": 0.8},
 	"ruin": {"deep": Color(0.02, 0.24, 0.29), "mid": Color(0.03, 0.38, 0.40), "shallow": Color(0.08, 0.56, 0.52), "bright": Color(0.30, 0.76, 0.66)},
+	"north": {"deep": Color(0.02, 0.22, 0.32), "mid": Color(0.03, 0.38, 0.46), "shallow": Color(0.08, 0.58, 0.60), "bright": Color(0.36, 0.84, 0.80)},
 	"drowned": {"deep": Color(0.02, 0.10, 0.14), "mid": Color(0.04, 0.18, 0.23), "shallow": Color(0.08, 0.30, 0.33), "bright": Color(0.18, 0.44, 0.44), "clearness": 0.7},
 }
 
@@ -75,7 +76,9 @@ var warned := 0
 var rng := RandomNumberGenerator.new()
 var prompt_item = null
 var ambient: Array = []
-var life: Life
+var life                        # Life, or Deep in a place under the sea
+var under := false              # on the sea bed, in a helmet: no tide, no boat, and air instead of daylight
+var beams: Beams
 var happening: Happening
 var seal_tip := 0.0
 var tide_warned := false
@@ -91,6 +94,7 @@ func start(g, level_id: String) -> void:
 	hud = g.hud
 	id = level_id
 	def = Levels.DEFS[id]
+	under = def.has("under")
 	if not G.state.has("levels"):
 		G.state.levels = {}
 	if not G.state.levels.has(id):
@@ -103,6 +107,11 @@ func start(g, level_id: String) -> void:
 	var dl := Director.dusk_low(int(G.state.day))
 	tide_b = World.LOW_TIDE if dl else World.HIGH_TIDE
 	tide_a = World.HIGH_TIDE if dl else World.LOW_TIDE
+	if G.has_pet("ray"):
+		day_len += 60.0
+	if under:
+		tide_a = -30.0
+		tide_b = -30.0
 	tide = tide_a
 	fx_root = Node3D.new()
 	add_child(fx_root)
@@ -115,6 +124,10 @@ func start(g, level_id: String) -> void:
 	_people()
 	_items()
 	_hazards()
+	if def.has("beams"):
+		beams = Beams.new()
+		add_child(beams)
+		beams.setup(self)
 	_ambient_life()
 	ui = ExpUI.new()
 	ui.ex = self
@@ -131,11 +144,18 @@ func start(g, level_id: String) -> void:
 		add_child(happening)
 		happening.setup(self, hk)
 
+func _exit_tree() -> void:
+	if is_queued_for_deletion():
+		RenderingServer.global_shader_parameter_set("g_under", 0.0)
+
 func paused() -> bool:
 	return busy or ended or hud.has_dialog() or get_tree().paused
 
 func _environment() -> void:
 	sky = World.make_sky(self)
+	RenderingServer.global_shader_parameter_set("g_under", 1.0 if under else 0.0)
+	if under:
+		return
 	sea = Sea.new()
 	add_child(sea)
 	sea.setup("lvl_" + id, SEA_COLOURS.get(def.palette, {}))
@@ -239,6 +259,22 @@ func _ground() -> void:
 			"bell_frame":
 				for i in 3:
 					blocks.append([Vector2(p.x, p.z) + Vector2(cos(rot), -sin(rot)) * (i - 1) * 0.8, 0.7])
+			"town_house":
+				for i in 5:
+					for j in 4:
+						blocks.append([Vector2(p.x, p.z) + Vector2((i - 2) * 0.92, (j - 1.5) * 0.92).rotated(-rot) * s, 0.55 * s])
+			"town_tower":
+				for i in 4:
+					for j in 4:
+						blocks.append([Vector2(p.x, p.z) + Vector2((i - 1.5) * 0.95, (j - 1.5) * 0.95).rotated(-rot), 0.6])
+			"plinth":
+				blocks.append([Vector2(p.x, p.z), 1.75])
+			"well":
+				blocks.append([Vector2(p.x, p.z), 1.05])
+			"crystals":
+				blocks.append([Vector2(p.x, p.z), 1.25 * s])
+			"obelisk":
+				blocks.append([Vector2(p.x, p.z), 0.75])
 			"tree":
 				blocks.append([Vector2(p.x, p.z), 0.45 * s])
 			"column":
@@ -265,6 +301,10 @@ func _ground() -> void:
 					blocks.append([a2.lerp(b2, float(i) / 7.0), 0.35])
 	for b in def.get("blocks", []):
 		blocks.append([Vector2(b[0], b[1]), float(b[2])])
+	if def.has("under"):
+		blocks.append([Vector2(def.boat.x, def.boat.z), 1.35])
+	for s in def.get("beams", []):
+		blocks.append([s.p, 0.62])
 	_props()
 
 # things that come from other models: ships at anchor, boats pulled up, and the light of open fires
@@ -272,17 +312,31 @@ var afloat: Array = []
 var fire_lights: Array = []
 
 func _props() -> void:
+	var today := int(G.state.day)
 	for q in def.get("props", []):
+		if today < int(q.get("from", 0)) or today >= int(q.get("until", 9999)):
+			continue
 		var m := ModelLib.make(str(q.model))
+		for part in q.get("hide", []):
+			var pn := m.find_child(part, true, false)
+			if pn:
+				(pn as Node3D).visible = false
 		add_child(m)
+		if q.get("dim", false):
+			# only stone, for now
+			ModelLib.set_all(m, "glow_boost", 0.0)
 		var hh := Puppet._aabb(m).size.y
 		m.scale = Vector3.ONE * float(q.h) / maxf(hh, 0.1)
 		m.position = q.p
 		m.rotation.y = deg_to_rad(float(q.get("yaw", 0.0)))
+		var act: String = q.get("act", "idle")
 		for ap in m.find_children("*", "AnimationPlayer", true, false):
-			if ap.has_animation("idle"):
-				ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
-				ap.play("idle")
+			if ap.has_animation(act):
+				ap.get_animation(act).loop_mode = Animation.LOOP_LINEAR
+				ap.play(act)
+				if q.get("still", false):
+					ap.advance(0.1)
+					ap.pause()
 		if q.get("afloat", false):
 			afloat.append(m)
 		elif not q.get("free", false):
@@ -394,7 +448,12 @@ func _people() -> void:
 	boat = Puppet.new()
 	boat.position = bp
 	add_child(boat)
-	boat.setup(null, "boat_sail", 3.0, 0.0)
+	if under:
+		boat.position.y = height_at(bp.x, bp.z)
+		boat.setup(null, "diving_bell", 4.4, 0.8)
+		boat.face_moves = false
+	else:
+		boat.setup(null, "boat_sail", 3.0, 0.0)
 	boat.rotation_degrees.y = float(def.get("boat_yaw", 180.0))
 	var sp: Vector3 = def.start
 	sp.y = height_at(sp.x, sp.z)
@@ -402,6 +461,11 @@ func _people() -> void:
 	girl.position = sp
 	add_child(girl)
 	girl.setup(null, "girl", G.SPRITE_H.girl, 0.9)
+	if under:
+		# Pell's spare helmet, over everything
+		var hd := girl.model.find_child("head", true, false)
+		if hd:
+			hd.add_child(ModelLib.make("girl_helmet"))
 	seal = Puppet.new()
 	seal.position = sp + Vector3(1.0, 0, 0.6)
 	seal.position.y = height_at(seal.position.x, seal.position.z)
@@ -468,9 +532,9 @@ func _items() -> void:
 			_spawn({"t": kind, "p": Vector2(s[0], s[1])})
 
 const MODELS := {"salvage": "it_salvage", "glass": "it_glass", "dig": "it_dig", "chart": "it_chart", "note": "it_bottle",
-	"key": "it_key", "chest": "it_chest", "lantern": "it_lantern", "gather": "wild_urchin"}
+	"key": "it_key", "chest": "it_chest", "lantern": "it_lantern", "gather": "wild_urchin", "turn": "it_turntable"}
 const VERBS := {"salvage": "Search", "glass": "Pick up", "dig": "Dig", "fish": "Fish", "chart": "Take", "note": "Read",
-	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather"}
+	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn"}
 
 func _spawn(e: Dictionary) -> void:
 	var p2: Vector2 = e.p
@@ -485,6 +549,12 @@ func _spawn(e: Dictionary) -> void:
 		mname = "it_daymark"
 	if e.t == "lantern" and e.get("statue", false):
 		mname = "it_none"
+	if e.t == "lantern" and e.get("receiver", false):
+		mname = "it_receiver"
+		e["light_at"] = Vector3(0, 1.5, 0)
+	elif e.t == "lantern" and e.get("crystal", false):
+		mname = "it_crystal_lamp"
+		e["light_at"] = Vector3(0, 2.05, 0)
 	if e.get("kite", false):
 		mname = "it_kitepost"
 		e["light_at"] = Vector3(1.5, 4.7, -0.4)
@@ -493,7 +563,7 @@ func _spawn(e: Dictionary) -> void:
 		if e.t in ["pet", "gather"] and not mname.begins_with("it_"):
 			pup = Puppet.new()
 			n.add_child(pup)
-			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8, "wild_otter": 0.95, "helmcrab": 0.95}
+			var hh := {"wild_hermit": 0.85, "wavecrab": 0.9, "gull": 1.1, "pet_pebble_puffin": 0.8, "wild_heron": 1.4, "wild_spearcrab": 0.9, "wild_urchin": 0.8, "wild_otter": 0.95, "helmcrab": 0.95, "bellguard": 1.05, "wild_angler": 0.8}
 			pup.setup(null, mname, float(hh.get(mname, 0.9)) * (1.15 if e.t == "pet" else 1.0), 0.6)
 			pup.rotation.y = rng.randf_range(-0.6, 0.6)
 			e["pup"] = pup
@@ -534,7 +604,10 @@ func _spawn(e: Dictionary) -> void:
 		fs.radius = 0.13 if not (e.get("big", false) or e.get("statue", false)) else 0.22
 		fs.height = fs.radius * 2.4
 		fl.mesh = fs
-		fl.material_override = Fx.glow_mat(Color(1.0, 0.78, 0.42), 6.0)
+		fl.material_override = Fx.glow_mat(Color(1.0, 0.78, 0.42) if not e.get("crystal", false) else Color(0.80, 0.98, 1.0), 6.0 if not e.get("crystal", false) else 3.0)
+		if e.get("crystal", false):
+			ol.light_color = Color(1.0, 0.90, 0.70) if under else Color(0.72, 0.95, 1.0)
+			ol.omni_range = 11.0
 		fl.position = ol.position - Vector3(0, 0.1, 0)
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(fl)
@@ -569,7 +642,7 @@ func _spawn(e: Dictionary) -> void:
 func _set_lit(e: Dictionary, on: bool, instant := false) -> void:
 	e["lit"] = on
 	var ol: OmniLight3D = e.light
-	var energy := 2.2 if not e.get("statue", false) else 3.5
+	var energy := (2.2 if not e.get("statue", false) else 3.5) * (2.0 if e.get("crystal", false) else 1.0)
 	(e.flame as MeshInstance3D).visible = on and not e.get("kite", false)
 	if e.get("kite", false) and on:
 		_fly_kite(e, instant)
@@ -626,6 +699,11 @@ func _ambient_life() -> void:
 		keep_off.append((it.node as Node3D).position)
 	for b in blocks:
 		keep_off.append(Vector3(b[0].x, 0, b[0].y))
+	if under:
+		life = Deep.new()
+		add_child(life)
+		life.setup(self)
+		return
 	life = Life.new()
 	add_child(life)
 	life.setup({"kind": id, "rect": def.rect, "height": height_at, "tide": func(): return tide, "perches": Life.tops(self, spots),
@@ -639,12 +717,36 @@ func _daylight() -> void:
 		d = (0.15 - tday) / 0.15 * 0.35
 	elif tday > 0.7:
 		d = clampf((tday - 0.7) / 0.3, 0.0, 1.0) * 0.75
+	if under:
+		_deep_light()
+		return
 	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4), true)
 	life.set_light(0.0, d)
 
+# everything is blue down here, bluer the further off it is, and black where the ground falls away
+func _deep_light() -> void:
+	World.sky_light(sky, 0.0, 0.0)
+	var e: Environment = sky.env
+	var su: DirectionalLight3D = sky.sun
+	su.light_color = Color(0.62, 0.95, 0.98)
+	su.light_energy = 1.7
+	su.rotation_degrees = Vector3(-62, -28, 0)
+	e.ambient_light_color = Color(0.20, 0.56, 0.66)
+	e.ambient_light_energy = 1.35
+	e.ambient_light_sky_contribution = 0.0
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.015, 0.10, 0.15)
+	e.fog_light_color = Color(0.035, 0.24, 0.31)
+	e.fog_density = 0.0125
+	e.fog_height = -0.4
+	e.fog_height_density = 0.55
+	e.fog_sky_affect = 1.0
+
 func _apply_tide() -> void:
-	sea.set_level(tide)
 	RenderingServer.global_shader_parameter_set("g_tide", tide)
+	if under:
+		return
+	sea.set_level(tide)
 	boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
 	for m in afloat:
 		m.position.y = tide + sin(t * 0.9) * 0.05
@@ -653,6 +755,8 @@ func _apply_tide() -> void:
 		fire_lights[i].light_energy = 2.4 + sin(t * 11.0 + i * 2.0) * 0.35 + sin(t * 17.0 + i) * 0.25
 
 func tide_text() -> String:
+	if under:
+		return "Under forty feet of sea. The tide makes no difference down here."
 	var low_now := tide < (World.LOW_TIDE + World.HIGH_TIDE) * 0.5
 	var turning := tday > 0.3 and tday < 0.7
 	var after := "LOW" if tide_b < 0.0 else "HIGH"
@@ -795,6 +899,9 @@ func interact(it: Dictionary) -> void:
 		"gather":
 			_begin(it, 1.0, "Gathering")
 		"lantern":
+			if it.get("receiver", false):
+				ui.say("It is waiting for light from somewhere else.", 2.5)
+				return
 			if not _requirements(it):
 				return
 			_begin(it, 1.3, "Lighting")
@@ -819,6 +926,8 @@ func interact(it: Dictionary) -> void:
 						ap.get_animation("open").loop_mode = Animation.LOOP_NONE
 						ap.play("open")
 			_befriend(it)
+		"turn":
+			beams.turn(it)
 		"event":
 			if float(it.dur) > 0.0:
 				_begin(it, float(it.dur), "")
@@ -843,7 +952,7 @@ func _requirements(it: Dictionary) -> bool:
 		if missing > 0:
 			var txt: String = it.get("locked", "It won't open.")
 			if it.needs_lit.size() > 1:
-				txt += ("\n\n(%d of %d kites still on the ground.)" if def.has("gusts") else "\n\n(%d of %d lanterns still dark.)") % [missing, it.needs_lit.size()]
+				txt += ("\n\n(%d of %d kites still on the ground.)" if def.has("gusts") else ("\n\n(%d of %d crystals still dark.)" if under or def.has("beams") else "\n\n(%d of %d lanterns still dark.)")) % [missing, it.needs_lit.size()]
 			_note_dialog("Not Yet", txt)
 			return false
 	return true
@@ -1006,10 +1115,10 @@ func _light(it: Dictionary) -> void:
 				if str(l) in st.done:
 					sets += 1
 	if total > 1:
-		ui.say(("A lamp is up in the wind. (%d of %d)" if it.get("kite", false) else "A lantern burns again. (%d of %d)") % [sets, total], 3.0)
+		ui.say(("A lamp is up in the wind. (%d of %d)" if it.get("kite", false) else ("The crystal wakes. Something further up hums. (%d of %d)" if it.get("receiver", false) else "The lamp wakes, and the street with it. (%d of %d)" if it.get("crystal", false) else "A lantern burns again. (%d of %d)")) % [sets, total], 3.0)
 	else:
 		ui.say("The old lantern burns again.", 3.0)
-	ui.add_find("Flew a kite lamp" if it.get("kite", false) else "Lit an old lantern", Color(1.0, 0.85, 0.55))
+	ui.add_find("Flew a kite lamp" if it.get("kite", false) else ("Woke a crystal" if it.get("receiver", false) else "Woke a street lamp" if it.get("crystal", false) else "Lit an old lantern"), Color(1.0, 0.85, 0.55))
 
 func _open(it: Dictionary) -> void:
 	_mark(it)
@@ -1153,15 +1262,18 @@ func hit_by(h) -> void:
 		lost = maxi(lost, mini(5, int(bag.brass)))
 		bag.brass = int(bag.brass) - lost
 		fx.text(girl.position + Vector3(0, 1.8, 0), "-%d brass" % lost, Color(0.85, 0.6, 1.0), 22)
-		ui.say("A corrupted %s! She drops %d brass in the scramble." % [h.kind, lost], 3.0)
+		ui.say("%s! She drops %d brass in the scramble." % [_called(h.kind), lost], 3.0)
 	else:
-		ui.say("A corrupted %s! It knocks her flat." % h.kind, 3.0)
+		ui.say("%s! It knocks her flat." % _called(h.kind), 3.0)
 	cam.shake = 0.7
 	Audio.sfx("hurt")
 	fx.puff(girl.position + Vector3(0, 0.5, 0), Color(0.55, 0.3, 0.8, 0.8), 10, 0.6)
 	_cancel_action()
 	path.clear()
 	ui.refresh()
+
+static func _called(kind: String) -> String:
+	return {"suit": "An empty diving suit", "glassback": "A Glassback", "splinter": "A splinter of dark crystal", "raider": "A raider"}.get(kind, "A corrupted " + kind)
 
 func flash_light(pos: Vector3, radius: float, energy: float, col: Color, dur: float) -> void:
 	var l := OmniLight3D.new()
@@ -1182,12 +1294,12 @@ func ask_home() -> void:
 	for it in items:
 		if it.has("id") and it.t != "lantern":
 			left += 1
-	var v := hud.dialog("Sail Home?", 520)
-	var txt := "Load the bag into the boat and sail back to the lighthouse?"
+	var v := hud.dialog("Sail Home?" if not under else "Go Up?", 520)
+	var txt := "Load the bag into the boat and sail back to the lighthouse?" if not under else "Climb into the bell, tug the line, and go home with what is in the bag?"
 	if tday < 0.6:
-		txt += " There is still plenty of daylight."
+		txt += " There is still plenty of daylight." if not under else " There is still plenty of air."
 	v.add_child(UI.ink(txt, 20))
-	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home", func(): hud.close(v); end_trip("chose"), true)])
+	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home" if not under else "Go up", func(): hud.close(v); end_trip("chose"), true)])
 
 static func feather_k() -> float:
 	return 1.0 if not G.has_relic("feather") else (1.4 if G.woken("feather") else 1.15)
@@ -1208,7 +1320,8 @@ func _process(delta: float) -> void:
 	if not live:
 		return
 	t += delta
-	boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
+	if not under:
+		boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
 	if Engine.get_process_frames() % 12 == 0:
 		life.set_walkers([girl.position, seal.position])
 	for it in items:
@@ -1269,7 +1382,7 @@ func _physics_process(delta: float) -> void:
 		mv.z -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		mv.z += 1
-	var speed := SPEED
+	var speed := SPEED * (0.84 if under else 1.0)
 	var depth := tide - girl.position.y
 	if depth > 0.05:
 		speed *= 0.65
@@ -1304,6 +1417,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			_step(Vector3(d.x, 0, d.y).normalized() * s, true)
 	girl.position.y = height_at(girl.position.x, girl.position.z)
+	if under:
+		# long slow steps, with a float in every one
+		girl.alt = absf(sin(t * 3.4)) * 0.16 if path_i < path.size() or mv != Vector3.ZERO else move_toward(girl.alt, 0.0, delta * 0.5)
 	# a timed action (search, dig, light...)
 	if not action.is_empty():
 		action.t = float(action.t) + delta
@@ -1416,7 +1532,12 @@ func _seal(delta: float) -> void:
 		var sp := clampf(dist * 2.2, 0.0, 6.0) * delta
 		seal.position += d.normalized() * minf(sp, dist)
 	var gy := height_at(seal.position.x, seal.position.z)
-	if tide - gy > 0.25:
+	if under:
+		# in the water, where it belongs
+		seal.position.y = gy + 0.9 + sin(t * 1.7) * 0.18
+		if seal.tex_name != "seal_float":
+			seal.set_sprite("seal_float")
+	elif tide - gy > 0.25:
 		seal.position.y = tide - 0.3
 		if seal.tex_name != "seal_float":
 			seal.set_sprite("seal_float")
@@ -1464,16 +1585,19 @@ func _prompts() -> void:
 func _warnings() -> void:
 	if warned == 0 and tday > 0.75:
 		warned = 1
-		hud.show_banner("The Sun Is Low", "Start heading back to the boat", Color(1.0, 0.8, 0.5), 1.6)
+		if under:
+			hud.show_banner("The Air Is Getting Stale", "Start heading back to the bell", Color(0.6, 0.95, 1.0), 1.6)
+		else:
+			hud.show_banner("The Sun Is Low", "Start heading back to the boat", Color(1.0, 0.8, 0.5), 1.6)
 	if warned == 1 and tday > 0.92:
 		warned = 2
-		ui.say("The light is nearly gone!", 3.0)
+		ui.say("The light is nearly gone!" if not under else "The air is nearly gone!", 3.0)
 	if tday >= 1.0:
 		ended = true
 		_cancel_action()
-		var v := hud.dialog("The Light Is Going", 520)
-		v.add_child(UI.ink("The sun touches the sea. The girl whistles for the seal, and they row back to the boat with whatever is in the bag.", 20))
-		hud.button_row(v, [UI.button("Sail home", func(): hud.close(v); ended = false; end_trip("dusk"), true)])
+		var v := hud.dialog("The Light Is Going" if not under else "Up We Come", 520)
+		v.add_child(UI.ink("The sun touches the sea. The girl whistles for the seal, and they row back to the boat with whatever is in the bag." if not under else "Pell tugs the line three times, which means now. The girl holds on to the seal, and the bell carries them up into the light with whatever is in the bag.", 20))
+		hud.button_row(v, [UI.button("Sail home" if not under else "Up", func(): hud.close(v); ended = false; end_trip("dusk"), true)])
 	# a warning when the rising tide is about to cut her off
 	if not tide_warned and tide_b > tide_a and tday > 0.33 and tday < 0.6:
 		var gy := height_at(girl.position.x, girl.position.z)

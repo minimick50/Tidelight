@@ -9,7 +9,7 @@ extends Node3D
 #   today       a chart, bait, a rumour
 # G.state.wen holds it all. Like everything else it is saved at dawn, so going back to dawn undoes the day's shopping.
 
-const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38, 41, 44, 48, 51, 55, 58]
+const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38, 41, 44, 48, 51, 55, 58, 62, 65, 68, 72, 75, 79]
 const BERTH := Vector3(14.9, 0.0, 4.15)
 const WAY_IN := [Vector3(52.0, 0.0, 4.0), Vector3(27.0, 0.0, 2.4), Vector3(20.6, 0.0, 2.3), BERTH]
 const WAY_OUT := [Vector3(18.4, 0.0, 2.6), Vector3(26.0, 0.0, 2.2), Vector3(54.0, 0.0, 3.0)]
@@ -34,14 +34,16 @@ const GOODS := {
 	"buckets": {"name": "Fire Buckets", "pic": "ware_buckets", "sort": "night", "desc": "Fires on your defences burn out in half the time tonight.", "cost": {"glass": 3, "brass": 60}, "from": 22},
 	"anchors": {"name": "Spare Anchors", "pic": "ware_anchors", "sort": "night", "desc": "Anchor Mortars do 20% more damage tonight.", "cost": {"glass": 3, "brass": 70}, "from": 23},
 	"polish": {"name": "Lens Polish", "pic": "ware_polish", "sort": "night", "desc": "Beacon Lamps and Prism Towers burn 15% hotter tonight.", "cost": {"glass": 4, "brass": 90}, "from": 41},
+	"grease": {"name": "Pump Grease", "pic": "ware_grease", "sort": "night", "desc": "Tide Engines throw 20% more often tonight.", "cost": {"glass": 4, "brass": 90}, "from": 62},
+	"muffle": {"name": "Bell Muffler", "pic": "ware_muffle", "sort": "night", "desc": "Lowered on a long rope. Nothing hurries for the drowned bell tonight.", "cost": {"glass": 5, "brass": 120}, "from": 65},
 	"chart": {"name": "A Sea Chart", "pic": "ware_chart", "sort": "day", "desc": "+1 chart, for sailing to new waters.", "cost": {"glass": 2, "brass": 70}},
 	"bait": {"name": "Pot of Bait", "pic": "ware_bait", "sort": "day", "desc": "+2 fishing casts today.", "cost": {"brass": 45}},
 	"cullet": {"name": "Crate of Sea Glass", "pic": "ware_cullet", "sort": "day", "desc": "+6 sea glass, washed and sorted. Wen swears she picked it up herself.", "cost": {"brass": 420}, "from": 41},
 	"rumour": {"name": "A Rumour", "pic": "ware_rumour", "sort": "day", "desc": "Where to find something you have missed. Wen is never wrong.", "cost": {"glass": 2}},
 }
-const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}]
+const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}, {"brass": 1700, "glass": 7}, {"brass": 2000, "glass": 8}]
 const FIT := 0.06              # what each set of brass fittings adds to every defence's damage
-const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}, {"glass": 14, "brass": 160}, {"glass": 16, "brass": 200}]
+const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}, {"glass": 14, "brass": 160}, {"glass": 16, "brass": 200}, {"glass": 18, "brass": 260}, {"glass": 20, "brass": 320}]
 # she buys low and sells high, once each a visit, so trading back and forth only ever loses
 const SWAPS := {
 	"sell": {"give": {"glass": 3}, "get": {"brass": 60}},
@@ -67,6 +69,12 @@ const HELLO := {
 	51: "I went past Stormhead. I didn't stop. There's a doorstep up there with no door. I took my hat off to it, I couldn't tell you why.",
 	55: "I put my lamps out tonight before I'd even seen anything. Forty years at sea and I put my lamps out. You'll leave yours on, won't you? Good.",
 	58: "They've asked me to carry word to the other lights. I'm to say: watch the small one. If it's still lit on the sixty-first morning, light everything. No pressure, love.",
+	62: "Sixty-one mornings! I rang my bell the whole way here. Then something underneath rang back, so I stopped. Who's the large gentleman in the brass hat?",
+	65: "I've a thing here like a very big tea cosy. It's for a bell. I don't know whose bell, I bought it off a man who was in a hurry to stop hearing it.",
+	68: "Your new stone put every kettle on my boat in tune. I've had it going since Tuesday's island. I cried twice and sold eleven kettles.",
+	72: "An old lady waved me in to a beach this morning. Lovely smile. My grandmother told me about that smile. I've not been so rude to anybody in years.",
+	75: "I sailed between its legs, love. I thought it was a bridge. I said to myself, that's new, and then it took a step.",
+	79: "There's thirty-one lamps lit from here to the point, and every one of them is watching yours. I've told them it'll be there in the morning. I've never told a lie to thirty-one people at once, so don't you start me now.",
 }
 
 var game
@@ -290,6 +298,10 @@ func offers() -> Array:
 			turn.insert(1, "anchors")
 		if (kinds.has("lamp") or kinds.has("prism")) and d >= int(GOODS.polish.from):
 			turn.insert(1, "polish")
+		if kinds.has("wave") and d >= int(GOODS.grease.from):
+			turn.insert(1, "grease")
+		if Nights.has(d, "toll") and d >= int(GOODS.muffle.from) and not G.woken("tongue"):
+			night.append("muffle")
 		var mix: Dictionary = Nights.info(d).get("mix", {})
 		if d >= int(GOODS.buckets.from) and (mix.has("rowboat") or mix.has("brig")):
 			night.append("buckets")

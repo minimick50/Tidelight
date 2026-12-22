@@ -58,6 +58,10 @@ g_night={
 "value": 0.0
 }
 
+g_under={
+"type": "float",
+"value": 0.0
+}
 g_tide={
 "type": "float",
 "value": 0.0

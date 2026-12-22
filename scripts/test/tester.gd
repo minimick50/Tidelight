@@ -61,6 +61,8 @@ func run(m, mode: String) -> void:
 			await ck.run2(main)
 		elif mode.ends_with("=3"):
 			await ck.run3(main)
+		elif mode.ends_with("=4"):
+			await ck.run4(main)
 		else:
 			await ck.run(main)
 	elif mode.begins_with("--test-daybreak"):
@@ -583,6 +585,8 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 	var tried := {}
 	var shot_n := 0
 	var waited := false
+	if ex.beams != null:
+		await _solve_beams(game, ex)
 	while ex.live and not ex.ended and (Time.get_ticks_msec() - t0) * 0.001 < budget_s:
 		while game.hud.has_dialog() or ex.busy:
 			_auto_minigames(game)
@@ -593,7 +597,7 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 		for it in ex.items:
 			if tried.get((it.node as Node3D).get_instance_id(), 0) >= 2:
 				continue
-			if it.t == "lantern" and it.get("lit", false):
+			if it.t == "lantern" and (it.get("lit", false) or it.get("receiver", false)) or it.t == "turn":
 				continue
 			var d: float = (it.node as Node3D).position.distance_to(ex.girl.position)
 			if d < bd:
@@ -652,6 +656,50 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 	if ex.live and not ex.ended:
 		ex.end_trip("chose")
 	return res
+
+# which way each crystal has to point for a beam to get from here to one that is still dark
+func _beam_way(b: Beams, p: Vector2, y: float, d: Vector2, last, used: Array) -> Variant:
+	var hit := b._run(p, y, d, last)
+	if hit.it == null:
+		return null
+	if hit.it.t != "turn":
+		return {}
+	if hit.it.id in used:
+		return null
+	for k in 8:
+		var r: Variant = _beam_way(b, hit.it.p, hit.at.y, Beams.way(k), hit.it, used + [hit.it.id])
+		if r != null:
+			r[hit.it.id] = k
+			return r
+	return null
+
+func _solve_beams(game, ex) -> void:
+	for s in ex.beams.from:
+		var want: Variant = _beam_way(ex.beams, s.p, s.y, Beams.way(s.dir), null, [])
+		print("bot: crystals ", want)
+		if want == null:
+			print("PROBLEM: no way to turn the crystals so that the light arrives")
+			continue
+		for id in want:
+			var it = ex.items.filter(func(q): return q.get("id", "") == id)[0]
+			ex.go_to((it.node as Node3D).position)
+			var g := 0
+			while not ex.path.is_empty() and g < 1500:
+				await _frames(1)
+				g += 1
+			g = 0
+			while int(it.dir) != int(want[id]) and g < 9:
+				if game.hud.has_dialog():
+					_press_dialogs(game)
+				ex.interact(it)
+				await get_tree().create_timer(0.5).timeout
+				g += 1
+			if int(it.dir) != int(want[id]):
+				print("PROBLEM: could not turn ", id, " girl at ", ex.girl.position)
+		await get_tree().create_timer(0.6).timeout
+		_press_dialogs(game)
+	var dark: Array = ex.items.filter(func(q): return q.get("receiver", false) and not q.get("lit", false)).map(func(q): return q.id)
+	print("bot: crystals still dark ", dark)
 
 func _explore_test(mode: String) -> void:
 	var lid := "reef"

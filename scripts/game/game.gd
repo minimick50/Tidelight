@@ -304,9 +304,9 @@ const ROOK_SAYS := {
 	58: "I've tightened everything that turns and oiled everything that squeaks. If it still falls off, it wanted to.",
 	59: "The Keeper told me about Stormhead last night. All of it. I've been hitting this bracket ever since. It's a very flat bracket now.",
 	60: "If that thing has a lamp in it, it has a mounting. If it has a mounting, it has bolts. I'm bringing the big spanner.",
-	61: "That new man, Pell, let me try his helmet on. I couldn't lift my head for ten minutes. I want one.",
+	61: "That's my UNCLE! He went out for a loaf when I was four! I ran at him and he said, 'You've grown,' and let me try the helmet on. I couldn't lift my head for ten minutes. I want one.",
 	62: "The Tide Engine! It drinks the sea and spits it at people! It was a pump for the bilges until I gave it a face. Everything's better with a face.",
-	63: "Pell says there's a street down there with a shop in it. I've given him a list.",
+	63: "Uncle Pell says there's a street down there with a shop in it. I've given him a list. He's good with lists. Not with coming back, but good with lists.",
 	64: "I hit one of those black crystals with a file and the FILE broke. That was my good file. It's personal now.",
 	65: "If I'd made that bell I'd be proud, and then I'd go and hide under something.",
 	66: "An empty suit that walks. I took one apart in my head all night. There's nothing in there to take out.",
@@ -378,7 +378,7 @@ const PELL_SAYS := {
 	64: "The clear ones grow where the lamps used to be. The black ones grow where they went out. I've not told anybody that before. It didn't seem to help.",
 	65: "It's hung in a tower at the end of the high street. Nobody's pulling the rope. I looked. I didn't look for long.",
 	66: "We'd eight suits on the old crew, and we handed back eight. I know what I saw. I'd know my own patching anywhere.",
-	67: "Fire on the top of the water looks lovely from underneath. Like a sunset with legs.",
+	67: "Fire on the top of the water looks lovely from underneath. Like a sunset with legs. That letter? From the wife. No, no. Just the tide in my eyes.",
 	68: "You can hear your stone from the bottom, you know. All the little fish have turned to face it.",
 	69: "I don't hold with birds. Nothing should be up there. That's just my view.",
 	70: "King tide. I'll be going down in the big boots. If I'm not up by supper, start without me. If I'm not up by breakfast, eat mine.",
@@ -601,7 +601,7 @@ func _day_events() -> void:
 		await _scene_card("The Swell", "tides", "The wind has pushed deep water up the west side of the island. Things that swim can come in that way now, under the West Causeway's south side, and climb the ridge below the lighthouse. It is open at every tide.\n\nThe pad out in the water there was made for watching it.")
 	if d == 61 and not G.state.unlock_seen.has("diver"):
 		G.state.unlock_seen["diver"] = true
-		await _info_card("The Diver", "A brass helmet came up beside the dock this morning with a large man inside it. He took it off, said good morning, and asked if there was any chance of a cup of tea.\n\nHis name is Pell. He has walked along the bottom of every bay on this coast, and he has found something to the north that he would like somebody else to look at. Click him to hear what he thinks of tonight.", "diver", true)
+		await _info_card("The Diver", "A brass helmet came up beside the dock this morning with a large man inside it. He took it off, said good morning, and asked if there was any chance of a cup of tea.\n\nHis name is Pell. He is married to an aunt of Rook's, as it turns out, and he has been meaning to write. He has walked along the bottom of every bay on this coast, and he has found something to the north that he would like somebody else to look at. Click him to hear what he thinks of tonight.", "diver", true)
 	if d == 62 and not G.state.unlock_seen.has("north"):
 		G.state.unlock_seen["north"] = true
 		await _scene_card("The North", "north_arch", "The last of the cloud has lifted, and the old bridge goes somewhere after all: up a stair to a broken arch, with crystals growing out of the rock beside it. It is all that is left above the water of a town nobody remembers.\n\nCreatures will come down the North Road every night from now on, and it ends right behind the lighthouse. There are five new places to build. The small crystals can be picked every day for sea glass.")
@@ -1386,12 +1386,15 @@ func _on_knelt(p: Puppet, _yaw: float) -> void:
 	await get_tree().create_timer(2.6, false).timeout
 	if not is_instance_valid(p):
 		return
-	var f := p.model.find_child("flame", true, false)
-	if f:
-		(f as Node3D).visible = true
+	for n in ["flame", "eyelight"]:
+		var f := p.model.find_child(n, true, false)
+		if f:
+			(f as Node3D).visible = true
 	var m := p.model.find_child("lamp_at", true, false)
 	var at: Vector3 = (m as Node3D).global_position if m else p.position + Vector3(0, 2, 0)
 	world.set_light("firstlamp", at, 15.0, 6.0, Color(1.0, 0.72, 0.36))
+	# and the dark goes out of him
+	create_tween().tween_method(func(v: float): if is_instance_valid(p): p.dim(v, ["flame", "eyelight"]), 1.0, 0.0, 2.2)
 	fx.ring(p.position, 9.0, Color(1.0, 0.82, 0.45, 1.0), 1.4)
 	fx.sparks(at, Color(1.0, 0.85, 0.5))
 	Audio.sfx("light")

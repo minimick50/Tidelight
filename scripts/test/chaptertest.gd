@@ -2,7 +2,7 @@ extends Node
 # From the last night of one chapter into the next, and what the old end-of-chapter save does now.
 #   godot --headless --path . -- "--test-chapter=1"    night 20 into day 21, and a save from when chapter 1 was the end
 #   godot --headless --path . -- "--test-chapter=2"    night 40 into day 41, and the save from when chapter 2 was the end
-#   godot --headless --path . -- "--test-chapter=3"    night 60: the end of what there is
+#   ... 3 is night 60 into day 61, and 4 is night 80: the end of what there is
 var main
 var bad := 0
 func ok(what: String, yes: bool, extra := "") -> void:
@@ -23,7 +23,7 @@ func _win(sh) -> void:
 		for e in g.dir.enemies.duplicate():
 			if is_instance_valid(e) and not e.dead:
 				came[e.kind] = true
-				if e.kind in ["captain", "flagship", "hollow"]:
+				if e.kind in ["captain", "flagship", "hollow", "firstkeeper"]:
 					e.hurt(e.maxhp * 0.05, "tide")
 				elif e.remaining() < 30.0:
 					e.hurt(1e9, "tide")

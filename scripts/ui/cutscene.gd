@@ -62,6 +62,20 @@ const SCRIPTS := {
 		{"scene": "stormhead_lit", "text": "The Keeper climbed ninety-one steps with a box of matches, and did not come down until morning.", "from": [1.30, 0.03, 0.12], "to": [1.18, 0.0, 0.06]},
 		{"scene": "four_islands", "text": "Two lights on one shore. In the north, under the last of the cloud, something very old opens an eye.", "sub": "End of chapter 3", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
 	],
+	"chapter4": [
+		{"scene": "stormhead_lit", "text": "For the first time in thirty years there are two lights on this shore. They can be seen a long way off.", "from": [1.05, 0.0, 0.0], "to": [1.16, -0.03, 0.02], "music": "title"},
+		{"scene": "north_arch", "text": "Behind the lighthouse there is an old bridge that has never gone anywhere. The Keeper hangs his washing on it. The cloud at the end of it is getting thin.", "from": [1.20, 0.05, 0.02], "to": [1.05, -0.02, 0.0]},
+		{"scene": "north_night", "text": "Under the water beyond it something has begun to ring, and it is a bell, and nobody is pulling the rope.", "sub": "Chapter 4: The Drowned North", "from": [1.05, -0.04, 0.0], "to": [1.18, 0.03, 0.03]},
+	],
+	"boss4": [
+		{"scene": "first_keeper", "text": "He lit the first lamp on this coast. On the longest night of the year, somebody lit another one, out at sea, that looked just like it.", "from": [1.30, 0.02, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss"},
+		{"scene": "first_keeper", "text": "His whole town rowed towards the wrong one. He has been looking for his own light ever since.", "sub": "Break the dark off him. Make him look up.", "from": [1.60, 0.02, -0.12], "to": [1.42, 0.0, -0.06]},
+	],
+	"chapter_end4": [
+		{"scene": "first_keeper_lit", "text": "He went down on one knee in the road, and looked at the lamp for a long time. Then he held out his own.", "from": [1.18, 0.0, 0.03], "to": [1.05, 0.0, 0.0], "music": "victory"},
+		{"scene": "first_keeper_lit", "text": "The girl lit it. She had to stand on the seal.", "from": [1.42, 0.02, 0.10], "to": [1.28, 0.0, 0.05]},
+		{"scene": "north_arch", "text": "At dawn there were three lights on the shore, and one more, far out, where there is no land at all. It did not flicker.", "sub": "End of chapter 4", "from": [1.05, 0.0, 0.0], "to": [1.20, -0.03, 0.02]},
+	],
 }
 
 func play(id: String) -> void:

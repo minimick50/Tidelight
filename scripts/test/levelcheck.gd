@@ -95,8 +95,9 @@ func _ready() -> void:
 				q["len"] = float(pc.len)
 			if pc.has("r"):
 				q["r"] = [pc.r.x, pc.r.y]
-			if pc.has("broken"):
-				q["broken"] = true
+			for flag in ["broken", "sign"]:
+				if pc.has(flag):
+					q[flag] = true
 			pieces.append(q)
 		var ramps: Array = []
 		var cuts: Array = []
@@ -115,7 +116,7 @@ func _ready() -> void:
 		for v in ex.ground.src:
 			src.append(v)
 		dump[lid] = {"nx": ex.nx, "nz": ex.nz, "ox": ex.org.x, "oz": ex.org.y, "step": Levels.STEP, "h": hl, "src": src,
-			"palette": ex.def.palette, "pieces": pieces, "ramps": ramps, "blocks": blocks, "cuts": cuts, "keep": _keep_clear(ex)}
+			"palette": ex.def.palette, "under": ex.def.has("under"), "pieces": pieces, "ramps": ramps, "blocks": blocks, "cuts": cuts, "keep": _keep_clear(ex)}
 		ex.queue_free()
 	var f := FileAccess.open("res://blender/levels.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(dump))

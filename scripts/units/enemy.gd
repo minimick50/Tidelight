@@ -191,6 +191,10 @@ func setup(k: String, director: Director, day: int) -> void:
 	add_child(pup)
 	pup.setup(world, k, h, 0.0 if ship or k == "squid" else (0.9 if not fly else 0.6))
 	pup.set_param("corrupt", 0.0 if human else 1.0)
+	if k == "firstkeeper":
+		# not until somebody lights his lamp for him
+		_lose_part("flame")
+		_lose_part("eyelight")
 	if ship:
 		# the light of her own fires on the deck and the water
 		for q in {"rowboat": [[0.6, 1.1, 4.0, 1.6]], "brig": [[2.4, 2.4, 7.5, 3.2]], "flagship": [[4.4, 3.4, 10.0, 4.4], [-2.6, 3.0, 8.0, 2.6]]}[k]:

@@ -143,10 +143,35 @@ const LIST := {
 	"held": {"when": "night", "goal": "Kill an Anchor Squid",
 		"says": "Something had hold of the dock last night. It let go when I stamped. I would like it to let go for good.",
 		"thanks": "I've been up and down the dock. Nothing held on."},
+	# chapter 4
+	"north": {"when": "home", "goal": "Build on the north shore",
+		"says": "All my life I've had my back to the north. Now it has stairs. Put something up there that keeps its eyes open.",
+		"thanks": "I can turn my back on it again. That's a compliment."},
+	"aims": {"when": "home", "goal": "Change what a defence aims at",
+		"says": "They'll all shoot at the same crab if you let them. Have a word with one of the {many} about what to aim at.",
+		"thanks": "Sensible. I've told it well done."},
+	"buds": {"when": "home", "goal": "Pick {n} crystal buds in the north",
+		"says": "Those little crystals up north grow back every night. If they were cabbages I'd be a rich man. Pick me some.",
+		"thanks": "They taste terrible. The glass is very good, though."},
+	"shards": {"when": "night", "goal": "Break {n} dark crystals",
+		"says": "My arm aches, and I want it to ache more. Point me at the black ones tonight and I'll bring the big hammer.",
+		"thanks": "I haven't enjoyed breaking something so much since the good teapot."},
+	"trip": {"when": "night", "goal": "Trip up a Ramhead",
+		"says": "My mother had a goat that did that. You make a loud noise when it's running and it forgets about its feet.",
+		"thanks": "Just like the goat. She'd have been delighted."},
+	"terns": {"when": "night", "goal": "Bring down {n} Shard Terns",
+		"says": "They've had every pane out of the greenhouse. We don't have a greenhouse any more. Bring some of them down.",
+		"thanks": "I'm thinking of building another greenhouse. A small one. Out of wood."},
+	"suits": {"when": "night", "goal": "Finish an Empty Suit with light",
+		"says": "It isn't right, knocking them down and having them get up again. Put a light on one while it's lying there, and let it rest.",
+		"thanks": "Pell took his hat off. I didn't know it came off that fast."},
+	"steer": {"when": "night", "goal": "Hold the lighthouse beam yourself",
+		"says": "You've not had your hands on the lamp yet tonight. Go on. Everybody ought to, once. Mind, it's heavier than it looks.",
+		"thanks": "You held it steady. I watched it on the water. My first go looked like a drunk moth."},
 }
 
-const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster", "prism": "Prism Tower"}
-const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers"}
+const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster", "prism": "Prism Tower", "wave": "Tide Engine", "sing": "Singing Stone"}
+const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers", "wave": "Tide Engines", "sing": "Singing Stones"}
 
 const NEAR_LANTERN := 3.6       # as in Tower.near_lantern
 const BEND := 18.7              # how far the bend at the foot of the ridge is from the door, along the road
@@ -224,9 +249,10 @@ func new_day() -> void:
 	past_bend = 0
 	sent = {}
 	night = false
-	morning = {"built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
+	morning = {"aims": {}, "buds": _buds(), "built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
 	for tw in G.state.towers:
 		morning.towers[int(tw.pad)] = [str(tw.kind), int(tw.level)]
+		morning.aims[int(tw.pad)] = str(tw.get("aims", "front"))
 	_fresh_card()
 
 func choose(d: int) -> Dictionary:
@@ -376,12 +402,12 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 		"with":
 			var kinds: Array = []
 			for tw in G.state.towers:
-				if not str(tw.kind) in kinds:
+				if not str(tw.kind) in kinds and str(tw.kind) != "sing":
 					kinds.append(str(tw.kind))
 			if kinds.is_empty():
 				return {}
 			var kind: String = kinds[rng.randi() % kinds.size()]
-			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1, "prism": 6}[kind], "pay": {"brass": 40}, "w": 0.9}
+			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1, "prism": 6, "wave": 2}[kind], "pay": {"brass": 40}, "w": 0.9}
 		"skerries":
 			var out := _free_pads().filter(func(p): return int(p.zone) == 8)
 			return {"pay": {"brass": 40}, "w": 3.0} if G.zone_open(8) and not out.is_empty() and brass >= 70 else {}
@@ -414,6 +440,31 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 			return {"n": mini(n, 8), "pay": {"brass": 45}, "w": 1.8} if n >= 2 else {}
 		"held":
 			return {"pay": {"glass": 1}, "w": 2.4} if coming.has("squid") else {}
+		"north":
+			var out := _free_pads().filter(func(p): return int(p.zone) == 9)
+			return {"pay": {"brass": 40}, "w": 3.0} if G.zone_open(9) and not out.is_empty() and brass >= 70 else {}
+		"aims":
+			var kinds: Array = []
+			for tw in G.state.towers:
+				if str(tw.kind) in G.AIMERS and not str(tw.kind) in kinds:
+					kinds.append(str(tw.kind))
+			return {"what": kinds[rng.randi() % kinds.size()], "pay": {"brass": 25}, "w": 0.7} if d > G.AIM_DAY and not kinds.is_empty() else {}
+		"buds":
+			var n := _buds()
+			return {"n": n, "pay": {"brass": 30}, "w": 1.2} if G.zone_open(9) and n >= 2 else {}
+		"shards":
+			return {"n": 3, "pay": {"brass": 45}, "w": 2.6} if Nights.has(d, "shards") and not G.built("hammer") else {}
+		"trip":
+			var loud: bool = G.state.towers.any(func(t): return str(t.kind) in ["bell", "wave"])
+			return {"pay": {"glass": 1}, "w": 2.0} if int(coming.get("ramhead", 0)) >= 2 and loud else {}
+		"terns":
+			var n := int(int(coming.get("tern", 0)) * 0.5)
+			return {"n": mini(n, 10), "pay": {"brass": 45}, "w": 1.8} if n >= 4 else {}
+		"suits":
+			var lit: bool = G.state.towers.any(func(t): return str(t.kind) in ["lamp", "prism"])
+			return {"pay": {"glass": 1}, "w": 2.2} if int(coming.get("suit", 0)) >= 2 and lit else {}
+		"steer":
+			return {"pay": {"brass": 35}, "w": 1.4} if int(G.state.lighthouse) >= 4 and not Nights.has(d, "blackout") else {}
 	return {}
 
 # the defence that would help most tonight, out of the ones that can be paid for
@@ -451,6 +502,9 @@ func _isles(d: int) -> Array:
 
 func _wild_left() -> int:
 	return game.wild.filter(func(w): return w.kind in ["wild_urchin", "wild_spearcrab"]).size()
+
+func _buds() -> int:
+	return game.wild.filter(func(w): return w.kind == "crystal_bud").size()
 
 static func _is_done(lid: String, item: String) -> bool:
 	return item in G.state.levels.get(lid, {}).get("done", [])
@@ -577,6 +631,22 @@ func _count(q: Dictionary) -> int:
 			return int(sent.get("stormwing", 0)) if night else 0
 		"held":
 			return int(sent.get("squid", 0)) if night else 0
+		"north":
+			return _new_towers().filter(func(tw): return int(game.world.pads[int(tw.pad)].zone) == 9).size()
+		"aims":
+			return G.state.towers.filter(func(tw): return str(tw.kind) == str(q.what) and str(tw.get("aims", "front")) != str(morning.aims.get(int(tw.pad), "front"))).size()
+		"buds":
+			return int(morning.buds) - _buds()
+		"shards":
+			return int(st.get("shards_broken", 0))
+		"trip":
+			return int(st.get("tripped", 0))
+		"terns":
+			return int(sent.get("tern", 0)) if night else 0
+		"suits":
+			return int(st.get("finished", 0))
+		"steer":
+			return int(st.get("held_beam", 0))
 	return 0
 
 # defences that were not there this morning, or are a different kind now
@@ -666,7 +736,7 @@ func _pay(q: Dictionary) -> void:
 # By day a brass-edged card under the Tide and Tonight panels. At night and out on a trip only a slim
 # line, and only when there is something to be done about it there.
 const WIDE := 286.0
-const AT_NIGHT := ["build", "upgrade", "swap", "lantern", "east"]
+const AT_NIGHT := ["build", "upgrade", "swap", "lantern", "east", "north", "golden", "skerries", "aims"]
 const ON_TRIPS := ["fish", "two_fish"]
 
 var card: PanelContainer

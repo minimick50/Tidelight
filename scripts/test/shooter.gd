@@ -10,6 +10,8 @@ extends Node
 #   met   all   every creature met; everything found, befriended and woken
 #   eye=x,y,z,tx,ty,tz[,fov]   a camera of its own, standing at one point and looking at another (for story pictures)
 #   put=model,x,y,z,size,yaw   stand a model somewhere, with a warm light in it if its name starts with lighthouse
+#   who=model,x,z,size,yaw[,pose]   stand somebody on the ground, alive (on a trip too)
+#   kneel=1              the First Keeper, wherever he has been put with spawn, goes down on one knee with his lamp lit
 #   bars=off             no health bars
 #   follow=girl|enemy|boss|none
 #   tday=0..1            time of day on a trip    tide=low|high
@@ -131,6 +133,22 @@ func _step(key: String, val: String) -> void:
 				l.light_energy = 6.0
 				l.position = m.position + Vector3(0.0, 7.4 * float(a[4]), 0.0)
 				game.world.add_child(l)
+		"who":
+			var there = _ex() if _ex() else game.world
+			var p := Puppet.new()
+			p.position = Vector3(float(a[1]), there.height_at(float(a[1]), float(a[2])) if _ex() else there.ground_y(float(a[1]), float(a[2])), float(a[2]))
+			there.add_child(p)
+			p.setup(null, a[0], float(a[3]), 0.7)
+			p.face_moves = false
+			p.body.rotation_degrees.y = float(a[4])
+			if a.size() > 5:
+				p.pose = a[5]
+		"kneel":
+			for e in game.dir.enemies.duplicate():
+				if e.kind == "firstkeeper":
+					e.pup.body.rotation_degrees.y = float(a[1]) if a.size() > 1 else e.pup.body.rotation_degrees.y
+					game.dir._kneels(e)
+					e.visible = false
 		"eye":
 			var e := Camera3D.new()
 			e.fov = float(a[6]) if a.size() > 6 else 40.0

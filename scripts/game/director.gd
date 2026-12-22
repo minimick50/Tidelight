@@ -848,6 +848,8 @@ func rate_k(tw: Tower) -> float:
 	var k := 1.0
 	if has_mod("storm") and (tw.kind == "harpoon" or tw.kind == "watch"):
 		k = 1.15
+	if tw.kind == "wave" and Trader.on("grease"):
+		k *= 0.8
 	if tw.kind == "bell" and Trader.on("rope"):
 		k = 0.8
 	if G.built("cups") and (has_mod("storm") or has_mod("gale")):
@@ -1151,7 +1153,7 @@ func toll() -> void:
 	Audio.sfx("toll")
 	cam.shake = maxf(cam.shake, 0.25)
 	tolled.emit()
-	if G.woken("tongue"):
+	if G.woken("tongue") or Trader.on("muffle"):
 		return
 	hurry = 2.2 if G.has_relic("tongue") else 4.4
 	for e in enemies:
@@ -1289,7 +1291,7 @@ func _kneels(e: Enemy) -> void:
 	p.face_moves = false
 	p.body.rotation.y = e.pup.body.rotation.y
 	p.pose = "kneel"
-	for n in ["crust1", "crust2", "crust3", "flame"]:
+	for n in ["crust1", "crust2", "crust3", "flame", "eyelight"]:
 		var m := p.model.find_child(n, true, false)
 		if m:
 			(m as Node3D).visible = false

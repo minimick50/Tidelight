@@ -11,6 +11,7 @@ from towers import beam, bolt, wave, lashing, around, star, plinth, rail, pennan
 from towers2 import anchor, wheel, swag
 from north import crystal, cluster, hewn, DARK
 
+
 kit.PAL.update({
 	"sea_glass":  ((0.120, 0.420, 0.560), 0.08, 0.10, (0.05, 0.42, 0.70), 0.55, 0.0),
 	"sea_glass_mid": ((0.230, 0.620, 0.760), 0.08, 0.10, (0.10, 0.62, 0.90), 0.80, 0.0),
@@ -647,7 +648,50 @@ def dark_shard():
 	export("dark_shard", ao_dist=0.3)
 
 
-ALL = {"wave_1": lambda: tide_engine(1), "wave_2": lambda: tide_engine(2), "wave_3": lambda: tide_engine(3), "sing_1": lambda: singing_stone(1), "sing_2": lambda: singing_stone(2), "sing_3": lambda: singing_stone(3),
+def ware_grease():
+	"""a tub of pump grease with the paddle in it, and the brass gun that puts it where it is wanted"""
+	reset(720)
+	p = "base"
+	part(p)
+	lathe(p, "enamel", [(0.0, 0.0), (0.27, 0.0), (0.30, 0.03), (0.32, 0.34), (0.335, 0.36), (0.30, 0.37), (0.285, 0.30), (0.0, 0.30)], (-0.14, 0.06, 0.0), n=26)
+	for z_ in (0.08, 0.28):
+		torus(p, "brass", 0.305 + z_ * 0.05, 0.014, (-0.14, 0.06, z_), seg=28, segr=5)
+	lathe(p, "yellow_pale", [(0.285, 0.0), (0.24, 0.05), (0.14, 0.09), (0.05, 0.075), (0.0, 0.10)], (-0.14, 0.06, 0.30), n=18)
+	slab(p, "wood", [V(-0.12, 0.02, 0.32), V(-0.02, -0.02, 0.56), V(0.05, -0.05, 0.72)], (0.3, -1, 0.2), [0.12, 0.05, 0.055], 0.03, 0.0)
+	a, b = V(0.10, -0.32, 0.085), V(0.52, -0.10, 0.085)
+	tube(p, "brass", [a, b], 0.075, n=14)
+	for f in (0.0, 0.32, 1.0):
+		q = a.lerp(b, f)
+		tube(p, "brass_old", [q - (b - a).normalized() * 0.02, q + (b - a).normalized() * 0.02], 0.088, n=14)
+	tube(p, "brass", [b, b + (b - a).normalized() * 0.10, b + (b - a).normalized() * 0.22 + V(0, 0, 0.03)], 0.022, n=7)
+	tube(p, "iron", [a, a - (b - a).normalized() * 0.16], 0.018, n=6)
+	tube(p, "wood_dark", [a - (b - a).normalized() * 0.16 + V(-0.05, 0.09, 0), a - (b - a).normalized() * 0.16 - V(-0.05, 0.09, 0)], 0.032, n=8)
+	export("ware_grease")
+
+
+def ware_muffle():
+	"""a tea cosy for a bell: quilted canvas, stuffed with wool, with a drawstring"""
+	reset(721)
+	p = "base"
+	part(p)
+	prof = [(0.0, 0.86), (0.10, 0.855), (0.21, 0.79), (0.275, 0.64), (0.31, 0.44), (0.37, 0.24), (0.45, 0.10), (0.46, 0.05), (0.40, 0.03), (0.0, 0.10)]
+	lathe(p, "canvas_teal", prof, n=30)
+	n = 9
+	for k in range(n):
+		a = k * 6.283 / n
+		tube(p, "brass", [around(r + 0.012, a, z) for r, z in prof[1:8]], 0.012, n=5)
+		for j, (r, z) in enumerate(((0.245, 0.72), (0.300, 0.52), (0.345, 0.32), (0.42, 0.155))):
+			sphere(p, "canvas_teal", 1.0, around(r - 0.035, a + 6.283 / n / 2, z), scale=(0.115 + j * 0.02, 0.115 + j * 0.02, 0.10), seg=9, rings=6)
+	torus(p, "rope", 0.455, 0.026, (0, 0, 0.055), seg=34, segr=6)
+	for sx in (-1, 1):
+		tube(p, "rope", [V(sx * 0.06, -0.47, 0.06), V(sx * 0.14, -0.56, 0.03), V(sx * 0.27, -0.60, 0.02), V(sx * 0.36, -0.53, 0.02)], 0.022, n=6)
+		sphere(p, "rope", 0.036, (sx * 0.38, -0.52, 0.03), seg=7, rings=5)
+	torus(p, "rope", 0.09, 0.026, (0, 0, 0.93), rot=(90, 0, 24), seg=18, segr=6)
+	sphere(p, "brass", 0.05, (0, 0, 0.865), seg=10, rings=7)
+	export("ware_muffle")
+
+
+ALL = {"ware_grease": ware_grease, "ware_muffle": ware_muffle, "wave_1": lambda: tide_engine(1), "wave_2": lambda: tide_engine(2), "wave_3": lambda: tide_engine(3), "sing_1": lambda: singing_stone(1), "sing_2": lambda: singing_stone(2), "sing_3": lambda: singing_stone(3),
 	"diver": diver, "bellguard": bellguard, "wild_ray": sea_ray, "wild_angler": angler, "north_gate": gate, "north_pillars": pillars, "north_crystals": crystals, "crystal_bud": bud, "dark_shard": dark_shard}
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]

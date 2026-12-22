@@ -14,7 +14,7 @@ const SPOTS := [
 ]
 const KINDS := ["crate", "barrel", "net", "crate", "lantern", "net", "barrel"]
 const NAMES := {"crate": "a crate", "barrel": "a cask", "net": "glass floats in a net", "lantern": "a lost lantern", "bottle": "a bottle with a letter in it", "tin": "a map tin"}
-const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19, 22, 24, 27, 30, 33, 37, 41, 43, 46, 49, 52, 54, 57]
+const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19, 22, 24, 27, 30, 33, 37, 41, 43, 46, 49, 52, 54, 57, 62, 64, 67, 69, 72, 75, 78]
 const SIZE := 1.4
 
 # in the order they come ashore
@@ -69,6 +69,20 @@ const LETTERS := {
 		"I pulled him out of the water. I don't know why. He sat in the bottom of my boat and asked what day it was, and then he asked if the light at Stormhead was lit. I said there is no light at Stormhead. He cried like a man who has put down something heavy."},
 	"tide_25": {"title": "One Line, No Name", "paper": "torn", "hand": "captain", "text":
 		"K. It still has my key in it, and your lamp. It will come to the light it knows. Leave yours on. - C."},
+	"tide_26": {"title": "Osk Turns His Chair Round", "paper": "letter", "hand": "keeper", "text":
+		"Two! I looked away and I pinched myself and I looked back and there were still two. I used to look at one light with my porridge. Now I have to choose, and the porridge goes cold. I have never been so pleased about cold porridge. - Osk"},
+	"tide_27": {"title": "Pim Is Nearly Packed", "paper": "copy", "hand": "girl", "text":
+		"Gran says we are coming on Thursday but she has not said which one. Do you have a spare bed or shall I bring the bath? I can row it now. The button's brother says hello. He does not say much."},
+	"tide_28": {"title": "Aunt Pell, Concerning Her Husband", "paper": "log", "hand": "emm", "text":
+		"So he has turned up. He went out for a loaf in the year of the big herring. Tell him the table is still laid and I have moved the cat off his chair. Is he wearing the thick socks? Do not tell him I asked about the socks."},
+	"tide_29": {"title": "The Cook Does Not Like a Harbour", "paper": "damp", "hand": "captain", "text":
+		"Came on a harbour that is on no chart. Deep water, good steps, a big clear lamp and not a soul about. The bosun said it was perfect. Thirty years at sea and I have never seen a perfect harbour. I put the helm over. He is not speaking to me."},
+	"tide_30": {"title": "From the One Who Left the Fire", "paper": "burnt", "hand": "diary", "text":
+		"Nine ships saw a light in the north, and every man aboard thought it was home. Four came back. They are not coming for your lamp, they are only running. The old Captain is with me. He mends nets now, and he is careful with it. I think somebody taught him to be careful, once."},
+	"tide_31": {"title": "From the Coast Watch, Counting", "paper": "letter", "hand": "keeper", "text":
+		"To all lights still burning: we are thirty-one. In the spring we were nine. We do not know what you did, small one, but people keep going up their own stairs with a can of oil. Something very tall was seen walking away from Saint Orrin's. Nobody would blame you for shutting the door."},
+	"tide_32": {"title": "To K., in the Same Hand as Before", "paper": "torn", "hand": "captain", "text":
+		"K. I have heard who is coming down to you. We used to ask each other that, do you remember, who taught the first one? He is only a keeper that somebody took a lamp from. I know what that does. When you have stopped him, do not put him out. Give him a light. - C."},
 }
 
 var game

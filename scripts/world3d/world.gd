@@ -331,7 +331,10 @@ func _roads() -> void:
 					add_child(b)
 					_zone_add(int(r.zone), b)
 					if last_post.has(sgn):
-						Models.rope(last_post[sgn] + Vector3(0, 0.45, 0), bp + Vector3(0, 0.45, 0), b.get_parent())
+						var hung := Node3D.new()
+						add_child(hung)
+						_zone_add(int(r.zone), hung)
+						Models.rope(last_post[sgn] + Vector3(0, 0.45, 0), bp + Vector3(0, 0.45, 0), hung)
 					last_post[sgn] = bp
 
 # is there a kerb wall at this place beside a road? Not where the plaza, the west platform or a gun platform joins it,

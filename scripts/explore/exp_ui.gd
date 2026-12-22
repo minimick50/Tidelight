@@ -106,7 +106,7 @@ func _ready() -> void:
 	swim_btn.tooltip_text = "The tide has cut her off. The seal tows her back to the landing beach (costs some daylight)."
 	swim_btn.visible = false
 	bottom.add_child(swim_btn)
-	home_btn = UI.button("Sail Home", func(): ex.ask_home(), true, 180)
+	home_btn = UI.button("Sail Home" if not ex.under else "Go Up", func(): ex.ask_home(), true, 180)
 	home_btn.custom_minimum_size.y = 50
 	bottom.add_child(home_btn)
 	# messages
@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 	sun_bar.value = 1.0 - ex.tday
 	var left: float = maxf(0.0, (1.0 - ex.tday) * ex.day_len)
 	var when := "Morning" if ex.tday < 0.3 else ("Midday" if ex.tday < 0.6 else ("Afternoon" if ex.tday < 0.85 else "Sunset"))
-	sun_lbl.text = "%s. About %d:%02d of daylight left." % [when, int(left) / 60, int(left) % 60]
+	sun_lbl.text = "%s. About %d:%02d of daylight left." % [when, int(left) / 60, int(left) % 60] if not ex.under else "Air for about %d:%02d." % [int(left) / 60, int(left) % 60]
 	tide_lbl.text = ex.tide_text()
 	oil_bar.value = ex.oil / 100.0
 	if msg_t > 0.0:

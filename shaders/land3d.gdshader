@@ -28,6 +28,7 @@ uniform float shade_depth = 1.0;      // how dark the cracks go
 
 global uniform float g_tide;
 global uniform float g_night;
+global uniform float g_under;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -39,6 +40,15 @@ void vertex() {
 
 float lum(vec3 c) {
 	return dot(c, vec3(0.3, 0.6, 0.1));
+}
+
+
+// under the sea (g_under = 1): moving nets of sunlight on whatever faces up
+float sun_net(vec2 p) {
+	vec2 q = p * 0.115 + texture(t_fleck, p * 0.031 + TIME * 0.006).rg * 0.16;
+	float a = texture(t_fleck, q + vec2(TIME * 0.0085, TIME * 0.0042)).r;
+	float b = texture(t_fleck, q * 1.27 + vec2(-TIME * 0.0066, TIME * 0.0075) + 0.37).g;
+	return pow(clamp(1.0 - abs(a - b) * 5.5, 0.0, 1.0), 4.0);
 }
 
 void fragment() {
@@ -147,4 +157,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.25;
 	// moonlight picks out the edges so the cliffs never turn into black holes
 	EMISSION = (c * vec3(0.30, 0.52, 0.66) * 0.10 + vec3(0.05, 0.10, 0.13) * chip * 0.25) * g_night * s;
+	if (g_under > 0.0) {
+		EMISSION += c * vec3(0.72, 1.05, 1.0) * sun_net(p.xz + p.y * 0.4) * smoothstep(0.15, 0.8, n.y) * s * 1.15 * g_under;
+	}
 }

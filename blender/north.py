@@ -882,6 +882,12 @@ def firstkeeper():
 	X = Matrix.Translation(hc + V(0, -0.05, 0.02)) @ Euler((math.radians(-27), 0, 0)).to_matrix().to_4x4() @ Matrix.Scale(1.30, 4) @ Matrix.Translation(-hc)
 	for bm, _, _ in P(hd).chunks[h0:]:
 		bmesh.ops.transform(bm, matrix=X, verts=bm.verts)
+	# his eyes, once somebody has lit his lamp
+	part("eyelight", "head", (0, 0, hip + 2.36))
+	for sx in (-1, 1):
+		sphere("eyelight", "window", 1.0, hc + V(sx * 0.155, -0.404, 0.066), scale=(0.074, 0.036, 0.046), seg=10, rings=7)
+	for bm, _, _ in P("eyelight").chunks:
+		bmesh.ops.transform(bm, matrix=X, verts=bm.verts)
 	# arms. The left is a fist; the right holds the lamp out in front of him
 	for sd, nm in ((-1, "L"), (1, "R")):
 		sh = V(sd * 0.90, 0.02, hip + 1.46)
@@ -930,6 +936,12 @@ def firstkeeper():
 	# the flame somebody lights in it at the end
 	part("flame", "lamp", (lh.x, lh.y, z0 + 0.20))
 	lathe("flame", "glass_hot" if "glass_hot" in kit.PAL else "glass", [(0.0, 0.0), (0.10, 0.06), (0.125, 0.16), (0.085, 0.30), (0.030, 0.42), (0.0, 0.47)], (lh.x, lh.y, z0 + 0.18), n=12)
+	for k in range(8):
+		a, a1 = k * 6.283 / 8 + 0.39 + 0.03, (k + 1) * 6.283 / 8 + 0.39 - 0.03
+		for r0_, z0_, r1_, z1_ in ((0.232, 0.15, 0.262, 0.42), (0.262, 0.42, 0.222, 0.70)):
+			bm = bmesh.new()
+			bm.faces.new([bm.verts.new(V(lh.x + math.cos(m) * r_, lh.y + math.sin(m) * r_, z0 + z_)) for m, r_, z_ in ((a, r0_, z0_), (a1, r0_, z0_), (a1, r1_, z1_), (a, r1_, z1_))])
+			kit._put("flame", bm, "window", (0, 0, 0), (0, 0, 0), 1.0, False)
 	# the crust: three growths of dark crystal the defences have to break off him, each a part of its own
 	part("crust1", "body", (0, 0.3, hip + 1.6))
 	k1 = "crust1"

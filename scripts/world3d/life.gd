@@ -29,6 +29,8 @@ const MIX := {
 		"leap": Vector2(9, 22), "far": Vector2(35, 90), "near": 1.0, "jelly_day": 0.0},
 	"stormhead": {"gulls": 2, "flies": 0, "darts": 0, "shoals": 3, "crabs": 4, "jellies": 5, "sparks": 10,
 		"leap": Vector2(22, 48), "far": Vector2(60, 140), "near": 1.4, "jelly_day": 0.3},
+	"stair": {"gulls": 5, "flies": 10, "darts": 4, "shoals": 5, "crabs": 5, "jellies": 6, "sparks": 40,
+		"leap": Vector2(12, 28), "far": Vector2(40, 100), "near": 1.0, "jelly_day": 0.5},
 }
 const FISH_IN := Vector2i(13, 21)    # fish in a shoal
 const DRY := -0.55                   # ground above this is no water for fish at low tide

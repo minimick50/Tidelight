@@ -11,6 +11,8 @@ static func open(g: Game) -> void:
 	var day := int(G.state.day)
 	var made: Array = []
 	var next := 0
+	var shown := 0
+	var waiting := 0
 	for i in G.INVENT.size():
 		var step: Dictionary = G.INVENT[i]
 		if G.invented(i) != "":
@@ -18,16 +20,30 @@ static func open(g: Game) -> void:
 				if G.built(o.id):
 					made.append(o)
 		elif day >= int(step.day):
-			_choice(g, v, step)
+			# more than three pairs at once is more than the page can hold
+			if shown < 3:
+				_choice(g, v, step)
+				shown += 1
+			else:
+				waiting += 1
 		elif next == 0:
 			next = int(step.day)
+	if waiting > 0:
+		v.add_child(UI.ink("%s waiting for you to choose from these first." % ("One more pair is" if waiting == 1 else "%d more pairs are" % waiting), 17, "Alegreya"))
 	if next > 0:
 		v.add_child(UI.ink("She will have two more ideas on day %d." % next, 17, "Alegreya"))
 	if not made.is_empty():
 		v.add_child(UI.title("Built", 22, Color(0.35, 0.2, 0.06)))
+		var grid := GridContainer.new()
+		grid.columns = 1 if made.size() < 5 else 2
+		grid.add_theme_constant_override("h_separation", 26)
+		grid.add_theme_constant_override("v_separation", 6)
+		v.add_child(grid)
 		for o in made:
-			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 10)
+			var h: BoxContainer = HBoxContainer.new() if grid.columns == 1 else VBoxContainer.new()
+			h.add_theme_constant_override("separation", 10 if grid.columns == 1 else -2)
+			h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.custom_minimum_size.x = 380.0
 			var n := UI.ink(o.name, 19, "AlegreyaSans-Bold")
 			n.custom_minimum_size.x = 210
 			n.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -35,7 +51,7 @@ static func open(g: Game) -> void:
 			var d := UI.ink(o.desc, 17)
 			d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(d)
-			v.add_child(h)
+			grid.add_child(h)
 	g.hud.button_row(v, [UI.button("Close", func(): g.hud.close(v), true, 160)])
 
 static func _choice(g: Game, v: VBoxContainer, step: Dictionary) -> void:

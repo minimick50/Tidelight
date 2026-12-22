@@ -197,6 +197,12 @@ func set_param(p: String, v) -> void:
 	if model:
 		ModelLib.set_all(model, p, v)
 
+# how brightly everything in it that shines does so, but for the parts named
+func dim(v: float, but := []) -> void:
+	for mi in model.find_children("*", "GeometryInstance3D", true, false) if model else []:
+		if not str(mi.name) in but:
+			(mi as GeometryInstance3D).set_instance_shader_parameter("glow_boost", v)
+
 func play_once(a: String) -> void:
 	if anim and anim.has_animation(a):
 		anim.stop()

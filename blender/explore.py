@@ -828,6 +828,8 @@ import pieces2
 PIECES.update(pieces2.TABLE)
 import pieces3
 PIECES.update(pieces3.TABLE)
+import pieces4
+PIECES.update(pieces4.TABLE)
 pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
 
 
@@ -1003,6 +1005,7 @@ def place_pieces(isle, own):
 		elif fn or kind in PIECES:
 			pc = Piece(name, x, z, q["rot"], q["s"])
 			pc.isle = isle
+			pc.sign = q.get("sign", False)
 			(fn or PIECES[kind])(pc)
 		else:
 			print("no piece", kind)
@@ -1059,7 +1062,8 @@ def level(lid, fast=False):
 	whole = BVHTree.FromPolygons(av, ap)
 	bare_ = BVHTree.FromPolygons(*join((sv, sp), (rv, rp)))
 	x1, z1 = L.ox + (L.nx - 1) * L.st, L.oz + (L.nz - 1) * L.st
-	N.water_map("lvl_" + lid, whole, (L.ox - 6, L.oz - 6, x1 + 6, z1 + 6), 0.5 if fast else 0.25)
+	if not LVL.L.get("under"):
+		N.water_map("lvl_" + lid, whole, (L.ox - 6, L.oz - 6, x1 + 6, z1 + 6), 0.5 if fast else 0.25)
 
 	def blocked(x, z, r):
 		if not isle.clear_of(x, z, r * 0.6):
@@ -1087,7 +1091,7 @@ def level(lid, fast=False):
 
 
 def Levels_index(lid):
-	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead"].index(lid)
+	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair"].index(lid)
 
 
 # ------------------------------------------------------------------ things to find
@@ -1393,6 +1397,6 @@ if __name__ == "__main__":
 	for k, fn in ITEMS.items():
 		if a or "items" in which or k in which:
 			fn()
-	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead"]:
+	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair"]:
 		if a or "levels" in which or lid in which:
 			level(lid, "fast" in which)

@@ -40,7 +40,7 @@ func setup(e, k: String, patrol: Array) -> void:
 	add_child(aura)
 	pup = Puppet.new()
 	add_child(pup)
-	pup.setup(null, kind, 2.1 if human else (1.35 if kind == "crab" else 1.2), 0.8)
+	pup.setup(null, kind, float({"raider": 2.1, "crab": 1.35, "suit": 2.4, "glassback": 2.0, "splinter": 1.15}.get(kind, 1.2)), 0.8)
 	pup.set_param("corrupt", 0.0 if human else 1.0)
 	t = randf() * 5.0
 

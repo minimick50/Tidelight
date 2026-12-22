@@ -1,1 +1,4 @@
-design/ export-ignore
+# The download link (main.zip) holds the game and nothing else. The source stays in the repository.
+/* export-ignore
+/PLAY -export-ignore
+/README.md -export-ignore

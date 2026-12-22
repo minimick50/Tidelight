@@ -8,6 +8,7 @@ A 3D tower defence game about a tiny lighthouse. Explore islands by day, defend 
 2. Right-click the zip and choose Extract All.
 3. Open the `PLAY` folder and run `Tidelight.exe`. Keep all the files in that folder together.
 
-How to play is in README.txt.
+How to play is in `PLAY/README.txt`.
 
-The source is a Godot 4.5 project. The models are made in Blender with the scripts in the `blender` folder.
+The source is in this repository: a Godot 4.5 project, with models made in Blender by the scripts in the `blender` folder.
+Only the newest build is kept here. It is always the last commit, and the next one takes its place.

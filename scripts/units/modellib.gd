@@ -17,7 +17,7 @@ const SURFACES := {
 	"wood": WOOD, "driftwood": WOOD, "bark": WOOD, "trunk": WOOD, "rope": WOOD,
 	"brass": METAL, "bronze": METAL, "verdigris": METAL, "iron": METAL, "steel": METAL, "gold": METAL, "copper": METAL, "rust": METAL, "lead": METAL, "chain": METAL, "hull": METAL,
 	"teal": CLOTH, "cream": CLOTH, "cloth": CLOTH, "navy": CLOTH, "leather": CLOTH, "boot": CLOTH, "yellow": CLOTH, "grey_cloth": CLOTH, "sock": CLOTH,
-	"knit": CLOTH, "sail": CLOTH, "canvas": CLOTH, "net": CLOTH, "ribbon": CLOTH,
+	"knit": CLOTH, "coat": CLOTH, "cap": CLOTH, "lining": CLOTH, "scarf": CLOTH, "sail": CLOTH, "canvas": CLOTH, "net": CLOTH, "ribbon": CLOTH,
 	"shell": STONE, "horn": WOOD, "spike": STONE, "bell": METAL, "silver": METAL, "float": WOOD, "wing": CLOTH, "urchin": STONE, "flesh": CLOTH,
 }
 # old paint: the colour that shows through, how strongly, and how much of it stays covered
@@ -25,6 +25,8 @@ const WEAR := {
 	"shell_teal": [Vector3(0.34, 0.115, 0.035), 0.85, 0.585], "shell_rust": [Vector3(0.46, 0.24, 0.10), 0.6, 0.62], "shell_dark": [Vector3(0.34, 0.14, 0.06), 0.6, 0.58],
 	"shell_tip": [Vector3(0.36, 0.15, 0.05), 0.5, 0.62], "spike": [Vector3(0.36, 0.16, 0.06), 0.5, 0.62], "flesh_red": [Vector3(0.40, 0.16, 0.08), 0.5, 0.60],
 	"float_red": [Vector3(0.85, 0.75, 0.60), 0.8, 0.58], "white": [Vector3(0.62, 0.34, 0.16), 0.6, 0.60], "wing": [Vector3(0.62, 0.50, 0.34), 0.5, 0.56],
+	"coat_navy": [Vector3(0.30, 0.33, 0.36), 0.16, 0.62], "yellow": [Vector3(0.62, 0.36, 0.08), 0.35, 0.60],
+	"wood_teal": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60], "wood_orange": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60],
 	"plank_teal": [Vector3(0.30, 0.17, 0.09), 0.8, 0.59], "bell_green": [Vector3(0.62, 0.38, 0.12), 0.8, 0.53], "roof_tile": [Vector3(0.24, 0.10, 0.07), 0.5, 0.60],
 }
 static var _cache := {}

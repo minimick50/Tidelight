@@ -9,7 +9,7 @@ const SHADER := preload("res://shaders/unit3d.gdshader")
 const SCALE := 0.8               # sprite heights (G.SPRITE_H) to metres
 
 const FAMILIES := ["keeper", "girl", "seal", "crab", "urchin", "bellcrab", "moth", "boss", "gull"]
-const POSES := {"hide": "hide", "roll": "roll", "fix": "fix", "cheer": "cheer", "point": "point", "scope": "scope",
+const POSES := {"hide": "hide", "roll": "roll", "fix": "fix", "cheer": "cheer", "point": "point", "scope": "scope", "dig": "dig", "pick": "pick", "cast": "cast",
 	"sleep": "sleep", "float": "swim", "splash": "swim", "fly1": "fly", "fly2": "fly",
 	"f1": "fly", "f2": "fly", "f3": "fly", "f4": "fly", "f5": "fly"}
 const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": "boat", "boat_packed": "boat", "boat_profile": "boat",

@@ -22,6 +22,14 @@ func run(m, mode: String) -> void:
 		var mk = load("res://scripts/test/monkey.gd").new()
 		add_child(mk)
 		await mk.run(main, mode.substr("--test-monkey=".length()))
+	elif mode.begins_with("--test-whatis="):
+		var wi = load("res://scripts/test/whatis.gd").new()
+		add_child(wi)
+		await wi.run(main, mode.substr("--test-whatis=".length()))
+	elif mode.begins_with("--test-findspot="):
+		var fs = load("res://scripts/test/findspot.gd").new()
+		add_child(fs)
+		await fs.run(main, mode.substr("--test-findspot=".length()))
 	elif mode.begins_with("--test-hitch"):
 		var hh = load("res://scripts/test/hitch.gd").new()
 		add_child(hh)

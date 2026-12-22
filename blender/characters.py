@@ -548,7 +548,7 @@ def trader():
 	export("trader", ao_dist=0.25, ao_k=0.5)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # people.py and pets.py build everyone but the trader now
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
 	todo = [("keeper", keeper), ("girl", girl), ("seal", seal), ("gull", gull), ("hermit", hermit),
 		("wavecrab", lambda: small_crab("wavecrab", "shell_teal", True, True, 450)),

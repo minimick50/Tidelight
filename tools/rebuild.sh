@@ -14,7 +14,7 @@ for g in $G; do case $g in
   home) printf 'world.py road\nworld.py plaza\nworld.py west\nworld.py pads\nworld.py dock\nworld.py island %s\n' "$FAST" >> $L;;
   things) printf 'buildings.py\ntowers.py\n' >> $L;;
   creatures) printf 'creatures.py\n' >> $L;;
-  people) printf 'characters.py\n' >> $L;;
+  people) printf "people.py\npets.py\ncharacters.py trader\n" >> $L;;
   nights) printf 'nights.py\n' >> $L;;
   isles) for l in reef wreck gulls garden drowned; do echo "explore.py $l $FAST" >> $L; done; echo "explore.py items" >> $L;;
   *) echo "$g" >> $L;;

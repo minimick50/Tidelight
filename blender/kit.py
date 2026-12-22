@@ -45,6 +45,28 @@ PAL = {
 	"eye_dark":   ((0.04, 0.04, 0.05), 0.15, 0.0, None, 0, 0.0),
 	"urchin":     ((0.20, 0.40, 0.40), 0.6, 0.2, None, 0, 0.0),
 	"spike":      ((0.74, 0.58, 0.38), 0.5, 0.0, None, 0, 0.0),
+	"scarf_teal": ((0.155, 0.340, 0.325), 0.92, 0.0, None, 0, 0.0),
+	"coat_navy":  ((0.110, 0.175, 0.265), 0.88, 0.0, None, 0, 0.0),
+	"cloth_trim": ((0.60, 0.42, 0.17), 0.85, 0.0, None, 0, 0.0),
+	"knit_cream": ((0.80, 0.70, 0.54), 0.95, 0.0, None, 0, 0.0),
+	"cap_cloth":  ((0.125, 0.145, 0.185), 0.90, 0.0, None, 0, 0.0),
+	"lining":     ((0.27, 0.185, 0.125), 0.90, 0.0, None, 0, 0.0),
+	"yellow_pale": ((0.80, 0.60, 0.26), 0.85, 0.0, None, 0, 0.0),
+	"hair_light": ((0.335, 0.165, 0.080), 0.80, 0.0, None, 0, 0.0),
+	"iris":       ((0.30, 0.15, 0.06), 0.2, 0.0, None, 0, 0.0),
+	"mouth":      ((0.35, 0.09, 0.07), 0.6, 0.0, None, 0, 0.0),
+	"wood_teal":  ((0.215, 0.390, 0.350), 0.85, 0.0, None, 0, 0.0),
+	"wood_orange": ((0.560, 0.245, 0.120), 0.85, 0.0, None, 0, 0.0),
+	"wood_grey":  ((0.330, 0.285, 0.250), 0.90, 0.0, None, 0, 0.0),
+	"shell_purple": ((0.200, 0.105, 0.150), 0.6, 0.0, None, 0, 0.0),
+	"spine_purple": ((0.185, 0.085, 0.150), 0.5, 0.0, None, 0, 0.0),
+	"spine_tip":  ((0.720, 0.420, 0.130), 0.4, 0.0, None, 0, 0.0),
+	"puff_blue":  ((0.330, 0.560, 0.640), 0.18, 0.0, (0.16, 0.36, 0.42), 0.35, 0.0),
+	"puff_pale":  ((0.640, 0.780, 0.700), 0.20, 0.0, (0.40, 0.48, 0.34), 0.30, 0.0),
+	"eel_glow":   ((0.300, 0.760, 0.600), 0.15, 0.0, (0.16, 0.75, 0.52), 0.9, 0.0),
+	"kelp_gold":  ((0.520, 0.470, 0.110), 0.6, 0.0, None, 0, 0.0),
+	"feather_dark": ((0.090, 0.095, 0.125), 0.8, 0.0, None, 0, 0.0),
+	"seal_spot":  ((0.20, 0.19, 0.205), 0.55, 0.0, None, 0, 0.0),
 	"timber":     ((0.47, 0.285, 0.160), 0.85, 0.0, None, 0, 0.10),
 	"timber_dark": ((0.33, 0.200, 0.120), 0.88, 0.0, None, 0, 0.10),
 	"plank_teal": ((0.150, 0.330, 0.315), 0.80, 0.0, None, 0, 0.10),
@@ -69,14 +91,14 @@ PAL = {
 	"navy":       ((0.15, 0.20, 0.30), 0.85, 0.0, None, 0, 0.0),
 	"leather":    ((0.38, 0.22, 0.12), 0.7, 0.0, None, 0, 0.0),
 	"boot":       ((0.32, 0.20, 0.12), 0.7, 0.0, None, 0, 0.0),
-	"yellow":     ((0.92, 0.66, 0.16), 0.75, 0.0, None, 0, 0.0),
-	"hair":       ((0.42, 0.22, 0.12), 0.9, 0.0, None, 0, 0.0),
+	"yellow":     ((0.80, 0.49, 0.085), 0.75, 0.0, None, 0, 0.0),
+	"hair":       ((0.245, 0.120, 0.062), 0.9, 0.0, None, 0, 0.0),
 	"grey_cloth": ((0.30, 0.30, 0.32), 0.9, 0.0, None, 0, 0.0),
 	"sock":       ((0.88, 0.84, 0.76), 0.95, 0.0, None, 0, 0.0),
 	"seal":       ((0.50, 0.46, 0.43), 0.55, 0.0, None, 0, 0.0),
 	"seal_belly": ((0.70, 0.64, 0.58), 0.6, 0.0, None, 0, 0.0),
 	"lens":       ((0.55, 0.75, 0.75), 0.1, 0.3, None, 0, 0.0),
-	"knit_red":   ((0.70, 0.32, 0.22), 0.95, 0.0, None, 0, 0.0),
+	"knit_red":   ((0.50, 0.185, 0.120), 0.95, 0.0, None, 0, 0.0),
 	"black":      ((0.06, 0.06, 0.07), 0.6, 0.0, None, 0, 0.0),
 	"orange":     ((0.95, 0.52, 0.18), 0.6, 0.0, None, 0, 0.0),
 	"feather":    ((0.78, 0.70, 0.56), 0.9, 0.0, None, 0, 0.0),
@@ -810,7 +832,7 @@ def export(name, ao=True, **kw):
 	bpy.ops.object.select_all(action='DESELECT')
 	bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_animation_mode='NLA_TRACKS',
 		export_vertex_color='ACTIVE', export_yup=True, export_apply=False, export_force_sampling=True,
-		export_frame_range=False, export_optimize_animation_size=False, export_def_bones=False)
+		export_frame_range=False, export_optimize_animation_size=False, export_optimize_animation_keep_anim_object=True, export_def_bones=False)
 	nv = sum(len(p.obj.data.vertices) for p in _parts.values())
 	print("EXPORTED", name, nv, "verts")
 
@@ -822,7 +844,8 @@ def anims(spec, n=12):
 	for _, (fr, parts) in spec.items():
 		allp |= set(parts.keys())
 	rest = lambda ph: (None, None, None)
-	for name, (fr, parts) in spec.items():
+	# the pose a model rests in is the last one made: let that be standing still
+	for name, (fr, parts) in sorted(spec.items(), key=lambda kv: kv[0] == "idle"):
 		a = new_action(name)
 		for pn in sorted(allp):
 			keys(a, pn, cycle(n, parts.get(pn, rest), fr))

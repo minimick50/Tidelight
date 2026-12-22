@@ -103,12 +103,15 @@ static func make_sky(parent: Node) -> Dictionary:
 	parent.add_child(we)
 	var su := DirectionalLight3D.new()
 	su.shadow_enabled = true
+	# no hard sun disc in the sky: the water would mirror it as a pale oval
+	su.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	su.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	su.directional_shadow_max_distance = 120.0
 	su.rotation_degrees = Vector3(-48, -35, 0)
 	parent.add_child(su)
 	var mo := DirectionalLight3D.new()
 	mo.shadow_enabled = true
+	mo.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	mo.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	mo.directional_shadow_max_distance = 120.0
 	mo.rotation_degrees = Vector3(-55, 150, 0)
@@ -153,6 +156,10 @@ func set_daylight(n: float, d: float) -> void:
 		(l.light as OmniLight3D).light_energy = 2.8 * lit
 		(l.light as OmniLight3D).visible = lit > 0.02 and l.get("on", true) and not l.get("snuffed", false)
 	lamp_light.light_energy = 1.0 + lit * 5.0
+	for id in lights:
+		if lights[id].has_meta("full"):
+			lights[id].light_energy = float(lights[id].get_meta("full")) * lit
+			lights[id].visible = lit > 0.01
 	for c in edge_clouds + _all_clouds():
 		(c.material_override as ShaderMaterial).set_shader_parameter("night", n)
 		(c.material_override as ShaderMaterial).set_shader_parameter("dusk", d)
@@ -607,6 +614,11 @@ func set_light(id, pos: Vector3, radius: float, energy: float, col := Color(1.0,
 	l.omni_range = radius
 	l.light_energy = energy
 	l.light_color = col
+	# the defences' own lanterns only show once the day goes
+	if str(id).begins_with("tw"):
+		l.set_meta("full", energy)
+		l.light_energy = energy * clampf(night + dusk * 0.5, 0.0, 1.0)
+		l.visible = l.light_energy > 0.02
 
 func clear_light(id) -> void:
 	if lights.has(id):

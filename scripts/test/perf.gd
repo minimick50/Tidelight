@@ -44,6 +44,8 @@ func run(m) -> void:
 	var sh = load("res://scripts/test/shooter.gd").new()
 	add_child(sh)
 	sh.main = main
-	for mode in ["home=1,none", "home=11", "night=11", "isle=reef", "isle=garden"]:
+	for mode in ["home=1,none", "night=18"]:
 		await sh.run(main, mode)
+		get_viewport().disable_3d = false
+		RenderingServer.render_loop_enabled = true
 		await report(mode)

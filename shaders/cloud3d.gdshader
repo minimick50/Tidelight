@@ -31,6 +31,8 @@ void fragment() {
 	vec4 sp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dz, 1.0);
 	sp.xyz /= sp.w;
 	a *= clamp((VERTEX.z - sp.z) / 4.0, 0.0, 1.0);
+	// never a wall of fog right in front of the camera
+	a *= smoothstep(9.0, 24.0, -VERTEX.z);
 	// lighter tops, shaded bellies
 	if (a < 0.004) discard;
 	float lightk = smoothstep(0.05, 0.95, 0.46 - uv.y * 0.75 + (n2 - 0.5) * 1.1 + (n3 - 0.5) * 0.5);

@@ -707,7 +707,7 @@ func _begin(it: Dictionary, dur: float, verb: String) -> void:
 	bar.visible = true
 	bar.ratio = 0.0
 	bar.queue_redraw()
-	girl.set_sprite("girl_point" if it.t in ["lantern", "chest"] else "girl_fix")
+	girl.set_sprite({"lantern": "girl_point", "chest": "girl_point", "gather": "girl_pick"}.get(str(it.t), "girl_dig"))
 	ui.say(verb + "...", dur)
 	if it.t == "dig" and near_seal:
 		seal.set_sprite("seal_cheer")
@@ -932,6 +932,7 @@ func _note_dialog(title: String, text: String) -> void:
 	hud.button_row(v, [UI.button("Good", func(): hud.close(v), true, 160)])
 
 func _fish(it: Dictionary) -> void:
+	girl.set_sprite("girl_cast")
 	var v := hud.dialog("Fishing", 640)
 	v.add_child(UI.ink("The girl casts off the rocks. Stop the needle in the glowing band. Two hits out of three lands the catch. (Click or press Space.)", 19))
 	var band := 0.15 + (0.05 if G.has_pet("kelpeel") else 0.0)
@@ -945,6 +946,7 @@ func _fish(it: Dictionary) -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.4).timeout
 	hud.close(v)
+	girl.set_sprite("girl_front")
 	var at := girl.position + Vector3(0, 1.4, 0)
 	if res[0] == 2:
 		ui.say("It got away.")
@@ -1054,7 +1056,8 @@ func _process(delta: float) -> void:
 			var k := 0.5 + 0.5 * sin(t * 3.0 + (it.node as Node3D).position.x)
 			sp.modulate.a = 0.3 + 0.55 * k
 			sp.position.y = 0.6 + k * 0.15
-		if it.t == "fish" and fmod(t + (it.node as Node3D).position.x, 2.2) < delta:
+		if it.t == "fish" and t >= float(it.get("next_ring", 0.0)) and not get_tree().paused:
+			it["next_ring"] = t + 2.2
 			var fp: Vector3 = (it.node as Node3D).position
 			var face: Vector2 = it.get("face", Vector2(0, 1))
 			var wp := fp + Vector3(face.x, 0, face.y).normalized() * 2.2

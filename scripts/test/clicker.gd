@@ -213,6 +213,20 @@ func run2(m) -> void:
 			g.call(f)
 			await _wait(0.6)
 			await check(f + (" with the hut" if hut else ""))
+	# the Navigator, with the mouse, near and from the usual view
+	for d in [30.0, 0.0]:
+		g.busy = false
+		if d > 0.0:
+			g.rig.focus(g.navigator.position, d)
+		else:
+			g.look_home()
+		g.rig.snap()
+		await _wait(0.3)
+		await click(g.rig.unproject_position(g.navigator.global_position + Vector3(0, 0.8, 0)))
+		await _wait(0.4)
+		print("page click the Navigator: ", "ok" if g.hud.has_dialog() else "PROBLEMS nothing opened")
+		g.hud.close_dialogs()
+		await _wait(0.2)
 	main._chapter_done_note()
 	await check("chapter done")
 	# the panel at a pad: something to build, something to upgrade, and the two masterworks

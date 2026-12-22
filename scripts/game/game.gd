@@ -43,8 +43,8 @@ var DOCK := Vector3(MapData.DOCK.x, MapData.DOCK_Y, MapData.DOCK.z)
 var STATION := MapData.STATION
 var POOL := MapData.POOL
 const SEAL_OFF := Vector3(0.9, 0, 0.35)
-const HOME_VIEW := Vector3(0, 2.0, 16.5)
-const HOME_DIST := 62.0
+const HOME_VIEW := Vector3(0, 2.0, 14.6)
+const HOME_DIST := 74.0
 
 const BOAT_ZONE_NAMES := {5: "the Quiet Reef", 6: "the Wreck Shallows", 7: "Gull Rocks"}
 

@@ -12,7 +12,7 @@ const METAL := ["l_metal", 0.75, 0.8, 0.45, Vector3(0.04, 0.03, 0.015), 0.0]
 const CLOTH := ["l_cloth", 0.65, 0.8, 0.0, Vector3.ZERO, 0.0]
 const SURFACES := {
 	"stone": STONE, "cobble": STONE, "mortar": STONE, "rock": STONE, "flag": STONE, "kerb": STONE, "wall": STONE, "joint": STONE, "inlay": STONE,
-	"slate": STONE, "roof": STONE, "barnacle": STONE, "marble": STONE, "tile": STONE, "mosaic": STONE, "bone": STONE, "coral": STONE, "plaster": STONE,
+	"lh": STONE, "coal": STONE, "slate": STONE, "roof": STONE, "barnacle": STONE, "marble": STONE, "tile": STONE, "mosaic": STONE, "bone": STONE, "coral": STONE, "plaster": STONE,
 	"plank": WOOD, "timber": WOOD, "thatch": WOOD, "reed": WOOD, "shingle": WOOD,
 	"wood": WOOD, "driftwood": WOOD, "bark": WOOD, "trunk": WOOD, "rope": WOOD,
 	"brass": METAL, "bronze": METAL, "verdigris": METAL, "iron": METAL, "steel": METAL, "gold": METAL, "copper": METAL, "rust": METAL, "lead": METAL, "chain": METAL, "hull": METAL,
@@ -27,7 +27,7 @@ const WEAR := {
 	"float_red": [Vector3(0.85, 0.75, 0.60), 0.8, 0.58], "white": [Vector3(0.62, 0.34, 0.16), 0.6, 0.60], "wing": [Vector3(0.62, 0.50, 0.34), 0.5, 0.56],
 	"coat_navy": [Vector3(0.30, 0.33, 0.36), 0.16, 0.62], "yellow": [Vector3(0.62, 0.36, 0.08), 0.35, 0.60],
 	"wood_teal": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60], "wood_orange": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60],
-	"plank_teal": [Vector3(0.30, 0.17, 0.09), 0.8, 0.59], "bell_green": [Vector3(0.62, 0.38, 0.12), 0.8, 0.53], "roof_tile": [Vector3(0.24, 0.10, 0.07), 0.5, 0.60],
+	"plank_teal": [Vector3(0.26, 0.17, 0.10), 0.55, 0.625], "bell_green": [Vector3(0.62, 0.38, 0.12), 0.8, 0.53], "roof_tile": [Vector3(0.24, 0.10, 0.07), 0.5, 0.60],
 }
 static var _cache := {}
 static var _mats := {}

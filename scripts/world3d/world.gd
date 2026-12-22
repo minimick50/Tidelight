@@ -9,6 +9,7 @@ const MAX_LANTERN_LIGHTS := 30
 
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
+var porch: OmniLight3D
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var sea: Sea
@@ -156,6 +157,8 @@ func set_daylight(n: float, d: float) -> void:
 		(l.light as OmniLight3D).light_energy = 2.8 * lit
 		(l.light as OmniLight3D).visible = lit > 0.02 and l.get("on", true) and not l.get("snuffed", false)
 	lamp_light.light_energy = 1.0 + lit * 5.0
+	porch.light_energy = 2.6 * lit
+	porch.visible = lit > 0.02
 	for id in lights:
 		if lights[id].has_meta("full"):
 			lights[id].light_energy = float(lights[id].get_meta("full")) * lit
@@ -380,6 +383,13 @@ func _buildings() -> void:
 	lamp_light.omni_attenuation = 1.3
 	lamp_light.position = MapData.LH + Vector3(0, lighthouse.lamp_y, 0)
 	add_child(lamp_light)
+	# the lanterns by its door light the front of the tower
+	porch = OmniLight3D.new()
+	porch.light_color = Color(1.0, 0.76, 0.47)
+	porch.omni_range = 7.5
+	porch.omni_attenuation = 1.1
+	porch.position = MapData.LH + Vector3(0.7, 2.6, 3.4)
+	add_child(porch)
 	_beam()
 	var ct := Models.cottage()
 	var cn: Node3D = ct.node

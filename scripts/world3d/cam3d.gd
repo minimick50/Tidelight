@@ -4,12 +4,12 @@ extends Camera3D
 # Pan with right/middle drag or WASD, zoom with the wheel.
 
 const PITCH := -46.0
-var target := Vector3(0, 2.0, 16.5)
-var dist := 62.0
-var dist_target := 62.0
-var target_goal := Vector3(0, 2.0, 16.5)
+var target := Vector3(0, 2.0, 14.6)
+var dist := 74.0
+var dist_target := 74.0
+var target_goal := Vector3(0, 2.0, 14.6)
 const MIN_D := 18.0
-const MAX_D := 80.0
+const MAX_D := 84.0
 var active := true
 var follow: Node3D = null
 var dragging := false

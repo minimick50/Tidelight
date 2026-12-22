@@ -28,7 +28,7 @@ Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it m
 - `--test-flows` trip, fishing, saving, losing and retrying
 - `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
-- `--test-play=<days>[,<seed>[,gentle|normal|fierce]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
+- `--test-play=<days>[,<seed>[,gentle|normal|fierce[,<first day>[,<brass>]]]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
 - `--test-tide` the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
 - `--test-trader` the trader's shop, every offer and effect, with the real mouse too
 - `--test-explore=<reef|wreck|gulls|garden|drowned>` a bot walks the island
@@ -60,6 +60,10 @@ Nights.NAMED: one comes last in the last wave of six nights, in place of ordinar
 ## Happenings
 scripts/explore/happening.gd (class Happening): one thing going on ashore on each visit after the first, and Osk on Gull Rocks from day 17 once his
 last letter is read. `--test-happen[=island]` plays them all. New sounds are made by tools/sounds.py.
+
+## How hard the nights are
+G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
+upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
 
 ## Still to do
 1. Nobody has listened to the new sounds yet.

@@ -70,11 +70,20 @@ var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "norma
 const NIGHT_LEVELS := {
 	"gentle": {"name": "Gentle", "many": 0.8, "tough": 0.85},
 	"normal": {"name": "Normal", "many": 1.0, "tough": 1.0},
-	"fierce": {"name": "Fierce", "many": 1.3, "tough": 1.3},
+	"fierce": {"name": "Fierce", "many": 1.6, "tough": 1.9, "boss_many": 1.2, "boss_tough": 1.25},
 }
 
-func night_level() -> Dictionary:
-	return NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
+# the crowd on the boss's night grows less, because it shields the boss
+func night_many(day: int) -> float:
+	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
+	return float(l.get("boss_many", l.many)) if is_boss(day) else float(l.many)
+
+func night_tough(day: int) -> float:
+	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
+	return float(l.get("boss_tough", l.tough)) if is_boss(day) else float(l.tough)
+
+func boss_tough() -> float:
+	return minf(night_tough(CHAPTER_DAYS), 1.1)
 
 # The copy of the game kept on GitHub has its models in a second file beside the exe (100 MB limit per file).
 func _init() -> void:

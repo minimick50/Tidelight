@@ -1,7 +1,7 @@
 extends Node
 # Plays the game like a person, with nothing but mouse clicks and keys, from New Game on: builds, trades, fetches,
 # fishes, sails, walks the islands and fights the nights. Says so whenever something does not answer.
-#   godot --headless --path . -- "--test-play=<days>[,<seed>]"
+#   godot --headless --path . -- "--test-play=<days>[,<seed>[,<nights>[,<first day>[,<brass>]]]]"
 var main
 var ck
 var rng := RandomNumberGenerator.new()
@@ -80,7 +80,11 @@ func build(d: int) -> void:
 	var g = main.game
 	var plan: Array = [3, 5, 4, 7, 0, 1, 2, 6, 8, 9, 10, 13, 12, 11, 14, 15, 16]
 	var spare := 60 if d in [2, 3] else 20
-	for rounds in 2:
+	for rounds in 4:
+		var tw := 0
+		while (g.keeper_busy or not g.pending.is_empty()) and tw < 900 and rounds > 1:
+			await wait(0.05)
+			tw += 1
 		for i in plan:
 			if int(G.state.brass) < 70 + spare:
 				return
@@ -277,6 +281,7 @@ func night() -> void:
 	if not await press({true: "Rest until Morning", false: "Face the Deep" if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
 		problem("no button to start the night")
 	await wait(0.3)
+	var boss := ""
 	var t0 := Time.get_ticks_msec()
 	while g.dir.phase == "day" and int(G.state.day) == d and Time.get_ticks_msec() - t0 < 60000:
 		await settle()
@@ -305,6 +310,9 @@ func night() -> void:
 						problem("the flare did not fire")
 			if g.flare_aim:
 				await _key(KEY_ESCAPE)
+		var br = g.dir.boss_ref
+		if br and is_instance_valid(br) and br.kind == "boss":
+			boss = "%d of %d health, %.0f m to go" % [br.hp, br.maxhp, br.remaining()]
 		for l in g.dir.dark.duplicate():
 			if not l in g.relight_queue and is_instance_valid(g):
 				var sp: Vector2 = g.rig.unproject_position((l.pos as Vector3) + Vector3(0, 0.8, 0))
@@ -312,6 +320,8 @@ func night() -> void:
 					await ck.click(sp)
 		await wait(0.1)
 	Engine.time_scale = 1.0
+	if boss != "":
+		print("   the boss: ", boss, "  defences ", g.dir.towers.values().map(func(tw): return "%s%d" % [tw.kind[0], tw.level + 1]))
 	if g.dir.phase == "night":
 		problem("the night never ended")
 
@@ -335,12 +345,23 @@ func run(m, arg: String) -> void:
 	ck = load("res://scripts/test/clicker.gd").new()
 	ck.main = main
 	add_child(ck)
-	main.show_title()
-	await wait(1.5)
-	await press("New Game")
-	await wait(0.6)
-	await press("Start")
-	await wait(1.0)
+	if a.size() > 3:
+		# start later on, with the defences a player would have by then
+		var sh = load("res://scripts/test/shooter.gd").new()
+		sh.main = main
+		add_child(sh)
+		sh._state(int(a[3]), true)
+		if a.size() > 4:
+			G.state.brass = int(a[4])
+		G.save_point("dawn")
+		await sh._begin()
+	else:
+		main.show_title()
+		await wait(1.5)
+		await press("New Game")
+		await wait(0.6)
+		await press("Start")
+		await wait(1.0)
 	await settle()
 	var lost := 0
 	while int(G.state.day) <= days and main.game and is_instance_valid(main.game):

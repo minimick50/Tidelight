@@ -92,7 +92,7 @@ static func budget(d: int) -> float:
 	b *= float(Nights.info(d).k)
 	if Nights.has(d, "swarm"):
 		b *= 1.15
-	return b * float(G.night_level().many)
+	return b * G.night_many(d)
 
 # on a crab run every Driftwood Crab is a small, quick one worth half the points
 static func pts_of(d: int, k: String) -> float:
@@ -165,7 +165,7 @@ func start_night(d: int) -> void:
 	day = d
 	phase = "night"
 	waves = plan(d)
-	tough = float(G.night_level().tough)
+	tough = G.night_tough(d)
 	wave = -1
 	gap_t = 2.5
 	spawn_list.clear()

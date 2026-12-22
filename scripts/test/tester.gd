@@ -46,6 +46,14 @@ func run(m, mode: String) -> void:
 		var tt = load("res://scripts/test/tradertest.gd").new()
 		add_child(tt)
 		await tt.run(main)
+	elif mode.begins_with("--test-book"):
+		var bk = load("res://scripts/test/booktest.gd").new()
+		add_child(bk)
+		await bk.run(main)
+	elif mode.begins_with("--test-tide"):
+		var td = load("res://scripts/test/tidetest.gd").new()
+		add_child(td)
+		await td.run(main)
 	elif mode.begins_with("--test-explore"):
 		await _explore_test(mode)
 	elif mode.begins_with("--test-shoot="):

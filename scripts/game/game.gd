@@ -37,6 +37,7 @@ var dark_marks := {}            # lantern pos -> Label3D "!" over a snuffed lant
 var life: Life
 var requests: Requests          # the Keeper's daily request
 var trader: Trader              # Old Wen's barge
+var flotsam: Flotsam            # what the tide washed up this morning
 
 var KEEPER_HOME := MapData.KEEPER_HOME
 var GIRL_HOME := MapData.GIRL_HOME
@@ -90,6 +91,9 @@ func _ready() -> void:
 	trader = Trader.new()
 	world.units.add_child(trader)
 	trader.setup(self)
+	flotsam = Flotsam.new()
+	world.units.add_child(flotsam)
+	flotsam.setup(self)
 	_restore_from_state()
 	_start_life()
 	Audio.play_music("day")
@@ -253,6 +257,7 @@ func start_day(fresh: bool) -> void:
 	G.state.light = int(G.state.light_max)
 	_spawn_wild()
 	trader.dawn()
+	flotsam.dawn()
 	_update_actions()
 	hud.refresh()
 	hud.refresh_tide()
@@ -522,6 +527,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if trader.hit(e.position):
 				trader.open()
 				return
+			if flotsam.pick(e.position):
+				return
 			for w in wild:
 				if not is_instance_valid(w.node):
 					continue
@@ -781,6 +788,8 @@ func begin_night() -> void:
 	for w in wild:
 		if is_instance_valid(w.node):
 			w.node.visible = false
+	flotsam.hurry()
+	flotsam.clear()
 	trader.dusk()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
@@ -806,6 +815,8 @@ func begin_night() -> void:
 
 func _calm_night() -> void:
 	busy = true
+	flotsam.hurry()
+	flotsam.clear()
 	trader.dusk()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.4)
@@ -1183,6 +1194,7 @@ func _trip_status(lid: String) -> String:
 
 func _boat_trip(lid: String, explore: bool) -> void:
 	busy = true
+	flotsam.hurry()
 	G.state.boat_used = true
 	if explore:
 		G.state.charts = int(G.state.charts) - 1

@@ -184,6 +184,16 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"washed":
+			# all the letters read, and something on every spot the tide can reach today
+			G.state.journal = Flotsam.LETTERS.keys()
+			game.flotsam.clear()
+			var rt := RandomNumberGenerator.new()
+			var ks: Array = Flotsam.NAMES.keys()
+			var si := 0
+			for sp in game.flotsam.open_spots():
+				game.flotsam._put(ks[si % ks.size()], sp, rt)
+				si += 1
 		"wen":
 			# put things from the trader on the island: wen=flowers,bunting,lights
 			Trader.st().deco = Array(a)

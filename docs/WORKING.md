@@ -28,6 +28,7 @@ Run `res://scripts/test/levelcheck.tscn` after changing an island's layout; it m
 - `--test-flows` trip, fishing, saving, losing and retrying
 - `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
+- `--test-tide` the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
 - `--test-trader` the trader's shop, every offer and effect, with the real mouse too
 - `--test-explore=<reef|wreck|gulls|garden|drowned>` a bot walks the island
 - `--test-sim` all 20 nights, about 8 minutes; `--test-last=<health>` night 20 from the newest save
@@ -48,6 +49,9 @@ scripts/game/trader.gd (class Trader) holds her days, goods, prices, page and th
 for with Trader.on("heads") and so on, in director.gd and tower.gd. State: G.state.wen. Models: blender/trader.py. Shop pictures are taken from
 the models by scripts/test/wares.tscn. `--test-trader` buys every offer on every visit and checks what it does.
 
+## What the tide brings
+scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (12, shown in the Journal under Notes).
+Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fetches everything with the real mouse.
+
 ## Still to do
-1. More small things to find at home each morning (what the tide brings), more detail for the days and nights of chapter 1.
-2. A click in the Journal is now and then ignored, probably during a page turn.
+1. More detail for the nights of chapter 1.

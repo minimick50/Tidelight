@@ -78,10 +78,17 @@ static func unread() -> int:
 			n += int(s.new.call())
 	return n
 
+# a note from an island, or a letter from the tide
+static func note_info(id: String) -> Dictionary:
+	return Levels.NOTES[id] if Levels.NOTES.has(id) else Flotsam.letter(id)
+
+static func place_name(lid: String) -> String:
+	return "Letters from the Tide" if lid == "tide" else str(Levels.DEFS[lid].name)
+
 static func new_notes() -> int:
 	var n := 0
 	for id in G.state.get("journal", []):
-		if Levels.NOTES.has(id) and not id in G.state.get("read_notes", []):
+		if not note_info(id).is_empty() and not id in G.state.get("read_notes", []):
 			n += 1
 	return n
 
@@ -256,6 +263,13 @@ func _input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			turn(-1)
 			get_viewport().set_input_as_handled()
+		elif e.button_index == MOUSE_BUTTON_LEFT and leaf != null:
+			# the corners hide while a page is turning: a click there still turns the next one
+			for c in [[corner_l, -1], [corner_r, 1]]:
+				if (c[0].get_global_transform() * Rect2(Vector2.ZERO, c[0].size)).has_point(e.position):
+					turn(c[1])
+					get_viewport().set_input_as_handled()
+					return
 
 # ---------- pages ----------
 # every section starts on a left-hand page
@@ -1155,6 +1169,8 @@ const PAPERS := {
 
 # the notes of one island, in the order they tell the story
 static func notes_on(lid: String) -> Array:
+	if lid == "tide":
+		return Flotsam.LETTERS.keys()
 	var here: Array = []
 	for it in Levels.DEFS[lid].items:
 		if it.has("note"):
@@ -1170,7 +1186,7 @@ static func has_note(id: String) -> bool:
 
 func _notes() -> Array:
 	var out: Array = []
-	for lid in Levels.LIST:
+	for lid in Levels.LIST + ["tide"]:
 		var ids := notes_on(lid)
 		if ids.is_empty():
 			continue
@@ -1187,7 +1203,7 @@ func _note_page(page: Control, lid: String, ids: Array, head: bool) -> void:
 		var all := notes_on(lid)
 		var got := all.filter(has_note).size()
 		var sub := "All %s found." % _count(all.size()) if got == all.size() else "%s of %s found." % [_count(got, true) if got > 0 else "None", _count(all.size())]
-		y = put_title(page, str(Levels.DEFS[lid].name), sub)
+		y = put_title(page, place_name(lid), sub)
 	var room := (TEXT.y - y - 14.0 * (ids.size() - 1)) / ids.size()
 	for id in ids:
 		var slot := Rect2(0, y, TEXT.x, room)
@@ -1199,8 +1215,8 @@ func _note_page(page: Control, lid: String, ids: Array, head: bool) -> void:
 
 # One note, on its own piece of paper, in the largest writing that fits its place.
 func _put_note(page: Control, id: String, slot: Rect2) -> void:
-	var n: Dictionary = Levels.NOTES[id]
-	var look: Dictionary = NOTE_LOOK.get(id, {"paper": "letter", "hand": "keeper"})
+	var n := note_info(id)
+	var look: Dictionary = NOTE_LOOK.get(id, {"paper": n.get("paper", "letter"), "hand": n.get("hand", "keeper")})
 	var paper: Dictionary = PAPERS[look.paper]
 	var stone: bool = paper.has("stone")
 	var pad := Vector2(30, 24)
@@ -1314,11 +1330,13 @@ static func _put_stub(page: Control, lid: String, slot: Rect2, seed_no: int) -> 
 	var r := Rect2(slot.position.x + 24.0, slot.position.y + (slot.size.y - h) * 0.42, slot.size.x - 48.0, h)
 	_put_paper(page, r, {"tint": Color(0.880, 0.815, 0.670), "torn": Vector4(3, 2, 4, 22)}, float(absi(seed_no) % 89))
 	put_pic(page, art("pin", 28.0), Rect2(r.position + Vector2(r.size.x * 0.5 - 14, -8), Vector2(28, 28)))
-	var where := in_words(str(Levels.DEFS[lid].name))
+	var where := in_words(place_name(lid))
 	var y := put_text(page, "Not found yet", r.position + Vector2(20, 24), r.size.x - 40, 22, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(BROWN, 0.85)})
-	var day := int(Levels.DEFS[lid].from_day)
+	var day := int(Levels.DEFS[lid].from_day) if lid != "tide" else 2
 	var line := "Something is still lying about on %s." % where
-	if not G.explored(lid):
+	if lid == "tide":
+		line = "Look along the shore in the mornings. The sea is a slow postman."
+	elif not G.explored(lid):
 		line = "There may be something to read on %s." % where if int(G.state.day) >= day else "Somewhere on %s. The way there opens on day %d." % [where, day]
 	put_hand(page, line, Vector2(r.position.x + 26, y + 6), r.size.x - 52, 26.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.8)})
 

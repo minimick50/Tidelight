@@ -27,6 +27,8 @@ Day:
   - The Keeper asks for something each day. Do it for a reward.
   - The Journal keeps everything you have found.
   - Fishing (3 casts a day): stop the needle in the glowing band. Two hits out of three lands the catch.
+  - Every morning the tide leaves a few things on the shore: crates, casks, glass floats, lost lanterns, and
+    bottles with letters in them. Click one and the girl runs to fetch it. The letters are kept in the Journal.
   - Click the wildlife with a gold sparkle on the rocks to gather brass and sea glass. It comes back every day.
   - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15).
   - Check "The Tide" and "Tonight" panels on the left, then press Light the Lamps.

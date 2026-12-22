@@ -1,0 +1,265 @@
+class_name Flotsam
+extends Node3D
+# What the tide brings. Every morning a few things have washed up where the girl can walk to them: crates,
+# casks, nets with glass floats, lost lanterns, and now and then a bottle with a letter in it. Click one and
+# she runs to fetch it, the seal behind her. What is left lying is gone by the next morning, but a letter comes back.
+
+# where things wash up: x, z, the part of the map, and whether it is dry only at low tide.
+# "from" is where she stands to reach something that floats beside the dock.
+const SPOTS := [
+	{"p": Vector2(-2.9, 36.3), "zone": 1}, {"p": Vector2(3.7, 36.6), "zone": 1}, {"p": Vector2(4.3, 34.3), "zone": 1}, {"p": Vector2(-3.2, 34.4), "zone": 1},
+	{"p": Vector2(2.2, 24.4), "zone": 4, "low": true}, {"p": Vector2(6.8, 24.6), "zone": 4, "low": true}, {"p": Vector2(6.5, 26.8), "zone": 4, "low": true},
+	{"p": Vector2(13.3, 3.3), "zone": 2, "from": Vector2(13.2, 2.1)}, {"p": Vector2(15.4, 1.0), "zone": 2, "from": Vector2(14.1, 1.2)},
+	{"p": Vector2(-33.4, 1.4), "zone": 3}, {"p": Vector2(-32.0, 5.4), "zone": 3},
+]
+const KINDS := ["crate", "barrel", "net", "crate", "lantern", "net", "barrel"]
+const NAMES := {"crate": "a crate", "barrel": "a cask", "net": "glass floats in a net", "lantern": "a lost lantern", "bottle": "a bottle with a letter in it", "tin": "a map tin"}
+const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19]
+const SIZE := 1.4
+
+# in the order they come ashore
+const LETTERS := {
+	"tide_1": {"title": "From the Next Light Along", "paper": "letter", "hand": "keeper", "text":
+		"To the tiny light on the rock: I can see you! Two winters I looked that way and saw nothing. Then last night, one yellow spark. I burned my porridge staring at it. Keep it going. - Osk, Heron Point"},
+	"tide_2": {"title": "To Whoever Finds This", "paper": "copy", "hand": "girl", "text":
+		"My name is Pim and I am seven. Gran says bottles go wherever the sea wants. Please write back and say where the sea wanted. I put in a button so you know it is really from me."},
+	"tide_3": {"title": "A Ship's Cook Complains", "paper": "damp", "hand": "captain", "text":
+		"Day nine of fog. The crew say they hear bells under the water. I say it is my dumplings. We steer by nothing at all. If there is a light left on this coast, for pity's sake, turn it up."},
+	"tide_4": {"title": "A Rhyme, Scratched on Slate", "paper": "stone", "hand": "carved", "text":
+		"One for the lantern, two for the bell, three for the tide in the crab's old shell. Four for the wreck that walks alone, and none for the fire that is not its own."},
+	"tide_5": {"title": "Pim Again", "paper": "copy", "hand": "girl", "text":
+		"Nobody wrote back yet so I am trying a bigger bottle. We saw a light on the edge of the sea! Gran cried but she said it was the onions. There were no onions."},
+	"tide_6": {"title": "Heron Point, in a Hurry", "paper": "letter", "hand": "keeper", "text":
+		"Crabs on my steps, all shells and driftwood. They do not want me. They walk past me to the lamp every time. I think the dark in them hates a clean light. Or misses it. - Osk"},
+	"tide_7": {"title": "A Page with Scorched Edges", "paper": "burnt", "hand": "diary", "text":
+		"I have left them. They said the fire would keep the dark away, and it does, for an hour. Then it wants more. Ships, sheds, a whole pier. I rowed off with one oar. Do not signal ships that carry flames."},
+	"tide_8": {"title": "The Cook, Much Happier", "paper": "damp", "hand": "captain", "text":
+		"Saw your beam at four bells and followed it round the shoals like a dog after a sausage. All hands safe. I have named a pudding after your lighthouse. It is small, and it sticks to things."},
+	"tide_9": {"title": "A Chart-Maker's Question", "paper": "log", "hand": "emm", "text":
+		"There is something on the sea floor that I cannot draw, because it is never where I left it. It has moved south each month. It is as large as a church and it has one claw. Please tell me I have made a mistake."},
+	"tide_10": {"title": "Osk's Last Oil", "paper": "torn", "hand": "keeper", "text":
+		"The moths had my lamp out by midnight. I have oil for one more night and I will burn it pointing your way. If my light is gone in the morning, look after the coast, small one. You are doing it already."},
+	"tide_11": {"title": "The One Who Left the Fire", "paper": "burnt", "hand": "diary", "text":
+		"They follow the wreck and pick over what it leaves. They think that if it takes every lamp, theirs will be the only light in the world. They are waiting to see if you fall. Please do not."},
+	"tide_12": {"title": "Pim, with a Drawing", "paper": "copy", "hand": "girl", "text":
+		"This is your lighthouse. This is me. This is the monster and it is VERY big but look, I drew your light bigger. Gran says we can visit when it is over. I am bringing the button's brother."},
+}
+
+var game
+var lying: Array = []          # [{node, kind, stand, letter}]
+var errands: Array = []
+var out := false
+var t := 0.0
+
+static func letter(id: String) -> Dictionary:
+	return LETTERS.get(id, {})
+
+static func next_letter() -> String:
+	for id in LETTERS:
+		if not id in G.state.get("journal", []):
+			return id
+	return ""
+
+func setup(g) -> void:
+	game = g
+
+# ---------- the morning ----------
+func dawn() -> void:
+	clear()
+	var d := int(G.state.day)
+	if d < 2:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = d * 7043 + 11
+	var spots := open_spots()
+	# the same spots in a different order each day
+	for i in range(spots.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var s = spots[i]
+		spots[i] = spots[j]
+		spots[j] = s
+	var n := 2
+	var last := Nights.info(d - 1).mods as Array
+	if "storm" in last or "spring" in last or "swarm" in last or "calm" in last:
+		n = 3
+	var kinds: Array = []
+	# letters are caught up on: a day's delay does not lose one
+	var due := LETTER_DAYS.filter(func(x): return x <= d).size()
+	var have: int = LETTERS.keys().filter(func(id): return id in G.state.get("journal", [])).size()
+	if have < due and next_letter() != "":
+		kinds.append("bottle")
+	if d >= 4 and int(G.state.charts) == 0 and Levels.LIST.any(func(l): return not G.explored(l) and d >= int(Levels.DEFS[l].from_day)):
+		kinds.append("tin")
+	for i in n:
+		kinds.append(KINDS[rng.randi() % KINDS.size()])
+	for i in mini(kinds.size(), spots.size()):
+		_put(kinds[i], spots[i], rng)
+
+func open_spots() -> Array:
+	var low: bool = game.world.tide_target < 0.0
+	return SPOTS.filter(func(s): return G.zone_open(int(s.zone)) and (low or not s.get("low", false)) \
+		and not (s.has("from") and s.p.x > 10.5 and game.trader.here))
+
+func _put(kind: String, s: Dictionary, rng: RandomNumberGenerator) -> void:
+	var m := ModelLib.make("flot_" + kind)
+	m.scale = Vector3.ONE * SIZE
+	m.rotation.y = rng.randf_range(-0.7, 0.7)
+	ModelLib.set_all(m, "rim", 0.6)
+	add_child(m)
+	var floats: bool = s.has("from")
+	m.position = Vector3(s.p.x, game.world.tide_target if floats else game.world.ground_y(s.p.x, s.p.y), s.p.y)
+	var stand := m.position
+	if floats:
+		stand = Vector3(s.from.x, MapData.DOCK_Y, s.from.y)
+	else:
+		# she stops a step short of it, on the side she comes from
+		var road: Vector3 = game.road_pts[game._nearest_road(m.position)]
+		var back := (road - m.position) * Vector3(1, 0, 1)
+		stand += back.normalized() * 0.9
+		stand.y = game.world.ground_y(stand.x, stand.z)
+	var spark := Sprite3D.new()
+	spark.texture = Fx.soft_tex()
+	spark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spark.pixel_size = 0.009
+	spark.shaded = false
+	spark.no_depth_test = true
+	add_child(spark)
+	lying.append({"node": m, "kind": kind, "stand": stand, "spark": spark, "floats": floats, "seed": rng.randf() * 6.0,
+		"letter": next_letter() if kind == "bottle" else ""})
+
+func clear() -> void:
+	errands.clear()
+	for w in lying:
+		w.node.queue_free()
+		w.spark.queue_free()
+	lying.clear()
+
+func _process(delta: float) -> void:
+	t += delta
+	for w in lying:
+		if w.floats:
+			w.node.position.y = game.world.tide - 0.04 + sin(t * 1.5 + w.seed) * 0.05
+			w.node.rotation.z = sin(t * 1.1 + w.seed) * 0.10
+		var k := 0.5 + 0.5 * sin(t * 3.0 + w.seed)
+		w.spark.position = w.node.position + Vector3(0, 1.15 + 0.12 * k, 0)
+		var going: bool = w in errands
+		w.spark.modulate = Color(0.55, 0.95, 1.0, 0.9) if going else (Color(1.0, 0.85, 0.45, 0.35 + 0.5 * k) if w.kind != "bottle" else Color(0.6, 1.0, 0.85, 0.45 + 0.5 * k))
+
+# ---------- fetching ----------
+func pick(p: Vector2) -> bool:
+	var rig: Cam3D = game.rig
+	var best = null
+	var bd := 1e9
+	for w in lying:
+		if rig.is_position_behind(w.node.position):
+			continue
+		var c := rig.unproject_position(w.node.position + Vector3(0, 0.35, 0))
+		var r := maxf(18.0, absf(rig.unproject_position(w.node.position + Vector3(1.0, 0.35, 0)).x - c.x))
+		var d := c.distance_to(p)
+		if d < r and d < bd:
+			bd = d
+			best = w
+	if best == null:
+		return false
+	if not best in errands:
+		errands.append(best)
+		Audio.sfx("click", 0.7)
+		if not out:
+			_run()
+	return true
+
+func _run() -> void:
+	out = true
+	var girl: Walker = game.girl
+	var seal: Walker = game.seal
+	while not errands.is_empty() and _free():
+		var w: Dictionary = errands[0]
+		var way: PackedVector3Array = game.road_route(girl.position, w.stand)
+		girl.speed = 7.0
+		seal.speed = 6.6
+		girl.walk(way)
+		var behind := way.duplicate()
+		behind[behind.size() - 1] = way[way.size() - 2].lerp(way[way.size() - 1], 0.35) if way.size() > 1 else way[0]
+		seal.walk(behind)
+		while girl.walking and _free() and w in errands:
+			await get_tree().process_frame
+		if not _free() or not w in errands:
+			break
+		var d: Vector3 = w.node.position - girl.position
+		girl.set_pose("girl_pick", 0.8)
+		girl.pup.yaw_target = atan2(d.x, d.z)
+		await get_tree().create_timer(0.55).timeout
+		if not w in errands:
+			break
+		errands.erase(w)
+		_take(w, true)
+		while game.hud.has_dialog():
+			await get_tree().process_frame
+	girl.speed = 3.0
+	seal.speed = 3.0
+	out = false
+	if _free():
+		girl.walk(game.road_route(girl.position, game.GIRL_HOME))
+		seal.walk(game.road_route(seal.position, game.GIRL_HOME + game.SEAL_OFF))
+
+func _free() -> bool:
+	return is_inside_tree() and game.dir.phase == "day" and not game.busy
+
+# the boat is leaving or the lamps are being lit: she brings back what she was sent for, and nothing is lost
+func hurry() -> void:
+	for w in errands.duplicate():
+		errands.erase(w)
+		_take(w, false)
+
+func _take(w: Dictionary, show: bool) -> void:
+	lying.erase(w)
+	var at: Vector3 = w.node.position
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(G.state.day) * 131 + int(at.x * 10.0)
+	var says := ""
+	match str(w.kind):
+		"crate":
+			var b := rng.randi_range(14, 24)
+			G.add("brass", b)
+			says = "+%d brass" % b
+		"barrel":
+			G.add("brass", 9)
+			G.state.casts = int(G.state.get("casts", 0)) + 1
+			game._update_actions()
+			says = "+9 brass, +1 cast of bait"
+		"net":
+			var n := 2 if rng.randf() < 0.3 else 1
+			G.add("glass", n)
+			says = "+%d sea glass" % n
+		"lantern":
+			G.add("brass", 6)
+			G.state.light = int(G.state.light) + 1
+			G.changed.emit()
+			says = "+6 brass, +1 Light tonight"
+		"tin":
+			G.add("charts", 1)
+			says = "+1 chart"
+		"bottle":
+			if not w.letter in G.state.journal:
+				G.state.journal.append(w.letter)
+			game._update_actions()
+			says = "A letter"
+			if show:
+				_read(w.letter)
+			else:
+				G.toast.emit("A letter from the tide: it is in the Journal.")
+	game.fx.puff(at + Vector3(0, 0.3, 0), Color(1, 0.95, 0.8, 0.8), 8, 0.5)
+	game.fx.text(at + Vector3(0, 1.4, 0), says, UI.GOLD, 20)
+	Audio.sfx("gather")
+	w.spark.queue_free()
+	var gone: Node3D = w.node
+	var tw := create_tween()
+	tw.tween_property(gone, "scale", Vector3.ONE * 0.01, 0.25)
+	tw.tween_callback(gone.queue_free)
+
+func _read(id: String) -> void:
+	var l := letter(id)
+	var v: VBoxContainer = game.hud.dialog(str(l.title), 600)
+	v.add_child(UI.ink(str(l.text), 21))
+	v.add_child(UI.ink("(Kept in the Journal, under Notes.)", 16))
+	game.hud.button_row(v, [UI.button("Good", func(): game.hud.close(v), true, 160)])

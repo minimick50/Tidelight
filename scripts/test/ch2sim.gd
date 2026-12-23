@@ -1,5 +1,5 @@
 extends Node
-# Chapters 2, 3 and 4 played by a simple player, a few nights at a time, so several can run side by side:
+# Chapters 2 to 6 played by a simple player, a few nights at a time, so several can run side by side:
 #   --test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<gentle|normal|fierce>]]]]
 # Starts with the island a player usually has when chapter 1 ends (17 defences, most of them finished) plus what the
 # days since then would have paid for. Prints a line for every night.
@@ -33,7 +33,7 @@ func run(m, arg: String) -> void:
 			G.state.zones.append(z)
 	for k in G.TOWERS:
 		G.state.unlock_seen[k] = true
-	for k in ["welcome", "flats", "dock", "west", "station", "pool", "lh2", "chapter2", "skerries", "master", "lh3", "fire_tip", "snuff_tip", "chapter3", "navigator", "engineer", "golden", "swell", "hold_tip", "chapter4", "diver", "north", "lh4", "deepway", "aims", "tune", "shard_tip", "toll_tip", "beam_tip"]:
+	for k in ["welcome", "flats", "dock", "west", "station", "pool", "lh2", "chapter2", "skerries", "master", "lh3", "fire_tip", "snuff_tip", "chapter3", "navigator", "engineer", "golden", "swell", "hold_tip", "chapter4", "diver", "north", "lh4", "deepway", "aims", "tune", "shard_tip", "toll_tip", "beam_tip", "chapter5", "chapter6", "quarters", "ally", "west_light", "seal_tip", "greenhouse", "tackleshop", "divingrig", "lensworks"]:
 		G.state.unlock_seen[k] = true
 	for k in G.ENEMY_UNLOCK:
 		G.state.unlock_seen["e_" + k] = true
@@ -73,6 +73,18 @@ func run(m, arg: String) -> void:
 				t[14].level = 2
 			for i in t.size():
 				t[i].tune = clampi((first - 52 - i % 5) / 7, 0, 3)
+			if first > 80:
+				# chapters 5 and 6: the four buildings as they come, the lenses ground, and most of what the new islands have
+				G.state.pets += ["jumperfish"] + (["pearpuffer"] if first > 98 else []) + (["glassray", "tentfish"] if first > 107 else [])
+				var own := {"flags": 81, "pearl": 86, "spyglass": 90, "songbone": 94, "goldpear": 98, "moonbook": 102, "roseglass": 106, "magnet": 114}
+				G.state.relics += own.keys().filter(func(r): return int(own[r]) < first)
+				G.state.woken = G.state.relics.slice(0, 11 + (first - 80) / 4)
+				for k in Harbour.YARDS:
+					if int(Harbour.YARDS[k].day) < first:
+						G.state.harbour.append(k)
+				G.state.lenses = clampi((first - 92) / 4, 0, 3)
+				G.state.ally = first > 100
+				G.state.wen.fits = 6
 		for i in G.INVENT.size():
 			if int(G.INVENT[i].day) < first:
 				G.state.built.append(G.INVENT[i].two[randi() % 2].id)
@@ -125,7 +137,7 @@ func _night() -> bool:
 	var st: Dictionary = game.dir.stats
 	print("day %2d %-22s towers %2d (%d masterworks) brass %4d | came %3d stopped %3d leaked %2d | light %2d/%d | fires %d doused %d landed %d shelled %d away %d netted %d bursts %d | %s | most at once %d | closest %.1f | %.0fs%s%s" % [d, Nights.info(d).name, game.dir.towers.size(),
 		masters, brass, int(st.get("spawned", 0)), int(st.get("kills", 0)), int(st.get("leaked", 0)), int(G.state.light) if int(G.state.day) == d else int(G.state.light_max) - int(st.get("light_lost", 0)), int(G.state.light_max),
-		int(st.get("fires", 0)), int(st.get("doused", 0)), int(st.get("landed", 0)), int(st.get("shelled", 0)), int(st.get("away", 0)), int(st.get("netted", 0)), int(st.get("bursts", 0)), " ".join(["stooped", "squids", "mists", "shaded", "blown", "boomed", "rammed", "tripped", "rose", "finished", "mended", "tolls", "shards_broken", "washed", "guarded", "crusts", "held_beam"].filter(func(k): return st.has(k)).map(func(k): return "%s %d" % [k, int(st[k])])), most, game.dir.min_rem, game.dir.night_time,
+		int(st.get("fires", 0)), int(st.get("doused", 0)), int(st.get("landed", 0)), int(st.get("shelled", 0)), int(st.get("away", 0)), int(st.get("netted", 0)), int(st.get("bursts", 0)), " ".join(["stooped", "squids", "mists", "shaded", "blown", "boomed", "rammed", "tripped", "rose", "finished", "mended", "tolls", "shards_broken", "washed", "guarded", "crusts", "held_beam", "coats", "frozen", "inked", "sealed", "unsealed", "tunes", "shocked", "bottles", "blown_off", "undermined", "laced", "whistles", "battered", "called", "gusts", "false_calls", "purse", "robbed", "ally", "reserve", "wedged"].filter(func(k): return st.has(k)).map(func(k): return "%s %d" % [k, int(st[k])])), most, game.dir.min_rem, game.dir.night_time,
 		"  LOST" if game.dir.phase == "lost" else "", "  STUCK" if guard > 60000 else ""])
 	var dm: Dictionary = st.get("dmg", {})
 	var ks: Array = dm.keys()
@@ -150,6 +162,13 @@ func _build() -> void:
 		game._raise_lighthouse(3)
 	if d >= 66 and int(G.state.lighthouse) < 4 and G.spend({"brass": 1600, "glass": 20}):
 		game._raise_lighthouse(4)
+	for k in Harbour.YARDS:
+		if d >= int(Harbour.YARDS[k].day) and not G.moored(k) and G.spend(Harbour.YARDS[k].cost):
+			Harbour._raise(game, k)
+	if G.moored("lensworks") and int(G.state.lenses) < 3 and G.can_afford(Harbour.GRINDS[int(G.state.lenses)]):
+		Harbour.grind(game)
+	if G.moored("greenhouse") and str(G.state.flower) == "":
+		Harbour.cut(game, "door")
 	var plan := ["mortar", "harpoon", "mortar", "net", "mortar"] + PLAN3 + PLAN4
 	for i in G.INVENT.size():
 		if d >= int(G.INVENT[i].day) and G.invented(i) == "" and G.spend(G.INVENT[i].cost):
@@ -200,8 +219,14 @@ func _at_night() -> void:
 		for i in game.dir.towers:
 			if game.dir.towers[i].burning > 3.0 and int(game.dir.towers[i].pad.zone) != 8:
 				game._send_keeper(i)
+			elif game.dir.towers[i].sealed > 3.0:
+				game._send_seal(i)
 		for s in game.dir.shards:
 			game._send_hammer(s)
+		if game.dir.ally_left > 0 and game.dir.wave >= game.dir.waves.size() - 2:
+			var far: Array = game.dir.enemies.filter(func(e): return is_instance_valid(e) and not e.dead and not e.sunk and (e.kind in Enemy.BOSSES or e.hp > 4000.0))
+			if not far.is_empty():
+				game.dir.call_ally(far[0].global_position)
 	# the beam in its own hands: on the boss, or on whatever is toughest and near enough
 	if game.dir.can_hold() or game.dir.holding:
 		var best: Enemy = null

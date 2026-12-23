@@ -29,6 +29,12 @@ def step(a, b, x):
 	return t * t * (3 - 2 * t)
 
 
+def shade(c, a, b):
+	"""a colour made a little lighter or darker, by the same for red, green and blue"""
+	k = rnd(a, b)
+	return tuple(min(1.0, x * k) for x in c)
+
+
 def fbm(q, f=1.0, off=0.0):
 	q = V(q) * f + V(off, off * 1.7, off * 0.6)
 	return noise.noise(q) * 0.62 + noise.noise(q * 2.13) * 0.28 + noise.noise(q * 4.4) * 0.14

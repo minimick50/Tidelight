@@ -19,6 +19,7 @@ var flare_btn: Button
 var mods_lbl: Label
 var speed_btn: Button
 var beam_btn: Button
+var ally_btn: Button
 var ctx: PanelContainer
 var ctx_box: VBoxContainer
 var preview: PanelContainer
@@ -236,6 +237,13 @@ func _bottom() -> void:
 	beam_btn.tooltip_text = "Take hold of the lighthouse beam and point it with the mouse for a few seconds.\nIt burns much hotter while somebody is holding it. Then it needs a while to recover."
 	beam_btn.visible = false
 	night_box.add_child(beam_btn)
+	ally_btn = UI.button("Serpent (C)", func(): game.toggle_ally())
+	ally_btn.custom_minimum_size.x = 138
+	ally_btn.icon = Art.tex("ui/icon_tide")
+	ally_btn.add_theme_constant_override("icon_max_width", 24)
+	ally_btn.tooltip_text = "Call the serpent, once every night. Click where she should turn her light:\nshe comes up on the nearer side of the island and burns whatever is there."
+	ally_btn.visible = false
+	night_box.add_child(ally_btn)
 	speed_btn = UI.button("Speed x1", func(): game.toggle_speed())
 	speed_btn.custom_minimum_size.x = 120
 	night_box.add_child(speed_btn)
@@ -282,6 +290,8 @@ func refresh_night() -> void:
 # how long the beam can still be held, or how nearly it is ready again
 func refresh_beam() -> void:
 	var dir: Director = game.dir
+	ally_btn.visible = bool(G.state.get("ally", false))
+	ally_btn.disabled = dir.ally_left <= 0
 	beam_btn.visible = int(G.state.lighthouse) >= 4
 	if not beam_btn.visible:
 		return
@@ -293,6 +303,20 @@ func refresh_beam() -> void:
 	if beam_btn.text != s:
 		beam_btn.text = s
 	beam_btn.disabled = not dir.holding and dir.beam_rest > 0.0
+
+# a column inside a dialog that scrolls once it is taller than it should be
+func roll(v: VBoxContainer, most: float) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 10)
+	sc.add_child(col)
+	v.add_child(sc)
+	var fit := func(): sc.custom_minimum_size.y = minf(col.get_combined_minimum_size().y, minf(most, root.size.y - 260.0))
+	col.minimum_size_changed.connect(fit)
+	fit.call_deferred()
+	return col
 
 func set_night(on: bool) -> void:
 	preview.visible = not on

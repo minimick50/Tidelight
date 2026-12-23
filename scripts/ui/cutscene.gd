@@ -76,6 +76,35 @@ const SCRIPTS := {
 		{"scene": "first_keeper_lit", "text": "The girl lit it. She had to stand on the seal.", "from": [1.42, 0.02, 0.10], "to": [1.28, 0.0, 0.05]},
 		{"scene": "north_arch", "text": "At dawn there were three lights on the shore, and one more, far out, where there is no land at all. It did not flicker.", "sub": "End of chapter 4", "from": [1.05, 0.0, 0.0], "to": [1.20, -0.03, 0.02]},
 	],
+	"chapter5": [
+		{"scene": "north_arch", "text": "Three lights, now, on one shore. The Keeper counts them every night before he goes to bed. He always gets to four.", "from": [1.05, 0.0, 0.0], "to": [1.16, 0.03, 0.02], "music": "title"},
+		{"scene": "winter_station", "text": "It is not only the crabs that have been looking at it. From the ice, from the reefs, from the rivers and the deep water, everything that ever loved a lamp has turned round.", "from": [1.20, -0.05, 0.03], "to": [1.05, 0.02, 0.0]},
+		{"scene": "serpent_netted", "text": "And somebody who used to bring ships home in the fog has not been seen for a very long time.", "sub": "Chapter 5: Four Tides", "from": [1.05, 0.04, 0.0], "to": [1.18, -0.03, 0.02]},
+	],
+	"boss5": [
+		{"scene": "serpent_netted", "text": "She was the first lighthouse. Before there were towers there was only her, going up and down in the dark, with a lamp on her head.", "from": [1.30, 0.03, 0.04], "to": [1.08, 0.0, 0.0], "music": "boss2"},
+		{"scene": "serpent_netted", "text": "Something caught her, and tied her up in every wrong turning anybody ever took.", "sub": "Break the net. Bring her home.", "from": [1.60, 0.10, -0.06], "to": [1.42, 0.02, 0.0]},
+	],
+	"chapter_end5": [
+		{"scene": "serpent_free", "text": "When the last of it came off she lay in the water for a while, and shook, and then, one after another, all the way down her back, the crystals lit.", "from": [1.18, 0.0, 0.03], "to": [1.05, 0.0, 0.0], "music": "victory"},
+		{"scene": "serpent_free", "text": "The Keeper went down to the end of the dock in his nightshirt. He said, \"You won't remember me.\" She put her chin on the planks beside him, very carefully, so as not to break them.", "from": [1.45, 0.05, 0.08], "to": [1.28, 0.0, 0.03]},
+		{"scene": "false_far", "text": "In the west, the light that does not flicker went out. Then it came on again. It was nearer.", "sub": "End of chapter 5", "from": [1.05, 0.0, 0.0], "to": [1.22, 0.02, 0.02]},
+	],
+	"chapter6": [
+		{"scene": "serpent_free", "text": "There is a serpent asleep by the dock. The post boat has asked to be told about this sort of thing in future.", "from": [1.05, 0.0, 0.0], "to": [1.16, -0.03, 0.02], "music": "title"},
+		{"scene": "salvage_yard", "text": "Up and down the coast, brass is going missing. Door knobs, bells, buttons. All of it is going west, and none of the people carrying it can say why.", "from": [1.20, 0.04, 0.02], "to": [1.05, -0.02, 0.0]},
+		{"scene": "false_far", "text": "Something out there is building a lighthouse. It has never seen one up close. It is only going by what it has been told.", "sub": "Chapter 6: The False Light", "from": [1.05, -0.03, 0.0], "to": [1.20, 0.03, 0.02]},
+	],
+	"boss6": [
+		{"scene": "false_light", "text": "On the longest night of the year, a very long time ago, something small and hungry learned that if you hold up a lamp, they come to you.", "from": [1.30, 0.0, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss2"},
+		{"scene": "false_light", "text": "It has been copying us ever since. It has got everything right but one thing.", "sub": "Put it out. Keep ours lit.", "from": [1.60, 0.0, -0.14], "to": [1.42, 0.0, -0.08]},
+	],
+	"chapter_end6": [
+		{"scene": "false_broken", "text": "Underneath it all there was a crab. It was not even a very big one. It looked at the lamp in the tower, the real one, and it saw it flicker.", "from": [1.16, 0.0, 0.03], "to": [1.05, 0.0, 0.0], "music": "victory"},
+		{"scene": "false_broken", "text": "\"That's all it is,\" said the girl. \"There's somebody in there.\" And it went away, sideways, quite slowly, to think about it.", "from": [1.36, 0.04, 0.08], "to": [1.24, 0.0, 0.04]},
+		{"scene": "home_lights", "text": "The First Keeper in the north. Stormhead in the west. The serpent, going up and down. And on a very small rock at the edge of the chart, one more.", "from": [1.05, 0.0, 0.0], "to": [1.18, 0.02, 0.0]},
+		{"scene": "home_lights", "text": "Every one of them flickers.", "sub": "The end. Thank you for keeping the light.", "from": [1.40, 0.0, -0.04], "to": [1.10, 0.0, 0.0]},
+	],
 }
 
 func play(id: String) -> void:

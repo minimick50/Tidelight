@@ -106,12 +106,23 @@ var lamp_t := 14.0
 var still_for := 0.0         # standing still to do something
 var shielded := false        # beside a dark crystal
 var cargo := "raider"        # who a landing boat puts ashore
+# chapters 5 and 6: what each kind does is in Ways
+var ways: Ways
+var spurred := 0.0           # hurrying to a tune
+var lace := 0.0              # wrapped in lace, which has to come off first
+var strung := false          # one of the puppeteer's dancers
+var lit := 0.0               # in the lighthouse beam just now
+var glowing := 0.0           # burnt by a lamp just now
+var barbed := 0.0
 var cargo_n := 3
 
 const FLY_ALT := 3.6
-const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, "saltback": 0.8, "ragwing": 1.4, "graveeel": 0.7, "squid": 0.8, "hollow": 3.2, "ramhead": 0.8, "strider": 1.8, "firstkeeper": 2.2}
-const BOSSES := ["boss", "flagship", "captain", "hollow", "firstkeeper"]
-const LIGHT := ["lamp", "prism", "beam"]      # what light does it
+const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, "saltback": 0.8, "ragwing": 1.4, "graveeel": 0.7, "squid": 0.8, "hollow": 3.2, "ramhead": 0.8, "strider": 1.8, "firstkeeper": 2.2,
+	"sealserpent": 0.8, "pipecroc": 0.8, "treelobster": 0.9, "cloudram": 0.5, "pursebeast": 0.5, "drillmole": 0.5, "whale": 2.6, "puppeteer": 1.4, "walkingtree": 1.7, "organfish": 1.6,
+	"moonammonite": 1.4, "galebird": 2.4, "lionship": 2.4, "liondeck": 2.6, "steamer": 2.4, "serpent": 2.8, "falselight": 2.2}
+const BOSSES := ["boss", "flagship", "captain", "hollow", "firstkeeper", "whale", "puppeteer", "walkingtree", "organfish", "serpent", "moonammonite", "galebird", "lionship", "liondeck", "steamer", "falselight"]
+const AFLOAT := ["whale", "serpent", "steamer", "liondeck"]      # bosses that stay in the water
+const LIGHT := ["lamp", "prism", "beam", "serpent"]      # what light does it
 const DIVE := 1.5            # seconds from a Stormwing's stoop to its strike, and as long again to climb away
 const HOLD := 14.0           # an Anchor Squid lets go after this long and tries another
 const MIST := 3.4            # how long lamps have to burn on a Mist Buoy to be rid of its mist
@@ -176,6 +187,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	elif k == "firstkeeper":
 		tall = true
 		crusts = 3
+	ways = Ways.of(k, self, director)
 	gun_t = randf_range(2.0, 3.5)
 	boat_t = 9.0
 	lateral = randf_range(-0.55, 0.55)
@@ -189,13 +201,15 @@ func setup(k: String, director: Director, day: int) -> void:
 	add_child(aura)
 	pup = Puppet.new()
 	add_child(pup)
-	pup.setup(world, k, h, 0.0 if ship or k == "squid" else (0.9 if not fly else 0.6))
+	pup.setup(world, k, h, 0.0 if ship or k == "squid" or k in AFLOAT else (0.9 if not fly else 0.6))
 	pup.set_param("corrupt", 0.0 if human else 1.0)
 	if k == "firstkeeper":
 		# not until somebody lights his lamp for him
 		_lose_part("flame")
 		_lose_part("eyelight")
-	if ship:
+	if ways:
+		_late_lights()
+	elif ship:
 		# the light of her own fires on the deck and the water
 		for q in {"rowboat": [[0.6, 1.1, 4.0, 1.6]], "brig": [[2.4, 2.4, 7.5, 3.2]], "flagship": [[4.4, 3.4, 10.0, 4.4], [-2.6, 3.0, 8.0, 2.6]]}[k]:
 			var fl := OmniLight3D.new()
@@ -228,6 +242,20 @@ func paint(c: Color) -> void:
 	tint = c
 	pup.set_param("tint", c)
 
+# the lights on the bosses of the last two chapters
+func _late_lights() -> void:
+	for q in {"whale": [[Color(0.55, 0.80, 1.0), 0.0, 3.2, 1.5, 9.0, 1.6]], "serpent": [[Color(0.60, 0.35, 1.0), 0.0, 4.0, 3.0, 11.0, 2.6]], "lionship": [[Color(1.0, 0.42, 0.12), 0.0, 1.2, 2.0, 11.0, 4.0]], "liondeck": [[Color(1.0, 0.42, 0.12), 0.0, 3.0, 0.8, 10.0, 4.2]],
+			"steamer": [[Color(1.0, 0.42, 0.12), 0.0, 2.6, 1.2, 10.0, 4.2]], "cook": [[Color(1.0, 0.45, 0.14), 0.0, 1.6, -0.3, 4.5, 2.0]], "raiddiver": [[Color(1.0, 0.45, 0.14), 0.0, 1.9, -0.2, 4.0, 1.6]],
+			"falselight": [[Color(1.0, 0.72, 0.38), 0.0, 5.4, 1.4, 13.0, 4.0]], "organfish": [[Color(0.60, 0.35, 1.0), 0.0, 2.4, 2.0, 8.0, 1.8]], "moonammonite": [[Color(0.70, 0.78, 1.0), 0.0, 2.8, 1.6, 8.0, 2.4]]}.get(kind, []):
+		var l := OmniLight3D.new()
+		l.name = "ownlight"
+		l.light_color = q[0]
+		l.position = Vector3(q[1], q[2], q[3])
+		l.omni_range = q[4]
+		l.light_energy = q[5]
+		l.shadow_enabled = false
+		pup.body.add_child(l)
+
 func make_small() -> void:
 	small = true
 	maxhp *= 0.5
@@ -254,6 +282,10 @@ func start_on_lane(l: String, d0 := 0.0) -> void:
 		lateral = randf_range(-0.9, 0.9)
 	elif kind == "flagship":
 		anchor_d = lane_len() * 0.80
+	if ways:
+		if kind in AFLOAT:
+			lateral = 0.0
+		ways.begin()
 	_place()
 	last_pos = position
 
@@ -265,6 +297,8 @@ func start_flying(from: Vector3, to: Vector3) -> void:
 	fly_to = to
 	fly_len = Vector2(from.x - to.x, from.z - to.z).length()
 	fly_wave = randf_range(-1, 1)
+	if ways and fly_len > 0.0:
+		ways.begin()
 	position = from
 	pup.alt = FLY_ALT
 
@@ -287,6 +321,8 @@ func low_down() -> bool:
 func net(secs: float, tar: bool) -> void:
 	if dead:
 		return
+	if ways and ways.netted(secs):
+		return
 	if ship or kind in BOSSES or kind in ["squid", "strider"]:
 		slow = maxf(slow, 0.45)
 		return
@@ -294,7 +330,7 @@ func net(secs: float, tar: bool) -> void:
 		drape = ModelLib.make("net_drape")
 		add_child(drape)
 		var m := pup.metres()
-		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7, "ramhead": 1.05, "glassback": 0.95, "suit": 0.5, "tern": 1.6, "kelpwife": 0.55}.get(kind, 0.85)
+		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7, "ramhead": 1.05, "glassback": 0.95, "suit": 0.5, "tern": 1.6, "kelpwife": 0.55, "sealserpent": 1.9, "pipecroc": 1.2, "bellowfish": 1.5, "lacemoth": 1.9, "brollybat": 1.5, "whistlebird": 2.4, "kingfisher": 1.7, "treelobster": 1.0, "drillmole": 1.0, "waxseal": 1.0, "cook": 0.5, "raiddiver": 0.5, "wickrat": 0.6, "jestercrab": 1.4}.get(kind, 0.85)
 		drape.scale = Vector3(w, m * 1.06, w)
 	held = maxf(held, secs * (0.5 if title != "" or kind in ["wreckback", "saltback", "ragwing"] else 1.0))
 	diving = 0.0
@@ -302,7 +338,9 @@ func net(secs: float, tar: bool) -> void:
 	shown = maxf(shown, held)
 
 func stagger(secs: float) -> void:
-	if ship or heavy or kind in ["hollow", "strider", "firstkeeper"] or fallen > 0.0:
+	if ways:
+		ways.staggered()
+	if ship or heavy or kind in ["hollow", "strider", "firstkeeper"] or kind in AFLOAT or (ways and kind in BOSSES) or fallen > 0.0:
 		return
 	if ram_wind > 0.0 or ram_run > 0.0:
 		# caught off balance: down it goes, and everything hurts it more until it is up again
@@ -328,7 +366,7 @@ func shove(metres: float, wet: float, rip: bool) -> void:
 		k = 0.0
 	elif heavy or kind == "strider":
 		k = 0.25
-	elif kind in ["wreckback", "ramhead", "ragwing", "brig"]:
+	elif kind in ["wreckback", "ramhead", "ragwing", "brig", "treelobster", "cloudram", "pipecroc"]:
 		k = 0.45
 	if braced > 0.0:
 		k *= 0.35
@@ -342,7 +380,7 @@ func lane_len() -> float:
 	return float(world.lanes[lane].len)
 
 func on_tide_changed(_low: bool) -> void:
-	if fly or dead or swept > 0.0 or kind == "squid":
+	if fly or dead or swept > 0.0 or kind == "squid" or kind in AFLOAT:
 		return
 	if world.lane_open(lane, dir.low):
 		return
@@ -359,6 +397,8 @@ func _reach() -> void:
 	if dead or dir.turned_back(self):
 		return
 	dead = true
+	if ways:
+		ways.leaks()
 	leaked.emit(self)
 	queue_free()
 
@@ -370,6 +410,14 @@ func hurt(amount: float, src: String = "") -> void:
 			return
 		blocked_ms = Time.get_ticks_msec() + 900
 		dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "blocked", Color(0.8, 0.8, 0.9), 18)
+		return
+	if ways:
+		amount = ways.takes(amount, src)
+		if amount <= 0.0 or dead:
+			return
+	if dir.noise > 0.0 and src in ["harpoon", "watch", "mortar", "net"] and randf() < 0.72:
+		if randf() < 0.25:
+			dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "wide", Color(0.95, 0.88, 0.65), 17)
 		return
 	if kind == "graveeel" and src in ["lamp", "prism", "beam"]:
 		# their light goes down through the water and finds it
@@ -402,6 +450,27 @@ func hurt(amount: float, src: String = "") -> void:
 		return
 	if tripped > 0.0:
 		amount *= 1.5
+	if src == "beam":
+		lit = 0.8
+	elif src in ["lamp", "prism"]:
+		glowing = 0.8
+	if lit > 0.0 and G.has_relic("songbone"):
+		amount *= 1.16 if G.woken("songbone") else 1.08
+	if glowing > 0.0 and G.has_pet("glassray"):
+		amount *= 1.06
+	if fly and G.has_pet("tentfish"):
+		amount *= 1.08
+	if held > 0.0 and G.built("meshes"):
+		amount *= 1.2
+	if src == "harpoon" and G.built("barbs"):
+		barbed = 2.5
+	if lace > 0.0 and src != "tide":
+		lace -= amount * (4.0 if src in LIGHT or src == "flare" else 1.0)
+		if lace <= 0.0:
+			lace = 0.0
+			paint(Color.WHITE)
+			dir.fx.puff(hit_point(), Color(0.95, 0.93, 1.0, 0.8), 8, 0.6)
+		return
 	if soaked > 0.0 and riptide:
 		amount *= 1.2
 	if shielded and src != "tide":
@@ -434,6 +503,8 @@ func hurt(amount: float, src: String = "") -> void:
 		dir.spill(self)
 		if kind == "strider":
 			_lose_part("net")
+	if ways:
+		ways.hurt_now()
 	if crusts > 0 and hp < maxhp * 0.25 * crusts:
 		crusts -= 1
 		_lose_part("crust%d" % (3 - crusts))
@@ -456,8 +527,10 @@ func hurt(amount: float, src: String = "") -> void:
 	bar.queue_redraw()
 	if hp <= 0.0:
 		dead = true
-		if kind == "squid":
+		if kind == "squid" or ways:
 			let_go()
+		if ways:
+			ways.dies()
 		died.emit(self)
 		queue_free()
 
@@ -469,9 +542,19 @@ func _lose_part(n: String) -> void:
 	if m:
 		(m as Node3D).visible = false
 
+func _show_part(n: String) -> void:
+	var m := pup.model.find_child(n, true, false) if pup.model else null
+	if m:
+		(m as Node3D).visible = true
+
+func paint_lace() -> void:
+	pup.set_param("tint", Color(1.35, 1.32, 1.45, 1.0))
+
 func remaining() -> float:
 	if kind == "squid":
 		return 30.0
+	if kind in AFLOAT:
+		return maxf(0.0, anchor_d - dist) + 12.0
 	if fly and not over_lane:
 		return fly_len * (1.0 - fly_t) * 0.8
 	if ship:
@@ -486,7 +569,7 @@ func _spot(d: float) -> Vector3:
 	var fwd: Vector3 = lp.dir
 	var side := Vector3(-fwd.z, 0, fwd.x).normalized()
 	var p: Vector3 = lp.pos + side * lateral
-	if ship:
+	if ship or kind in AFLOAT:
 		p.y = world.tide
 	elif p.y < 0.4 and world.lanes[lane].rule == "boats":
 		# swimming in: at whatever height the sea is, until the ground comes up to meet it
@@ -500,6 +583,11 @@ func _physics_process(delta: float) -> void:
 	hit_flash = maxf(0.0, hit_flash - delta)
 	hide_cd -= delta
 	shown = maxf(0.0, shown - delta)
+	if ways or spurred > 0.0 or lit > 0.0 or glowing > 0.0 or barbed > 0.0:
+		spurred = maxf(0.0, spurred - delta)
+		lit = maxf(0.0, lit - delta)
+		glowing = maxf(0.0, glowing - delta)
+		barbed = maxf(0.0, barbed - delta)
 	pup.set_param("flash", hit_flash * (4.0 if girth < 1.2 else 1.2))
 	if bar.visible:
 		bar_t -= delta
@@ -579,7 +667,7 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		return
-	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self) * (0.68 if soaked > 0.0 and not heavy else 1.0)
+	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self) * (0.68 if soaked > 0.0 and not heavy else 1.0) * (0.75 if barbed > 0.0 and not heavy else 1.0)
 	slow = maxf(0.0, slow - delta * 0.5)
 	if rolling > 0.0:
 		rolling -= delta
@@ -587,8 +675,16 @@ func _physics_process(delta: float) -> void:
 	last_pos = position
 	if kind == "boss":
 		_boss(delta)
+	elif kind in AFLOAT:
+		ways.sail(sp, delta)
+		return
 	elif ship:
 		_sail(sp, delta)
+		return
+	elif ways and ways.act(delta):
+		if over_lane or fly:
+			pup.alt = move_toward(pup.alt, (2.0 if low else (high if over_lane else FLY_ALT)) + 0.4 + sin(t * 1.4) * 0.2, delta * 2.4)
+		_face()
 		return
 	elif torches > 0 and _torch(delta):
 		return
@@ -597,7 +693,7 @@ func _physics_process(delta: float) -> void:
 	elif kind == "squid":
 		_squid(sp, delta)
 		return
-	elif kind == "stormwing" and _stoop(delta):
+	elif kind in ["stormwing", "kingfisher"] and _stoop(delta):
 		return
 	elif kind == "ramhead":
 		if _ram(delta):
@@ -610,6 +706,10 @@ func _physics_process(delta: float) -> void:
 	elif kind == "firstkeeper" and _keeper_acts(delta):
 		return
 	if over_lane:
+		if ways and ways.hover(delta):
+			pup.alt = move_toward(pup.alt, (1.9 if low else high) + 0.4 + sin(t * 1.1) * 0.22, delta * 2.6)
+			_face()
+			return
 		_soar(sp, delta)
 		_face()
 		return
@@ -621,7 +721,7 @@ func _physics_process(delta: float) -> void:
 		p += side * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t)
 		position = p
 		lift = minf(1.0, lift + delta * 0.8)
-		pup.alt = FLY_ALT * minf(1.0, (1.0 - fly_t) * 4.0) * lift + 0.6 + sin(t * 2.4) * 0.25
+		pup.alt = (FLY_ALT if not low else 0.9) * minf(1.0, (1.0 - fly_t) * 4.0) * lift + 0.6 + sin(t * 2.4) * 0.25
 		if fly_t >= 1.0:
 			if snuff_target != null:
 				var l = snuff_target
@@ -651,7 +751,17 @@ func _physics_process(delta: float) -> void:
 			pup.hold_pose = "swim" if in_water > 0.1 else ""
 			if in_water > 0.1:
 				dist += sp * delta * 0.35
-		elif kind in ["stalker", "graveeel", "suit"]:
+		elif kind == "drillmole":
+			pup.alt = move_toward(alt_was, -1.25 if ways.under > 0.0 else bob, delta * 4.0)
+			alt_was = pup.alt
+			if ways.under > 0.0:
+				dist += sp * delta * 0.45
+		elif kind == "pipecroc":
+			pup.hold_pose = "swim" if in_water > 0.12 else ""
+		elif kind == "spikemine":
+			pup.hold_pose = "swim"
+			pup.alt = 0.05 + absf(sin(t * 2.2)) * 0.16
+		elif kind in ["stalker", "graveeel", "suit", "raiddiver", "sealserpent"]:
 			var under := in_water > 0.12 and shown <= 0.0
 			if sunk and not under:
 				dir.fx.splash(position)
@@ -661,7 +771,9 @@ func _physics_process(delta: float) -> void:
 				# a sail showing above the water, then out of it and gliding along just over the ground
 				pup.hold_pose = "swim" if in_water > 0.12 else "fly"
 				bob = 0.0 if in_water > 0.12 else 0.75 + sin(t * 3.0) * 0.12
-			pup.alt = move_toward(alt_was, (-1.0 if eel else (-0.62 if kind == "stalker" else -1.35)) if sunk else bob, delta * 2.6)
+			elif kind in ["raiddiver", "sealserpent"]:
+				pup.hold_pose = "swim" if in_water > 0.12 else ""
+			pup.alt = move_toward(alt_was, (-1.0 if eel or kind in ["sealserpent", "raiddiver"] else (-0.62 if kind == "stalker" else -1.35)) if sunk else bob, delta * 2.6)
 			alt_was = pup.alt
 		if pup.shadow:
 			pup.shadow.visible = in_water < 0.1
@@ -697,7 +809,7 @@ func _stoop(delta: float) -> bool:
 		if diving <= DIVE and not struck:
 			struck = true
 			if is_instance_valid(prey) and prey.disabled <= 0.0:
-				prey.stun(4.0)
+				prey.stun(4.0 if kind == "stormwing" else 2.6)
 				dir.stats.stooped = int(dir.stats.get("stooped", 0)) + 1
 			dir.fx.puff(global_position + Vector3(0, pup.alt, 0), Color(0.45, 0.35, 0.6, 0.8), 12, 0.9)
 			Audio.sfx("throw", 0.8)
@@ -705,10 +817,15 @@ func _stoop(delta: float) -> bool:
 			prey = null
 			pup.hold_pose = ""
 			start_flying(position, fly_to)
-			dive_cd = 5.5
+			dive_cd = 5.5 if kind == "stormwing" else 2.6
 		_face()
 		return true
 	dive_cd -= delta
+	if dives >= 3 and kind == "kingfisher" and not low:
+		# the key has run down: everything can reach it now
+		low = true
+		speed *= 0.6
+		dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "running down", Color(1.0, 0.9, 0.6), 20)
 	if dive_cd > 0.0 or dives >= 3 or held > 0.0:
 		return false
 	dive_cd = 0.3

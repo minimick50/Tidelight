@@ -1,6 +1,6 @@
 class_name Nights
 extends RefCounted
-# Every night of chapters 1 to 4, designed: a name, what the Keeper says at dusk, and what makes it
+# Every night of the game, designed: a name, what the Keeper says at dusk, and what makes it
 # different. The waves themselves still come from Director.plan (enemy mix by day), scaled here.
 #
 # Conditions:
@@ -20,6 +20,9 @@ extends RefCounted
 #   blackout  (chapter 2) no lighthouse beam. Lit road lanterns are worth more to the defences beside them
 #   gale      (chapter 3) wind from the west: flyers are faster, walkers slower, and it blows road lanterns out
 #   toll      (chapter 4) the bell of the drowned town rings now and then, and everything hurries for a few seconds
+#   snow      (chapter 5) what is not beside a lit lantern reloads slower, and walkers are slower too
+#   twin      (chapter 6) the tide turns twice
+#   and one for each boss, named after it: see BOSS
 #   shards    (chapter 4) dark crystals grow beside the roads in every wave, and shield what is near them until they are broken
 # From chapter 2 on, nights choose their own mixture of creatures: "mix" is how often each one is picked, "must" is
 # one that is always there.
@@ -42,6 +45,18 @@ const MODS := {
 	"toll": {"name": "The Drowned Bell", "icon": "tide", "desc": "A bell is ringing under the sea. Every time it tolls, whatever walks or flies hurries for a few seconds."},
 	"shards": {"name": "Dark Glass", "icon": "glass", "desc": "Dark crystals grow beside the roads in every wave, and what stands near one is hurt a lot less. Click one to send the Keeper with his hammer. A flare or an Anchor Mortar will break it too."},
 	"keeper": {"name": "The First Keeper", "icon": "enemy", "desc": "He wades in from the north by the Deep Way in the last wave, and climbs onto the West Causeway. The dark crystal on him turns light aside: break it off him with bolts and anchors, and the lamps will do the rest."},
+	"snow": {"name": "Snow", "icon": "tide", "desc": "It is cold enough to stiffen a winch. Defences that are not beside a lit road lantern reload 12% slower. Whatever walks is slower too."},
+	"twin": {"name": "Two Moons", "icon": "moon", "desc": "There are two moons up, and the sea believes both of them. The tide turns twice tonight."},
+	"whale": {"name": "The Chained Whale", "icon": "enemy", "desc": "She comes up the Swell on the west side in the last wave, stops, and beats on the rock. Light only shines on the ice she carries: break it off her with Harpoons, Watchtowers, Anchor Mortars and Tide Engines, and the lamps will do the rest."},
+	"puppeteer": {"name": "The Puppeteer", "icon": "enemy", "desc": "He walks in by the West Causeway with crabs on his strings. While they are dancing nothing can touch him. Stop the dance first, every time."},
+	"walkingtree": {"name": "The Tree That Walked", "icon": "enemy", "desc": "It comes down the North Road, and it cannot be hurried and it cannot be stopped. But it will not step over a net."},
+	"organfish": {"name": "The Pipe Organ", "icon": "bell", "desc": "While it plays, Harpoons, Watchtowers, Mortars and nets go wide more often than not. Lamps do not mind. When it stops for breath, everything hurts it more."},
+	"serpent": {"name": "The Lighthouse Serpent", "icon": "light", "desc": "She stays in the water: first on the west side, then on the east. She puts out lanterns and she beats on the rock. She does not want to. Break the net off her."},
+	"moonammonite": {"name": "The Moon Shell", "icon": "moon", "desc": "It comes over the golden tree with four moons on its back, and while one of them is showing it can turn the tide whenever it likes. Each moon you put out makes it softer."},
+	"galebird": {"name": "The Weather Bird", "icon": "tide", "desc": "It flies in along the Gale Road, blowing. It cannot bear a bell: a Fog Bell in reach brings it down low, where everything can hit it, and stops the wind."},
+	"lionship": {"name": "The Lion of the Air", "icon": "light", "desc": "The raiders have a balloon. Only what can shoot upwards will reach it. When it bursts the ship comes down in the channel, guns and all, and then everything can."},
+	"steamer": {"name": "The Magnet Steamer", "icon": "brass", "desc": "It pulls defences off their feet, and iron shot sticks to it. When it drops its load the crew all look up, and for six seconds everything hurts it more."},
+	"falselight": {"name": "The False Light", "icon": "light", "desc": "It comes up the South Road, lit. Light goes into its lamp and stays there: shoot the lamp off first. Then only light can get into the cracks in the tower. Then break the shell. Then it is only a crab."},
 }
 
 const NIGHTS := {
@@ -211,6 +226,86 @@ const NIGHTS := {
 		"brief": "I've read every word the girl brought back. He lit the first lamp on this coast. Somebody lit another one, out there, that looked just like it, and his whole town rowed towards it in the dark. He's been looking for his own light ever since. Tomorrow he'll see ours."},
 	80: {"name": "The First Keeper", "mods": ["keeper"], "k": 0.92, "mix": {"crab": 2.0, "suit": 1.4, "glassback": 1.0, "tern": 1.0, "ramhead": 0.6, "kelpwife": 0.5},
 		"brief": "He taught whoever taught whoever taught me. I'd like to have met him some other way. Bring him to a stop, that's all. We don't need him broken. We need him to look up."},
+	81: {"name": "First Snow", "mods": ["snow"], "k": 0.86, "mix": {"sealserpent": 1.2, "crab": 2.4, "skipper": 1.4, "glassback": 0.8}, "must": "sealserpent",
+		"brief": "It's snowing on the lighthouse. It has never once snowed on the lighthouse. Something with a white back is coming in under the swell, and the water's freezing behind it. Its breath will lock a winch solid. The lamps don't freeze. Use the lamps."},
+	82: {"name": "Thin Ice", "mods": ["snow", "fog"], "k": 0.86, "mix": {"sealserpent": 1.0, "suit": 1.6, "splinter": 1.2, "crab": 2.2}, "must": "sealserpent",
+		"brief": "There were footprints on the sea this morning, in a line, going past us. Seal, seal, seal, and then something that dragged. The girl followed them as far as I'd let her."},
+	83: {"name": "Red and White", "mods": ["snow"], "k": 0.87, "mix": {"spikemine": 1.8, "sealserpent": 0.8, "buoy": 1.4, "crab": 2.4, "tern": 0.8}, "must": "spikemine",
+		"brief": "Somebody's old mines, broken loose. They've grown faces. Don't let one get up beside a defence: it throws the spikes when it goes. Shoot it while it's still among its friends."},
+	84: {"name": "The Chained Whale", "mods": ["whale", "snow"], "k": 0.60, "mix": {"sealserpent": 0.9, "spikemine": 1.0, "crab": 2.4, "skipper": 1.4},
+		"brief": "I've known her since I was a boy. She goes by every winter with a calf. Somebody has hung her with chains and frozen the locks. The log says break the ice off her back and she'll remember which way is down. So that's what we'll do. Gently, if anybody knows how to do that with an anchor."},
+	85: {"name": "Curtain Up", "mods": [], "k": 0.90, "mix": {"jestercrab": 2.4, "crab": 2.0, "moth": 1.4, "urchin": 1.2}, "must": "jestercrab",
+		"brief": "They hop. I watched one through the glass: a harpoon went exactly where it had been. You can't hit a joke by aiming at it. Ring a bell at it, burn it, net it, but don't throw one big thing and expect a laugh."},
+	86: {"name": "Loose Change", "mods": ["fog"], "k": 0.90, "mix": {"pursebeast": 0.9, "jestercrab": 1.8, "crab": 2.0, "bellcrab": 1.0}, "must": "pursebeast",
+		"brief": "There's a thing out there that eats money. Whatever falls near it, it swallows the brass. Stop it and you'll get every penny back and a bit over. Let it get to the door and it'll have the tin off my mantelpiece as well."},
+	87: {"name": "Dress Rehearsal", "mods": ["snuffers"], "k": 0.90, "mix": {"jestercrab": 1.8, "pursebeast": 0.7, "ragwing": 0.7, "moth": 1.6, "crab": 1.8}, "must": "pursebeast",
+		"brief": "I heard clapping last night. One pair of hands, very slow, a long way out. The girl says it's a sail. I've been listening to sails for forty years."},
+	88: {"name": "The Puppeteer", "mods": ["puppeteer"], "k": 0.60, "mix": {"jestercrab": 1.8, "crab": 2.2, "urchin": 1.2, "moth": 1.0},
+		"brief": "He isn't crying, that's the mask. He used to do the Harbour Lights every August, voices and all, and my mother would laugh until she had to sit down on the shingle. Stop the crabs dancing, and never mind what he looks like. It's only Mr Pym."},
+	89: {"name": "Mud Music", "mods": [], "k": 0.90, "mix": {"pipecroc": 1.3, "crab": 2.6, "urchin": 1.4, "skipper": 1.4}, "must": "pipecroc",
+		"brief": "If you hear pipes, don't dance. Everything near that crocodile walks to its tune, and it's a quick one. A bell puts it off its music. So does a wave in the face."},
+	90: {"name": "Wound Up", "mods": ["storm"], "k": 0.90, "mix": {"kingfisher": 2.4, "pipecroc": 0.9, "stormwing": 1.0, "crab": 2.0}, "must": "kingfisher",
+		"brief": "Clockwork, with a key in its back, and very fast. It dives three times and then it's run down, and after that my hat could hit it. The trick is having something left standing after the third."},
+	91: {"name": "Still Water", "mods": ["calm"], "k": 0.00, "mix": {"crab": 1},
+		"brief": "Nothing tonight. The tide came in, had a look at us and went out again. I've oiled everything there is to oil, including the cat, by accident."},
+	92: {"name": "The Tree That Walked", "mods": ["walkingtree"], "k": 0.62, "mix": {"pipecroc": 1.0, "kingfisher": 1.2, "crab": 2.4, "strider": 0.4},
+		"brief": "My grandfather tied up to that tree. It's older than the lighthouse. It isn't angry, it's asleep, and something's got into the dream. You can't hurry it and you can't stop it. But it won't step over a net. It never would. It was always careful of the fishermen."},
+	93: {"name": "First Bars", "mods": ["toll"], "k": 0.90, "mix": {"bellowfish": 1.2, "suit": 1.8, "tern": 1.0, "crab": 2.0}, "must": "bellowfish",
+		"brief": "It's all bones, and it wheezes. Every time it breathes out it blows a lantern off the road, and anything we lob near it goes where the wind sends it. Shoot it straight, or burn it."},
+	94: {"name": "Ships in Bottles", "mods": ["storm"], "k": 0.90, "mix": {"treelobster": 0.7, "bellowfish": 0.8, "crab": 2.4, "jestercrab": 1.2}, "must": "treelobster",
+		"brief": "There's an orchard walking about on a lobster. The bottles in it have wrecks in them, and the wrecks have got their weather in there with them. Every bottle that breaks, the storm comes down on whatever's nearest. So break them a long way from anything we like."},
+	95: {"name": "The Quiet Movement", "mods": ["fog", "snuffers"], "k": 0.90, "mix": {"bellowfish": 1.0, "mistbuoy": 1.4, "kelpwife": 0.8, "crab": 2.0}, "must": "kelpwife",
+		"brief": "Miss Quill has sent a note. She's counted thirteen pipes and she'd like them back for the museum if we're finished with them. I've told her what the Navigator told me: when it plays, nothing fires straight. When it stops for breath, let it have everything."},
+	96: {"name": "The Pipe Organ", "mods": ["organfish"], "k": 0.60, "mix": {"bellowfish": 0.9, "suit": 1.4, "crab": 2.4, "treelobster": 0.3},
+		"brief": "It was in a church once, and the church is under the sea. I can't say I blame it for coming up. But it's playing the whale's song backwards, and they're all walking to it. Wait for it to breathe in."},
+	97: {"name": "Something Underneath", "mods": [], "k": 0.90, "mix": {"drillmole": 1.6, "ramhead": 0.8, "crab": 2.4, "urchin": 1.4}, "must": "drillmole",
+		"brief": "It goes under the road and comes up under your feet. You'll see the ground moving. A bell brings it up in a temper, and it's better up than down."},
+	98: {"name": "Sealed Orders", "mods": ["spring"], "k": 0.86, "mix": {"waxseal": 1.8, "drillmole": 1.0, "squid": 0.6, "crab": 2.2}, "must": "waxseal",
+		"brief": "Spring tide. The one with the handle on its back stamps things shut, that's all it does, it's very thorough. If a defence goes red, click it and I'll go and knock the wax off with my hammer."},
+	99: {"name": "The Night of the Letters", "mods": ["toll", "storm"], "k": 0.88, "mix": {"sealserpent": 0.8, "waxseal": 1.2, "drillmole": 1.0, "graveeel": 0.8, "crab": 2.0}, "must": "sealserpent",
+		"brief": "I'll tell you something. Thirty years ago I was in a boat in a fog, on my own, and I was sure I was finished, and there was a lamp in front of me, low down, about as high as a horse. I followed it in. I never said, because who'd believe it? Tomorrow she's coming here in a net."},
+	100: {"name": "The Lighthouse Serpent", "mods": ["serpent"], "k": 0.62, "mix": {"graveeel": 0.8, "sealserpent": 0.8, "skipper": 1.6, "crab": 2.2},
+		"brief": "A hundred nights. She brought me home once. She's going to put out every lamp we have, and she's going to cry while she does it, and we're going to break that net off her if it takes until breakfast. Nobody is to say the word kill in this kitchen."},
+	101: {"name": "Ink", "mods": [], "k": 0.92, "mix": {"inkwell": 1.7, "squid": 0.5, "urchin": 1.4, "crab": 2.4}, "must": "inkwell",
+		"brief": "She stayed the night by the dock, with her lamp lit. The seal has given her its blanket. Now then: the little ones with the pens. They spit in the sights. A defence that's been inked can't see far. A Tide Engine will wash it, or it'll dry."},
+	102: {"name": "Fine Work", "mods": ["snuffers"], "k": 0.92, "mix": {"lacemoth": 1.8, "inkwell": 0.9, "glassback": 1.0, "crab": 2.2}, "must": "lacemoth",
+		"brief": "My wife made lace. It takes about a year to do a tablecloth. That moth can do a crab in two seconds, and you've to burn the lace off before you can get to the crab. Lamps."},
+	103: {"name": "Light Fingers", "mods": ["fog"], "k": 0.92, "mix": {"wickrat": 2.4, "lacemoth": 1.0, "suit": 1.2, "crab": 2.0}, "must": "wickrat",
+		"brief": "Somebody's had the wicks out of three lanterns and it wasn't a moth. Moths don't leave whiskers. Get it before it gets to the door and you'll have them back. It keeps them in a bundle, very neat."},
+	104: {"name": "The Moon Shell", "mods": ["moonammonite", "twin"], "k": 0.62, "mix": {"inkwell": 1.0, "lacemoth": 1.0, "skipper": 1.4, "crab": 2.2},
+		"brief": "It's kept the time in that bay since before there was a time. There are four moons on its back and not one of them is ours. While they're lit the tide will do what it's told. Put them out, one after another. The real one won't mind. She's seen worse."},
+	105: {"name": "Slack Water", "mods": ["calm"], "k": 0.00, "mix": {"crab": 1},
+		"brief": "Nothing tonight. That light was on the horizon again at supper. I turned my chair round."},
+	106: {"name": "Umbrellas", "mods": ["storm"], "k": 0.92, "mix": {"brollybat": 2.0, "whistlebird": 1.4, "tern": 0.8, "crab": 2.0}, "must": "brollybat",
+		"brief": "When the umbrella's up it all runs off, and I mean harpoons. Wait till it folds, or use a light: you can't keep light off with an umbrella. And there's a bird that whistles. Everything runs when it whistles. Get the bird."},
+	107: {"name": "Thunder on Legs", "mods": ["storm", "gale"], "k": 0.90, "mix": {"cloudram": 1.1, "whistlebird": 1.2, "brollybat": 1.0, "crab": 2.0}, "must": "cloudram",
+		"brief": "That's a sheep. That's a sheep made of weather. Hit it with anything on a wire and it'll come straight back up the wire at you. Burn it, or be ready to lose a winch for a second or two every time."},
+	108: {"name": "The Weather Bird", "mods": ["galebird", "gale"], "k": 0.60, "mix": {"brollybat": 1.2, "whistlebird": 1.0, "cloudram": 0.6, "crab": 2.2},
+		"brief": "It took the abbey roof on a Monday and came back on the Tuesday for the bells. It can't bear them. That's what the old man scratched on the wall: ring everything you have. So when it opens its fans, hold on to something, and ring."},
+	109: {"name": "Something Burning", "mods": ["fires"], "k": 0.92, "mix": {"cook": 2.0, "raider": 2.2, "rowboat": 1.0, "skipper": 1.2}, "must": "cook",
+		"brief": "I can smell onions. That's the Lion's cook, and he's got the whole stove on his back. He runs, and he ladles, and whatever he passes is on fire. He never stands still, so don't wait for him to."},
+	110: {"name": "The Price of Brass", "mods": ["blackout"], "k": 0.92, "mix": {"cook": 1.6, "brig": 1.0, "pursebeast": 0.8, "rowboat": 1.2, "crab": 1.4}, "must": "brig",
+		"brief": "Finch from the salvage yard came by, rowing with a plank. They've had his nails, his hinges and his kettle. All of it's going west. He asked if we had any spoons left. I gave him ours. We've two."},
+	111: {"name": "Red Sails, Black Sails", "mods": ["fires", "gale"], "k": 0.92, "mix": {"cook": 1.4, "brig": 1.4, "kingfisher": 1.4, "raider": 2.0, "rowboat": 1.0}, "must": "brig",
+		"brief": "There's a shape behind those clouds with a lion on it. It was there at noon and it was there at four. It hasn't got a mast. I don't like a ship that doesn't touch the water."},
+	112: {"name": "The Lion of the Air", "mods": ["lionship", "spring"], "k": 0.60, "mix": {"cook": 1.4, "raider": 2.0, "tern": 0.8, "rowboat": 0.8},
+		"brief": "It's a balloon with a ship under it, and a woman in a red coat on the front, pointing at my lamp. Watchtowers. Lamps. Anything that looks up. When the bag goes she'll come down in the channel with every gun run out, and then it's everybody's turn."},
+	113: {"name": "Iron in the Water", "mods": [], "k": 0.93, "mix": {"raiddiver": 1.8, "suit": 1.4, "cook": 1.0, "spikemine": 1.2, "crab": 1.6}, "must": "raiddiver",
+		"brief": "Men in copper pots, walking up out of the sea with hooks. Pell is very upset. He says it's a disgrace to the helmet. They get a hook round a defence and haul, and it's no use to anyone while they're hauling. A bell shakes them off."},
+	114: {"name": "Clearance", "mods": ["toll"], "k": 0.93, "mix": {"raiddiver": 1.4, "treelobster": 0.6, "cook": 1.2, "rowboat": 1.2, "drillmole": 0.8}, "must": "treelobster",
+		"brief": "They're not raiding any more. They're collecting. Every bit of brass on the coast, and all the lamp glass, sent west. Nobody's asked them what for. Rook asked one, through a hole in his hat, and he said the light told them to."},
+	115: {"name": "The Load", "mods": ["fires", "fog"], "k": 0.93, "mix": {"raiddiver": 1.4, "brig": 1.4, "cook": 1.4, "wickrat": 1.2, "buoy": 1.0}, "must": "brig",
+		"brief": "You can hear it from here. Paddles, and a sort of hum. My teaspoon's standing up on its end in the sugar. Get some sleep."},
+	116: {"name": "The Magnet Steamer", "mods": ["steamer"], "k": 0.62, "mix": {"raiddiver": 1.4, "cook": 1.2, "rowboat": 1.0, "spikemine": 1.0},
+		"brief": "Iron sticks to it. Your bolts, your anchors, my buttons. But it can't hold on to everything for ever: when he drops the load they all look up to watch it fall, every man of them, and for about six seconds nobody's looking at us. Chalked on an anchor in Finch's yard. Bless whoever that was."},
+	117: {"name": "West", "mods": ["toll", "shards"], "k": 0.90, "mix": {"strider": 0.5, "cloudram": 0.9, "inkwell": 1.0, "pipecroc": 0.9, "cook": 1.2, "crab": 1.8}, "must": "strider",
+		"brief": "I took the telescope out after supper. It's a lighthouse. It's a good one. White, two red bands, a gallery, a lamp. It looks exactly like ours, and there's no rock under it. It was closer than it was at tea."},
+	118: {"name": "All of Them", "mods": ["gale", "shards"], "k": 0.90, "mix": {"treelobster": 0.5, "ramhead": 0.8, "sealserpent": 0.8, "lacemoth": 1.0, "drillmole": 0.9, "jestercrab": 1.4, "raiddiver": 1.0, "crab": 1.6}, "must": "treelobster",
+		"brief": "From every side, and raiders in between them, and nobody fighting anybody. They're all just going to look at it, and we're in the way. I've put the kettle on for everyone who's come: Wen, and Osk, and Rook, and Pell, and the Navigator. It's a small kitchen."},
+	119: {"name": "The Night Before", "mods": ["calm"], "k": 0.00, "mix": {"crab": 1},
+		"brief": "It's stopped. It's sitting just off the south islet with its lamp lit, and it isn't doing anything at all. The girl asked me how you'd tell a real one. I said, watch it. A real one flickers. There's somebody in there, trimming it."},
+	120: {"name": "The False Light", "mods": ["falselight", "toll"], "k": 0.66, "mix": {"cloudram": 0.6, "pipecroc": 0.7, "jestercrab": 1.4, "cook": 1.2, "lacemoth": 0.8, "inkwell": 0.7, "crab": 2.0},
+		"brief": "Every boat that ever went the wrong way went to that. My brother did. The First Keeper's whole town did. It only wants one thing, and that's for there not to be another one. Shoot the lamp off it, get light into the cracks, break the shell. And keep ours lit. Whatever happens, somebody out there can see us."},
 }
 
 # Creatures with names. One comes last in the last wave of these nights, in place of ordinary ones worth the same,
@@ -282,6 +377,36 @@ const NAMED := {
 		"says": "That's the whole bow of the Perseverance. Sixty men. I used to signal her in."},
 	79: {"k": "strider", "name": "The Steeple", "hp": 1.8, "size": 1.18, "glass": 8, "tint": Color(0.86, 0.92, 1.0),
 		"says": "It has the church on its back. If the bell's in it, that explains a good deal."},
+	81: {"k": "sealserpent", "name": "White Margaret", "hp": 2.0, "size": 1.20, "glass": 8, "tint": Color(1.0, 1.0, 1.0),
+		"says": "The harpooners called that one White Margaret. She's older than the station. She used to let the children slide down her."},
+	83: {"k": "spikemine", "name": "The Compass Rose", "hp": 3.2, "size": 1.35, "glass": 8, "tint": Color(1.0, 0.86, 0.80),
+		"says": "The big one has a compass set in it, and it points at us. I've moved about the island to check."},
+	86: {"k": "pursebeast", "name": "The Collection Plate", "hp": 2.0, "size": 1.25, "glass": 9, "tint": Color(1.0, 0.92, 0.72),
+		"says": "It used to sit by the door of the church at Low Wick with its mouth open. Everybody put a penny in. Nobody counted the pennies."},
+	90: {"k": "kingfisher", "name": "The Three O'Clock", "hp": 4.0, "size": 1.50, "glass": 9, "tint": Color(0.80, 1.0, 0.95),
+		"says": "It came out of the town clock. Three o'clock, on the dot, and everybody would look up."},
+	94: {"k": "treelobster", "name": "The Orchard", "hp": 1.6, "size": 1.18, "glass": 9, "tint": Color(0.92, 0.86, 1.0),
+		"says": "If you see the Marigold in one of those bottles, tell me. Don't break that one."},
+	97: {"k": "drillmole", "name": "Old Shaft", "hp": 3.0, "size": 1.35, "glass": 9, "tint": Color(0.86, 0.86, 1.0),
+		"says": "They dug tin under this bay in my grandfather's day. They always said there was one more digging than there were men."},
+	99: {"k": "graveeel", "name": "The Pilot's Shroud", "hp": 3.4, "size": 1.35, "glass": 10, "tint": Color(0.80, 0.90, 1.0),
+		"says": "It wears a pilot's flag. It took it off him. He'd want it back."},
+	102: {"k": "lacemoth", "name": "The Trousseau", "hp": 4.6, "size": 1.60, "glass": 10, "tint": Color(1.0, 0.96, 0.98),
+		"says": "That's a wedding veil, if you look. I'm not asking."},
+	103: {"k": "wickrat", "name": "Nib", "hp": 7.0, "size": 1.60, "glass": 10, "tint": Color(0.92, 0.84, 1.0),
+		"says": "There's a head thief. He's called Nib. He leaves a note. The note says: thank you."},
+	107: {"k": "cloudram", "name": "The Fifth of November", "hp": 2.0, "size": 1.25, "glass": 10, "tint": Color(0.84, 0.90, 1.0),
+		"says": "There was a storm on the fifth of November the year I was married. I know its face."},
+	110: {"k": "pursebeast", "name": "The Lion's Share", "hp": 2.6, "size": 1.35, "glass": 11, "tint": Color(1.0, 0.84, 0.60),
+		"says": "That one works for the raiders. It has a ribbon on."},
+	113: {"k": "raiddiver", "name": "Copper Tom", "hp": 4.6, "size": 1.30, "glass": 11, "tint": Color(1.0, 0.86, 0.70),
+		"says": "Pell knows him. They trained together. Pell says he always did hold his breath to make a point."},
+	114: {"k": "treelobster", "name": "The Off Licence", "hp": 2.0, "size": 1.25, "glass": 11, "tint": Color(1.0, 0.92, 0.80),
+		"says": "Every bottle on that one is out of a real pub. The storms in it are only half the trouble."},
+	117: {"k": "strider", "name": "The Lychgate", "hp": 2.2, "size": 1.22, "glass": 12, "tint": Color(0.90, 0.90, 1.0),
+		"says": "It has the roof from over the churchyard gate. We used to shelter under that, waiting for the rain to stop."},
+	118: {"k": "ramhead", "name": "All Hands", "hp": 4.0, "size": 1.35, "glass": 12, "tint": Color(1.0, 0.90, 0.82),
+		"says": "Read the name on it if you can. It isn't one ship. It's a bit of all of them."},
 }
 
 # What to say on the morning after a lost night about whatever got through the most
@@ -308,7 +433,52 @@ const LESSONS := {
 	"strider": "It wades in from the north-west and climbs onto the West Causeway. Anything can hit it, Watchtowers too: put what you have round the great round platform.",
 	"firstkeeper": "Break the crystal off him with Harpoons and Anchor Mortars, then let the lamps burn. Everything along the West Causeway counts, and holding the lighthouse beam on him counts most.",
 	"squid": "It holds one defence at a time. Keep others close enough to shoot it off.",
+	"sealserpent": "Its breath freezes whatever stands beside its way. Lamps hurt it half as much again: put a Beacon Lamp or a Prism Tower where it comes ashore.",
+	"spikemine": "Shoot it early, a long way from your defences. Harpoons and Anchor Mortars.",
+	"jestercrab": "It hops out of the way of single shots. Fog Bells, Beacon Lamps, Prism Towers and nets catch it every time.",
+	"pursebeast": "Slow, tough and armoured. Beacon Lamps and Prism Towers, and set your Harpoons to go for the toughest.",
+	"pipecroc": "Everything near it hurries. A Fog Bell or a Tide Engine stops the tune: put one half way along the road.",
+	"treelobster": "Break its bottles far out, where there is nothing for the storms to hit: Anchor Mortars and long Harpoons.",
+	"drillmole": "Nothing can aim at it under the ground. A Fog Bell or a flare brings it up.",
+	"waxseal": "Click a sealed defence to send the Keeper with his hammer. Better still, stop it before it gets there: it is slow when a net has it.",
+	"inkwell": "It outranges what stands close to the road. Tide Engines wash the ink off, and Harpoons reach it first.",
+	"wickrat": "Very quick. Fog Bells, nets, and a Prism Tower near the door.",
+	"cook": "He never stops running. Nets and Fog Bells stop him, and a Tide Engine puts out what he lights.",
+	"raiddiver": "He comes up out of the water and hooks a defence. A Fog Bell shakes him off. Keep one near the beach.",
+	"cloudram": "Light does it no good at all. Lamps and Prism Towers. What is on a wire gets a shock.",
+	"whale": "Break the ice first: Harpoons, Watchtowers and Anchor Mortars on the west side, near the round platform. Then the lamps.",
+	"puppeteer": "Nothing hurts him while his crabs dance. Fog Bells and lamps along the West Causeway, for the crabs.",
+	"walkingtree": "A Net Caster makes it stop. Put two on the North Road, and burn it from the Skerries inwards.",
+	"organfish": "Lamps, bells and Prism Towers do not mind the music. Save the flares for when it stops for breath.",
+	"serpent": "She stays in the water, west and then east. Everything near the shore counts, and so does the lighthouse beam.",
+	"moonammonite": "Every moon you put out makes it softer. Watch which way the tide sends the others.",
+	"galebird": "Ring at it. A Fog Bell in reach of the Gale Road brings it down to where everything can hit it.",
+	"lionship": "Watchtowers, Beacon Lamps and Prism Towers on the Skerries, for the balloon. Then Anchor Mortars for the ship.",
+	"liondeck": "Anchor Mortars do double damage to ships. Put them on the Skerries.",
+	"steamer": "Iron sticks to it. Lamps, bells and Prism Towers near the beach, and hold your flares until it drops its load.",
+	"falselight": "Shot for the lamp, light for the tower, everything for the shell. You need all of it along the South Road.",
 }
+
+# The bosses: k = the creature, hint = what is said on the morning, button = what lighting the lamps is called, title and line = what comes
+# up when it does, sound = the colour of that
+const BOSS := {
+	20: {"k": "boss", "hint": "Something huge stirs off the South Road. Prepare everything.", "button": "Face the Deep", "title": "The Deep Rises", "line": "The One-Clawed Wreck comes ashore", "col": Color(0.72, 0.52, 1.0)},
+	40: {"k": "flagship", "hint": "Three masts off the Skerries. Prepare everything.", "button": "Face the Queen", "title": "The Cinder Queen", "line": "She is coming up the channel", "col": Color(1.0, 0.5, 0.2)},
+	60: {"k": "hollow", "hint": "A dark light in the west, and it is coming closer. Prepare everything.", "button": "Bring It Down", "title": "The Hollow Light", "line": "Stormhead has come down the Gale Road", "col": Color(0.55, 0.98, 0.90)},
+	80: {"k": "firstkeeper", "hint": "Something very tall is standing in the sea to the north. Prepare everything.", "button": "Light the Way", "title": "The First Keeper", "line": "He is wading in from the north, looking for a lamp", "col": Color(0.72, 0.52, 1.0)},
+	84: {"k": "whale", "hint": "A long, slow note from the west, and the clink of chains. Look to the Swell.", "button": "Break the Ice", "title": "The Chained Whale", "line": "She is coming up the Swell, hung with dead lamps", "col": Color(0.62, 0.88, 1.0)},
+	88: {"k": "puppeteer", "hint": "Somebody is clapping, a long way off, very slowly. Look to the West Causeway.", "button": "Curtain Up", "title": "The Puppeteer", "line": "He has brought his crabs, and they are all dancing", "col": Color(0.92, 0.72, 1.0)},
+	92: {"k": "walkingtree", "hint": "There is one tree too many on the northern terrace. Look to the North Road.", "button": "Stand Your Ground", "title": "The Tree That Walked", "line": "It is coming down the North Road, asleep", "col": Color(0.78, 0.92, 0.55)},
+	96: {"k": "organfish", "hint": "Thirteen pipes, tuning up under the water. Look to the Landing.", "button": "Face the Music", "title": "The Pipe Organ", "line": "Nothing fires straight while it plays", "col": Color(1.0, 0.86, 0.50)},
+	100: {"k": "serpent", "hint": "She is out there in the dark with her lamp out. Every defence near the water. Break the net.", "button": "Bring Her Home", "title": "The Lighthouse Serpent", "line": "Break the net. Do not stop until it is off her", "col": Color(0.55, 0.95, 0.92)},
+	104: {"k": "moonammonite", "hint": "Two moons at breakfast, and one of them low down in the west. Look to the Golden Tree.", "button": "Put Out the Moons", "title": "The Moon Shell", "line": "It has four moons, and none of them is ours", "col": Color(0.78, 0.84, 1.0)},
+	108: {"k": "galebird", "hint": "Every weathercock on the island is pointing at the sky. Ring something.", "button": "Hold On to Something", "title": "The Weather Bird", "line": "It cannot bear a bell", "col": Color(0.88, 0.94, 1.0)},
+	112: {"k": "lionship", "hint": "There is a lion in the clouds over the Skerries. Point everything you can upwards.", "button": "Look Up", "title": "The Lion of the Air", "line": "The raiders have learned to fly", "col": Color(1.0, 0.5, 0.2)},
+	116: {"k": "steamer", "hint": "All the cutlery is pointing east. Look to the Landing.", "button": "Hold On to Your Buttons", "title": "The Magnet Steamer", "line": "Iron sticks to it. Wait until it drops its load", "col": Color(1.0, 0.5, 0.2)},
+	120: {"k": "falselight", "hint": "It is sitting off the south islet with its lamp lit. It does not flicker.", "button": "Light the Lamp", "title": "The False Light", "line": "Shoot the lamp off it", "col": Color(1.0, 0.86, 0.55)},
+}
+static func boss(d: int) -> Dictionary:
+	return BOSS.get(d, {})
 
 static func lesson(kind: String) -> String:
 	return LESSONS.get("fly" if G.ENEMIES[kind].fly else kind, "")
@@ -328,7 +498,7 @@ static func mods(d: int) -> Array:
 static func mod_names(d: int) -> String:
 	var out: Array = []
 	for m in mods(d):
-		if not m in ["calm", "boss", "queen", "hollow", "keeper"]:
+		if not m in ["calm", "boss", "queen", "hollow", "keeper"] and not (d > 80 and m == str(boss(d).get("k", ""))):
 			out.append(MODS[m].name)
 	return ", ".join(out)
 
@@ -337,6 +507,14 @@ static func image(d: int) -> String:
 	var m: Array = mods(d)
 	if d in [42, 50, 53, 57]:
 		return {42: "golden_tree", 50: "west_winds", 53: "west_winds", 57: "west_winds"}[d]
+	if d > 80:
+		# the islands these chapters go to, and what came out of them
+		if d in LATE_SCENES:
+			return LATE_SCENES[d]
+		for row in [[84, "winter_station"], [88, "pearl_theatre"], [92, "mangrove_lookout"], [96, "whale_house"], [100, "pear_tree"], [104, "moon_well"], [108, "round_window"], [112, "raiders_cove"], [116, "salvage_yard"]]:
+			if d <= row[0]:
+				return row[1]
+		return "false_light"
 	if G.is_boss(d) and d > 20:
 		return {40: "cinder_queen", 60: "hollow_light"}.get(d, "first_keeper")
 	if d in [64, 66, 73, 76, 79]:
@@ -358,6 +536,8 @@ static func image(d: int) -> String:
 		return "dusk_sea"
 	return "night_one"
 
+const LATE_SCENES := {84: "late_whale", 88: "late_puppeteer", 92: "late_tree", 96: "late_organ", 100: "serpent_netted", 104: "late_moon", 108: "late_bird", 112: "late_lion", 116: "late_steamer", 120: "false_light", 91: "island_sunset", 105: "island_sunset"}
+
 const SRC_NAMES := {"harpoon": "Harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "Watchtowers",
 	"mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers", "wave": "Tide Engines", "burst": "Bursting buoys",
-	"beam": "Lighthouse beam", "flare": "Signal flares", "storm": "Lightning", "tide": "The turning tide"}
+	"beam": "Lighthouse beam", "flare": "Signal flares", "storm": "Lightning", "tide": "The turning tide", "serpent": "The Serpent"}

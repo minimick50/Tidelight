@@ -92,18 +92,41 @@ func _prism_beams() -> void:
 		_add_beam()
 
 # knocked out for a while by something that hit it
-func stun(secs: float) -> void:
+func stun(secs: float, word := "stunned") -> void:
+	if word == "frozen" and G.built("pipes"):
+		secs *= 0.5
 	if G.has_pet("helmcrab"):
 		secs *= 0.67
 	if G.built("mounts"):
 		secs = minf(secs, 2.0)
 	if disabled <= 0.0:
-		dir.fx.text(top() + Vector3(0, 0.5, 0), "stunned", Color(0.75, 0.6, 1.0), 20)
+		dir.fx.text(top() + Vector3(0, 0.5, 0), word, Color(0.75, 0.6, 1.0) if word == "stunned" else Color(0.72, 0.92, 1.0), 20)
 	disabled = maxf(disabled, secs)
 
 # hit by something heavy: rammed, or slammed
 func knock(secs: float) -> void:
 	stun(secs * (0.5 if G.built("shoring") else 1.0))
+
+# ---------- chapter 5: ink, wax and hooks ----------
+var inked := 0.0             # an octopus has spat on its sights: it does not reach as far
+var sealed := 0.0            # shut under a wax seal, until somebody breaks it off
+func ink(secs: float) -> void:
+	if wet > 4.0:
+		return
+	inked = maxf(inked, secs * (0.5 if G.built("pipes") else 1.0))
+	dir.fx.text(top() + Vector3(0, 0.5, 0), "inked", Color(0.66, 0.55, 0.95), 20)
+	dir.fx.puff(position + Vector3(0, 1.0, 0), Color(0.10, 0.06, 0.18, 0.95), 14, 0.9)
+	Audio.sfx("pop", 0.7)
+
+func seal(secs: float) -> void:
+	sealed = maxf(sealed, secs * (0.5 if G.built("pipes") else 1.0))
+	dir.fx.text(top() + Vector3(0, 0.5, 0), "sealed", Color(1.0, 0.45, 0.45), 20)
+
+func break_seal() -> void:
+	sealed = 0.0
+	dir.fx.sparks(top(), Color(1.0, 0.35, 0.3))
+	dir.fx.puff(position + Vector3(0, 1.0, 0), Color(0.55, 0.05, 0.09, 0.9), 10, 0.7)
+	dir.unsealed.emit(self)
 
 func _exit_tree() -> void:
 	# the whole island leaves the tree during a boat trip and comes back: only clean up when really removed
@@ -127,7 +150,7 @@ func stat(n: String) -> float:
 
 # reach tonight: fog cuts it, a storm carries the bells, a lit road lantern beside it helps
 func range_now() -> float:
-	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * (1.33 if master == "choir" else 1.0)
+	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * (1.33 if master == "choir" else 1.0) * (0.6 if inked > 0.0 else 1.0) * (1.1 if kind in ["lamp", "prism"] and G.built("bellows") else 1.0)
 
 var _lan_epoch := -1
 var _lan_near := false
@@ -161,6 +184,9 @@ func dmg_now() -> float:
 			d *= 1.08
 		if G.has_relic("firstlamp"):
 			d *= 1.24 if G.woken("firstlamp") else 1.12
+		d *= 1.0 + G.LENS_K * int(G.state.get("lenses", 0))
+	if kind == "prism" and G.has_relic("roseglass"):
+		d *= 1.3 if G.woken("roseglass") else 1.15
 	if kind in ["lamp", "prism"]:
 		d *= 1.0 + sung
 	if master == "breaker":
@@ -175,7 +201,7 @@ func dmg_now() -> float:
 
 func reload() -> float:
 	return (stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
-		* (0.75 if kind == "wave" and G.built("valves") else 1.0) * (0.92 if G.built("mainspring") else 1.0) / (1.0 + sung))
+		* (0.75 if kind == "wave" and G.built("valves") else 1.0) * ((0.8 if G.woken("magnet") else 0.9) if kind in ["mortar", "net"] and G.has_relic("magnet") else 1.0) * (0.92 if G.built("mainspring") else 1.0) / (1.0 + sung))
 
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
@@ -233,7 +259,7 @@ func _can_hit(e: Enemy) -> bool:
 		return false
 	if e.misted and not kind in ["lamp", "prism", "bell", "wave"]:
 		return false
-	if not e.low_down() and not G.TOWERS[kind].air:
+	if not e.low_down() and not G.TOWERS[kind].air and not (kind == "bell" and (e.kind == "galebird" or G.built("belfry"))):
 		return false
 	if e.low_down() and not G.TOWERS[kind].ground:
 		return false
@@ -294,6 +320,7 @@ func ignite(secs: float) -> void:
 
 func douse(by_hand: bool) -> void:
 	burning = 0.0
+	inked = 0.0
 	wet = 16.0 if by_hand else 4.0
 	if flames:
 		flames.queue_free()
@@ -319,6 +346,15 @@ func _physics_process(delta: float) -> void:
 		if burning <= 0.0:
 			douse(false)
 		return
+	if inked > 0.0:
+		inked = maxf(0.0, inked - delta)
+	if sealed > 0.0:
+		sealed -= delta
+		pup.set_param("tint", Color(0.95, 0.50, 0.52, 1.0))
+		_beam_off()
+		if sealed <= 0.0:
+			break_seal()
+		return
 	if disabled > 0.0 or grabbed != null:
 		if grabbed != null and (not is_instance_valid(grabbed) or grabbed.dead):
 			grabbed = null
@@ -326,7 +362,7 @@ func _physics_process(delta: float) -> void:
 		pup.set_param("tint", Color(0.6, 0.6, 0.78, 1.0))
 		_beam_off()
 		return
-	pup.set_param("tint", Color(0.80, 0.90, 1.0, 1.0) if wet > 4.0 else Color(1, 1, 1, 1))
+	pup.set_param("tint", Color(0.80, 0.90, 1.0, 1.0) if wet > 4.0 else (Color(0.50, 0.44, 0.66, 1.0) if inked > 0.0 else Color(1, 1, 1, 1)))
 	if ring.visible:
 		ring.radius = range_now()
 	if dir.phase != "night":

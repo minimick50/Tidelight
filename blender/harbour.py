@@ -14,7 +14,7 @@ from pieces6 import ivy, IVY
 import pieces5
 
 TEAL, CREAM = (0.045, 0.275, 0.265), (0.72, 0.64, 0.48)
-SKY = [(0.34, 0.50, 0.56), (0.46, 0.62, 0.66), (0.28, 0.42, 0.50), (0.60, 0.74, 0.76), (0.24, 0.40, 0.38)]
+SKY = [(0.44, 0.60, 0.65), (0.54, 0.69, 0.72), (0.40, 0.55, 0.61), (0.66, 0.78, 0.79), (0.38, 0.55, 0.52)]
 GOLD = [(0.86, 0.33, 0.030), (0.92, 0.45, 0.050), (0.74, 0.22, 0.020)]
 
 
@@ -129,7 +129,7 @@ def piles(p, at, z, r=0.17, over=0.55, cap=True, depth=1.5):
 		cyl(p, "timber_dark", r, z + depth, (x, y, -depth), r2=r * 0.95, n=11, tint=rnd(0.85, 1.1))
 		for k in range(5):
 			a = rnd(0, 6.28)
-			sphere(p, "moss", 1.0, (x + math.cos(a) * r * 0.9, y + math.sin(a) * r * 0.9, rnd(0.10, 0.34)), scale=(0.075, 0.075, 0.15), seg=6, rings=5, tint=rnd(0.7, 1.1))
+			dye(sphere(p, "leaf_mangrove", 1.0, (x + math.cos(a) * r * 0.9, y + math.sin(a) * r * 0.9, rnd(0.10, 0.34)), scale=(0.075, 0.075, 0.15), seg=6, rings=5, tint=rnd(0.7, 1.1)), (0.13, 0.17, 0.035))
 		barn_patch(p, Dome((x, y, 0.22), (r * 1.05, r * 1.05, 0.2)), (rnd(-1, 1), -1, 0.1), 4, 0.05, 0.35)
 		out.append(capped_post(p, x, y, z - 0.05, over, r * 0.86, 0.60, cap))
 		band(p, V(x, y, z - 0.02), V(0, 0, 1), r * 1.05, "brass_old", 0.10)
@@ -168,7 +168,7 @@ def vault(p, x0, x1, y0, y1, z0, rise, axis, nseg, nlen, rib=0.042, skip=()):
 		return V(x0 + (x1 - x0) * t, cy - math.cos(a) * (hw + l), z0 + math.sin(a) * (rise + l))
 	g = [[at(i, j) for j in range(nseg + 1)] for i in range(nlen + 1)]
 	c = V((x0 + x1) / 2, (y0 + y1) / 2, z0 - 0.5)
-	lay(p, "pane_sky", g, smooth=False, out=lambda q: q - V(q.x if axis == "x" else c.x, q.y if axis == "y" else c.y, c.z), crisp=lambda i, j: tuple(x * rnd(0.82, 1.2) for x in SKY[int(rnd(0, 4.99))]))
+	lay(p, "pane_sky", g, smooth=False, out=lambda q: q - V(q.x if axis == "x" else c.x, q.y if axis == "y" else c.y, c.z), crisp=lambda i, j: shade(SKY[int(rnd(0, 4.99))], 0.82, 1.2))
 	for i in range(nlen + 1):
 		big = i in (0, nlen)
 		tube(p, "copper_old", [at(i, j * 0.5, 0.012) for j in range(nseg * 2 + 1)], rib * (1.6 if big else 1.0), n=6, tint=1.15)
@@ -189,7 +189,7 @@ def glass_wall(p, a, b, z0, z1, n, base=0.55):
 		box(p, "copper_old", (d.length * 0.62, 0.09, base * 0.55), (m.x, m.y, z0 + base / 2), (0, 0, yaw), bevel=0.02, tint=0.75)
 		for k in range(2):
 			h = (z1 - z0 - base) / 2
-			dye(box(p, "pane_sky", (d.length, 0.03, h), (m.x, m.y, z0 + base + h * (k + 0.5)), (0, 0, yaw), bevel=0.0), tuple(x * rnd(0.85, 1.2) for x in SKY[int(rnd(0, 4.99))]))
+			dye(box(p, "pane_sky", (d.length, 0.03, h), (m.x, m.y, z0 + base + h * (k + 0.5)), (0, 0, yaw), bevel=0.0), shade(SKY[int(rnd(0, 4.99))], 0.85, 1.2))
 	for i in range(n + 1):
 		q = a + d * i
 		beam(p, (q.x, q.y, z0), (q.x, q.y, z1), 0.085, 0.085, "copper_old", up=(0, 1, 0))
@@ -423,24 +423,24 @@ def tackleshop():
 	board_wall(p, (cx - hw, y0), (cx + hw, y0), zd, 0, "timber", w=0.21, top=gable, holes=((0.22, 2.48, zd + 0.62, zd + 1.42),))
 	box(p, "coal", (2 * hw - 0.2, 0.05, 0.95), (cx, y0 + 0.62, zd + 1.02), bevel=0.0)
 	def roof():
-		gable_roof(p, hw, (y1 - y0) / 2, zd + hz, zd + rz, 0.36, 0.34, rows=7, cols=8)
+		gable_roof(p, hw, (y1 - y0) / 2, zd + hz, zd + rz, 0.36, 0.06, rows=7, cols=8)
 		for sx in (-1, 1):
 			for sy in (-1, 1):
-				beam(p, (sx * (hw + 0.38), sy * ((y1 - y0) / 2 + 0.36), zd + hz - 0.42), (0, sy * ((y1 - y0) / 2 + 0.36), zd + rz + 0.04), 0.13, 0.17, "timber", up=(0, 1, 0))
-			brass_corner(p, (sx * (hw + 0.36), -(y1 - y0) / 2 - 0.36, zd + hz - 0.40), (0.24, 0.22, 0.22))
+				beam(p, (sx * (hw + 0.38), sy * ((y1 - y0) / 2 + 0.08), zd + hz - 0.42), (0, sy * ((y1 - y0) / 2 + 0.08), zd + rz + 0.04), 0.13, 0.17, "timber", up=(0, 1, 0))
+			brass_corner(p, (sx * (hw + 0.36), -(y1 - y0) / 2 - 0.08, zd + hz - 0.40), (0.24, 0.22, 0.22))
 	turned(p, Matrix.Translation((cx, (y0 + y1) / 2, 0)), roof)
-	beam(p, (cx, y0 - 0.42, zd + rz + 0.12), (cx, y1 + 0.42, zd + rz + 0.12), 0.18, 0.14, "timber_dark")
-	brass_corner(p, (cx, y0 - 0.40, zd + rz + 0.10), (0.30, 0.24, 0.30))
-	lathe(p, "brass_old", [(0.09, 0.0), (0.11, 0.06), (0.05, 0.12), (0.10, 0.20), (0.10, 0.27), (0.0, 0.40)], (cx, y0 - 0.40, zd + rz + 0.24), n=12, tint=1.1)
+	beam(p, (cx, y0 - 0.16, zd + rz + 0.12), (cx, y1 + 0.16, zd + rz + 0.12), 0.18, 0.14, "timber_dark")
+	brass_corner(p, (cx, y0 - 0.14, zd + rz + 0.10), (0.30, 0.24, 0.30))
+	lathe(p, "brass_old", [(0.09, 0.0), (0.11, 0.06), (0.05, 0.12), (0.10, 0.20), (0.10, 0.27), (0.0, 0.40)], (cx, y0 - 0.14, zd + rz + 0.24), n=12, tint=1.1)
 	porthole(p, (cx, y0 - 0.07, zd + 2.42), (0, -1, 0), 0.20)
 	# the sign
-	bd = V(cx + 0.02, y0 - 0.20, zd + 1.93)
+	bd = V(cx + 0.02, y0 - 0.40, zd + 1.98)
 	pts = [(-1.12, -0.10), (-1.05, 0.08), (-0.80, 0.13), (-0.55, 0.26), (0, 0.32), (0.55, 0.26), (0.80, 0.13), (1.05, 0.08), (1.12, -0.10), (0.9, -0.20), (-0.9, -0.20)]
 	poly_prism(p, "paint_teal", pts, 0.08, bd + V(0, 0.08, 0), rot=(90, 0, 0), bevel=0.015)
 	tube(p, "hull_gold", [bd + V(x, -0.0, z) for x, z in pts + pts[:1]], 0.030, n=6, tint=1.15)
 	for sx in (-1, 1):
 		tube(p, "hull_gold", [bd + V(sx * 0.94, -0.03, -0.05), bd + V(sx * 1.10, -0.03, 0.10), bd + V(sx * 1.26, -0.03, 0.06), bd + V(sx * 1.25, -0.03, -0.06), bd + V(sx * 1.17, -0.03, -0.04)], 0.035, n=6, tint=1.15)
-	wooden_fish(p, bd + V(-0.05, -0.12, 0.07), 1.45)
+	wooden_fish(p, bd + V(-0.05, -0.16, 0.10), 1.75)
 	awning(p, (cx - hw + 0.02, y0 - 0.10, zd + 1.66), (cx + hw - 0.02, y0 - 0.10, zd + 1.66), (0, -0.72, 0), 0.40, 11)
 	# the counter and what is on it
 	ct = zd + 0.62
@@ -602,7 +602,7 @@ def divingrig():
 	W, D_ = 2.45, 2.15
 	out = [(-W, -D_), (W, -D_), (W, D_), (-W, D_)]
 	hole = (0.05, -0.55, 1.10)
-	deck(p, out, zd, "x", mat=("timber_red", "timber", "timber_red"), hole=hole, w=0.24)
+	deck(p, out, zd, "x", mat=("timber", "timber", "timber_red"), hole=hole, w=0.24)
 	for i in range(4):
 		a, b = V(*out[i], zd + 0.02), V(*out[(i + 1) % 4], zd + 0.02)
 		beam(p, a, b, 0.20, 0.12, "timber")
@@ -617,7 +617,7 @@ def divingrig():
 		pts = [(math.cos(a) * r, math.sin(a) * r) for r, a in ((1.40, a0), (1.40, a1), (1.12, a1), (1.12, a0))]
 		poly_prism(p, "teal_enamel" if k % 3 else "brass_old", pts, 0.07, (hole[0], hole[1], zd - 0.005), bevel=0.008, tint=rnd(0.9, 1.1))
 	g = [[V(hole[0] + math.cos(j * math.tau / 28) * 1.10, hole[1] + math.sin(j * math.tau / 28) * 1.10, z) for j in range(28)] for z in (zd, 0.4, -0.5)]
-	lay(p, "hull_dark", g, wrap=True, smooth=False, out=lambda q: V(hole[0] - q.x, hole[1] - q.y, 0), crisp=lambda i, j: tuple(x * rnd(0.7, 1.2) for x in (0.12, 0.075, 0.05)))
+	lay(p, "hull_dark", g, wrap=True, smooth=False, out=lambda q: V(hole[0] - q.x, hole[1] - q.y, 0), crisp=lambda i, j: shade((0.12, 0.075, 0.05), 0.7, 1.2))
 	at = [(-W, -D_), (-0.75, -D_), (0.75, -D_), (W, -D_), (W, -0.7), (W, 0.75), (W, D_), (0.4, D_), (-W, D_), (-W, 0.6), (-W, -0.8)]
 	tops = piles(p, at, zd, 0.165, 0.66)
 	for a, b in ((0, 1), (2, 3), (3, 4), (4, 5), (5, 6), (9, 10), (10, 0)):
@@ -749,7 +749,7 @@ def crag(p, pts, h, n, seed=0):
 			for z, k in ((-1.2, 1.16), (0.15, 1.06), (top - 0.14, 0.98), (top, 0.80)):
 				rows.append([q - tl * (z / max(0.3, top)) + V(math.cos(ph + j * math.tau / m) * r * k, math.sin(ph + j * math.tau / m) * r * k, z + (0.10 * math.sin(ph + j * 1.7) if z > 0.2 else 0)) for j in range(m)])
 			g_ = rnd(0.78, 1.15)
-			lay(p, "rock_skin", rows, wrap=True, caps=True, smooth=False, out=lambda w, q=q, top=top: V(w.x - q.x, w.y - q.y, (w.z - top * 0.6) * 0.3), crisp=lambda a_, b_, g_=g_: tuple(x * g_ * (1.35 if a_ == 2 else (0.95 + 0.13 * math.sin(b_ * 2.1 + g_ * 9))) for x in (0.155, 0.160, 0.182)))
+			lay(p, "rock_skin", rows, wrap=True, caps=True, smooth=False, out=lambda w, q=q, top=top: V(w.x - q.x, w.y - q.y, (w.z - top * 0.6) * 0.3), crisp=lambda a_, b_, g_=g_: tuple(x * g_ * (1.35 if a_ == 2 else (0.95 + 0.13 * math.sin(b_ * 2.1 + g_ * 9))) for x in (0.255, 0.258, 0.275)))
 			if rnd(0, 1) < 0.55 and top > 0.25:
 				leaves(p, q + V(0, 0, top + 0.01), r * 0.85, r * 0.85, 0.07, 9, 0.15, [(0.25, 0.27, 0.045), (0.33, 0.36, 0.06), (0.17, 0.20, 0.035)], "leaf_mangrove", 0.3, 5)
 

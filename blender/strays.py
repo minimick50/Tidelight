@@ -987,6 +987,38 @@ def lenskit():
 	export("lenskit", ao_dist=0.12)
 
 
+def inkblob():
+	reset(1130)
+	part("it")
+	kit.R.seed(3)
+	sphere("it", "ink", 0.17, (0, 0, 0), seg=12, rings=9, bump=0.03)
+	for k in range(7):
+		d = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalized()
+		sphere("it", "ink", 0.07, d * 0.15, seg=8, rings=6)
+		if k < 4:
+			sphere("it", "shell_viol2", 0.022, d * 0.19 + V(0, -0.02, 0.03), seg=6, rings=4)
+	build_objects()
+	export("ink_blob", ao=False)
+
+
+def scraplump():
+	reset(1131)
+	part("it")
+	kit.R.seed(6)
+	sphere("it", "coal", 0.20, (0, 0, 0), seg=9, rings=7)
+	for k in range(10):
+		d = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalized()
+		t = d.orthogonal().normalized()
+		if k % 3 == 0:
+			gear("it", d * 0.18, rnd(0.10, 0.15), 0.04, 10, "brass_dull", tuple(rnd(0, 180) for _ in range(3)))
+		elif k % 3 == 1:
+			slab("it", "rust", [d * 0.18 - t * 0.16, d * 0.18 + t * 0.16], d, 0.15, 0.03, 0.02)
+		else:
+			tube("it", "iron", [d * 0.16 - t * 0.20, d * 0.16 + t * 0.20], 0.035, n=7)
+	build_objects()
+	export("scrap_lump", ao=False)
+
+
 kit.PAL.update({
 	"shell_viol": ((0.190, 0.080, 0.245), 0.60, 0.0, None, 0, 0.0), "shell_viol2": ((0.285, 0.135, 0.330), 0.60, 0.0, None, 0, 0.0), "vein_dim": ((0.30, 0.11, 0.52), 0.40, 0.0, (0.48, 0.16, 0.98), 0.95, 0.0),
 	"feeler_red": ((0.46, 0.085, 0.060), 0.60, 0.0, None, 0, 0.0), "coral_red": ((0.60, 0.085, 0.045), 0.80, 0.0, None, 0, 0.0), "blossom": ((0.82, 0.50, 0.48), 0.80, 0.0, None, 0, 0.0),
@@ -1003,7 +1035,7 @@ kit.PAL.update({
 	"glass_lens": ((0.20, 0.50, 0.32), 0.10, 0.10, None, 0, 0.0), "lens_heart": ((1.0, 0.86, 0.55), 0.40, 0.0, (1.0, 0.74, 0.36), 0.9, 0.0), "teal_enamel": ((0.020, 0.215, 0.215), 0.45, 0.0, None, 0, 0.0),
 	"teal_fold": ((0.045, 0.265, 0.250), 0.92, 0.0, None, 0, 0.0), "polish": ((0.80, 0.74, 0.78), 0.80, 0.0, None, 0, 0.0), "paint_cream": ((0.820, 0.740, 0.560), 0.80, 0.0, None, 0, 0.0),
 })
-ALL = {"treelobster": treelobster, "kingfisher": kingfisher, "waxseal": waxseal, "drillmole": drillmole, "pursebeast": pursebeast, "spikemine": spikemine, "wickrat": wickrat, "pearpuffer": pearpuffer, "glassray": glassray, "lenslamp": lenslamp, "lenskit": lenskit}
+ALL = {"treelobster": treelobster, "kingfisher": kingfisher, "waxseal": waxseal, "drillmole": drillmole, "pursebeast": pursebeast, "spikemine": spikemine, "wickrat": wickrat, "pearpuffer": pearpuffer, "glassray": glassray, "lenslamp": lenslamp, "lenskit": lenskit, "ink_blob": inkblob, "scrap_lump": scraplump}
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
 	for k, fn in ALL.items():

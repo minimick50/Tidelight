@@ -481,7 +481,7 @@ func _people() -> void:
 	add_child(boat)
 	if under:
 		boat.position.y = height_at(bp.x, bp.z)
-		boat.setup(null, "diving_bell", 4.4, 0.8)
+		boat.setup(null, "copper_bell" if G.moored("divingrig") else "diving_bell", 4.4, 0.8)
 		boat.face_moves = false
 	else:
 		boat.setup(null, "boat_sail", 3.0, 0.0)

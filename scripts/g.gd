@@ -3,7 +3,7 @@ extends Node
 signal changed
 signal toast(text)
 
-const VERSION := "0.9-chapter4"
+const VERSION := "1.0-chapter6"
 const CHAPTER_DAYS := 20
 const LAST_DAY := 120              # the last day there is so far
 
@@ -27,6 +27,7 @@ const SPRITE_H := {
 	"ramhead": 3.3, "glassback": 2.7, "splinter": 1.35, "suit": 2.5, "tern": 1.1, "kelpwife": 3.1, "strider": 7.0, "firstkeeper": 9.4,
 	"wave_1": 2.4, "wave_2": 2.7, "wave_3": 3.0, "sing_1": 2.6, "sing_2": 2.9, "sing_3": 3.3, "diver": 2.35, "bellguard": 1.05, "wild_ray": 0.7, "wild_angler": 0.75,
 	"engineer": 2.25, "bench": 2.4, "helmcrab": 0.95, "wild_jelly": 1.0,
+	"sealserpent": 1.5, "spikemine": 1.9, "jestercrab": 0.98, "pursebeast": 1.6, "pipecroc": 2.0, "kingfisher": 1.05, "bellowfish": 1.65, "treelobster": 2.0, "drillmole": 1.55, "waxseal": 1.6, "inkwell": 2.2, "lacemoth": 1.0, "wickrat": 1.9, "brollybat": 1.3, "whistlebird": 0.85, "cloudram": 2.1, "cook": 2.2, "raiddiver": 2.35, "whale": 5.25, "puppeteer": 4.7, "walkingtree": 6.7, "organfish": 4.5, "serpent": 8.0, "moonammonite": 5.0, "galebird": 2.75, "lionship": 9.5, "liondeck": 4.7, "steamer": 7.3, "falselight": 7.7,
 }
 
 const TOWERS := {
@@ -109,11 +110,42 @@ const ENEMIES := {
 	"kelpwife": {"name": "Kelpwife", "hp": 740.0, "speed": 0.85, "armor": 0.1, "reward": 34, "dmg": 4, "pts": 8.0, "fly": false, "h": "kelpwife"},
 	"strider": {"name": "Arch Strider", "hp": 2400.0, "speed": 1.05, "armor": 0.3, "reward": 70, "dmg": 10, "pts": 18.0, "fly": false, "h": "strider"},
 	"firstkeeper": {"name": "The First Keeper", "hp": 64000.0, "speed": 0.55, "armor": 0.2, "reward": 1200, "dmg": 80, "pts": 0.0, "fly": false, "h": "firstkeeper"},
+	# chapters 5 and 6. What they do is in Ways
+	"sealserpent": {"name": "Seal Serpent", "hp": 980.0, "speed": 1.15, "armor": 0.2, "reward": 34, "dmg": 5, "pts": 8.5, "fly": false, "h": "sealserpent"},
+	"spikemine": {"name": "Spiked Mine", "hp": 560.0, "speed": 1.05, "armor": 0.3, "reward": 22, "dmg": 5, "pts": 6.0, "fly": false, "h": "spikemine"},
+	"jestercrab": {"name": "Jester Crab", "hp": 430.0, "speed": 1.65, "armor": 0.1, "reward": 18, "dmg": 3, "pts": 4.6, "fly": false, "h": "jestercrab"},
+	"pursebeast": {"name": "Purse Beast", "hp": 1150.0, "speed": 0.9, "armor": 0.35, "reward": 60, "dmg": 5, "pts": 9.5, "fly": false, "h": "pursebeast"},
+	"pipecroc": {"name": "Pan-Pipe Crocodile", "hp": 940.0, "speed": 1.0, "armor": 0.25, "reward": 34, "dmg": 5, "pts": 8.8, "fly": false, "h": "pipecroc"},
+	"kingfisher": {"name": "Clockwork Kingfisher", "hp": 250.0, "speed": 2.8, "armor": 0.0, "reward": 16, "dmg": 2, "pts": 3.8, "fly": true, "h": "kingfisher"},
+	"bellowfish": {"name": "Bellows Fish", "hp": 640.0, "speed": 1.2, "armor": 0.1, "reward": 30, "dmg": 4, "pts": 7.6, "fly": true, "h": "bellowfish"},
+	"treelobster": {"name": "Bottle-Tree Lobster", "hp": 1950.0, "speed": 0.7, "armor": 0.35, "reward": 56, "dmg": 8, "pts": 15.0, "fly": false, "h": "treelobster"},
+	"drillmole": {"name": "Drill Mole", "hp": 780.0, "speed": 1.05, "armor": 0.3, "reward": 30, "dmg": 4, "pts": 7.6, "fly": false, "h": "drillmole"},
+	"waxseal": {"name": "Seal-Wax Crab", "hp": 660.0, "speed": 1.2, "armor": 0.3, "reward": 28, "dmg": 4, "pts": 7.0, "fly": false, "h": "waxseal"},
+	"inkwell": {"name": "Inkwell Octopus", "hp": 580.0, "speed": 1.0, "armor": 0.1, "reward": 26, "dmg": 4, "pts": 6.6, "fly": false, "h": "inkwell"},
+	"lacemoth": {"name": "Lace Moth", "hp": 370.0, "speed": 1.55, "armor": 0.0, "reward": 20, "dmg": 3, "pts": 5.2, "fly": true, "h": "lacemoth"},
+	"wickrat": {"name": "Wick Thief", "hp": 270.0, "speed": 2.3, "armor": 0.0, "reward": 16, "dmg": 2, "pts": 3.6, "fly": false, "h": "wickrat"},
+	"brollybat": {"name": "Umbrella Bat", "hp": 340.0, "speed": 1.85, "armor": 0.0, "reward": 18, "dmg": 3, "pts": 4.8, "fly": true, "h": "brollybat"},
+	"whistlebird": {"name": "Whistle Bird", "hp": 250.0, "speed": 1.9, "armor": 0.0, "reward": 18, "dmg": 2, "pts": 4.6, "fly": true, "h": "whistlebird"},
+	"cloudram": {"name": "Storm Ram", "hp": 1280.0, "speed": 0.95, "armor": 0.2, "reward": 44, "dmg": 7, "pts": 11.0, "fly": false, "h": "cloudram"},
+	"cook": {"name": "Fire-Pot Cook", "hp": 430.0, "speed": 2.0, "armor": 0.0, "reward": 20, "dmg": 3, "pts": 5.4, "fly": false, "h": "cook", "human": true},
+	"raiddiver": {"name": "Raider Diver", "hp": 570.0, "speed": 1.25, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 7.0, "fly": false, "h": "raiddiver", "human": true},
+	"whale": {"name": "The Chained Whale", "hp": 30000.0, "speed": 1.5, "armor": 0.2, "reward": 600, "dmg": 0, "pts": 0.0, "fly": false, "h": "whale"},
+	"puppeteer": {"name": "The Puppeteer", "hp": 30000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
+	"walkingtree": {"name": "The Tree That Walked", "hp": 46000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
+	"organfish": {"name": "The Pipe Organ", "hp": 40000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
+	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
+	"moonammonite": {"name": "The Moon Shell", "hp": 50000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
+	"galebird": {"name": "The Weather Bird", "hp": 36000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
+	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
+	"liondeck": {"name": "The Lion, Grounded", "hp": 34000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
+	"steamer": {"name": "The Magnet Steamer", "hp": 60000.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
+	"falselight": {"name": "The False Light", "hp": 96000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
 }
 
 const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,
 	"stormwing": 43, "saltback": 45, "mistbuoy": 47, "ragwing": 50, "graveeel": 53, "squid": 56,
-	"ramhead": 61, "glassback": 64, "suit": 66, "tern": 69, "kelpwife": 72, "strider": 75}
+	"ramhead": 61, "glassback": 64, "suit": 66, "tern": 69, "kelpwife": 72, "strider": 75,
+	"sealserpent": 81, "spikemine": 83, "jestercrab": 85, "pursebeast": 86, "pipecroc": 89, "kingfisher": 90, "bellowfish": 93, "treelobster": 94, "drillmole": 97, "waxseal": 98, "inkwell": 101, "lacemoth": 102, "wickrat": 103, "brollybat": 106, "whistlebird": 106, "cloudram": 107, "cook": 109, "raiddiver": 113}
 
 const ZONE_REVEAL_DAY := {1: 1, 4: 3, 2: 5, 3: 10, 8: 22, 10: 42, 9: 62}
 
@@ -144,7 +176,8 @@ const PETS := {
 const PET_WHERE := {"gull": "Gull Rocks, by boat", "hermit": "the Quiet Reef, by boat", "wavecrab": "the Wreck Shallows, by boat",
 	"puffer": "Fishing, once the Tide Pool is dug", "kelpeel": "Fishing, once the Tide Pool is dug", "puffin": "Gull Rocks, from day 16",
 	"heron": "the Sunken Garden, from day 11", "spearcrab": "the Drowned Light, from day 17", "tideeel": "Fishing, from day 24", "otter": "Raiders' Cove, from day 31",
-	"jelly": "Fishing, from day 44", "helmcrab": "Stormhead, from day 51", "bellguard": "the Drowned Town, from day 63", "ray": "Fishing, from day 74", "angler": "the Keepers' Stair, from day 71"}
+	"jelly": "Fishing, from day 44", "helmcrab": "Stormhead, from day 51", "bellguard": "the Drowned Town, from day 63", "ray": "Fishing, from day 74", "angler": "the Keepers' Stair, from day 71",
+	"jumperfish": "the Winter Station, from day 81", "pearpuffer": "the Pear Tree, from day 97", "glassray": "the Abbey, from day 105", "tentfish": "Fishing, from day 105"}
 
 # What the Engineer can build at her bench: one of each pair, from the day it says
 const INVENT := [
@@ -178,6 +211,21 @@ const INVENT := [
 	{"day": 75, "cost": {"brass": 1800, "glass": 24}, "two": [
 		{"id": "crank", "name": "Beam Crank", "desc": "You can hold the lighthouse beam for twice as long."},
 		{"id": "mainspring", "name": "Mainspring", "desc": "Every defence reloads 8% faster."}]},
+	{"day": 83, "cost": {"brass": 2000, "glass": 26}, "two": [
+		{"id": "pipes", "name": "Hot-Water Pipes", "desc": "A defence that is frozen, inked or sealed is free again in half the time."},
+		{"id": "hooks", "name": "Boat Hooks", "desc": "Nothing can hold on to a defence for more than four seconds."}]},
+	{"day": 90, "cost": {"brass": 2200, "glass": 28}, "two": [
+		{"id": "bellows", "name": "Lamp Bellows", "desc": "Beacon Lamps and Prism Towers reach 10% further."},
+		{"id": "barbs", "name": "Barbed Bolts", "desc": "Whatever a Harpoon hits walks a quarter slower for a while."}]},
+	{"day": 97, "cost": {"brass": 2400, "glass": 30}, "two": [
+		{"id": "tidewheel", "name": "Tide Wheel", "desc": "For twenty seconds after every turn of the tide, every defence works 30% faster."},
+		{"id": "meshes", "name": "Barbed Nets", "desc": "Whatever is held in a net is hurt 20% more by everything."}]},
+	{"day": 103, "cost": {"brass": 2600, "glass": 32}, "two": [
+		{"id": "belfry", "name": "Belfry", "desc": "Fog Bells can hit whatever flies as well."},
+		{"id": "wedges", "name": "Door Wedges", "desc": "The first two creatures to reach the door every night do no harm."}]},
+	{"day": 110, "cost": {"brass": 2800, "glass": 34}, "two": [
+		{"id": "reserve", "name": "Reserve Lamp", "desc": "The first time the Light goes out in a night, it comes back with 12."},
+		{"id": "conductor", "name": "Lightning Rods", "desc": "Every fifteenth creature stopped brings down a stroke of lightning on another."}]},
 ]
 
 var state := {}
@@ -221,6 +269,7 @@ func new_state() -> Dictionary:
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
 		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "built": [], "woken": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
+		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false,
 	}
 
 func start_new() -> void:
@@ -270,7 +319,7 @@ func explored(lid: String) -> bool:
 	return lid in state.get("explored", [])
 
 func casts_per_day() -> int:
-	return 3 + (1 if has_pet("heron") else 0)
+	return 3 + (1 if has_pet("heron") else 0) + (2 if moored("tackleshop") else 0)
 
 func zone_open(z: int) -> bool:
 	return z in state.get("zones", [])
@@ -281,14 +330,27 @@ func is_calm(day: int) -> bool:
 func is_spring(day: int) -> bool:
 	return day % 14 == 0
 
+# the last night of every chapter, and from day 81 every fourth night as well
 func is_boss(day: int) -> bool:
+	return chapter_ends(day) or (day > 4 * CHAPTER_DAYS and day % 4 == 0)
+
+func chapter_ends(day: int) -> bool:
 	return day % CHAPTER_DAYS == 0
+
+# one of the buildings that stand in the water round the island
+func moored(id: String) -> bool:
+	return id in state.get("harbour", [])
 
 func chapter(day: int) -> int:
 	return 1 + (day - 1) / CHAPTER_DAYS
 
 func tower_unlocked(kind: String) -> bool:
 	return state.day >= TOWERS[kind].unlock
+
+# what raising a defence to a level costs, with the Golden Pear on the shelf
+func raise_cost(kind: String, level: int) -> int:
+	var c := int(TOWERS[kind].cost[level])
+	return c if not has_relic("goldpear") else int(round(c * (0.88 if woken("goldpear") else 0.94)))
 
 func add(res: String, n: int) -> void:
 	state[res] = int(state.get(res, 0)) + n
@@ -324,6 +386,7 @@ func finished() -> bool:
 	return int(state.get("day", 1)) > LAST_DAY
 
 const HP_LATE := 0.10
+const LENS_K := 0.08             # what each grinding at the Lens Works adds to everything that burns
 
 func hp_scale(day: int) -> float:
 	# steep through chapter 1, gentler just after it because the new creatures are tougher to begin with, then steeper
@@ -383,7 +446,7 @@ func load_save(file: String) -> bool:
 	for k in base:
 		if not data.has(k):
 			data[k] = base[k]
-	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts"]:
+	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses"]:
 		data[k] = int(data[k])
 	var zs: Array = []
 	for z in data.zones:

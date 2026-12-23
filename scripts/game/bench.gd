@@ -38,7 +38,7 @@ static func open(g: Game) -> void:
 		grid.columns = 1 if made.size() < 5 else 2
 		grid.add_theme_constant_override("h_separation", 26)
 		grid.add_theme_constant_override("v_separation", 6)
-		v.add_child(grid)
+		(v if made.size() <= 10 else g.hud.roll(v, 420.0)).add_child(grid)
 		for o in made:
 			var h: BoxContainer = HBoxContainer.new() if grid.columns == 1 else VBoxContainer.new()
 			h.add_theme_constant_override("separation", 10 if grid.columns == 1 else -2)
@@ -105,7 +105,7 @@ static func open_stones(g: Game) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
 	grid.add_theme_constant_override("v_separation", 12)
-	v.add_child(grid)
+	(v if own.size() <= 12 else g.hud.roll(v, 560.0)).add_child(grid)
 	for r in own:
 		var info: Dictionary = Levels.RELICS[r]
 		var up := G.woken(r)

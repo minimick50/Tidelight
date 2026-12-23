@@ -21,6 +21,12 @@ signal shard_grew(s)         # dark crystal beside a road
 signal shard_broke(s)
 signal crust_gone(e)         # a piece has come off the First Keeper
 signal knelt(p, yaw)         # ...and he has come to the end of it
+signal sealed(tw)            # shut under wax, until the Keeper knocks it off
+signal unsealed(tw)
+signal coat_gone(e, left)    # a boss of the last chapters has lost a piece
+signal boss_says(e, what, n) # ...or done something worth a line
+signal tide_called()
+signal left_us(e)            # one that is not killed: it is itself again, and goes
 
 var world: World
 var fx: Fx
@@ -59,7 +65,9 @@ const FLARE_LIGHT := 6.0
 const FLARE_R := 4.5
 const DARK_R := 3.6
 const AFLOAT := ["skipper", "buoy", "stalker", "wreckback"]      # what comes by the Landing rather than the roads
-const AT_ONCE := {"brig": 1, "wreckback": 2, "rowboat": 5, "saltback": 2, "ragwing": 1, "graveeel": 2, "squid": 1, "mistbuoy": 3, "ramhead": 2, "glassback": 3, "suit": 5, "tern": 3, "kelpwife": 2, "strider": 1}      # no more than this many of the big ones in a wave (one more near the end)
+const AT_ONCE := {"brig": 1, "wreckback": 2, "rowboat": 5, "saltback": 2, "ragwing": 1, "graveeel": 2, "squid": 1, "mistbuoy": 3, "ramhead": 2, "glassback": 3, "suit": 5, "tern": 3, "kelpwife": 2, "strider": 1,
+	"sealserpent": 2, "pipecroc": 2, "bellowfish": 2, "treelobster": 1, "drillmole": 2, "waxseal": 3, "inkwell": 3, "lacemoth": 3, "cloudram": 2, "raiddiver": 3, "cook": 4, "pursebeast": 2, "spikemine": 4,
+	"kingfisher": 4, "brollybat": 4, "whistlebird": 2, "jestercrab": 5, "wickrat": 5}      # no more than this many of the big ones in a wave (one more near the end)
 const FLOCK := 5                 # Shard Terns come this many at a time
 const SHARD_R := 4.6             # how far a dark crystal shields things
 const BEAM_HOLD := 6.0           # seconds the beam can be held by hand, and how long until it can be again
@@ -76,6 +84,14 @@ var guard := false               # the Bell Guard has not used its strength this
 var beam_left := 0.0             # how much longer the beam can be held
 var beam_rest := 0.0
 var holding := false
+var noise := 0.0                 # while the organ plays, aimed shots go wide
+var rush := 0.0                  # the Tide Wheel is turning: everything works faster
+var wedges := 0                  # creatures the Door Wedges will still stop
+var reserve := false             # the Reserve Lamp has not been needed yet
+var ally_left := 0               # times the serpent will still come tonight
+var ally: Puppet = null
+var ally_t := 0.0
+var ally_at := Vector3.ZERO
 var beach_d := 0.0              # how far along the Landing the boats run aground
 
 func setup(w: World, f: Fx, c: Cam3D) -> void:
@@ -170,7 +186,7 @@ static func plan(d: int) -> Array:
 					var wt: float = weights.get(k, 1.0)
 					if mix.is_empty() and d >= int(G.ENEMY_UNLOCK[k]) + 3:
 						wt *= 1.3
-					if w == 0 and k in ["bellcrab", "wreckback", "brig", "saltback", "ragwing", "ramhead", "strider"]:
+					if w == 0 and k in ["bellcrab", "wreckback", "brig", "saltback", "ragwing", "ramhead", "strider", "treelobster", "cloudram", "sealserpent", "pipecroc", "pursebeast"]:
 						wt *= 0.4
 					opts.append([k, wt])
 					tot += wt
@@ -190,7 +206,7 @@ static func plan(d: int) -> Array:
 		if must != "" and w == last and not must in list:
 			list.append(must)
 		if G.is_boss(d) and w == last:
-			list.append({20: "boss", 40: "flagship", 60: "hollow"}.get(d, "firstkeeper"))
+			list.append(str(Nights.boss(d).k))
 		out.append(list)
 	return out
 
@@ -203,6 +219,10 @@ static func waves_of(d: int) -> Array:
 # the wave the tide turns on: the third, or the fourth when there are six
 static func flips(d: int) -> int:
 	return 3 if waves_of(d).size() > 5 else 2
+
+# the tide turns at the start of this wave: once a night, or twice under two moons
+static func turns(d: int, w: int) -> bool:
+	return w == flips(d) if not Nights.has(d, "twin") else w in [2, 4]
 
 static func preview(d: int) -> Dictionary:
 	var c := {}
@@ -241,6 +261,11 @@ func start_night(d: int) -> void:
 	beam_rest = 0.0
 	holding = false
 	guard = G.has_pet("bellguard")
+	noise = 0.0
+	rush = 0.0
+	wedges = 2 if G.built("wedges") else 0
+	reserve = G.built("reserve")
+	ally_left = 1 if bool(G.state.get("ally", false)) else 0
 	_sings()
 	flare_zones.clear()
 	dark.clear()
@@ -250,6 +275,8 @@ func start_night(d: int) -> void:
 
 func end_night() -> void:
 	mods = []
+	noise = 0.0
+	_ally_goes()
 	let_beam_go()
 	for s in shards.duplicate():
 		break_shard(s, true)
@@ -261,6 +288,9 @@ func end_night() -> void:
 	for tw in towers.values():
 		if tw.burning > 0.0:
 			tw.douse(false)
+		if tw.sealed > 0.0:
+			tw.break_seal()
+		tw.inked = 0.0
 	lantern_epoch += 1
 
 static func flares_max(d: int) -> int:
@@ -273,13 +303,12 @@ static func flare_r() -> float:
 func _next_wave() -> void:
 	wave += 1
 	guard = G.has_pet("bellguard")
-	if wave == flips(day):
-		low = not low
-		world.set_tide(World.LOW_TIDE if low else World.HIGH_TIDE)
-		for e in enemies.duplicate():
-			if is_instance_valid(e):
-				e.on_tide_changed(low)
+	if turns(day, wave):
+		_turn_tide()
 		midnight.emit()
+		if G.has_relic("moonbook") and wave == flips(day):
+			G.state.light = mini(int(G.state.light_max), int(G.state.light) + (5 if G.woken("moonbook") else 2))
+			G.changed.emit()
 	spawn_list = waves[wave].duplicate()
 	spawn_list.sort_custom(func(a, b): return G.ENEMIES[a].pts < G.ENEMIES[b].pts)
 	if wave == waves.size() - 1 and not Nights.named(day).is_empty():
@@ -291,9 +320,22 @@ func _next_wave() -> void:
 	spawn_t = 0.0
 	wave_started.emit(wave, waves.size())
 
+func _turn_tide() -> void:
+	low = not low
+	world.set_tide(World.LOW_TIDE if low else World.HIGH_TIDE)
+	if G.built("tidewheel"):
+		rush = 20.0
+	for e in enemies.duplicate():
+		if is_instance_valid(e):
+			e.on_tide_changed(low)
+
 func _physics_process(delta: float) -> void:
 	if phase != "night":
 		return
+	noise = maxf(0.0, noise - delta)
+	rush = maxf(0.0, rush - delta)
+	if ally:
+		_ally(delta)
 	night_time += delta
 	stat_tick += 1
 	if stat_tick % 6 == 0:
@@ -327,7 +369,7 @@ func _physics_process(delta: float) -> void:
 			spawn_t = maxf(0.55, 1.35 - day * 0.035)
 			if k == "bellcrab":
 				spawn_t += 0.6
-			elif k in ["rowboat", "brig", "wreckback", "flagship", "saltback", "ragwing", "squid", "ramhead", "strider", "tern", "kelpwife"]:
+			elif k in ["rowboat", "brig", "wreckback", "flagship", "saltback", "ragwing", "squid", "ramhead", "strider", "tern", "kelpwife", "treelobster", "cloudram", "pipecroc", "sealserpent"]:
 				spawn_t += 1.6
 			if k == "crab" and has_mod("swarm"):
 				spawn_t *= 0.5
@@ -365,6 +407,22 @@ func _pick_lane(k: String) -> String:
 		return "landing"
 	if k == "hollow":
 		return "gale"
+	var own: String = {"whale": "swell", "serpent": "swell", "puppeteer": "west", "walkingtree": "north", "organfish": "landing", "moonammonite": "gale", "galebird": "gale", "lionship": "channel",
+		"liondeck": "channel", "steamer": "landing", "falselight": "road"}.get(k, "")
+	if own != "":
+		return own
+	if k == "bellowfish":
+		_sea_turn += 1
+		return ["road", "gale", "north", "west"][_sea_turn % 4]
+	if k in ["sealserpent", "pipecroc", "raiddiver", "spikemine"]:
+		_sea_turn += 1
+		return ["swell", "landing", "swell" if k != "raiddiver" else "landing", "sea" if not low else "landing"][_sea_turn % 4]
+	if k == "cook":
+		_sea_turn += 1
+		return ["road", "landing", "north", "west"][_sea_turn % 4]
+	if k == "treelobster":
+		_sea_turn += 1
+		return ["road", "swell", "west", "landing"][_sea_turn % 4]
 	if k == "ragwing":
 		_sea_turn += 1
 		return ["gale", "road", "west"][_sea_turn % 3]
@@ -480,6 +538,14 @@ func _on_died(e: Enemy) -> void:
 		r = 3
 	if G.has_pet("puffer"):
 		r = int(round(r * 1.1))
+	if G.has_relic("pearl"):
+		r = int(round(r * (1.16 if G.woken("pearl") else 1.08)))
+	var purse := _purse_near(e)
+	if purse:
+		purse.ways.full += r
+		fx.text(purse.hit_point() + Vector3(0, 0.8, 0), "gulp", Color(1.0, 0.72, 0.45), 20)
+		purse.pup.play_once("gulp")
+		r = 0
 	G.add("brass", r)
 	G.state.kills = int(G.state.kills) + 1
 	stats.kills = int(stats.get("kills", 0)) + 1
@@ -489,7 +555,7 @@ func _on_died(e: Enemy) -> void:
 		kk[e.last_src] = int(kk.get(e.last_src, 0)) + 1
 		stats.kills_by = kk
 	if e.ship:
-		fx.sink(e.pup, e.position + Vector3(0, e.pup.alt, 0), {"rowboat": 0.35, "brig": 1.0, "flagship": 1.7}[e.kind])
+		fx.sink(e.pup, e.position + Vector3(0, e.pup.alt, 0), {"rowboat": 0.35, "brig": 1.0, "flagship": 1.7}.get(e.kind, 1.5))
 		fx.puff(e.position + Vector3(0, 1.5, 0), Color(0.12, 0.10, 0.10, 0.8), 18, 1.6)
 		Audio.sfx("creak")
 	if e.kind == "buoy":
@@ -498,8 +564,13 @@ func _on_died(e: Enemy) -> void:
 		_shatters(e)
 	elif e.kind == "firstkeeper":
 		_kneels(e)
+	elif e.ways and e.kind in Enemy.BOSSES and not e.ship:
+		_goes(e)
 	fx.death(e.global_position, not e.human)
-	fx.text(e.hit_point() + Vector3(0, 0.6, 0), "+%d" % r, Color(1.0, 0.82, 0.38))
+	if r > 0:
+		fx.text(e.hit_point() + Vector3(0, 0.6, 0), "+%d" % r, Color(1.0, 0.82, 0.38))
+	if G.built("conductor") and int(stats.kills) % 15 == 0:
+		_lightning()
 	Audio.sfx("pop")
 	killed.emit(e)
 	if e.kind in Enemy.BOSSES:
@@ -514,8 +585,14 @@ func _on_leaked(e: Enemy) -> void:
 	enemies.erase(e)
 	# nothing survives the One-Clawed Wreck, or the Captain, reaching the door
 	var dmg := int(G.state.light) if e.kind in Enemy.BOSSES else int(G.ENEMIES[e.kind].dmg) * (2 if e.title != "" else 1)
+	if e.kind in Enemy.BOSSES and e.kind in Enemy.AFLOAT:
+		dmg = 3
+	elif wedges > 0 and not e.kind in Enemy.BOSSES:
+		wedges -= 1
+		dmg = 0
+		stats.wedged = int(stats.get("wedged", 0)) + 1
 	# storm shutters from Old Wen turn the first few away
-	if not e.kind in Enemy.BOSSES and shutters > 0:
+	if dmg > 0 and not e.kind in Enemy.BOSSES and shutters > 0:
 		shutters -= 1
 		dmg = 0
 		stats.shut_out = int(stats.get("shut_out", 0)) + 1
@@ -541,6 +618,14 @@ func _boomed(dmg: int) -> int:
 
 func _lose_light(dmg: int, none: String) -> void:
 	G.state.light = maxi(0, int(G.state.light) - dmg)
+	if int(G.state.light) <= 0 and reserve and phase == "night":
+		reserve = false
+		G.state.light = 12
+		stats.reserve = 1
+		fx.ring(MapData.LH, 6.0, Color(1.0, 0.82, 0.45, 1.0), 1.0)
+		none = "The Reserve Lamp is lit"
+		fx.text(world.lamp_pos() + Vector3(0, 0.6, 0), "The Reserve Lamp is lit", Color(1.0, 0.88, 0.55), 26)
+		Audio.sfx("light")
 	stats.light_lost = int(stats.get("light_lost", 0)) + dmg
 	G.changed.emit()
 	fx.text(world.lamp_pos() + Vector3(0, -1.5, 0), "-%d Light" % dmg if dmg > 0 else none, Color(0.8, 0.6, 1.0) if dmg > 0 else Color(1.0, 0.85, 0.5), 30)
@@ -561,7 +646,24 @@ func around(at: Vector3, r: float) -> Array:
 	out.sort_custom(func(a, b): return Tower.flat_dist(a.global_position, at) < Tower.flat_dist(b.global_position, at))
 	return out
 
+# breath from a Bellows Fish carries what is thrown off to one side
+func blown(at: Vector3) -> Vector3:
+	for e in enemies:
+		if is_instance_valid(e) and e.kind == "bellowfish" and not e.dead and e.held <= 0.0 and Tower.flat_dist(e.position, at) < 3.4:
+			fx.text(at + Vector3(0, 1.2, 0), "blown aside", Color(0.92, 0.90, 0.78), 18)
+			stats.blown_off = int(stats.get("blown_off", 0)) + 1
+			return at + Vector3(randf_range(2.2, 3.0) * (1.0 if randf() < 0.5 else -1.0), 0, randf_range(-1.6, 1.6))
+	return at
+
+# a Purse Beast close enough to swallow what this one was carrying
+func _purse_near(e: Enemy) -> Enemy:
+	for o in enemies:
+		if o != e and is_instance_valid(o) and o.kind == "pursebeast" and not o.dead and Tower.flat_dist(o.position, e.position) < 6.5:
+			return o
+	return null
+
 func anchor_lands(at: Vector3, r: float, dmg: float, stuns: bool) -> void:
+	at = blown(at)
 	var wet := world.tide > at.y - 0.25
 	if wet:
 		fx.splash(at)
@@ -584,6 +686,10 @@ func anchor_lands(at: Vector3, r: float, dmg: float, stuns: bool) -> void:
 
 func net_lands(at: Vector3, n: int, secs: float, dmg: float, tar: bool, meant) -> void:
 	var got: Array = []
+	var off := blown(at)
+	if off != at:
+		at = off
+		meant = null
 	if is_instance_valid(meant) and not meant.dead and Tower.flat_dist(meant.global_position, at) < 2.0:
 		got.append(meant)
 	for e in around(at, 2.6):
@@ -630,6 +736,8 @@ func _burst(at: Vector3, on_purpose: bool) -> void:
 func went_off(e: Enemy) -> void:
 	enemies.erase(e)
 	stats.kills = int(stats.get("kills", 0)) + 1
+	if e.kind == "spikemine":
+		spikes(e.global_position, true)
 	_burst(e.global_position, true)
 
 func throw_fire(e: Enemy, tw: Tower) -> void:
@@ -646,12 +754,12 @@ func _set_alight(tw, secs: float) -> void:
 
 # a ship's guns. Most go at the nearest defence that is not burning already; every third at the lighthouse
 func broadside(e: Enemy, n: int) -> void:
-	var big := e.kind == "flagship"
+	var big := e.kind in ["flagship", "lionship", "liondeck"]
 	var side := (world.lamp_pos() - e.position)
 	side.y = 0.0
 	side = side.normalized()
 	var along := Vector3(-side.z, 0, side.x)
-	var from := e.position + Vector3(0, 1.3 if not big else 1.9, 0) + side * 1.2
+	var from := e.position + Vector3(0, (1.3 if not big else 1.9) + (e.pup.alt if e.fly else 0.0), 0) + side * 1.2
 	for i in 3 if not big else 5:
 		var m := from + along * (i - (1 if not big else 2)) * 1.3
 		fx.puff(m, Color(0.82, 0.80, 0.78, 0.85), 7, 1.0)
@@ -749,6 +857,7 @@ func _beam(delta: float) -> void:
 		reach += 6.0 if G.woken("lens") else 3.0
 	if G.built("battery"):
 		dps *= 2.0
+	dps *= 1.0 + G.LENS_K * int(G.state.get("lenses", 0))
 	if holding:
 		dps *= HELD_K
 		reach += 14.0
@@ -814,6 +923,12 @@ func speed_k(e: Enemy) -> float:
 	var k := 1.0
 	if hurry > 0.0 and not e.ship and not e.kind in Enemy.BOSSES:
 		k *= 1.6
+	elif e.spurred > 0.0 and not e.ship:
+		k *= 1.4
+	if not e.fly and G.has_pet("jumperfish"):
+		k *= 0.94
+	if has_mod("snow") and not e.fly and not e.kind in Enemy.BOSSES:
+		k *= 0.92
 	for tw in hushers:
 		if is_instance_valid(tw) and tw.disabled <= 0.0 and not e.fly and Tower.flat_dist(tw.position, e.position) < tw.range_now():
 			k *= 0.75
@@ -840,8 +955,12 @@ func range_k(tw: Tower) -> float:
 		k *= 0.85
 	if has_mod("storm") and tw.kind == "bell":
 		k *= 1.1
+	if G.has_relic("flags"):
+		k *= 1.1 if G.woken("flags") else 1.05
+	if tw.kind == "watch" and G.has_relic("spyglass"):
+		k *= 1.25 if G.woken("spyglass") else 1.12
 	if tw.near_lantern():
-		k *= ((1.24 if G.woken("wick") else 1.16) if G.has_relic("wick") else 1.08) + (0.10 if has_mod("blackout") else 0.0)
+		k *= (1.06 if str(G.state.get("flower", "")) == "road" else 1.0) * ((1.24 if G.woken("wick") else 1.16) if G.has_relic("wick") else 1.08) + (0.10 if has_mod("blackout") else 0.0)
 	return k
 
 func rate_k(tw: Tower) -> float:
@@ -854,6 +973,10 @@ func rate_k(tw: Tower) -> float:
 		k = 0.8
 	if G.built("cups") and (has_mod("storm") or has_mod("gale")):
 		k *= 0.85
+	if has_mod("snow") and not tw.near_lantern():
+		k *= 1.12
+	if rush > 0.0:
+		k *= 0.77
 	return k
 
 # ---------- the signal flare ----------
@@ -1017,7 +1140,9 @@ func _wet_side(p: Vector3) -> Vector3:
 				return q
 	return Vector3.INF
 
-func squid_holds(_e: Enemy, tw: Tower) -> void:
+func squid_holds(e: Enemy, tw: Tower) -> void:
+	if G.built("hooks"):
+		e.hold_t = minf(e.hold_t, 4.0)
 	stats.squids = int(stats.get("squids", 0)) + 1
 	fx.ring(tw.position, 3.0, Color(0.55, 0.35, 0.9, 1.0), 0.5)
 	fx.text(tw.top() + Vector3(0, 0.5, 0), "held", Color(0.75, 0.6, 1.0), 22)
@@ -1296,3 +1421,308 @@ func _kneels(e: Enemy) -> void:
 		if m:
 			(m as Node3D).visible = false
 	knelt.emit(p, p.body.rotation.y)
+
+# ---------- chapters 5 and 6 ----------
+# a piece has come off a boss
+func coat_off(e: Enemy, left: int) -> void:
+	stats.coats = int(stats.get("coats", 0)) + 1
+	cam.shake = maxf(cam.shake, 0.9)
+	var at := e.global_position + Vector3(0, e.pup.alt + e.pup.metres() * 0.6, 0)
+	var icy := e.kind == "whale"
+	fx.puff(at, Color(0.80, 0.93, 1.0, 0.95) if icy else Color(0.45, 0.30, 0.75, 0.9), 26, 1.8)
+	for i in 4:
+		fx.sparks(at + Vector3(randf_range(-1.4, 1.4), randf_range(-1, 1), randf_range(-0.8, 0.8)), Color(0.85, 0.96, 1.0) if icy else Color(0.75, 0.6, 1.0))
+	world.flash_light(at, 14.0, 6.0, Color(0.7, 0.9, 1.0) if icy else Color(0.65, 0.42, 1.0), 0.6)
+	Audio.sfx("shatter", 1.2)
+	if e.kind == "falselight":
+		if left == 2:
+			# the lamp is off it, and for the first time it is dark
+			var l := e.pup.body.find_child("ownlight", true, false)
+			if l:
+				(l as Node3D).visible = false
+			hurry = 5.0
+		for i in 3:
+			var s := spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)))
+			s.lateral = (i - 1) * 0.8
+	coat_gone.emit(e, left)
+
+# the Moon Shell wants the tide the other way, and gets it
+func call_tide(e: Enemy) -> void:
+	stats.called = int(stats.get("called", 0)) + 1
+	fx.ring(e.position, 14.0, Color(0.78, 0.86, 1.0, 1.0), 1.2)
+	world.flash_light(e.hit_point(), 16.0, 6.0, Color(0.75, 0.85, 1.0), 0.8)
+	Audio.sfx("tide")
+	_turn_tide()
+	for tw in towers.values():
+		if tw.position.y < 1.75 and Tower.flat_dist(tw.position, e.position) < 16.0:
+			fx.splash(tw.position + Vector3(0, 0.6, 0))
+			tw.stun(2.4, "flooded")
+	tide_called.emit()
+
+# something very big has hit the rock the lighthouse stands on
+func batter(e: Enemy, light: int, r: float) -> void:
+	fx.ring(e.position, r + 1.0, Color(0.80, 0.95, 1.0, 1.0), 0.7)
+	for i in 3:
+		fx.splash(e.position + Vector3(randf_range(-2.0, 2.0), 0, randf_range(-1.4, 1.4)))
+	cam.shake = 1.2
+	Audio.sfx("slam", 1.1)
+	stats.battered = int(stats.get("battered", 0)) + 1
+	for tw in towers.values():
+		if Tower.flat_dist(tw.position, e.position) < r:
+			tw.knock(2.2)
+	_lose_light(_boomed(light), "The boom held")
+
+# her lamp is dark, and wherever it points lanterns go out
+func dark_sweep(e: Enemy, r: float, n: int) -> void:
+	var out := 0
+	var near := world.lanterns.filter(func(l): return l.get("on", true) and not l.get("snuffed", false) and int(l.zone) != 0 and Tower.flat_dist(l.pos, e.position) < r)
+	near.sort_custom(func(a, b): return Tower.flat_dist(a.pos, e.position) < Tower.flat_dist(b.pos, e.position))
+	for l in near:
+		if out >= n:
+			break
+		fx.ray(e.hit_point() + Vector3(0, 1.4, 0), (l.pos as Vector3) + Vector3(0, 0.8, 0), Color(0.55, 0.35, 0.95, 0.6), 0.7)
+		snuff_lantern(l)
+		out += 1
+
+# both fans at once
+func great_gust(e: Enemy) -> void:
+	sky.gust()
+	fx.ring(e.position, 13.0, Color(0.92, 0.96, 1.0, 1.0), 0.9)
+	Audio.sfx("gust")
+	cam.shake = maxf(cam.shake, 0.8)
+	stats.gusts = int(stats.get("gusts", 0)) + 1
+	var list: Array = towers.values().filter(func(tw): return Tower.flat_dist(tw.position, e.position) < 13.0)
+	list.sort_custom(func(a, b): return Tower.flat_dist(a.position, e.position) < Tower.flat_dist(b.position, e.position))
+	for tw in list.slice(0, 4):
+		tw.stun(3.0, "blown about")
+	for i in 2:
+		_gust()
+	for o in enemies:
+		if is_instance_valid(o) and o != e and o.fly:
+			o.spurred = 4.0
+
+# everything the magnet has been holding, all at once
+func drop_scrap(e: Enemy, n: int) -> void:
+	var list: Array = towers.values().filter(func(tw): return tw.disabled <= 0.0 and Tower.flat_dist(tw.position, e.position) < 17.0)
+	list.shuffle()
+	var from := e.position + Vector3(0, 4.6, 0)
+	Audio.sfx("clatter")
+	for tw in list.slice(0, 2):
+		fx.lob(from, tw.position + Vector3(0, 0.6, 0), 1.0, "scrap_lump", 3.0, func(p: Vector3):
+			fx.puff(p, Color(0.45, 0.34, 0.26, 0.9), 16, 1.2)
+			fx.sparks(p, Color(1.0, 0.8, 0.5))
+			Audio.sfx("thud")
+			if is_instance_valid(tw) and phase == "night":
+				tw.knock(3.6), 1.4, 5.0)
+	if n % 2 == 0:
+		fx.lob(from, MapData.LH + Vector3(0.6, 3.0, 1.6), 1.5, "scrap_lump", 5.0, func(p: Vector3):
+			fx.puff(p, Color(0.45, 0.34, 0.26, 0.9), 18, 1.3)
+			cam.shake = maxf(cam.shake, 0.6)
+			if phase == "night":
+				stats.shelled = int(stats.get("shelled", 0)) + 1
+				_lose_light(_boomed(3), "The boom held"), 1.7, 5.0)
+
+# spikes out of a mine, into whatever is close
+func spikes(at: Vector3, on_purpose: bool) -> void:
+	var list: Array = towers.values().filter(func(tw): return Tower.flat_dist(tw.position, at) < (6.0 if on_purpose else 3.4))
+	list.sort_custom(func(a, b): return Tower.flat_dist(a.position, at) < Tower.flat_dist(b.position, at))
+	for tw in list.slice(0, 3):
+		fx.ray(at + Vector3(0, 0.8, 0), tw.position + Vector3(0, 1.0, 0), Color(1.0, 0.45, 0.40, 0.9), 0.3)
+		tw.stun(4.0 if on_purpose else 2.0)
+	if not on_purpose:
+		fx.puff(at + Vector3(0, 0.8, 0), Color(0.30, 0.22, 0.34, 0.9), 14, 1.0)
+		Audio.sfx("burst", 0.6)
+		for e in around(at, 3.0):
+			if e.kind != "spikemine":
+				e.hurt(260.0 + 6.0 * day, "burst")
+
+# it is somebody's lighthouse, and it calls
+func false_call(e: Enemy, coats: int) -> void:
+	fx.ring(e.position, 18.0, Color(1.0, 0.80, 0.45, 1.0) if coats == 3 else Color(0.62, 0.36, 1.0, 1.0), 1.3)
+	Audio.sfx("horn", 0.9)
+	stats.false_calls = int(stats.get("false_calls", 0)) + 1
+	if coats == 3:
+		lower_boat(e)
+		for i in 2:
+			spawn("jestercrab", ["west", "north"][i])
+	elif coats == 2:
+		dark_sweep(e, 16.0, 4)
+		spawn("cloudram", "gale")
+	else:
+		for i in 3:
+			var s := spawn("wickrat", ["west", "north", "road"][i], world.lanes[["west", "north", "road"][i]].len * 0.35)
+			s.lateral = 0.0
+		toll()
+
+# the heron gets up off the tree, and goes and stands somewhere quieter
+func heron_goes(e: Enemy) -> void:
+	fx.text(e.hit_point() + Vector3(0, 2.0, 0), "the heron has had enough", Color(0.90, 0.95, 0.80), 24)
+	boss_says.emit(e, "heron", 0)
+	Audio.sfx("screech", 0.4)
+
+# ---------- how the bosses of these chapters leave ----------
+func _goes(e: Enemy) -> void:
+	if e.kind == "lionship":
+		_balloon_bursts(e)
+		return
+	var p := Puppet.new()
+	p.position = e.position
+	world.units.add_child(p)
+	p.setup(world, e.kind, e.h, 0.0 if e.kind in Enemy.AFLOAT or e.fly else 0.9)
+	p.face_moves = false
+	p.body.rotation.y = e.pup.body.rotation.y
+	p.yaw = p.body.rotation.y
+	p.alt = e.pup.alt
+	p.set_param("corrupt", 0.0)
+	for n in Ways.COATS.get(e.kind, []) + {"whale": ["chains"], "serpent": ["muzzle", "night_n", "night_h", "night_k", "lampdark"], "walkingtree": ["heron"]}.get(e.kind, []):
+		var m := p.model.find_child(n, true, false)
+		if m:
+			(m as Node3D).visible = false
+	fx.ring(e.position, 7.0, Color(1.0, 0.85, 0.5, 1.0), 1.0)
+	left_us.emit(e)
+	var at := e.position
+	var tw := p.create_tween()
+	match e.kind:
+		"whale":
+			# up once, to breathe, and down
+			fx.splash(at)
+			p.pose = "idle"
+			tw.tween_property(p, "alt", 1.6, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.tween_callback(func(): for i in 4: fx.splash(at + Vector3(randf_range(-2, 2), 0, randf_range(-1, 1))))
+			tw.tween_property(p, "alt", -5.5, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(p, "position", at + Vector3(-7.0, 0, 1.0), 2.2)
+		"serpent":
+			p.pose = "bow"
+			world.set_light("serpent", at + Vector3(0, 6.0, 2.0), 16.0, 6.0, Color(1.0, 0.76, 0.42))
+			tw.tween_interval(6.0)
+			tw.tween_callback(func(): p.pose = "swim")
+			tw.tween_property(p, "alt", -7.5, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			tw.tween_callback(func(): world.clear_light("serpent"))
+		"puppeteer":
+			p.pose = "bow"
+			tw.tween_interval(3.4)
+			tw.tween_property(p, "scale", Vector3(1.0, 0.02, 1.0), 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		"walkingtree":
+			# it has woken up, and this is as good a place as any. It will be gone by morning
+			p.pose = "idle"
+			tw.tween_property(p, "alt", -0.5, 1.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tw.tween_interval(5.0)
+			tw.tween_property(p, "alt", -7.0, 2.6)
+		"galebird":
+			p.pose = "fly"
+			tw.tween_property(p, "alt", 9.0, 3.4).set_trans(Tween.TRANS_SINE)
+			tw.parallel().tween_property(p, "position", at + Vector3(-34.0, 0, -16.0), 4.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		"falselight":
+			p.pose = "idle"
+			for i in 6:
+				tw.tween_callback(func():
+					fx.puff(at + Vector3(randf_range(-2, 2), randf_range(0.6, 3.0), randf_range(-1, 1)), Color(0.45, 0.30, 0.75, 0.9), 20, 1.6)
+					fx.sparks(at + Vector3(randf_range(-2, 2), randf_range(1.0, 3.0), 0), Color(0.75, 0.6, 1.0))
+					Audio.sfx("shatter", 0.8))
+				tw.tween_interval(0.45)
+			tw.tween_property(p, "alt", -5.0, 2.0)
+		_:
+			p.pose = "idle"
+			tw.tween_interval(1.4)
+			tw.tween_property(p, "alt", -6.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(p.queue_free)
+
+# the bag goes, and the ship comes down in the water with her guns still loaded
+func _balloon_bursts(e: Enemy) -> void:
+	waiting += 1
+	var at := e.position
+	var d0 := e.dist
+	var from := e.pup.alt
+	fx.puff(at + Vector3(0, from + 5.0, 0), Color(0.55, 0.08, 0.08, 0.95), 30, 2.4)
+	fx.sparks(at + Vector3(0, from + 4.0, 0), Color(1.0, 0.6, 0.25))
+	cam.shake = 1.2
+	Audio.sfx("burst")
+	boss_says.emit(e, "falls", 0)
+	var p := Puppet.new()
+	p.position = Vector3(at.x, world.tide, at.z)
+	world.units.add_child(p)
+	p.setup(world, "liondeck", G.SPRITE_H.liondeck, 0.0)
+	p.face_moves = false
+	p.body.rotation.y = e.pup.body.rotation.y
+	p.alt = from
+	var tw := p.create_tween()
+	tw.tween_property(p, "alt", 0.0, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	if is_instance_valid(p):
+		p.queue_free()
+	waiting -= 1
+	if phase != "night":
+		return
+	for i in 5:
+		fx.splash(Vector3(at.x, world.tide, at.z) + Vector3(randf_range(-2.4, 2.4), 0, randf_range(-1.6, 1.6)))
+	cam.shake = 1.4
+	Audio.sfx("slam", 1.2)
+	var s := spawn("liondeck", "channel", d0)
+	s.anchor_d = d0
+	s.pup.yaw = p.body.rotation.y if is_instance_valid(p) else 0.0
+
+# ---------- the serpent, once she is herself again ----------
+const ALLY_TIME := 9.0
+const ALLY_R := 4.2
+func call_ally(at: Vector3) -> bool:
+	if ally_left <= 0 or phase != "night" or ally != null:
+		return false
+	ally_left -= 1
+	stats.ally = int(stats.get("ally", 0)) + 1
+	ally_at = at
+	ally_t = ALLY_TIME
+	# whichever side of the island is nearer
+	var where: Vector3 = Ways.POSTS.serpent[0] if at.x < 0.0 else Ways.POSTS.serpent[1]
+	ally = Puppet.new()
+	ally.position = Vector3(where.x, world.tide, where.z)
+	world.units.add_child(ally)
+	ally.setup(world, "serpent", G.SPRITE_H.serpent, 0.0)
+	ally.face_moves = false
+	ally.pose = "idle"
+	for n in ["net1", "net2", "net3", "muzzle", "night_n", "night_h", "night_k", "lampdark"]:
+		var m := ally.model.find_child(n, true, false)
+		if m:
+			(m as Node3D).visible = false
+	ally.alt = -7.0
+	ally.create_tween().tween_property(ally, "alt", 0.0, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	world.set_light("serpent", ally.position + Vector3(0, 6.0, 1.6), 17.0, 7.0, Color(1.0, 0.76, 0.42))
+	for i in 3:
+		fx.splash(ally.position + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1, 1)))
+	Audio.sfx("tide")
+	return true
+
+func _ally(delta: float) -> void:
+	ally_t -= delta
+	var v := ally_at - ally.position
+	ally.body.rotation.y = lerp_angle(ally.body.rotation.y, atan2(v.x, v.z), 1.0 - exp(-3.0 * delta))
+	if ally_t <= 0.0:
+		_ally_goes()
+		return
+	if ally_t > ALLY_TIME - 1.2:
+		return
+	# her lamp follows the worst of the crowd round the place she was asked to look after
+	var best: Enemy = null
+	for e in around(ally_at, 9.0):
+		if best == null or e.remaining() < best.remaining():
+			best = e
+	if best:
+		ally_at = ally_at.move_toward(best.global_position, delta * 5.0)
+	if Engine.get_physics_frames() % 6 != 0:
+		return
+	var lamp := ally.position + Vector3(0, ally.metres() * 0.84, 0) + v.normalized() * 1.6
+	fx.ray(lamp, ally_at + Vector3(0, 0.6, 0), Color(1.0, 0.84, 0.50, 0.8), 0.16)
+	if Engine.get_physics_frames() % 24 == 0:
+		fx.ring(ally_at, ALLY_R, Color(1.0, 0.86, 0.52, 0.7), 0.4)
+	for e in around(ally_at, ALLY_R):
+		e.hurt((26.0 + 1.1 * day) * (1.0 if e.kind in Enemy.BOSSES else 1.4), "serpent")
+
+func _ally_goes() -> void:
+	if ally == null or not is_instance_valid(ally):
+		ally = null
+		return
+	var p := ally
+	ally = null
+	world.clear_light("serpent")
+	var tw := p.create_tween()
+	tw.tween_property(p, "alt", -8.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(p.queue_free)

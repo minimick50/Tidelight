@@ -649,7 +649,7 @@ def pc_stage_props(pc):
 
 
 # ------------------------------------------------------------------ The Mangrove Lookout
-GREENS = [(0.150, 0.265, 0.035), (0.215, 0.345, 0.050), (0.110, 0.215, 0.040), (0.290, 0.400, 0.070)]
+GREENS = [(0.225, 0.390, 0.050), (0.330, 0.500, 0.075), (0.165, 0.310, 0.050), (0.440, 0.580, 0.105)]
 
 
 def pc_mangrove(pc, H=5.4, wide=1.0, clumps=11, lean=0.0):
@@ -841,7 +841,509 @@ def boardwalk(isle, p, w):
 		rope_run("walks", tops, 0.20, 0.026)
 
 
+# ------------------------------------------------------------------ The Whale House
+def books(p, c, n, w, h, rows=3):
+	"""a bookcase seen from the front: shelves, and what is on them"""
+	c, n = V(c), V(n).normalized()
+	s = V(-n.y, n.x, 0)
+	yaw = math.degrees(math.atan2(s.y, s.x))
+	box(p, "timber_dark", (w, 0.06, h), c - n * 0.12, (0, 0, yaw), bevel=0.0)
+	for k in range(rows + 1):
+		box(p, "timber", (w, 0.30, 0.055), c + V(0, 0, -h / 2 + h * k / rows), (0, 0, yaw), bevel=0.008)
+	for sx in (-1, 1):
+		box(p, "timber", (0.07, 0.32, h + 0.06), c + s * sx * w / 2, (0, 0, yaw), bevel=0.01)
+	for k in range(rows):
+		x = -w / 2 + 0.07
+		zb = -h / 2 + h * k / rows + 0.03
+		while x < w / 2 - 0.09:
+			bw, bh = rnd(0.035, 0.075), h / rows * rnd(0.55, 0.82)
+			if rnd(0, 1) < 0.12:
+				for m in range(3):
+					tube(p, "scroll", [c + s * (x + 0.07) - n * 0.10 + V(0, 0, zb + 0.045 + 0.07 * m), c + s * (x + 0.09) + n * 0.10 + V(0, 0, zb + 0.045 + 0.07 * m)], 0.038, n=6)
+				x += 0.17
+				continue
+			box(p, ("book_a", "book_b", "book_c", "leather")[int(rnd(0, 3.99))], (bw, 0.19, bh), c + s * (x + bw / 2) + V(0, 0, zb + bh / 2), (0, rnd(-3, 3), yaw), bevel=0.004, tint=rnd(0.7, 1.3))
+			x += bw + 0.008
+
+
+def pc_whale_house(pc):
+	"""a hall with a green slate roof, a lantern dome, a whale over the door and more books than anybody has read"""
+	p = pc.name
+	g = min(pc.ground(x, y) for x in (-3.4, 0, 3.4) for y in (-2.6, 0, 2.2)) - 0.2
+	hw, hd, H, rz = 3.35, 1.95, 2.45, 4.45
+	X_SLATE[0] = "slate_teal"
+	box(p, "stone", (hw * 2 + 0.3, hd * 2 + 0.3, 0.42 - g), (0, 0.2, (0.42 + g) / 2), bevel=0.05)
+	# plaster between timbers, all round
+	def wall(a, b, n, wins, h=H):
+		a, b = V(*a, 0), V(*b, 0)
+		L = (b - a).length
+		d = (b - a) / L
+		yaw = math.degrees(math.atan2(d.y, d.x))
+		m = a.lerp(b, 0.5)
+		box(p, "plaster_cream", (L, 0.20, h - 0.4), (m.x, m.y, 0.4 + (h - 0.4) / 2), (0, 0, yaw), bevel=0.0)
+		k = max(2, int(round(L / 1.15)) + 1)
+		for i in range(k):
+			q = a.lerp(b, i / (k - 1)) + V(*n) * 0.06
+			beam(p, (q.x, q.y, 0.40), (q.x, q.y, h), 0.20, 0.17, "timber", up=n)
+		for z in (0.50, h - 0.10):
+			beam(p, tuple(a + V(*n) * 0.07 + V(0, 0, z)), tuple(b + V(*n) * 0.07 + V(0, 0, z)), 0.17, 0.18, "timber_dark")
+		for t, w, hh in wins:
+			c = a.lerp(b, t) + V(*n) * 0.13 + V(0, 0, 1.42)
+			sash(p, c, n, w, hh, "window", "timber", (1, 2))
+			for s_ in (-1, 1):
+				q = c + V(-n[1], n[0], 0) * s_ * (w / 2 + 0.08)
+				box(p, "timber", (0.13, 0.14, hh + 0.30), tuple(q), (0, 0, yaw), bevel=0.014)
+	y0, y1 = 0.2 - hd, 0.2 + hd
+	wall((-hw, y0), (hw, y0), (0, -1, 0), [(0.10, 0.62, 0.95), (0.90, 0.62, 0.95)])
+	wall((hw, y0), (hw, y1), (1, 0, 0), [(0.5, 0.80, 1.05)])
+	wall((-hw, y1), (-hw, y0), (-1, 0, 0), [(0.5, 0.80, 1.05)])
+	wall((-hw, y1), (hw, y1), (0, 1, 0), [])
+	for sx in (-1, 1):
+		for yy in (y0, y1):
+			box(p, "stone", (0.60, 0.60, 0.95 - g), (sx * hw, yy, (0.95 + g) / 2), (0, 0, rnd(-3, 3)), bevel=0.05, tint=rnd(0.85, 1.05))
+	M = Matrix.Translation((0, 0.2, 0)) @ Matrix.Rotation(math.radians(90), 4, 'Z')
+	def main_roof():
+		gable_roof(p, hd, hw, H, rz, 0.42, 0.40, rows=8, cols=22)
+		for sy in (-1, 1):
+			bm = bmesh.new()
+			vs = [bm.verts.new(V(x, sy * hw + dy, z)) for dy in (-0.10, 0.10) for x, z in ((-hd, H), (hd, H), (0, rz - 0.05))]
+			for f in ((0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)):
+				bm.faces.new([vs[i] for i in f])
+			bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+			kit._put(p, bm, "plaster_cream", (0, 0, 0), (0, 0, 0), 1.0, False)
+			for sx in (-1, 1):
+				slab(p, "timber", [V(sx * (hd + 0.46), sy * (hw + 0.40), H - 0.42), V(0, sy * (hw + 0.40), rz + 0.02)], (0, sy, 0), 0.24, 0.10, 0.0, 0.95)
+				brass_corner(p, (sx * (hd + 0.40), sy * (hw + 0.36), H - 0.34), (0.30, 0.26, 0.30))
+			brass_corner(p, (0, sy * (hw + 0.40), rz + 0.02), (0.34, 0.26, 0.46))
+	turned(p, M, main_roof)
+	beam(p, (-hw - 0.4, 0.2, rz + 0.14), (hw + 0.4, 0.2, rz + 0.14), 0.22, 0.16, "timber_dark")
+	# the front gable, standing out, with the whale in it
+	gw, gd, gH, grz, gx, gy = 1.75, 1.05, 2.75, 4.85, 0.0, y0 - 0.75
+	for sx in (-1, 1):
+		box(p, "stone", (0.66, 0.66, 0.85 - g), (gx + sx * gw, gy - gd * 0.2, (0.85 + g) / 2), (0, 0, rnd(-3, 3)), bevel=0.05)
+		beam(p, (gx + sx * gw, gy - 0.2, 0.75), (gx + sx * gw, gy - 0.2, gH), 0.34, 0.34, "timber", up=(0, 1, 0))
+		box(p, "plaster_cream", (0.18, 1.1, gH - 0.4), (gx + sx * (gw - 0.02), gy + 0.45, 0.4 + (gH - 0.4) / 2), bevel=0.0)
+		brass_corner(p, (gx + sx * gw, gy - 0.24, gH - 0.02), (0.44, 0.40, 0.36))
+		# the arch over the door
+		arc = [V(gx + sx * 1.18 * math.cos(math.radians(a)), gy - 0.20, 1.55 + 1.02 * math.sin(math.radians(a))) for a in range(0, 91, 10)]
+		slab(p, "timber", arc, [V(q.x - gx, 0, q.z - 1.55) for q in arc], 0.30, 0.17, 0.0, 1.05)
+		beam(p, (gx + sx * 1.26, gy - 0.2, 0.42), (gx + sx * 1.26, gy - 0.2, 1.60), 0.17, 0.30, "timber", up=(0, 1, 0))
+		box(p, "timber_dark", (0.36, 0.16, 1.05), (gx + sx * 1.52, gy - 0.12, 2.22), bevel=0.0)
+	beam(p, (gx - gw - 0.1, gy - 0.22, gH), (gx + gw + 0.1, gy - 0.22, gH), 0.24, 0.26, "timber")
+	brass_corner(p, (gx, gy - 0.30, 2.64), (0.30, 0.20, 0.32))
+	tri = [(-gw - 0.05, gH), (gw + 0.05, gH), (0, grz - 0.06)]
+	bm = bmesh.new()
+	vs = [bm.verts.new(V(gx + x, gy - 0.12 + dy, z)) for dy in (-0.06, 0.06) for x, z in tri]
+	for f in ((0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)):
+		bm.faces.new([vs[i] for i in f])
+	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	kit._put(p, bm, "timber_dark", (0, 0, 0), (0, 0, 0), 1.0, False)
+	n0 = len(P(p).chunks)
+	gable_roof(p, gw, 1.55, gH, grz, 0.40, 0.42, rows=8, cols=9)
+	for bm, _, _ in P(p).chunks[n0:]:
+		bmesh.ops.translate(bm, vec=(gx, gy + 1.18, 0), verts=bm.verts)
+	fy = gy + 1.18 - 1.55 - 0.42
+	for sx in (-1, 1):
+		slab(p, "timber", [V(gx + sx * (gw + 0.46), fy, gH - 0.50), V(gx, fy, grz + 0.03)], (0, -1, 0), 0.30, 0.13, 0.0, 1.05)
+		brass_corner(p, (gx + sx * (gw + 0.40), fy - 0.02, gH - 0.40), (0.36, 0.30, 0.36))
+	brass_corner(p, (gx, fy - 0.03, grz + 0.02), (0.42, 0.30, 0.56))
+	c = V(gx, gy - 0.60, 3.46)
+	cyl(p, "timber", 0.80, 0.10, c + V(0, 0.12, 0), n=28, rot=(90, 0, 0), tint=0.8)
+	torus(p, "timber_gold", 0.80, 0.075, c, rot=(90, 0, 0), seg=30, segr=7)
+	wl = Skin([(c.x - 0.60, c.y, c.z + 0.12, 0.02, 0.03, 0.03), (c.x - 0.42, c.y, c.z + 0.10, 0.05, 0.06, 0.06), (c.x - 0.12, c.y, c.z + 0.13, 0.09, 0.14, 0.13), (c.x + 0.22, c.y, c.z + 0.20, 0.11, 0.17, 0.17), (c.x + 0.48, c.y, c.z + 0.26, 0.09, 0.12, 0.13), (c.x + 0.60, c.y, c.z + 0.28, 0.03, 0.05, 0.06)], fine=50)
+	wl.lay(p, "bone_carved", None, 16, 12, caps=True)
+	for sg in (-1, 1):
+		tube(p, "bone_carved", [c + V(-0.56, -0.02, 0.12), c + V(-0.66, -0.03, 0.12 + sg * 0.10), c + V(-0.62, -0.03, 0.12 + sg * 0.21)], [0.035, 0.045, 0.008], n=6)
+	tube(p, "bone_carved", [c + V(0.18, -0.09, 0.10), c + V(0.06, -0.12, -0.08), c + V(-0.10, -0.12, -0.20)], [0.055, 0.050, 0.010], n=6)
+	sphere(p, "black", 0.016, c + V(0.42, -0.085, 0.24), seg=6, rings=4)
+	for k, x in enumerate((-0.42, -0.08, 0.28)):
+		pts = [c + V(x + 0.17 * math.cos(math.radians(a)) * (1 - i * 0.055), -0.05, -0.36 + 0.02 * k + 0.17 * math.sin(math.radians(a)) * (1 - i * 0.055)) for i, a in enumerate(range(-150, 260, 30))]
+		tube(p, "bone_carved", pts, [0.035] * (len(pts) - 1) + [0.008], n=5)
+	# inside the arch: shelves and a chest, in warm light
+	box(p, "black", (2.4, 0.05, 2.1), (gx, gy + 1.02, 1.45), bevel=0.0)
+	box(p, "flag", (2.6, 1.6, 0.08), (gx, gy + 0.25, 0.42), bevel=0.01)
+	books(p, (gx - 0.62, gy + 0.50, 1.35), (0, -1, 0), 1.12, 1.75, 4)
+	books(p, (gx + 0.62, gy + 0.50, 1.35), (0, -1, 0), 1.12, 1.75, 4)
+	books(p, (gx - 1.14, gy + 0.10, 1.25), (1, 0, 0), 0.55, 1.55, 4)
+	books(p, (gx + 1.14, gy + 0.10, 1.25), (-1, 0, 0), 0.55, 1.55, 4)
+	box(p, "timber", (0.62, 0.42, 0.40), (gx - 0.78, gy - 0.02, 0.66), (0, 0, 8), bevel=0.03)
+	for k in range(3):
+		tube(p, "scroll", [(gx - 1.0, gy - 0.12 + 0.10 * k, 0.92), (gx - 0.55, gy - 0.06 + 0.10 * k, 0.92)], 0.05, n=7)
+	lantern_big(p, V(gx, gy + 0.15, 2.35), 1.2)
+	# banners either side of the door
+	for sx in (-1, 1):
+		q = V(gx + sx * (gw + 0.42), gy - 0.35, 2.72)
+		tube(p, "brass", [q - V(0.36, 0, 0), q + V(0.36, 0, 0)], 0.045, n=8)
+		for s_ in (-1, 1):
+			sphere(p, "brass", 0.065, q + V(0.38 * s_, 0, 0), seg=8, rings=6)
+		def f(u, v, q=q):
+			return q + V((u - 0.5) * 0.52, -0.03 + 0.03 * math.sin(u * 6 + v * 3), -0.04 - 1.25 * v + (0.22 * (1 - abs(u - 0.5) * 2) if v > 0.999 else 0))
+		hanging(p, "cloth_skin", f, 10, 10, lambda u, v, q_: (0.62, 0.42, 0.13) if min(u, 1 - u) < 0.08 or v < 0.04 else (0.030, 0.260, 0.265), out=lambda q_: V(0, -1, 0))
+		w = q + V(0, -0.09, -0.62)
+		for s_ in (-1, 1):
+			slab(p, "paint_cream", [w + V(0, 0, -0.14), w + V(s_ * 0.05, 0, 0.0), w + V(s_ * 0.17, 0, 0.12)], (0, -1, 0), [0.05, 0.10, 0.02], 0.02, 0.0)
+	# the dome over the crossing
+	z0 = rz + 0.05
+	for k in range(8):
+		a = math.radians(22.5 + 45 * k)
+		q = V(gx + math.cos(a) * 0.86, 0.2 + math.sin(a) * 0.86, 0)
+		n = (math.cos(a), math.sin(a), 0)
+		box(p, "window", (0.62, 0.05, 0.50), (q.x, q.y, z0 + 0.55), (0, 0, math.degrees(a) + 90), bevel=0.0)
+		for z in (0.22, 0.86):
+			box(p, "timber", (0.78, 0.18, 0.14), (q.x, q.y, z0 + z), (0, 0, math.degrees(a) + 90), bevel=0.015)
+		e = V(gx + math.cos(a + math.radians(22.5)) * 0.95, 0.2 + math.sin(a + math.radians(22.5)) * 0.95, 0)
+		beam(p, (e.x, e.y, z0 - 0.6), (e.x, e.y, z0 + 0.92), 0.13, 0.13, "timber", up=(math.cos(a), math.sin(a), 0))
+		for m in range(1, 2):
+			tube(p, "timber", [(q.x, q.y, z0 + 0.28), (q.x, q.y, z0 + 0.82)], 0.022, n=4)
+		tube(p, "timber", [(q.x - n[1] * 0.30, q.y + n[0] * 0.30, z0 + 0.55), (q.x + n[1] * 0.30, q.y - n[0] * 0.30, z0 + 0.55)], 0.020, n=4)
+		rib = [V(gx + math.cos(a + math.radians(22.5)) * 1.04 * math.cos(t), 0.2 + math.sin(a + math.radians(22.5)) * 1.04 * math.cos(t), z0 + 0.95 + 0.74 * math.sin(t)) for t in [i * 0.255 for i in range(7)]]
+		tube(p, "timber_dark", rib, 0.045, n=5)
+	lathe(p, "slate_teal", [(1.03, 0), (1.0, 0.13), (0.90, 0.36), (0.68, 0.56), (0.38, 0.69), (0.10, 0.74), (0.0, 0.74)], (gx, 0.2, z0 + 0.94), n=8, smooth=False, rot=(0, 0, 0))
+	box(p, "timber_dark", (0.1, 0.1, 0.1), (gx, 0.2, z0 + 1.7), bevel=0.0)
+	lathe(p, "brass", [(0.20, 0), (0.21, 0.06), (0.10, 0.12), (0.06, 0.28), (0.10, 0.34), (0.05, 0.40)], (gx, 0.2, z0 + 1.66), n=12, smooth=False)
+	gc = V(gx, 0.2, z0 + 2.34)
+	torus(p, "brass", 0.30, 0.030, gc, rot=(90, 0, 20), seg=22, segr=6)
+	torus(p, "brass", 0.40, 0.030, gc, rot=(22, 14, 0), seg=24, segr=6)
+	lathe(p, "brass", [(0.05, -0.32), (0.10, -0.16), (0.13, 0.02), (0.08, 0.16), (0.05, 0.22), (0.08, 0.29), (0.0, 0.40)], gc, n=12)
+	# a stone chimney
+	for k in range(7):
+		box(p, "stone" if k % 2 else "lh_warm", (0.64, 0.60, 0.29), (2.35, 0.75, 3.05 + 0.30 * k), (0, 0, rnd(-3, 3)), bevel=0.04, tint=rnd(0.7, 0.95))
+	box(p, "stone", (0.78, 0.74, 0.14), (2.35, 0.75, 5.10), bevel=0.04, tint=0.8)
+	box(p, "stone", (2.3, 0.8, 0.22), (gx, gy - 0.75, 0.26), bevel=0.04)
+	box(p, "stone", (2.7, 0.8, 0.18), (gx, gy - 1.15, 0.10), bevel=0.04)
+
+
+def pc_whale_ribs(pc):
+	"""the ribs of a whale, stood up in a row to be walked under"""
+	p = pc.name
+	n = 7
+	for k in range(n):
+		y = -4.2 + 1.40 * k
+		h = 3.35 * (1.0 - 0.030 * abs(k - 2.5) ** 1.6) * (0.98 + 0.03 * math.sin(k * 2.1))
+		w = 2.05 * (1.0 - 0.028 * abs(k - 2.5) ** 1.6)
+		for sx in (-1, 1):
+			gz = pc.ground(sx * w, y)
+			r_ = []
+			for i in range(8):
+				t = math.radians(90 * i / 7)
+				x = sx * w * math.cos(t) ** 0.78
+				r_.append((x, y + 0.30 * math.sin(t) - 0.12, gz + 0.30 + (h - 0.30) * math.sin(t) ** 0.92, 0.0 + 0.225 - 0.085 * (i / 7) + 0.05 * (i == 0)))
+			sk = Skin([(*q[:3], q[3], q[3] * 0.72, q[3] * 0.72) for q in r_], up=(0, 1, 0), bump=lambda u, a, q: 0.018 * noise.noise(q * 3.2), fine=60)
+			sk.lay(p, "bone_skin", lambda q, u, a, nn: mix(mix((0.68, 0.58, 0.41), (0.82, 0.74, 0.57), 0.5 + fbm(q, 2.0) * 1.2), (0.36, 0.34, 0.10), step(0.12, 0.40, fbm(q, 1.3, 7.0) + (0.12 if u < 0.25 else 0)) * 0.7), 18, 12, caps=True)
+			box(p, "stone", (0.72, 0.62, 0.52), (sx * (w + 0.02), y - 0.12, gz + 0.10), (0, 0, rnd(-6, 6)), bevel=0.05, tint=rnd(0.85, 1.08))
+		# a vertebra to hold each pair together
+		z = h + pc.ground(0, y) + 0.05
+		lathe(p, "bone_skin", [(0.0, -0.40), (0.27, -0.40), (0.30, -0.34), (0.20, -0.10), (0.20, 0.10), (0.30, 0.34), (0.27, 0.40), (0.0, 0.40)], (0, y + 0.18, z), n=11, rot=(90, 0, 0), smooth=False, tint=1.75)
+		for a in (-58, 0, 58):
+			d = V(math.sin(math.radians(a)), 0.28, math.cos(math.radians(a)))
+			slab(p, "bone_skin", [V(0, y + 0.18, z) + d * 0.14, V(0, y + 0.18, z) + d * 0.36, V(0, y + 0.18, z) + d * 0.52], (0, -1, 0.2), [0.20, 0.17, 0.10], 0.10, 0.01, 1.7)
+
+
+def pc_fossil_table(pc):
+	"""two ammonites on a sloping stone, in a timber frame"""
+	p = pc.name
+	T = Matrix.Translation((0, 0, 0.78)) @ Matrix.Rotation(math.radians(24), 4, 'X')
+	def top():
+		box(p, "tile_sand", (1.75, 0.95, 0.12), (0, 0, 0), bevel=0.02)
+		for a, b in (((-0.93, -0.53), (0.93, -0.53)), ((-0.93, 0.53), (0.93, 0.53)), ((-0.93, -0.53), (-0.93, 0.53)), ((0.93, -0.53), (0.93, 0.53))):
+			beam(p, (*a, 0.02), (*b, 0.02), 0.13, 0.20, "timber")
+		for sx in (-1, 1):
+			for sy in (-1, 1):
+				brass_corner(p, (sx * 0.93, sy * 0.53, 0.03), (0.22, 0.22, 0.24))
+		for cx in (-0.42, 0.42):
+			pts = []
+			for i in range(46):
+				t = i / 45
+				a = t * 2.6 * math.tau
+				r = 0.32 * (1 - t) ** 0.85 + 0.02
+				pts.append((V(cx + math.cos(a) * r, math.sin(a) * r * 0.95, 0.08), 0.085 * (1 - t) ** 0.8 + 0.012))
+			tube(p, "bone_carved", [q for q, _ in pts], [r_ * (1.10 if i % 2 else 0.86) for i, (_, r_) in enumerate(pts)], n=7, smooth=False, tint=0.72)
+	turned(p, T, top)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			beam(p, (sx * 0.78, sy * 0.40, -0.1), (sx * 0.78, sy * 0.40, 0.74 + sy * 0.16), 0.15, 0.15, "timber_dark", up=(0, 1, 0))
+			box(p, "brass_old", (0.19, 0.19, 0.12), (sx * 0.78, sy * 0.40, 0.05), bevel=0.012)
+		beam(p, (sx * 0.78, -0.4, 0.32), (sx * 0.78, 0.4, 0.32), 0.09, 0.10, "timber_dark")
+
+
+def pc_vertebra(pc):
+	"""one bone of the back, on a plinth with a brass plate"""
+	p = pc.name
+	g = pc.ground(0, 0)
+	box(p, "stone", (1.05, 0.95, 0.60), (0, 0, g + 0.18), bevel=0.05)
+	box(p, "kerb", (1.18, 1.06, 0.12), (0, 0, g + 0.50), bevel=0.03)
+	box(p, "brass_old", (0.42, 0.03, 0.18), (0, -0.49, g + 0.24), bevel=0.01)
+	c = V(0, 0, g + 0.98)
+	torus(p, "bone_skin", 0.27, 0.115, c, rot=(82, 0, 0), seg=16, segr=8, tint=1.8)
+	cyl(p, "black", 0.18, 0.04, c + V(0, 0.02, 0), n=14, rot=(82, 0, 0))
+	for a in (0, 72, 135, 225, 288):
+		d = V(math.sin(math.radians(a)), 0, math.cos(math.radians(a)))
+		tube(p, "bone_skin", [c + d * 0.24, c + d * 0.42, c + d * 0.60], [0.15, 0.10, 0.075], n=7, smooth=False, tint=1.75)
+
+
+# ------------------------------------------------------------------ The Moon Well, and the library under it
+NIGHT, NIGHT2 = (0.042, 0.070, 0.215), (0.075, 0.115, 0.310)
+GILT = (0.66, 0.46, 0.15)
+
+
+def gilt_ring(p, c, r, w=0.030, z=0.0, seg=60):
+	torus(p, "brass", r, w, V(c) + V(0, 0, z), seg=seg, segr=4, smooth=False)
+
+
+def flat_star(p, c, r, n=8, mat="brass", h=0.03, turn=0.0):
+	pts = [(math.cos(turn + k * math.pi / n) * (r if k % 2 == 0 else r * 0.36), math.sin(turn + k * math.pi / n) * (r if k % 2 == 0 else r * 0.36)) for k in range(2 * n)]
+	poly_prism(p, mat, pts, h, c, bevel=0.0)
+
+
+def flat_moon(p, c, r, phase, h=0.03, field=True, turn=0.0):
+	"""a gilt moon let into a floor or a rim, in a blue field with a brass edge"""
+	c = V(c)
+	if field:
+		cyl(p, "tile_night", r * 1.28, h, c, n=26)
+		torus(p, "brass", r * 1.30, r * 0.09, c + V(0, 0, h), seg=28, segr=5)
+	pts = []
+	for k in range(17):
+		a = math.radians(-90 + 180 * k / 16)
+		pts.append((math.cos(a) * r, math.sin(a) * r))
+	for k in range(1, 16):
+		a = math.radians(90 - 180 * k / 16)
+		pts.append((math.cos(a) * r * (1 - 2 * phase), math.sin(a) * r))
+	if phase > 0.01:
+		q = [(x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)) for x, y in pts]
+		poly_prism(p, "paint_moon", q, h * 1.4, c, bevel=0.0)
+
+
+def marble_post(p, x, y, z0, h, r=0.20, gilt=True):
+	"""a marble column on a square foot, with a gilt capital"""
+	box(p, "marble_warm", (r * 3.0, r * 3.0, 0.20), (x, y, z0 + 0.10), bevel=0.03)
+	lathe(p, "marble_warm", [(r * 1.35, 0.20), (r * 1.40, 0.28), (r * 1.12, 0.36), (r * 1.02, 0.42), (r * 0.92, h - 0.42), (r * 0.98, h - 0.36)], (x, y, z0), n=14, tint=rnd(0.92, 1.05))
+	if gilt:
+		lathe(p, "brass", [(r * 1.0, h - 0.40), (r * 1.18, h - 0.36), (r * 1.02, h - 0.31), (r * 1.10, h - 0.22), (r * 1.55, h - 0.06), (r * 1.60, h)], (x, y, z0), n=12, smooth=False)
+		for k in range(8):
+			a = k * math.pi / 4
+			tube(p, "brass", [V(x, y, z0 + h - 0.30) + around(r * 1.05, a, 0), V(x, y, z0 + h - 0.16) + around(r * 1.35, a, 0), V(x, y, z0 + h - 0.10) + around(r * 1.62, a, 0)], [r * 0.20, r * 0.26, r * 0.05], n=5)
+	else:
+		box(p, "marble_warm", (r * 3.0, r * 3.0, 0.18), (x, y, z0 + h - 0.09), bevel=0.03)
+
+
+def arch_stones(p, a, b, z, rise, w=0.42, d=0.46, mat="marble_warm", n=9):
+	"""a round arch of cut stones between the tops of two posts"""
+	a, b = V(*a), V(*b)
+	m, half = (a + b) * 0.5, (b - a).length / 2
+	s = (b - a).normalized()
+	yaw = math.degrees(math.atan2(s.y, s.x))
+	for k in range(n):
+		t = math.pi * (k + 0.5) / n
+		q = m + s * (-math.cos(t) * half) + V(0, 0, z + math.sin(t) * rise)
+		box(p, mat, (math.pi * (half + rise) / 2 / n * 1.04, d, w), q, (0, math.degrees(t) - 90 if False else -(90 - math.degrees(t)), yaw) if False else (0, 0, 0), bevel=0.03) if False else None
+		up = V(0, 0, math.sin(t) * half) + s * (-math.cos(t) * rise)
+		up = up.normalized()
+		al = (s * (math.sin(t) * half) + V(0, 0, math.cos(t) * rise)).normalized()
+		L = math.pi * (half + rise) / 2 / n * 0.53
+		slab(p, mat, [q - al * L - up * w * 0.5, q + al * L - up * w * 0.5], up, d, w, 0.0, rnd(0.88, 1.10))
+	return m + V(0, 0, z + rise)
+
+
+def pc_moon_well(pc):
+	"""the open well: a blue and gilt rim with the moon on it four times, a stair winding down, and arches round it"""
+	p = pc.name
+	rin, rout, hr = 1.52, 2.42, 0.40
+	gap = math.radians(34)
+	n = 30
+	for k in range(n):
+		a0, a1 = -math.pi / 2 + gap + (math.tau - 2 * gap) * k / n, -math.pi / 2 + gap + (math.tau - 2 * gap) * (k + 1) / n
+		flat_wedge(p, "marble_warm", rin, rin + 0.24, a0 + 0.004, a1 - 0.004, hr + 0.2, (0, 0, hr), bev=0.02)
+		flat_wedge(p, "marble_warm", rout - 0.20, rout, a0 + 0.003, a1 - 0.003, hr + 0.2, (0, 0, hr), bev=0.02)
+		flat_wedge(p, "tile_night", rin + 0.24, rout - 0.20, a0, a1, 0.12, (0, 0, hr - 0.015), bev=0.0, tint=rnd(0.85, 1.2))
+	arcp = lambda r, z: [around(r, -math.pi / 2 + gap + (math.tau - 2 * gap) * i / 50, z) for i in range(51)]
+	for r in (rin + 0.25, rout - 0.21, (rin + rout) / 2 + 0.02):
+		tube(p, "brass", arcp(r, hr - 0.005), 0.018 if r != (rin + rout) / 2 + 0.02 else 0.008, n=4)
+	mid = (rin + rout) / 2 + 0.02
+	for a, ph, tn in ((90, 1.0, 0), (0, 0.22, 0), (180, 0.22, math.pi)):
+		flat_moon(p, around(mid, math.radians(a), hr), 0.27, ph, 0.03, True, tn)
+	for a in (28, 62, 118, 152, 208, 332):
+		flat_star(p, around(mid, math.radians(a), hr - 0.01), 0.15, 6, h=0.02, turn=a)
+	# down inside: stone courses, gilt hoops, a stair, and stars at the bottom
+	deep = pc.ground(0, 0) + 0.10
+	for k in range(9):
+		z1 = hr - 0.02 - (hr - deep) * k / 9
+		z0 = hr - 0.02 - (hr - deep) * (k + 1) / 9
+		m = 22
+		for j in range(m):
+			a = (j + 0.5 * (k % 2)) * math.tau / m
+			if k == 0 and abs((a + math.pi / 2 + math.pi) % math.tau - math.pi) < gap:
+				continue
+			q = around(rin + 0.10, a, (z0 + z1) / 2)
+			box(p, "marble_warm", (math.tau * rin / m * 1.04, 0.22, (z1 - z0) * 0.97), tuple(q), (0, 0, math.degrees(a) + 90), bevel=0.02, tint=rnd(0.62, 0.86) * (1 - 0.045 * k))
+	for z in (-0.55, -1.35, -2.15, -2.90):
+		if z > deep:
+			torus(p, "brass", rin - 0.01, 0.022, (0, 0, z), seg=44, segr=4)
+	cyl(p, "tile_night", rin, 0.06, (0, 0, deep - 0.02), n=30)
+	flat_star(p, (0, 0, deep + 0.04), 0.52, 8, h=0.02)
+	steps = 18
+	for k in range(steps):
+		a0 = -math.pi / 2 + gap * 0.9 + k * math.radians(23)
+		z = 0.02 - (0.02 - deep - 0.10) * (k + 0.5) / steps
+		flat_wedge(p, "marble_warm", 0.34, rin - 0.02, a0, a0 + math.radians(24.5), 0.20, (0, 0, z), tint=rnd(0.80, 1.0) * (1 - 0.018 * k))
+		if k > 2:
+			q = around(0.40, a0 + 0.2, 0)
+			box(p, "marble_warm", (0.16, 0.16, 0.46), (q.x, q.y, z + 0.20), (0, 0, math.degrees(a0)), bevel=0.02, tint=0.85)
+	# the threshold, with a star, and a lamp either side of it
+	for r0, r1, m in ((rin, rout, 5),):
+		for k in range(m):
+			a0 = -math.pi / 2 - gap + 2 * gap * k / m
+			flat_wedge(p, "marble_warm", r0 - 0.02, r1, a0 + 0.004, a0 + 2 * gap / m - 0.004, 0.14, (0, 0, 0.07), tint=rnd(0.95, 1.1))
+	flat_star(p, (0, -mid, 0.075), 0.30, 8, h=0.02)
+	for r in (rin + 0.10, rout - 0.10):
+		tube(p, "brass", [around(r, -math.pi / 2 - gap + 0.05 + (2 * gap - 0.1) * i / 12, 0.08) for i in range(13)], 0.016, n=4)
+	for sx in (-1, 1):
+		q = around((rin + rout) / 2, -math.pi / 2 + sx * (gap + 0.10), 0)
+		box(p, "marble_warm", (0.74, 0.74, 0.98), (q.x, q.y, 0.40), (0, 0, sx * 38), bevel=0.04)
+		box(p, "marble_warm", (0.90, 0.90, 0.13), (q.x, q.y, 0.95), (0, 0, sx * 38), bevel=0.03)
+		f = around(1, -math.pi / 2 + sx * 0.66, 0)
+		cyl(p, "paint_moon", 0.17, 0.03, V(q.x, q.y, 0.48) + V(math.sin(math.radians(sx * 38)), -math.cos(math.radians(sx * 38)), 0) * 0.37, n=16, rot=(90, 0, sx * 38))
+		torus(p, "brass", 0.19, 0.022, V(q.x, q.y, 0.48) + V(math.sin(math.radians(sx * 38)), -math.cos(math.radians(sx * 38)), 0) * 0.385, rot=(90, 0, sx * 38), seg=18, segr=5)
+		lathe(p, "brass", [(0.20, 0), (0.21, 0.05), (0.14, 0.08), (0.15, 0.12)], (q.x, q.y, 1.02), n=14, smooth=False)
+		lathe(p, "lamp_glass", [(0.13, 0.12), (0.175, 0.24), (0.175, 0.40), (0.13, 0.52)], (q.x, q.y, 1.02), n=12)
+		for k in range(6):
+			a = k * math.pi / 3
+			tube(p, "brass", [V(q.x, q.y, 1.02) + around(0.135, a, 0.12), V(q.x, q.y, 1.02) + around(0.185, a, 0.32), V(q.x, q.y, 1.02) + around(0.135, a, 0.52)], 0.015, n=4)
+		lathe(p, "brass", [(0.19, 0.50), (0.19, 0.55), (0.12, 0.66), (0.05, 0.70), (0.07, 0.76), (0.0, 0.84)], (q.x, q.y, 1.02), n=14, smooth=False)
+	# four arches, two each side, holding the heavens up between them
+	for sx in (-1, 1):
+		for y, tw in ((-1.55, -1), (1.90, 1)):
+			A, B = (sx * 3.30, y - 0.85 * 0.4, 0), (sx * 4.35, y + 0.85 * 0.4 * tw * -1 + 0.6, 0)
+			A, B = (sx * 3.15, y - 0.35, 0), (sx * 4.55, y + 0.35, 0)
+			for q in (A, B):
+				marble_post(p, q[0], q[1], pc.ground(q[0], q[1]), 3.05, 0.205)
+			top = arch_stones(p, A, B, 3.02 + pc.ground(A[0], A[1]) * 0, 0.85, 0.40, 0.52)
+			c = (V(*A) + V(*B)) * 0.5 + V(0, 0, 3.02 + 0.80)
+			f = V(sx * 0.35, -1, 0).normalized() if False else V(-0.24 * sx * -1, -1, 0).normalized()
+			cyl(p, "tile_night", 0.17, 0.05, c + V(0, -0.27, 0), n=16, rot=(90, 0, 0))
+			torus(p, "brass", 0.18, 0.028, c + V(0, -0.30, 0), rot=(90, 0, 0), seg=18, segr=5)
+		for y in (-1.45, 1.85):
+			pts = curve([(sx * 3.80, y, 3.80), (sx * 3.05, y * 0.72, 3.98), (sx * 2.45, y * 0.36, 4.42), (sx * 2.06, 0, 4.78)], 10)
+			tube(p, "marble_warm", [V(*q) for q in pts], [0.24, 0.225, 0.205, 0.19, 0.175, 0.165, 0.155, 0.15, 0.145, 0.14, 0.14], n=8)
+		cyl(p, "brass", 0.22, 0.40, (sx * 1.98, 0, 4.78), n=14, rot=(0, sx * -90, 0), bevel=0.02)
+		torus(p, "brass_old", 0.23, 0.05, (sx * 1.86, 0, 4.78), rot=(0, 90, 0), seg=18, segr=6)
+	# vines up the posts
+	for sx in (-1, 1):
+		for y in (-1.90, 2.25):
+			q = V(sx * (3.15 if y < 0 else 4.55), y if y < 0 else 2.25, 0)
+			pts = [q + around(0.24, 1.2 * i + sx, 0.25 + 0.36 * i) for i in range(9)]
+			tube(p, "bark", [V(*w) for w in curve([tuple(w) for w in pts], 30)], [0.055 - 0.0011 * i for i in range(31)], n=5)
+
+
+def pc_moon_library(pc):
+	"""a round room under the ground: curved shelves, a table of moons, one very large book, and the stair back up"""
+	p = pc.name
+	R, H = 4.7, 3.3
+	# the floor: night-blue stone in rings, a gilt moon and a scatter of stars
+	for r0, r1, n in ((0.0, 0.9, 8), (0.9, 1.8, 14), (1.8, 2.7, 20), (2.7, 3.6, 26), (3.6, 4.75, 32)):
+		for k in range(n):
+			flat_wedge(p, "tile_night", r0 + 0.010 * (r0 > 0), r1 - 0.010, (k + 0.012) * math.tau / n, (k + 0.988) * math.tau / n, 0.14, (0, 0, 0.055 + rnd(-0.004, 0.004)), bev=0.0, tint=rnd(0.80, 1.25))
+	for r in (2.35, 3.15, 3.95):
+		tube(p, "brass", [around(r, i * math.tau / 60, 0.060) for i in range(61)], 0.022 if r != 3.15 else 0.030, n=4)
+	flat_moon(p, (-0.35, -1.55, 0.05), 1.05, 0.22, 0.02, False, math.radians(-118))
+	for a, r, s_ in ((-160, 2.75, 0.20), (-140, 2.75, 0.16), (-122, 2.75, 0.20), (-103, 2.75, 0.17), (-85, 2.75, 0.24), (-66, 2.75, 0.17), (-47, 2.75, 0.20), (160, 2.75, 0.17), (-20, 2.75, 0.17)):
+		flat_star(p, around(r, math.radians(a), 0.055), s_, 8, h=0.016)
+	# the wall: high behind, coming down in steps to an open front
+	def top(a):
+		d = abs((math.degrees(a) - 90 + 180) % 360 - 180)
+		return H if d < 78 else (2.45 if d < 100 else (1.55 if d < 122 else (0.80 if d < 152 else 0.0)))
+	n = 44
+	for k in range(n):
+		a = (k + 0.5) * math.tau / n
+		h = top(a)
+		if h < 0.1:
+			continue
+		rows = max(1, int(round((h + 0.9) / 0.42)))
+		for j in range(rows):
+			z = -0.9 + (h + 0.9) * (j + 0.5) / rows
+			q = around(R + 0.36, a + (0.5 * math.tau / n if j % 2 else 0), z)
+			box(p, "marble_warm", (math.tau * (R + 0.36) / n * 1.02, 0.52, (h + 0.9) / rows * 0.985), tuple(q), (0, 0, math.degrees(a + (0.5 * math.tau / n if j % 2 else 0)) + 90), bevel=0.03, tint=rnd(0.80, 1.06))
+		q = around(R + 0.36, a, h + 0.10)
+		box(p, "marble_warm", (math.tau * (R + 0.36) / n * 0.985, 0.72, 0.22), tuple(q), (0, 0, math.degrees(a) + 90 + rnd(-1, 1)), bevel=0.04, tint=rnd(0.95, 1.15))
+	# bays with shelves between marble posts
+	posts = (18, 50, 78, 112, 142, 172)
+	for a in posts:
+		q = around(R - 0.28, math.radians(a), 0)
+		marble_post(p, q.x, q.y, 0.05, 2.35 if 30 < a < 150 else 1.95, 0.17)
+	for a0, a1, kind in ((50, 78, "books"), (78, 112, "books"), (18, 50, "books"), (142, 172, "books"), (112, 142, "stair")):
+		A, B = around(R - 0.25, math.radians(a0), 0), around(R - 0.25, math.radians(a1), 0)
+		hh = 2.35 if a0 >= 50 and a1 <= 142 else 1.95
+		if a0 == 142 or a0 == 18:
+			hh = 2.0
+		top_ = arch_stones(p, tuple(A), tuple(B), hh + 0.02, 0.62, 0.30, 0.42, n=9)
+		m = around(R - 0.52, math.radians((a0 + a1) / 2), hh + 0.70 + 0.02)
+		nn = around(-1, math.radians((a0 + a1) / 2), 0)
+		if kind == "books":
+			c = around(R - 0.02, math.radians((a0 + a1) / 2), 0)
+			w = (B - A).length - 0.32
+			books(p, (c.x, c.y, 0.08 + (hh + 0.30) / 2), nn, w, hh + 0.30, 4)
+		cyl(p, "tile_night", 0.23, 0.05, m, n=18, rot=rot_to(nn))
+		torus(p, "brass", 0.24, 0.032, m + nn * 0.03, rot=rot_to(nn), seg=20, segr=5)
+		s = V(0, 0, 1).cross(nn).normalized()
+		cr = [m + nn * 0.06 + (s * math.cos(t) + V(0, 0, 1) * math.sin(t)) * 0.13 for t in [math.radians(60 + 30 * i) for i in range(9)]]
+		tube(p, "paint_moon", cr, [0.004, 0.022, 0.034, 0.042, 0.045, 0.042, 0.034, 0.022, 0.004], n=6)
+	# the stair, going round and up into the dark
+	for k in range(9):
+		a = math.radians(136 - 3.2 * k)
+		q = around(R - 0.95 + 0.16 * k, math.radians(127) - 0.035 * (k - 4), 0.10 + 0.235 * k)
+		box(p, "marble_warm", (1.35 - 0.03 * k, 0.40, 0.235), tuple(q), (0, 0, 127 - 90 - 3 * k), bevel=0.025, tint=rnd(0.86, 1.05) * (1 - 0.05 * k))
+	# lamps on the wall
+	for a in (8, 178):
+		c = around(R - 0.02, math.radians(a), 1.55)
+		nn = around(-1, math.radians(a), 0)
+		slab(p, "brass", [c + V(0, 0, -0.30), c + V(0, 0, 0.30)], nn, 0.18, 0.05, 0.0, 1.1)
+		lantern_big(p, c + nn * 0.30 + V(0, 0, 0.55), 1.9)
+		tube(p, "brass", [c + V(0, 0, 0.18), c + nn * 0.20 + V(0, 0, 0.62), c + nn * 0.30 + V(0, 0, 0.56)], 0.03, n=6)
+	# the table of moons
+	c = V(-0.55, 0.95, 0.05)
+	cyl(p, "tile_night", 1.10, 0.05, c + V(0, 0, 0.98), n=36)
+	torus(p, "brass", 1.14, 0.085, c + V(0, 0, 0.98), seg=40, segr=7)
+	for r in (0.35, 0.62, 0.98):
+		torus(p, "brass", r, 0.010, c + V(0, 0, 1.032), seg=36, segr=4)
+	for k in range(12):
+		a = k * math.tau / 12
+		ph = abs(((k / 12) * 2) % 2 - 1)
+		flat_moon(p, c + around(0.80, a, 1.03), 0.105, ph, 0.012, False, 0 if k < 6 else math.pi)
+		tube(p, "brass", [c + around(0.35, a, 1.033), c + around(0.62, a, 1.033)], 0.006, n=3)
+	for k in range(4):
+		a = math.radians(45 + 90 * k)
+		pts = [c + around(0.98, a, 0.92), c + around(1.02, a, 0.62), c + around(0.72, a, 0.38), c + around(0.80, a, 0.12), c + around(0.98, a, 0.03)]
+		tube(p, "brass", [V(*q) for q in curve([tuple(q) for q in pts], 14)], [0.095 - 0.003 * i for i in range(15)], n=7)
+		sphere(p, "brass", 0.085, c + around(1.0, a, 0.08), seg=9, rings=6)
+	gear(p, c + V(0, 0, 0.36), 0.46, 0.07, 18, rot=(0, 0, 0))
+	lathe(p, "brass", [(0.20, 0.05), (0.12, 0.12), (0.09, 0.40), (0.12, 0.86), (0.24, 0.94)], c, n=12, smooth=False)
+	gl = c + V(0, 0, 1.45)
+	lathe(p, "brass", [(0.17, 0), (0.17, 0.03), (0.06, 0.07), (0.04, 0.16)], c + V(0, 0, 1.03), n=12, smooth=False)
+	bm = sphere(p, "shell_moon", 0.20, gl, seg=16, rings=11)
+	torus(p, "brass", 0.31, 0.022, gl, rot=(90, 0, 12), seg=26, segr=5)
+	torus(p, "brass", 0.27, 0.018, gl, rot=(28, 10, 0), seg=26, segr=5)
+	tube(p, "brass", [gl + V(0, 0, 0.30), gl + V(0, 0, 0.42)], [0.030, 0.006], n=6)
+	# nothing at all outside the walls
+	lathe(p, "void", [(R + 0.70, 0.0), (R + 1.3, 0.12), (22.0, 0.12)], (0, 0, 0.02), n=40, smooth=False)
+	# rope and bollards at the threshold
+	for sx in (-1, 1):
+		lathe(p, "brass_old", [(0.19, 0), (0.19, 0.08), (0.11, 0.12), (0.11, 0.30), (0.21, 0.36), (0.22, 0.44), (0.12, 0.50), (0.0, 0.51)], (sx * 0.95, -5.0, 0.06), n=14, smooth=False)
+		q = around(R + 0.36, math.radians(-90 + sx * 31), 0.95)
+		rope(p, sag((sx * 0.95, -5.0, 0.42), tuple(q), 0.30, 9), 0.045, "cloth_gold")
+		for k in range(4):
+			a = math.radians(-90 + sx * (4 + 7 * k))
+			flat_wedge(p, "marble_warm", R - 0.05, R + 1.15, a - math.radians(3.45), a + math.radians(3.45), 0.9, (0, 0, 0.055), tint=rnd(0.86, 1.08))
+
+
 kit.PAL.update({
+	"void": ((0.0015, 0.0018, 0.004), 1.0, 0.0, None, 0, 0.0),
+	"tile_night": ((0.075, 0.120, 0.330), 0.55, 0.0, None, 0, 0.0),
+	"marble_warm": ((0.70, 0.61, 0.52), 0.72, 0.0, None, 0, 0.30),
+	"shell_moon": ((0.76, 0.72, 0.64), 0.75, 0.0, (0.55, 0.50, 0.40), 0.35, 0.0),
+	"plaster_cream": ((0.66, 0.58, 0.46), 0.94, 0.0, None, 0, 0.35),
+	"slate_teal": ((0.105, 0.205, 0.205), 0.80, 0.0, None, 0, 0.55),
+	"book_a": ((0.30, 0.055, 0.045), 0.8, 0.0, None, 0, 0.0), "book_b": ((0.055, 0.115, 0.215), 0.8, 0.0, None, 0, 0.0), "book_c": ((0.10, 0.19, 0.11), 0.8, 0.0, None, 0, 0.0),
+	"bone_carved": ((0.72, 0.62, 0.46), 0.80, 0.0, None, 0, 0.0), "bone_skin": ((0.40, 0.345, 0.255), 0.80, 0.0, None, 0, 0.0),
+	"tile_sand": ((0.62, 0.53, 0.40), 0.92, 0.0, None, 0, 0.0),
 	"leaf_mangrove": ((0.2, 0.33, 0.06), 0.8, 0.0, None, 0, 0.0),
 	"thatch_skin": ((0.70, 0.50, 0.21), 0.95, 0.0, None, 0, 0.0),
 	"tile_pearl": ((0.75, 0.52, 0.54), 0.30, 0.0, None, 0, 0.0),
@@ -883,6 +1385,117 @@ def it_icebox():
 	export("it_icebox", ao_dist=0.3)
 
 
+def it_moonwater():
+	"""the well as it is found: full to the brim, with the front of the rim shut"""
+	reset(64)
+	part("it")
+	part("water", "it", (0, 0, 0))
+	part("gate", "it", (0, 0, 0))
+	cyl("water", "moon_water", 1.56, 0.05, (0, 0, 0.20), n=40)
+	for k in range(5):
+		a = 0.7 + k * 1.3
+		torus("water", "moon_glint", 0.25 + 0.22 * k, 0.006, (0.1 * math.cos(a), 0.1 * math.sin(a), 0.252), seg=36, segr=3, arc=0.62, rot=(0, 0, 70 * k))
+	rin, rout, hr, gap = 1.52, 2.42, 0.40, math.radians(34)
+	for k in range(6):
+		a0, a1 = -math.pi / 2 - gap + 2 * gap * k / 6, -math.pi / 2 - gap + 2 * gap * (k + 1) / 6
+		flat_wedge("gate", "marble_warm", rin, rin + 0.24, a0 + 0.004, a1 - 0.004, hr + 0.4, (0, 0, hr), bev=0.02)
+		flat_wedge("gate", "marble_warm", rout - 0.20, rout, a0 + 0.003, a1 - 0.003, hr + 0.4, (0, 0, hr), bev=0.02)
+		flat_wedge("gate", "tile_night", rin + 0.24, rout - 0.20, a0, a1, 0.12, (0, 0, hr - 0.015), bev=0.0)
+	for r in (rin + 0.25, rout - 0.21):
+		tube("gate", "brass", [around(r, -math.pi / 2 - gap + 2 * gap * i / 12, hr - 0.005) for i in range(13)], 0.018, n=4)
+	flat_moon("gate", around((rin + rout) / 2 + 0.02, -math.pi / 2, hr), 0.27, 0.0, 0.03)
+	build_objects()
+	ss = lambda x: max(0.0, min(1.0, x)) ** 2 * (3 - 2 * max(0.0, min(1.0, x)))
+	anims({"open": (80, {"water": lambda ph: ((0, 0, -3.6 * ss(ph * 1.1)), (0, 0, 80 * ph), None), "gate": lambda ph: ((0, 0, -1.1 * ss(ph * 1.8 - 0.8)), None, None)})}, n=16)
+	export("it_moonwater", ao_dist=0.25)
+
+
+def armillary():
+	"""the heavens in brass, turning slowly round a moon with a light in it"""
+	from skin import hoop
+	reset(65)
+	part("root")
+	part("a", "root", (0, 0, 0))
+	part("b", "a", (0, 0, 0))
+	part("c", "b", (0, 0, 0))
+	hoop("root", (0, 0, 0), (0, 1, 0), 1.72, 0.13, 0.07, "brass", 60)
+	hoop("a", (0, 0, 0), (1, 0.0, 0.0), 1.55, 0.11, 0.06, "brass", 56)
+	hoop("a", (0, 0, 0), (0.55, 0.2, 1.0), 1.46, 0.24, 0.05, "brass", 56, marks=24)
+	hoop("b", (0, 0, 0), (0.2, 1.0, 0.45), 1.24, 0.10, 0.055, "brass", 50)
+	hoop("b", (0, 0, 0), (-0.8, 0.1, 0.7), 1.14, 0.09, 0.05, "brass", 48)
+	hoop("c", (0, 0, 0), (0.6, 0.7, -0.4), 0.92, 0.08, 0.045, "brass", 44)
+	sphere("c", "moon_lamp", 0.46, (0, 0, 0), seg=24, rings=16)
+	kit.R.seed(3)
+	for k in range(9):
+		d = V(rnd(-1, 1), rnd(-1, 1), rnd(-0.6, 1)).normalized()
+		cyl("c", "moon_dint", rnd(0.05, 0.11), 0.008, d * 0.456, n=12, rot=rot_to(d))
+	tube("root", "brass_old", [(0, 0, -1.72), (0, 0, 1.72)], 0.035, n=7)
+	tube("root", "brass_old", [(-1.86, 0, 0), (1.86, 0, 0)], 0.045, n=7)
+	lathe("root", "brass", [(0.10, 0), (0.24, 0.05), (0.20, 0.12), (0.09, 0.18), (0.13, 0.28), (0.05, 0.36), (0.09, 0.44), (0.0, 0.62)], (0, 0, 1.76), n=14, smooth=False)
+	lathe("root", "brass", [(0.0, -0.78), (0.10, -0.62), (0.07, -0.52), (0.20, -0.44), (0.16, -0.34), (0.40, -0.26), (0.40, -0.14), (0.20, -0.08), (0.12, 0.0)], (0, 0, -1.70), n=18, smooth=False)
+	gear("root", (0, 0, -1.90), 0.42, 0.06, 26, rot=(0, 0, 0))
+	build_objects()
+	anims({"idle": (240, {"a": lambda ph: (None, (360 * ph, 0, 0), None), "b": lambda ph: (None, (0, -360 * ph, 0), None), "c": lambda ph: (None, (0, 0, 360 * ph), None)})}, n=24)
+	export("armillary", ao_dist=0.3)
+
+
+def it_moonbook():
+	"""a book nearly as big as the girl, open on a gilt stand"""
+	reset(66)
+	part("it")
+	part("page", "it", (0, 0.02, 1.02))
+	box("it", "brass_old", (0.80, 0.66, 0.12), (0, 0.05, 0.10), bevel=0.04)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			sphere("it", "brass", 0.085, (sx * 0.36, 0.05 + sy * 0.28, 0.06), seg=9, rings=6)
+	lathe("it", "brass", [(0.26, 0.14), (0.24, 0.20), (0.12, 0.26), (0.10, 0.40), (0.17, 0.50), (0.11, 0.60), (0.13, 0.74), (0.24, 0.80)], (0, 0.05, 0), n=16, smooth=False)
+	T = Matrix.Translation((0, 0.05, 0.90)) @ Matrix.Rotation(math.radians(24), 4, 'X')
+	def desk():
+		box("it", "brass_old", (1.50, 1.02, 0.07), (0, 0, 0), bevel=0.02)
+		box("it", "brass", (1.50, 0.07, 0.12), (0, -0.50, 0.04), bevel=0.015)
+		box("it", "book_b", (1.36, 0.90, 0.05), (0, 0.02, 0.06), bevel=0.012)
+		for sx in (-1, 1):
+			g = [[V(sx * 0.64 * i / 8, -0.40 + 0.84 * j / 6, 0.085 + 0.085 * math.sin(math.pi * min(1, i / 8 * 0.9 + 0.08)) ** 0.7) for j in range(7)] for i in range(9)]
+			edge = lambda i, j, sx=sx: (0.80, 0.70, 0.52) if i in (0, 7) or j in (0, 5) else (0.045, 0.080, 0.235)
+			lay("it", "scroll", g, smooth=False, out=lambda c: V(0, 0, 1), crisp=edge)
+			lay("it", "scroll", [[V(q.x, q.y, 0.08) for q in g[8]], g[8]], smooth=False, out=lambda c, sx=sx: V(sx, 0, 0), crisp=lambda i, j: (0.70, 0.60, 0.44))
+			lay("it", "scroll", [[V(r_[0].x, r_[0].y, 0.08) for r_ in g], [r_[0] for r_ in g]], smooth=False, out=lambda c: V(0, -1, 0), crisp=lambda i, j: (0.72 - 0.06 * (j % 2), 0.62, 0.46))
+		c = V(0.33, 0.02, 0.19)
+		cyl("it", "paint_moon", 0.22, 0.012, c, n=24, rot=(0, -4, 0))
+		torus("it", "brass", 0.25, 0.010, c + V(0, 0, 0.008), rot=(0, -4, 0), seg=28, segr=4)
+		for k in range(5):
+			flat_moon("it", V(-0.46 + 0.075 * k, 0.17 + 0.055 * math.sin(math.pi * k / 4), 0.172), 0.034, (0.1, 0.3, 0.5, 0.75, 1.0)[k], 0.010, False)
+		for r in (0.10, 0.17):
+			torus("it", "brass", r, 0.005, (-0.32, -0.12, 0.178), seg=26, segr=3)
+	turned("it", T, desk)
+	def sheet_():
+		g = [[V(0.62 * i / 6, -0.38 + 0.80 * j / 4, 0.175 + 0.05 * math.sin(math.pi * i / 6)) for j in range(5)] for i in range(7)]
+		for sg in (1, -1):
+			lay("page", "scroll", [[q + V(0, 0, 0.004 * sg) for q in r_] for r_ in g], smooth=False, out=lambda c, sg=sg: V(0, 0, sg), crisp=lambda i, j: (0.80, 0.70, 0.52) if i in (0, 5) or j in (0, 3) else (0.060, 0.100, 0.260))
+	turned("page", T, sheet_)
+	tb = [V(0.02, -0.42, 0.86), V(0.02, -0.50, 0.74), V(0.03, -0.50, 0.50)]
+	slab("it", "book_b", tb, [V(0, -0.5, 1), V(0, -1, 0.2), V(0, -1, 0)], [0.10, 0.11, 0.12], 0.012, 0.0, 1.2)
+	build_objects()
+	anims({"open": (36, {"page": lambda ph: (None, (0, -172 * max(0.0, min(1.0, ph)), 0), None)})}, n=12)
+	export("it_moonbook", ao_dist=0.25)
+
+
+def it_earbone():
+	"""the ear bone of a whale, curled like a shell"""
+	reset(63)
+	part("it")
+	pts = []
+	for i in range(30):
+		t = i / 29
+		a = t * 1.7 * math.tau
+		r = 0.17 * (1 - t) ** 0.7 + 0.02
+		pts.append((V(math.cos(a) * r, math.sin(a) * r * 0.7 + 0.02, 0.13 + 0.10 * t), 0.085 * (1 - t) ** 0.6 + 0.014))
+	tube("it", "bone_carved", [q for q, _ in pts], [r for _, r in pts], n=9)
+	sphere("it", "bone_carved", 1.0, (0.14, -0.05, 0.12), scale=(0.12, 0.09, 0.10), seg=10, rings=7, tint=0.95)
+	build_objects()
+	export("it_earbone", ao_dist=0.12)
+
+
 def it_nestbox():
 	"""a nest on four sticks, with one blue egg, and something under it"""
 	reset(62)
@@ -908,10 +1521,12 @@ def it_nestbox():
 	export("it_nestbox", ao_dist=0.25)
 
 
-TABLE = {"crystals_ice": pc_crystals_ice, "shell_stage": pc_shell_stage, "mangrove": pc_mangrove, "lookout": pc_lookout, "reeds": pc_reeds, "wave_banner": pc_wave_banner, "stage_props": pc_stage_props, "dock": pc_dock, "rope_fence": pc_rope_fence, "winter_cabin": pc_winter_cabin, "ice_cave": pc_ice_cave, "sledge": pc_sledge, "sextant": pc_sextant, "signal_mast": pc_signal_mast, "redberry": pc_redberry}
+TABLE = {"crystals_ice": pc_crystals_ice, "shell_stage": pc_shell_stage, "moon_well": pc_moon_well, "moon_library": pc_moon_library, "whale_house": pc_whale_house, "whale_ribs": pc_whale_ribs, "fossil_table": pc_fossil_table, "vertebra": pc_vertebra, "mangrove": pc_mangrove, "lookout": pc_lookout, "reeds": pc_reeds, "wave_banner": pc_wave_banner, "stage_props": pc_stage_props, "dock": pc_dock, "rope_fence": pc_rope_fence, "winter_cabin": pc_winter_cabin, "ice_cave": pc_ice_cave, "sledge": pc_sledge, "sextant": pc_sextant, "signal_mast": pc_signal_mast, "redberry": pc_redberry}
 
+kit.PAL.update({"moon_water": ((0.030, 0.085, 0.165), 0.06, 0.25, None, 0, 0.0), "moon_glint": ((0.40, 0.56, 0.68), 0.10, 0.0, (0.30, 0.44, 0.56), 0.5, 0.0),
+	"moon_lamp": ((0.94, 0.80, 0.50), 0.40, 0.0, (1.0, 0.74, 0.36), 0.9, 0.0), "moon_dint": ((0.80, 0.62, 0.34), 0.60, 0.0, (0.9, 0.56, 0.22), 0.55, 0.0)})
 kit.PAL.update({"egg_blue": ((0.36, 0.60, 0.66), 0.45, 0.0, None, 0, 0.0)})
-ITEMS = {"it_icebox": it_icebox, "it_nestbox": it_nestbox}
+ITEMS = {"it_icebox": it_icebox, "it_nestbox": it_nestbox, "it_earbone": it_earbone, "it_moonwater": it_moonwater, "armillary": armillary, "it_moonbook": it_moonbook}
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
 	for k, fn in ITEMS.items():

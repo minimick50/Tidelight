@@ -25,6 +25,7 @@ extends Node
 #   spawn=kind,lane,metres_along
 #   flare=x,z  strike=x,z  snuff=n
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
+#   door=1               everything before a door on the island is done, and she goes through it
 #   set=key,value        change the saved state (numbers, true/false or text)
 #   press=Text           press a button in the open page   close   close every page
 #   hide=<class or name>   take something out of the picture
@@ -266,6 +267,15 @@ func _step(key: String, val: String) -> void:
 				args.append(_parse(a[i]))
 			tgt.callv(a[0], args)
 			await _frames(6)
+		"door":
+			var ex2 = _ex()
+			for e in ex2.later.duplicate():
+				ex2._mark({"id": str(e.after)})
+			for it in ex2.items:
+				if it.t == "door" and bool(it.get("into", false)):
+					ex2._through(it)
+					break
+			await _frames(90)
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()

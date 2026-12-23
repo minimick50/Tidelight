@@ -125,6 +125,14 @@ class Skin:
 		k = min(int(x), self.n - 1)
 		return [self.r[k][j] + (self.r[k + 1][j] - self.r[k][j]) * (x - k) for j in range(6)]
 
+	def where(self, y, axis=1):
+		"""the u at which the body reaches y along an axis"""
+		for i in range(1, self.n + 1):
+			a, b = self.r[i - 1][axis], self.r[i][axis]
+			if b >= y:
+				return (i - 1 + max(0.0, min(1.0, (y - a) / max(1e-9, b - a)))) / self.n
+		return 1.0
+
 	def frame(self, u):
 		a, b = self.row(u - 0.012), self.row(u + 0.012)
 		t = (V(b[:3]) - V(a[:3])).normalized()
@@ -779,3 +787,445 @@ def pipe(p, a, d, L, r, paint, inside=(0.055, 0.035, 0.025), mat="wood_skin", n=
 		f = -t
 		slab(p, "black", [q - d * r * 0.42 + f * r * 0.93, q + d * r * 0.42 + f * r * 0.93], f, r * 0.95, 0.018, 0.0)
 		slab(p, mat, [q + d * r * 0.40 + f * r * 0.96, q + d * r * 0.72 + f * r * 0.92], f, r * 1.05, 0.03, 0.0, 1.0)
+
+
+# ------------------------------------------------------------------ broken armour, streamers, and turning what has just been built
+def plates(p, at, u0, u1, nu, na, paint, a0=0.0, a1=math.tau, th=0.06, gap=0.10, jit=0.28, mat="shell_skin", skip=None, facet=0.35, stagger=True, rim=1.45):
+	"""a surface at(u, a, lift) covered in broken plates: an uneven brickwork of facets with worn edges and gaps between them"""
+	full = abs(a1 - a0) > 6.2
+	off = [[(rnd(-jit, jit), rnd(-jit, jit)) for _ in range(na + 1)] for _ in range(nu + 1)]
+	def corner(i, j):
+		w = j % na if full else j
+		du, da = off[i][w]
+		if i in (0, nu):
+			du = 0
+		if not full and j in (0, na):
+			da = 0
+		sh = 0.5 if stagger and i % 2 else 0.0
+		return u0 + (u1 - u0) * (i + du) / nu, a0 + (a1 - a0) * (j + da + (sh if full else 0)) / na
+	bm = bmesh.new()
+	pl = bm.loops.layers.float_vector.new("paint")
+	el = bm.faces.layers.int.new("edge")
+	for i in range(nu):
+		for j in range(na):
+			if skip and skip((i + 0.5) / nu, (j + 0.5) / na):
+				continue
+			cs = [corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), corner(i + 1, j)]
+			mu, ma = sum(c[0] for c in cs) / 4, sum(c[1] for c in cs) / 4
+			q0, nn = at(mu, ma, 0.0)
+			g = [(c[0] + (mu - c[0]) * gap, c[1] + (ma - c[1]) * gap) for c in cs]
+			h = th * rnd(0.75, 1.3)
+			top = [at(c[0], c[1], h)[0] for c in g]
+			low = [at(cs[k][0] * 0.5 + g[k][0] * 0.5, cs[k][1] * 0.5 + g[k][1] * 0.5, -th * 0.3)[0] for k in range(4)]
+			c = at(mu + (u1 - u0) / nu * rnd(-0.14, 0.14), ma + (a1 - a0) / na * rnd(-0.14, 0.14), h * (1 + facet))[0]
+			g_ = rnd(0.82, 1.18)
+			col = tuple(x * g_ for x in paint(q0, mu, ma, nn))
+			edge = tuple(min(1, x * rim + 0.025) for x in col)
+			for k in range(4):
+				k1 = (k + 1) % 4
+				f = bm.faces.new([bm.verts.new(x) for x in (top[k], top[k1], c)])
+				f.normal_update()
+				if f.normal.dot(nn) < 0:
+					f.normal_flip()
+				sh = rnd(0.88, 1.12)
+				for l in f.loops:
+					l[pl] = tuple(x * sh for x in col)
+				f = bm.faces.new([bm.verts.new(x) for x in (low[k], low[k1], top[k1], top[k])])
+				f.normal_update()
+				if f.normal.dot(f.calc_center_median() - q0) < 0:
+					f.normal_flip()
+				f[el] = 1
+				for l in f.loops:
+					l[pl] = edge if (l.vert.co - top[k]).length < 1e-6 or (l.vert.co - top[k1]).length < 1e-6 else tuple(x * 0.55 for x in col)
+	kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), 1.0, False)
+
+
+def streamer(p, a, d, L, w, col=((0.24, 0.035, 0.030), (0.46, 0.085, 0.065)), n=11, wave=0.10, seed=0.0, mat="flesh_skin", side=None, fork=True, droop=0.25):
+	"""a long ragged ribbon of weed or cloth streaming away from a"""
+	a, d = V(a), V(d).normalized()
+	s = V(side) if side else d.cross(V(0, 0, 1))
+	s = s.normalized() if s.length > 1e-3 else V(1, 0, 0)
+	u = s.cross(d).normalized()
+	rows, cr = [], []
+	for i in range(n + 1):
+		t = i / n
+		ww = w * 0.5 * (0.30 + 0.95 * math.sin(math.pi * min(1, t * 0.95 + 0.06)) ** 0.8) * (1.22 if i % 2 else 0.70) * (1 - t ** 5)
+		q = a + d * L * t + u * wave * L * math.sin(t * 7 + seed) * t + s * wave * 0.8 * L * math.sin(t * 5.2 + seed * 2.1) * t - V(0, 0, droop * L * t * t)
+		tw = s * math.cos(0.5 * math.sin(t * 5 + seed)) + u * math.sin(0.5 * math.sin(t * 5 + seed))
+		rows.append([q - tw * ww, q + u * 0.012, q + tw * ww])
+		c = mix(col[0], col[1], 0.25 + 0.75 * (0.5 + 0.5 * math.sin(t * 9 + seed)))
+		cr.append([c, mix(c, col[0], 0.5), c])
+	lay(p, mat, rows, cr, smooth=False, out=lambda c: u)
+	lay(p, mat, [[q - u * 0.012 for q in r_] for r_ in rows], cr, smooth=False, out=lambda c: -u)
+	if fork:
+		k = int(n * 0.45)
+		streamer(p, rows[k][1], d + s * 0.55 * (1 if seed % 2 < 1 else -1), L * 0.42, w * 0.6, col, max(5, n // 2), wave, seed + 1.3, mat, tuple(s), False, droop)
+
+
+def turned(p, M, fn):
+	"""run fn, then move everything it has added to the part p"""
+	n0 = len(P(p).chunks)
+	fn()
+	for bm, _, _ in P(p).chunks[n0:]:
+		bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
+
+
+def plume(p, pts, w, col, shaft="brass", n=26, mat="flesh_skin", up=(0, 0, 1), gaps=(), sweep=0.75, root=0.10, r=0.02, sides=(-1, 1), both=True, tip=0.25):
+	"""a feather: a shaft along pts with barbs lying back along it, some missing. col(t, k) paints a barb; w = how wide its vane is (a number, or w(t))"""
+	line = [V(q) for q in curve([tuple(q) for q in pts], 60)]
+	at = lambda t: line[min(60, max(0, int(round(t * 60))))]
+	wide = w if callable(w) else (lambda t: w * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.12 + t * 0.80)) ** 0.8))
+	if shaft:
+		tube(p, shaft, [at(i / 14) for i in range(15)], [r * (1.0 - 0.85 * i / 14) for i in range(15)], n=5)
+	for sg in sides:
+		for k in range(n):
+			t = root + (1 - root) * k / n
+			if any(a < t < b and (s_ == 0 or s_ == sg) for a, b, s_ in gaps):
+				continue
+			q = at(t)
+			d = (at(min(1, t + 0.04)) - at(max(0, t - 0.04))).normalized()
+			s = d.cross(V(up)).normalized() * sg
+			nn = s.cross(d) * sg
+			L = wide(t) * rnd(0.82, 1.12) * (1.0 if k < n - 2 else tip * 2)
+			hw = (1 - root) / n * sum((line[i + 1] - line[i]).length for i in range(60)) * 0.86
+			e = q + s * L + d * L * sweep
+			m = q + s * L * 0.55 + d * L * sweep * 0.42 + nn * 0.012
+			c = col(t, k)
+			g = [[q - d * hw * 0.5, q + d * hw * 0.9], [m - d * hw * 0.65, m + d * hw * 0.75], [e - d * hw * 0.35, e + d * hw * 0.12]]
+			cc = [[tuple(x * 0.62 for x in c)] * 2, [c] * 2, [tuple(min(1, x * 1.22) for x in c)] * 2]
+			lay(p, mat, g, cc, smooth=False, out=lambda c_, nn=nn: nn if nn.dot(V(up)) > 0 else -nn)
+			if both:
+				lay(p, mat, [[x - nn * 0.008 * (1 if nn.dot(V(up)) > 0 else -1) for x in r_] for r_ in g], [[tuple(x * 0.6 for x in c2) for c2 in r_] for r_ in cc], smooth=False, out=lambda c_, nn=nn: -nn if nn.dot(V(up)) > 0 else nn)
+
+
+def disc(p, c, n, r, paint, mat="shell_skin", up=(0, 0, 1), rows=5, k=22):
+	"""a flat round face, painted by paint(x, y) with x and y from -1 to 1"""
+	c, n = V(c), V(n).normalized()
+	s = V(up).cross(n)
+	s = s.normalized() if s.length > 1e-3 else V(1, 0, 0)
+	u = n.cross(s).normalized()
+	at = lambda i, j: (math.cos(j * math.tau / k) * i / rows, math.sin(j * math.tau / k) * i / rows)
+	grid = [[c + (s * at(i, j)[0] + u * at(i, j)[1]) * r for j in range(k)] for i in range(1, rows + 1)]
+	lay(p, mat, grid, wrap=True, smooth=False, out=lambda q: n, crisp=lambda i, j: paint((at(i + 1, j)[0] + at(i + 2, j + 1)[0]) / 2, (at(i + 1, j)[1] + at(i + 2, j + 1)[1]) / 2))
+	lay(p, mat, [grid[0], [c] * k], wrap=True, smooth=False, out=lambda q: n, crisp=lambda i, j: paint(at(0.5, j)[0], at(0.5, j)[1]))
+
+
+def moon(p, c, n, r, phase, up=(0, 0, 1), rim="brass_dull", spikes=True):
+	"""a moon in a brass ring. phase: 0 new, 0.25 crescent, 0.5 half, 1 full"""
+	c, n = V(c), V(n).normalized()
+	def face(x, y):
+		w = math.sqrt(max(0.0, 1 - y * y))
+		lit = x < w * (2 * phase - 1) if phase > 0 else False
+		if phase >= 0.99:
+			lit = True
+		k = 0.90 + 0.22 * noise.noise(V(x * 2.6, y * 2.6, phase * 7))
+		return tuple(q * k for q in ((0.70, 0.66, 0.60) if lit else (0.045, 0.045, 0.055)))
+	cyl(p, "black", r, 0.03, c - n * 0.035, n=20, rot=rot_to(n))
+	disc(p, c, n, r * 0.98, face, up=up)
+	torus(p, rim, r * 1.10, r * 0.13, c, rot=rot_to(n), seg=24, segr=6, tint=1.1)
+	if spikes:
+		s = V(up).cross(n).normalized()
+		u = n.cross(s)
+		for d in (s, -s, u, -u):
+			tube(p, rim, [c + d * r * 1.12, c + d * r * 1.55], [r * 0.16, r * 0.01], n=4, smooth=False, tint=1.15)
+
+
+def hoop(p, c, axis, R_, w, th, mat="brass_dull", n=48, gaps=(), marks=0, start=0.0, tint=1.1):
+	"""a flat brass ring like those of a star globe, standing round an axis; gaps = [(from, to)] in turns where it is broken"""
+	c, a = V(c), V(axis).normalized()
+	s = a.cross(V(0, 0, 1) if abs(a.z) < 0.9 else V(1, 0, 0)).normalized()
+	t = a.cross(s)
+	at = lambda k: s * math.cos(k * math.tau) + t * math.sin(k * math.tau)
+	runs, last = [], 0.0
+	for g0, g1 in sorted(gaps):
+		runs.append((last, g0))
+		last = g1
+	runs.append((last, 1.0))
+	for u0, u1 in runs:
+		m = max(3, int(n * (u1 - u0)))
+		ks = [start + u0 + (u1 - u0) * i / m for i in range(m + 1)]
+		slab(p, mat, [c + at(k) * R_ for k in ks], [at(k) for k in ks], w, th, 0.02 if gaps else 0.0, tint)
+	for i in range(marks):
+		k = start + (i + 0.5) / marks
+		if any(g0 - 0.01 < (k - start) % 1.0 < g1 + 0.01 for g0, g1 in gaps):
+			continue
+		cyl(p, "bronze", w * 0.24, 0.012, c + at(k) * (R_ + th * 0.98), n=9, rot=rot_to(at(k)))
+	return at
+
+
+def dye(bm, col):
+	"""give everything in a piece one colour of its own"""
+	pl = bm.loops.layers.float_vector.get("paint") or bm.loops.layers.float_vector.new("paint")
+	for f in bm.faces:
+		for l in f.loops:
+			l[pl] = col
+	return bm
+
+
+# ------------------------------------------------------------------ feathers, fur and cloud
+def blade(p, a, d, L, w, nn, col, mat="flesh_skin", bow=0.10, rows=6, ragged=0.10, both=True, rib=1.35, tipcol=None, back=0.55):
+	"""one big feather lying along d with its face to nn: a raised rib, an uneven edge, a round end"""
+	a, d, nn = V(a), V(d).normalized(), V(nn)
+	nn = (nn - d * nn.dot(d)).normalized()
+	s = d.cross(nn).normalized()
+	g, cc = [], []
+	k0 = rnd(0, 9)
+	for i in range(rows + 1):
+		t = i / rows
+		ww = w * 0.5 * (0.42 + 0.72 * math.sin(math.pi * min(1.0, 0.10 + 0.74 * t)) ** 0.8) * (1 - max(0.0, t - 0.80) * 4.2) * (1 + (rnd(-ragged, ragged) if 0 < i < rows else 0))
+		ww = max(ww, 0.004)
+		q = a + d * L * t - nn * bow * L * t * t
+		g.append([q - s * ww, q + nn * 0.10 * w, q + s * ww])
+		c = mix(tuple(x * 0.62 for x in col), col, step(0.0, 0.45, t))
+		if tipcol:
+			c = mix(c, tipcol, step(0.72, 1.0, t))
+		cc.append([tuple(x * 0.90 for x in c), tuple(min(1, x * rib * 0.85) for x in c), tuple(x * 1.04 for x in c)])
+	lay(p, mat, g, cc, smooth=False, out=lambda q: nn)
+	if both:
+		lay(p, mat, [[q - nn * 0.012 for q in r_] for r_ in g], [[tuple(x * back for x in c) for c in r_] for r_ in cc], smooth=False, out=lambda q: -nn)
+
+
+def fur(p, at, spots_, L, w, col, back=(0, 1, 0), lift=0.45, mat="flesh_skin"):
+	"""tufts standing off a surface and lying back. spots_ = [(u, a, size)]; col(point, normal)"""
+	bm = bmesh.new()
+	pl = bm.loops.layers.float_vector.new("paint")
+	for u, a, k in spots_:
+		q, n = at(u, a, -0.01)
+		d = (V(back) - n * V(back).dot(n))
+		d = d.normalized() if d.length > 1e-3 else n.orthogonal().normalized()
+		s = n.cross(d).normalized()
+		l_, w_ = L * k * rnd(0.8, 1.25), w * k * rnd(0.8, 1.2)
+		tip = q + d * l_ + n * l_ * lift + s * rnd(-0.2, 0.2) * w_
+		c = col(q, n)
+		g = rnd(0.82, 1.2)
+		vs = [q - s * w_ * 0.5, q + n * w_ * 0.42 - d * w_ * 0.25, q + s * w_ * 0.5]
+		for i in range(2):
+			f = bm.faces.new([bm.verts.new(x) for x in (vs[i], vs[i + 1], tip)])
+			f.normal_update()
+			if f.normal.dot(n) < 0:
+				f.normal_flip()
+			for l in f.loops:
+				l[pl] = tuple(min(1, x * g * (1.45 if (l.vert.co - tip).length < 1e-6 else 0.85)) for x in c)
+	kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), 1.0, False)
+
+
+def puff(p, c, r, low, high, squash=0.92, mat="smoke_skin", seg=13, rings=8, lumpy=0.10, z0=None, z1=None):
+	"""a ball of cloud, darker below"""
+	c = V(c)
+	z0, z1 = c.z - r if z0 is None else z0, c.z + r if z1 is None else z1
+	off = V(rnd(0, 30), rnd(0, 30), rnd(0, 30))
+	g, cc = [], []
+	for i in range(rings + 1):
+		e = -math.pi / 2 + math.pi * (i + 0.02) / (rings + 0.04)
+		row, cr = [], []
+		for j in range(seg):
+			d = V(math.cos(j * math.tau / seg) * math.cos(e), math.sin(j * math.tau / seg) * math.cos(e), math.sin(e) * squash)
+			q = c + d * r * (1 + lumpy * noise.noise(d * 1.7 + off) * 1.6)
+			row.append(q)
+			cr.append(mix(low, high, step(z0, z1, q.z + 0.25 * r * noise.noise(q * 3))))
+		g.append(row)
+		cc.append(cr)
+	lay(p, mat, g, cc, wrap=True, caps=True, out=lambda q: q - c)
+
+
+def swirl(p, c, n, r, w, col, turns=1.6, hand=1, start=0.0, mat="smoke_skin", seg=26):
+	"""a curl of cloud rolled up on the face of a puff"""
+	c, n = V(c), V(n).normalized()
+	s = V(0, 0, 1).cross(n)
+	s = s.normalized() if s.length > 1e-3 else V(1, 0, 0)
+	u = n.cross(s)
+	pts, rs = [], []
+	for i in range(seg + 1):
+		t = i / seg
+		a = start + hand * t * turns * math.tau
+		rr = r * (1 - 0.92 * t)
+		pts.append(c + (s * math.cos(a) + u * math.sin(a)) * rr + n * (0.10 * r + 0.22 * r * t))
+		rs.append(w * (0.25 + 0.95 * math.sin(math.pi * (0.12 + 0.80 * t)) ** 0.7))
+	dye(tube(p, mat, pts, rs, n=7), col)
+
+
+def whorl(p, c, n, r0, w0, turns, col, mat, hand=1, start=0.0, shrink=0.80, rise=0.0, nu=70, nv=12, ribs=15, deep=0.14, boxy=0.9, up=(0, 0, 1)):
+	"""a horn curled up on itself: returns its skin. col(q, u, a, normal) paints it"""
+	c, n = V(c), V(n).normalized()
+	s = V(up).cross(n).normalized()
+	u_ = n.cross(s)
+	rows = []
+	for i in range(41):
+		t = i / 40
+		a = start + hand * t * turns * math.tau
+		k = (1 - t) ** shrink
+		q = c + (s * math.cos(a) + u_ * math.sin(a)) * (r0 * (0.16 + 0.84 * k)) + n * rise * t
+		w = w0 * (0.10 + 0.90 * k)
+		rows.append((q.x, q.y, q.z, w, w, w))
+	def bump(u, a, q):
+		f = (u * ribs) % 1.0
+		return w0 * deep * (1 - u) * ((1 - f) ** 1.5 - 0.35)
+	sk = Skin(rows, up=tuple(n), boxy=boxy, bump=bump, fine=220)
+	sk.lay(p, mat, col, nu, nv, caps=True, crisp=None)
+	return sk
+
+
+# ------------------------------------------------------------------ painted signs, and small crew
+def decal(p, polys, place, mat="cloth_skin", cuts=2):
+	"""flat shapes [(points, colour)] laid on a surface by place(x, y) -> point"""
+	for pts, col in polys:
+		bm = bmesh.new()
+		pl = bm.loops.layers.float_vector.new("paint")
+		f = bm.faces.new([bm.verts.new(V(x, y, 0)) for x, y in pts])
+		bmesh.ops.triangulate(bm, faces=[f])
+		if cuts:
+			bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=cuts, use_grid_fill=True)
+			bmesh.ops.triangulate(bm, faces=list(bm.faces))
+		e = 0.01
+		for f in bm.faces:
+			c = f.calc_center_median()
+			want = (V(place(c.x + e, c.y)) - V(place(c.x, c.y))).cross(V(place(c.x, c.y + e)) - V(place(c.x, c.y)))
+			f.tag = True
+			for l in f.loops:
+				l[pl] = tuple(x * (0.92 + 0.14 * math.sin(c.x * 31 + c.y * 17)) for x in col)
+		wants = []
+		bm.faces.ensure_lookup_table()
+		for f in bm.faces:
+			c = f.calc_center_median()
+			wants.append((V(place(c.x + e, c.y)) - V(place(c.x, c.y))).cross(V(place(c.x, c.y + e)) - V(place(c.x, c.y))))
+		for v in bm.verts:
+			v.co = V(place(v.co.x, v.co.y))
+		for f, w in zip(list(bm.faces), wants):
+			f.normal_update()
+			if f.normal.dot(w) < 0:
+				f.normal_flip()
+		kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), 1.0, False)
+
+
+def tongue(a, c, b, w, n=7):
+	"""the outline of a curling flame or lock of mane, from a by way of c to a point at b"""
+	L_, R_ = [], []
+	for i in range(n + 1):
+		t = i / n
+		q = [(1 - t) ** 2 * a[k] + 2 * t * (1 - t) * c[k] + t * t * b[k] for k in (0, 1)]
+		d = [2 * (1 - t) * (c[k] - a[k]) + 2 * t * (b[k] - c[k]) for k in (0, 1)]
+		l = math.hypot(*d) or 1.0
+		h = w * 0.5 * (math.sin(math.pi * min(1.0, 0.24 + 0.76 * t)) ** 0.8)
+		L_.append((q[0] - d[1] / l * h, q[1] + d[0] / l * h))
+		R_.append((q[0] + d[1] / l * h, q[1] - d[0] / l * h))
+	return L_[:-1] + [(b[0], b[1])] + R_[:-1][::-1]
+
+
+def lion_sign(gold=(0.66, 0.42, 0.10), dark=(0.16, 0.02, 0.03)):
+	"""the raiders' lion: a roaring head looking left with a mane like fire"""
+	face = [(-0.66, 0.20), (-0.60, 0.32), (-0.46, 0.44), (-0.28, 0.52), (-0.12, 0.62), (0.02, 0.56), (0.10, 0.68), (0.22, 0.52), (0.18, 0.30), (0.12, 0.06), (0.05, -0.16), (-0.06, -0.40), (-0.22, -0.56), (-0.36, -0.44), (-0.50, -0.42), (-0.49, -0.28), (-0.40, -0.31), (-0.28, -0.22), (-0.27, -0.02), (-0.38, 0.04), (-0.44, -0.07), (-0.50, 0.08), (-0.62, 0.08)]
+	out = []
+	for a, c, b, w in (((-0.10, 0.52), (0.05, 0.86), (0.42, 0.88), 0.17), ((0.04, 0.50), (0.34, 0.80), (0.66, 0.66), 0.19), ((0.12, 0.38), (0.50, 0.56), (0.80, 0.36), 0.21), ((0.14, 0.22), (0.58, 0.30), (0.88, 0.04), 0.21), ((0.12, 0.08), (0.56, 0.10), (0.80, -0.26), 0.20), ((0.08, -0.06), (0.46, -0.10), (0.62, -0.50), 0.19), ((0.02, -0.20), (0.32, -0.30), (0.36, -0.70), 0.18), ((-0.06, -0.34), (0.14, -0.50), (0.08, -0.86), 0.16), ((-0.16, -0.46), (-0.02, -0.66), (-0.16, -0.94), 0.13)):
+		out.append((tongue(a, c, b, w), gold))
+	out.append((face, gold))
+	out.append(([(-0.36, 0.30), (-0.22, 0.36), (-0.16, 0.30), (-0.26, 0.26)], dark))
+	out.append(([(0.03, 0.50), (0.09, 0.58), (0.13, 0.46), (0.08, 0.40)], dark))
+	out.append((tongue((-0.20, 0.18), (-0.02, 0.10), (-0.02, -0.18), 0.05), dark))
+	return out
+
+
+def skull_sign(col=(0.74, 0.65, 0.50), dark=(0.20, 0.025, 0.03)):
+	"""a skull over two crossed blades"""
+	out = []
+	for s in (-1, 1):
+		out.append((tongue((s * -0.72, -0.62), (s * 0.05, -0.36), (s * 0.80, 0.06), 0.15), col))
+		out.append(([(s * -0.56, -0.40), (s * -0.44, -0.46), (s * -0.56, -0.66), (s * -0.68, -0.60)], col))
+	out.append(([(math.cos(math.radians(a)) * 0.36, 0.30 + math.sin(math.radians(a)) * 0.35) for a in range(-40, 221, 20)] + [(-0.18, -0.06), (-0.17, -0.22), (0.17, -0.22), (0.18, -0.06)], col))
+	for s in (-1, 1):
+		out.append(([(s * 0.14 + math.cos(math.radians(a)) * 0.095, 0.25 + math.sin(math.radians(a)) * 0.10) for a in range(0, 360, 45)], dark))
+	out.append(([(0.0, 0.13), (0.045, 0.03), (-0.045, 0.03)], dark))
+	for x in (-0.06, 0.06):
+		out.append(([(x - 0.012, -0.20), (x + 0.012, -0.20), (x + 0.012, -0.08), (x - 0.012, -0.08)], dark))
+	return out
+
+
+def mate(p, at, yaw, s=0.62, hands=((0.30, -0.24, 0.98), (-0.30, -0.24, 0.98)), look=0.0, kind=0, lean=0.0, stride=0.10, hold=None, sash="scarf_blood"):
+	"""one of a crew, small: at = where the feet are, hands = where the two hands go (right, left), hold = {hand: what}. kind: 0 bandana, 1 bald, 2 three-cornered hat, 3 the captain, 4 the engineer"""
+	from people import fist
+	M = Matrix.Translation(V(at)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((s, s, s, 1.0))
+	skin = "skin_pale" if kind == 3 else "skin_wind"
+	coat = ("coat_red" if kind == 3 else "vest_dark")
+	def body():
+		wide = 1.18 if kind == 4 else 1.0
+		for sx in (-1, 1):
+			f = stride * sx
+			tube(p, "trouser_blue" if kind in (2, 4) else "coat_ash", [(sx * 0.11 * wide, 0, 0.72), (sx * 0.14 * wide, -f * 0.6 - 0.03, 0.44), (sx * 0.14 * wide, -f, 0.20)], [0.125, 0.115, 0.090], n=8)
+			tube(p, "boot", [(sx * 0.14 * wide, -f, 0.28), (sx * 0.14 * wide, -f, 0.05)], [0.100, 0.090], n=8)
+			sphere(p, "boot", 1.0, (sx * 0.14 * wide, -f - 0.06, 0.055), scale=(0.085, 0.15, 0.060), seg=9, rings=6)
+		L = V(0, -lean, 0)
+		lathe(p, coat, [(0.0, 0.64), (0.21 * wide, 0.64), (0.215 * wide, 0.78), (0.25 * wide, 1.00), (0.24 * wide, 1.14), (0.12, 1.22), (0.0, 1.22)], (0, -lean * 0.5, 0), n=14, scale=(1.0, 0.76, 1.0))
+		sphere(p, "sail" if kind == 4 else skin, 1.0, (0, -0.10 - lean * 0.6, 1.05), scale=(0.10, 0.10, 0.13), seg=9, rings=7)
+		lathe(p, sash, [(0.222 * wide, 0.68), (0.235 * wide, 0.70), (0.235 * wide, 0.77), (0.222 * wide, 0.79)], (0, -lean * 0.4, 0), n=14, scale=(1.0, 0.78, 1.0))
+		box(p, "brass", (0.09, 0.03, 0.08), (0, -0.185 - lean * 0.4, 0.735), bevel=0.008)
+		if kind == 4:
+			slab(p, "leather", [(0, -0.20 - lean * 0.5, 1.08), (0, -0.24 - lean * 0.5, 0.86), (0, -0.25, 0.55)], (0, -1, 0), [0.24, 0.32, 0.36], 0.02, 0.0)
+		for k, hd in enumerate(hands):
+			sx = 1 if k == 0 else -1
+			sh = V(sx * 0.255 * wide, -lean * 0.8, 1.10)
+			hd = V(hd)
+			m = (sh + hd) * 0.5
+			el = m + V(sx * 0.10, 0.06, -0.10)
+			tube(p, coat if kind in (2, 3) else skin, [sh, el, hd], [0.092, 0.078, 0.060], n=7)
+			tube(p, "leather" if kind != 3 else "cloth_gold", [el.lerp(hd, 0.55), el.lerp(hd, 0.85)], [0.080, 0.072], n=8)
+			sphere(p, skin, 0.066, hd, seg=8, rings=6)
+			it = (hold or {}).get(k)
+			if it and it[0] == "blade":
+				d = V(it[1]).normalized()
+				sd = d.cross(V(0, 1, 0.2)).normalized()
+				slab(p, "steel", [hd + d * 0.06, hd + d * 0.34 + sd * 0.02, hd + d * 0.62 - sd * 0.03, hd + d * 0.86 - sd * 0.14], (0, -1, 0.2), [0.05, 0.075, 0.095, 0.01], 0.022, 0.0, 1.1)
+				torus(p, "brass", 0.065, 0.016, hd + d * 0.02, rot=(0, 0, 0), seg=10, segr=4)
+			elif it and it[0] == "gun":
+				d = V(it[1]).normalized()
+				tube(p, "timber", [hd - d * 0.05 - V(0, 0, 0.04), hd + d * 0.12 + V(0, 0, 0.03)], [0.035, 0.03], n=6)
+				tube(p, "iron", [hd + d * 0.06 + V(0, 0, 0.045), hd + d * 0.42 + V(0, 0, 0.045)], [0.026, 0.034], n=7)
+		h = V(0, -0.02 - lean, 1.40)
+		c, s_ = math.cos(math.radians(look)), math.sin(math.radians(look))
+		T = lambda x, y, z: h + V(x * c - y * s_, x * s_ + y * c, z)
+		tube(p, skin, [(0, -lean * 0.8, 1.16), h], [0.075, 0.08], n=7)
+		sphere(p, skin, 0.150, h, scale=(0.95, 0.98, 1.08), seg=13, rings=10)
+		sphere(p, skin, 0.034, T(0, -0.155, -0.015), seg=7, rings=5)
+		for sx in (-1, 1):
+			sphere(p, "eye_dark", 0.018, T(sx * 0.055, -0.138, 0.030), seg=6, rings=5)
+			dye_ = slab(p, "coat_char" if kind != 3 else "hair_white", [T(sx * 0.020, -0.155, 0.045), T(sx * 0.095, -0.125, 0.078)], (0, -1, 0.3), 0.024, 0.014)
+		if kind in (0, 1, 2):
+			sphere(p, "coat_char", 1.0, T(0, -0.085, -0.105), scale=(0.115, 0.095, 0.095), seg=9, rings=7)
+		if kind in (0, 4):
+			sphere(p, "scarf_blood", 0.162, h + V(0, 0.006, 0.030), scale=(0.98, 1.0, 1.0), seg=13, rings=9)
+			bm = P(p).chunks[-1][0]
+			bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < h.z + 0.055], context="VERTS")
+			for k in (-1, 1):
+				slab(p, "scarf_blood", [T(0.02 * k, 0.15, 0.06), T(0.10 * k, 0.24, 0.03), T(0.13 * k, 0.32, -0.05)], (0, 0.5, 1), [0.05, 0.08, 0.02], 0.014, 0.0)
+		if kind == 4:
+			for sx in (-1, 1):
+				for k in range(5):
+					sphere(p, "hair_red", 0.048 - 0.005 * k, T(sx * (0.145 + 0.01 * k), 0.0, -0.06 - 0.065 * k), seg=7, rings=5)
+		if kind in (2, 3):
+			hat = "coat_char" if kind == 2 else "coat_red"
+			sphere(p, hat, 1.0, h + V(0, 0, 0.12), scale=(0.150, 0.150, 0.110), seg=12, rings=8)
+			for a in (0, 120, 240):
+				a = math.radians(a + 30 + look)
+				o = V(math.cos(a), math.sin(a), 0)
+				t = V(-o.y, o.x, 0)
+				slab(p, hat, [h + o * 0.13 - t * 0.24 + V(0, 0, 0.075), h + o * 0.17 + V(0, 0, 0.16), h + o * 0.13 + t * 0.24 + V(0, 0, 0.075)], o + V(0, 0, 0.35), [0.03, 0.14, 0.03], 0.02, 0.0, 1.05)
+				tube(p, "cloth_gold", [h + o * 0.145 - t * 0.24 + V(0, 0, 0.09), h + o * 0.205 + V(0, 0, 0.225), h + o * 0.145 + t * 0.24 + V(0, 0, 0.09)], 0.012, n=4)
+		if kind == 3:
+			for k in range(8):
+				a = math.radians(20 + 20 * k)
+				q = h + V(math.cos(a) * 0.14, math.sin(a) * 0.12 + 0.02, 0.02)
+				tube(p, "hair_white", [q, q + V(math.cos(a) * 0.07, 0.12, -0.10), q + V(math.cos(a) * 0.10 + 0.04, 0.27, -0.16 - 0.03 * (k % 3)), q + V(math.cos(a) * 0.10 + 0.10, 0.40, -0.14 - 0.05 * (k % 2))], [0.045, 0.058, 0.040, 0.006], n=6, tint=rnd(0.9, 1.1))
+			def cape(u, v):
+				return V((u - 0.5) * (0.42 + 0.55 * v), 0.13 + 0.62 * v + 0.05 * math.sin(u * 3 * math.tau) * v, 1.12 - 0.66 * v + 0.10 * math.sin(v * 5))
+			hanging(p, "cloth_skin", cape, 14, 7, lambda u, v, q: mix((0.24, 0.02, 0.03), (0.42, 0.04, 0.05), 0.5 + 0.5 * math.sin(u * 3 * math.tau)), (0.16, 0.015, 0.025), out=lambda q: V(0, 0.6, 1))
+			for sx in (-1, 1):
+				lathe(p, "cloth_gold", [(0.09, 0.0), (0.10, 0.02), (0.05, 0.05), (0.0, 0.055)], (sx * 0.24, -lean * 0.8, 1.13), n=10)
+				slab(p, "coat_red", [V(sx * 0.13, -0.16, 0.74), V(sx * 0.17, -0.16, 0.55), V(sx * 0.20, -0.12, 0.36)], (sx * 0.3, -1, 0), [0.16, 0.20, 0.20], 0.02, 0.0)
+				tube(p, "cloth_gold", [V(sx * 0.06, -0.185, 0.74), V(sx * 0.08, -0.185, 0.55), V(sx * 0.10, -0.145, 0.36)], 0.012, n=4)
+	turned(p, M, body)
+
+
+kit.PAL.update({
+	"coat_red": ((0.36, 0.035, 0.040), 0.88, 0.0, None, 0, 0.0), "vest_dark": ((0.115, 0.115, 0.095), 0.90, 0.0, None, 0, 0.0), "trouser_blue": ((0.070, 0.125, 0.200), 0.90, 0.0, None, 0, 0.0),
+	"hair_white": ((0.74, 0.72, 0.72), 0.80, 0.0, None, 0, 0.0), "hair_red": ((0.36, 0.085, 0.035), 0.80, 0.0, None, 0, 0.0), "skin_pale": ((0.80, 0.60, 0.50), 0.70, 0.0, None, 0, 0.0),
+	"cloth_gold": ((0.62, 0.42, 0.13), 0.70, 0.0, None, 0, 0.0), "scarf_blood": ((0.36, 0.050, 0.045), 0.92, 0.0, None, 0, 0.0),
+	"coat_ash": ((0.165, 0.155, 0.135), 0.90, 0.0, None, 0, 0.0), "coat_char": ((0.060, 0.050, 0.050), 0.90, 0.0, None, 0, 0.0), "skin_wind": ((0.80, 0.53, 0.37), 0.70, 0.0, None, 0, 0.0),
+})

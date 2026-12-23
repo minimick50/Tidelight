@@ -55,7 +55,7 @@ func _ready() -> void:
 			var p: Vector2 = it.p
 			var reach := ""
 			for tn in ["low", "high"]:
-				if _near(ex, res[tn], p):
+				if _near(ex, res[tn], p, float(it.get("reach", Expedition.PROMPT_R))):
 					reach += tn + " "
 			var tag := str(it.get("id", it.t))
 			if reach == "":
@@ -161,6 +161,13 @@ func _flood(ex) -> Dictionary:
 		return seen
 	var q: Array = [s]
 	seen[s.y * ex.nx + s.x] = true
+	# and wherever a door leads to
+	for it in ex.def.items:
+		if it.t == "door":
+			var o = ex._nearest_open(ex.cell_of(Vector3(it.to.x, 0, it.to.y)))
+			if o != null and not seen.has(o.y * ex.nx + o.x):
+				seen[o.y * ex.nx + o.x] = true
+				q.append(o)
 	while not q.is_empty():
 		var c: Vector2i = q.pop_back()
 		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -172,8 +179,8 @@ func _flood(ex) -> Dictionary:
 					q.append(n)
 	return seen
 
-func _near(ex, seen: Dictionary, p: Vector2) -> bool:
-	var r := int(ceil(Expedition.PROMPT_R / Levels.STEP))
+func _near(ex, seen: Dictionary, p: Vector2, reach := Expedition.PROMPT_R) -> bool:
+	var r := int(ceil(reach / Levels.STEP))
 	var c: Vector2i = ex.cell_of(Vector3(p.x, 0, p.y))
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
@@ -181,7 +188,7 @@ func _near(ex, seen: Dictionary, p: Vector2) -> bool:
 			if q.x < 0 or q.y < 0 or q.x >= ex.nx or q.y >= ex.nz:
 				continue
 			var wp: Vector3 = ex.cell_pos(q)
-			if Vector2(wp.x - p.x, wp.z - p.y).length() > Expedition.PROMPT_R - 0.15:
+			if Vector2(wp.x - p.x, wp.z - p.y).length() > reach - 0.15:
 				continue
 			if seen.has(q.y * ex.nx + q.x):
 				return true

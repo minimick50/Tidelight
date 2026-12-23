@@ -10,6 +10,10 @@ signal finished(result)
 const SPEED := 4.2
 const PROMPT_R := 1.9
 const PICK_PX := 46.0
+
+# how close she has to stand to a thing to use it: further off when it is big
+static func reach(it: Dictionary) -> float:
+	return float(it.get("reach", PROMPT_R))
 const SEA_COLOURS := {
 	"tropic": {"deep": Color(0.02, 0.30, 0.36), "mid": Color(0.04, 0.47, 0.49), "shallow": Color(0.09, 0.64, 0.58), "bright": Color(0.36, 0.84, 0.72)},
 	"windy": {"deep": Color(0.02, 0.26, 0.36), "mid": Color(0.03, 0.42, 0.50), "shallow": Color(0.08, 0.62, 0.62), "bright": Color(0.38, 0.84, 0.76)},
@@ -171,7 +175,7 @@ func _environment() -> void:
 	var rng2 := RandomNumberGenerator.new()
 	rng2.seed = id.hash()
 	var cm := preload("res://shaders/cloud3d.gdshader")
-	var r: Rect2 = def.rect
+	var r: Rect2 = def.get("view", def.rect)
 	var c := r.get_center()
 	for k in 90:
 		var a := TAU * k / 90.0 + rng2.randf() * 0.05
@@ -320,6 +324,10 @@ func _ground() -> void:
 # things that come from other models: ships at anchor, boats pulled up, and the light of open fires
 var afloat: Array = []
 var fire_lights: Array = []
+var later: Array = []           # things that are only there once something else has been done
+var in_room := false            # under a roof, in a room that stands by itself at the edge of the map
+var room_lights: Array = []
+var room_was: Array = []
 
 func _props() -> void:
 	var today := int(G.state.day)
@@ -353,6 +361,17 @@ func _props() -> void:
 			afloat.append(m)
 		elif not q.get("free", false):
 			blocks.append([Vector2(q.p.x, q.p.z), 1.0])
+	for k in ["lamps", "room_lamps"]:
+		for f in def.get(k, []):
+			var w := OmniLight3D.new()
+			w.light_color = Color(1.0, 0.74, 0.44)
+			w.omni_range = f[3]
+			w.light_energy = 1.1 if k == "lamps" else 2.6
+			w.position = Vector3(f[0], f[1], f[2])
+			w.visible = k == "lamps"
+			add_child(w)
+			if k == "room_lamps":
+				room_lights.append(w)
 	for f in def.get("fires", []):
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.42, 0.12)
@@ -508,7 +527,7 @@ func _people() -> void:
 	add_child(cam)
 	cam.keys_pan = false
 	cam.follow = girl
-	cam.bounds = def.rect
+	cam.bounds = def.get("view", def.rect)
 	cam.dist_target = 27.0
 	cam.focus(sp, 27.0)
 	cam.snap()
@@ -520,6 +539,9 @@ func _items() -> void:
 	var d := int(G.state.day)
 	for it in def.items:
 		var e: Dictionary = it.duplicate()
+		if e.has("after") and not str(e.after) in done:
+			later.append(e)
+			continue
 		var iid: String = e.get("id", "")
 		if iid != "" and iid in done:
 			if e.t == "lantern":
@@ -546,12 +568,12 @@ func _items() -> void:
 const MODELS := {"salvage": "it_salvage", "glass": "it_glass", "dig": "it_dig", "chart": "it_chart", "note": "it_bottle",
 	"key": "it_key", "chest": "it_chest", "lantern": "it_lantern", "gather": "wild_urchin", "turn": "it_turntable"}
 const VERBS := {"salvage": "Search", "glass": "Pick up", "dig": "Dig", "fish": "Fish", "chart": "Take", "note": "Read",
-	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn", "look": "Look through"}
+	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn", "look": "Look through", "door": "Go in"}
 
 func _spawn(e: Dictionary) -> void:
 	var p2: Vector2 = e.p
 	var n := Node3D.new()
-	n.position = Vector3(p2.x, height_at(p2.x, p2.y), p2.y)
+	n.position = Vector3(p2.x, float(e.get("y", height_at(p2.x, p2.y))), p2.y)
 	add_child(n)
 	e["node"] = n
 	var mname: String = e.get("model", MODELS.get(e.t, ""))
@@ -718,11 +740,14 @@ func _ambient_life() -> void:
 		return
 	life = Life.new()
 	add_child(life)
-	life.setup({"kind": id, "rect": def.rect, "height": height_at, "tide": func(): return tide, "perches": Life.tops(self, spots),
+	life.setup({"kind": id, "rect": def.get("view", def.rect), "height": height_at, "tide": func(): return tide, "perches": Life.tops(self, spots),
 		"flowers": [], "avoid": keep_off, "cam": cam, "seed": rng.randi()})
 
 # ---------- time, light and tide ----------
 func _daylight() -> void:
+	if in_room:
+		_room_light()
+		return
 	# a little warm in the morning, clear at midday, golden late on
 	var d := 0.0
 	if tday < 0.15:
@@ -785,7 +810,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		var it = _item_at(e.position)
 		if it != null:
-			if girl.position.distance_to((it.node as Node3D).position) < PROMPT_R:
+			if girl.position.distance_to((it.node as Node3D).position) < reach(it):
 				interact(it)
 			else:
 				go_to((it.node as Node3D).position, it)
@@ -942,11 +967,65 @@ func interact(it: Dictionary) -> void:
 			beams.turn(it)
 		"look":
 			_look_through(it)
+		"door":
+			_through(it)
 		"event":
 			if float(it.dur) > 0.0:
 				_begin(it, float(it.dur), "")
 			else:
 				it.cb.call(it)
+
+# a door: she comes out somewhere else on the map, and the light changes with her
+func _through(it: Dictionary) -> void:
+	if busy:
+		return
+	busy = true
+	path.clear()
+	target_item = null
+	Audio.sfx("page")
+	await game.get_parent()._fade(1.0, 0.35)
+	in_room = bool(it.get("into", false))
+	var env: Environment = sky.env
+	if in_room:
+		room_was = [env.background_mode, env.ambient_light_source]
+	elif not room_was.is_empty():
+		env.background_mode = room_was[0]
+		env.ambient_light_source = room_was[1]
+	var to: Vector2 = it.to
+	girl.position = Vector3(to.x, height_at(to.x, to.y), to.y)
+	seal.position = Vector3(to.x + 0.9, height_at(to.x + 0.9, to.y + 0.7), to.y + 0.7)
+	for l in room_lights:
+		l.visible = in_room
+	sea.visible = not in_room
+	boat.visible = not in_room
+	life.visible = not in_room
+	for a in ambient:
+		if a.has("cloud"):
+			(a.cloud as Node3D).visible = not in_room
+	cam.bounds = def.room if in_room else def.get("view", def.rect)
+	cam.dist_target = 15.0 if in_room else 27.0
+	cam.focus(girl.position, cam.dist_target)
+	cam.snap()
+	_daylight()
+	await game.get_parent()._fade(0.0, 0.35)
+	busy = false
+
+# no sky in here, only the lamps
+func _room_light() -> void:
+	World.sky_light(sky, 1.0, 0.0)
+	var e: Environment = sky.env
+	var su: DirectionalLight3D = sky.sun
+	su.light_color = Color(0.78, 0.80, 1.0)
+	su.light_energy = 0.35
+	su.visible = true
+	(sky.moon as DirectionalLight3D).visible = false
+	su.rotation_degrees = Vector3(-70, -20, 0)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.62, 0.56, 0.60)
+	e.ambient_light_energy = 0.55
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.004, 0.005, 0.012)
+	e.fog_density = 0.0
 
 # the telescope: it shows where everything worth digging for on this island is
 func _look_through(it: Dictionary) -> void:
@@ -981,6 +1060,14 @@ func _requirements(it: Dictionary) -> bool:
 	if it.has("needs_key") and not str(it.needs_key) in done:
 		_note_dialog("Locked", it.get("locked", "It's locked."))
 		return false
+	if it.has("needs_all"):
+		var short := 0
+		for k in it.needs_all:
+			if not str(k) in done:
+				short += 1
+		if short > 0:
+			_note_dialog("Not yet", it.get("locked", "Something is missing.") + "\n\n(%d still to find.)" % short)
+			return false
 	if it.has("needs_lit"):
 		var missing := 0
 		for l in it.needs_lit:
@@ -1076,6 +1163,9 @@ func _gather(it: Dictionary, at: Vector3) -> void:
 		"wild_spearcrab":
 			_loot({"brass": rng.randi_range(8, 14)}, at)
 			ui.say("An old moulted shell. The trader pays for those.")
+		"pear":
+			_loot({"brass": rng.randi_range(12, 18)}, at)
+			ui.say("A golden pear. The seal has one as well.")
 		"nest":
 			if rng.randf() < 0.65:
 				_loot({"glass": 1}, at)
@@ -1203,6 +1293,10 @@ func _mark(it: Dictionary) -> void:
 	var iid: String = it.get("id", "")
 	if iid != "" and not iid in st.done:
 		st.done.append(iid)
+	for e in later.duplicate():
+		if str(e.after) == iid:
+			later.erase(e)
+			_spawn(e)
 
 func _remove(it: Dictionary, shrink := true) -> void:
 	items.erase(it)
@@ -1449,7 +1543,7 @@ func _physics_process(delta: float) -> void:
 					var it = target_item
 					target_item = null
 					var ip: Vector3 = (it.node as Node3D).position
-					if Vector2(ip.x - girl.position.x, ip.z - girl.position.z).length() < PROMPT_R + 0.3:
+					if Vector2(ip.x - girl.position.x, ip.z - girl.position.z).length() < reach(it) + 0.3:
 						interact(it)
 					else:
 						ui.say("She can't reach it from here.", 2.0)
@@ -1502,6 +1596,8 @@ func _wind(delta: float) -> void:
 
 # cut off from the landing by the tide: the seal can tow her back across
 func _check_stranded() -> void:
+	if in_room:
+		return
 	var c := cell_of(girl.position)
 	var now := not cell_ok(c)
 	if not now and cell_ok(home_cell):
@@ -1601,7 +1697,7 @@ func _prompts() -> void:
 		var n: Node3D = it.node
 		if not is_instance_valid(n):
 			continue
-		var d := Vector2(n.position.x - girl.position.x, n.position.z - girl.position.z).length()
+		var d := Vector2(n.position.x - girl.position.x, n.position.z - girl.position.z).length() - (reach(it) - PROMPT_R)
 		if it.t == "lantern" and it.get("lit", false):
 			continue
 		if absf(n.position.y - girl.position.y) > 2.0:
@@ -1638,7 +1734,7 @@ func _warnings() -> void:
 		v.add_child(UI.ink("The sun touches the sea. The girl whistles for the seal, and they row back to the boat with whatever is in the bag." if not under else "Pell tugs the line three times, which means now. The girl holds on to the seal, and the bell carries them up into the light with whatever is in the bag.", 20))
 		hud.button_row(v, [UI.button("Sail home" if not under else "Up", func(): hud.close(v); ended = false; end_trip("dusk"), true)])
 	# a warning when the rising tide is about to cut her off
-	if not tide_warned and tide_b > tide_a and tday > 0.33 and tday < 0.6:
+	if not in_room and not tide_warned and tide_b > tide_a and tday > 0.33 and tday < 0.6:
 		var gy := height_at(girl.position.x, girl.position.z)
 		var far := _cut_off_at_high()
 		if far or (gy < tide_b - Levels.WADE and gy > tide - Levels.WADE):

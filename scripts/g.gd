@@ -135,6 +135,9 @@ const PETS := {
 	"ray": {"name": "Sea Ray", "desc": "Glides round the tide pool, and pulls at the boat's rope. Boat trips last a minute longer.", "home": "pool", "sprite": "wild_ray", "model": "wild_ray", "fish": true, "from": 74},
 	"angler": {"name": "Little Angler", "desc": "Very small, very fierce, and it carries its own lamp. One more signal flare every night.", "home": "pool", "sprite": "wild_angler", "model": "wild_angler", "catch": 8, "from": 71},
 	"jumperfish": {"name": "Jumper Fish", "desc": "Somebody has knitted it. Everything that comes by road is 6% slower: it shows them how cold the water is.", "home": "pool", "sprite": "jumperfish", "model": "jumperfish", "catch": 8, "from": 81},
+	"pearpuffer": {"name": "Pear Puffer", "desc": "Nobody knows if it is a fruit. Every morning it leaves a golden pear on the doorstep, worth 25 brass.", "home": "pool", "sprite": "pearpuffer", "model": "pearpuffer", "catch": 8, "from": 97},
+	"glassray": {"name": "Window Ray", "desc": "It swam through a stained-glass window once. Whatever a Prism Tower or a Beacon Lamp burns is lit up for all to see, and takes 6% more damage.", "home": "pool", "sprite": "glassray", "model": "glassray", "catch": 9, "from": 105},
+	"tentfish": {"name": "Big Top Fish", "desc": "It flies ahead of whatever is coming and shows off. Everything that flies takes 8% more damage.", "home": "pool", "sprite": "tentfish", "model": "tentfish", "fish": true, "from": 105},
 }
 
 # where each pet is found, for the Pets list

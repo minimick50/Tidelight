@@ -13,6 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LV = {}
 if os.path.exists(os.path.join(HERE, "levels.json")):
 	LV = json.load(open(os.path.join(HERE, "levels.json")))
+	for q in LV.values():
+		q["nx"], q["nz"] = int(q["nx"]), int(q["nz"])
+		q["src"] = [int(v) for v in q["src"]]
 SEA = -1.9
 
 kit.PAL.update({
@@ -833,6 +836,9 @@ PIECES.update(pieces4.TABLE)
 import pieces5
 pieces5.X = sys.modules[__name__]
 PIECES.update(pieces5.TABLE)
+import pieces6
+pieces6.X = sys.modules[__name__]
+PIECES.update(pieces6.TABLE)
 pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
 
 
@@ -1006,7 +1012,7 @@ def place_pieces(isle, own):
 			pc = Piece(name, x, z, q["rot"], 1.0)
 			pieces2.pc_palisade(pc, q.get("len", 5.0))
 		elif fn or kind in PIECES:
-			pc = Piece(name, x, z, q["rot"], q["s"])
+			pc = Piece(name, x, z, q["rot"], q["s"], y=q["p"][1] or None)
 			pc.isle = isle
 			pc.sign = q.get("sign", False)
 			pc.len = q.get("len", 3.0)

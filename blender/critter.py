@@ -351,7 +351,7 @@ def leg(name, parent, hip, side, ang, reach, r, lift=0.3, mats=("shell_rust", "s
 	return out
 
 
-def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("shell_rust", "shell_teal"), rim=None, teeth=4, armour=10, seg=10, core=None):
+def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("shell_rust", "shell_teal"), rim=None, teeth=4, armour=10, seg=10, core=None, tip="shell_tip"):
 	"""an arm and a real pincer that opens sideways, so its jaws show from above. name+'_f' is the jaw that moves.
 	side = which way the big outer jaw curves; s = size of the hand"""
 	sh, wr = V(shoulder), V(wrist)
@@ -384,14 +384,14 @@ def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("she
 	big = bez(L(0.20, -0.48, 0.0), L(0.52, -1.00, -0.02), L(-0.04, -1.30, -0.03), 9)
 	rs = [0.235, 0.25, 0.24, 0.22, 0.195, 0.165, 0.13, 0.095, 0.055, 0.012]
 	tube(name, mats[1] if rim else mats[0], big[:4], [q * s for q in rs[:4]], n=seg)
-	tube(name, "shell_tip", big[3:], [q * s * 1.01 for q in rs[3:]], n=seg)
+	tube(name, tip, big[3:], [q * s * 1.01 for q in rs[3:]], n=seg)
 	inn = (M @ V(-side, 0, 0))
 	for i in range(teeth):
 		t = 0.32 + 0.5 * i / max(1, teeth - 1)
 		k = t * 9
 		q = big[int(k)].lerp(big[min(9, int(k) + 1)], k - int(k))
 		r_ = rs[int(k)] * s
-		cone(name, "shell_tip", r_ * 0.72, r_ * 0.95, q + inn * r_ * 0.65, n=5, rot=rot_to(inn + M @ V(0, 0.25, 0)), smooth=False)
+		cone(name, tip, r_ * 0.72, r_ * 0.95, q + inn * r_ * 0.65, n=5, rot=rot_to(inn + M @ V(0, 0.25, 0)), smooth=False)
 	# inner jaw, moving
 	hinge = L(-0.20, -0.52, 0.0)
 	fn = name + "_f"
@@ -399,12 +399,12 @@ def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("she
 	sm = bez(L(-0.20, -0.46, 0.0), L(-0.46, -0.86, 0.0), L(-0.12, -1.10, 0.0), 7)
 	r2 = [0.16, 0.165, 0.155, 0.135, 0.11, 0.08, 0.05, 0.01]
 	tube(fn, mats[0], sm[:3], [q * s for q in r2[:3]], n=seg)
-	tube(fn, "shell_tip", sm[2:], [q * s * 1.01 for q in r2[2:]], n=seg)
+	tube(fn, tip, sm[2:], [q * s * 1.01 for q in r2[2:]], n=seg)
 	for i in range(max(2, teeth - 1)):
 		k = 2.4 + 3.0 * i / max(1, teeth - 2)
 		q = sm[int(k)].lerp(sm[min(7, int(k) + 1)], k - int(k))
 		r_ = r2[int(k)] * s
-		cone(fn, "shell_tip", r_ * 0.72, r_ * 0.9, q - inn * r_ * 0.65, n=5, rot=rot_to(-inn + M @ V(0, 0.25, 0)), smooth=False)
+		cone(fn, tip, r_ * 0.72, r_ * 0.9, q - inn * r_ * 0.65, n=5, rot=rot_to(-inn + M @ V(0, 0.25, 0)), smooth=False)
 	return hc
 
 

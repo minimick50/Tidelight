@@ -644,7 +644,7 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 				tried[k] = 1
 		else:
 			# not taken yet: maybe it needs something first, or is on the far side of the tide
-			if Vector2(best.node.position.x - ex.girl.position.x, best.node.position.z - ex.girl.position.z).length() < Expedition.PROMPT_R:
+			if Vector2(best.node.position.x - ex.girl.position.x, best.node.position.z - ex.girl.position.z).length() < Expedition.reach(best):
 				ex.interact(best)
 				await _frames(3)
 				while game.hud.has_dialog() or not ex.action.is_empty() or ex.busy:

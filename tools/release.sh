@@ -4,6 +4,9 @@ S=${TL_S:-/tmp/claude-0/s/398655380597/scratchpad}; T=/home/user/tidelight; R=/h
 cd $T; mkdir -p build/split
 godot --headless --path . -s res://tools/art.gd > /dev/null 2>&1; godot --headless --path . --import > /dev/null 2>&1      # new pictures into the form the game keeps
 godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe 2>&1 | grep -iE "^error|script error" | head -5 || true
+SMALL=${GODOT_SRC:-/opt/godot-src}/godot-4.5.1-stable/bin/godot.windows.template_release.x86_64.exe      # the game's own Godot (tools/godot_small.sh); on a fresh machine it is the one in PLAY/
+[ -f $SMALL ] || SMALL=$R/PLAY/Tidelight.exe
+cp $SMALL build/split/Tidelight.exe
 godot --headless --path . -s res://scripts/test/packmodels.gd 2>&1 | grep packed
 rm -f build/split/*_models2.pck; mkdir -p $S/splittest; rm -f $S/splittest/*.pck; cp build/split/*.pck build/Tidelight_tests.pck $S/splittest/; [ -f $S/splittest/Tidelight ] || cp "$(readlink -f "$(which godot)")" $S/splittest/Tidelight
 rm -rf $S/ck/rel; mkdir -p $S/ck/rel

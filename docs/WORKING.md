@@ -58,11 +58,15 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 - `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does
 
 Frame cost to stay near, at 1600x900 on Balanced: day 1 0.63M triangles and 650 draws, night 18 0.78M and 650, night 40 with the whole fleet 0.92M and 750.
-On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: under 140 MB; the game on disk: under 195 MB, half of it Godot itself.
+On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 166 MB; the game on disk: 215 MB, a third of it Godot itself.
 
 ## Releasing
 `tools/release.sh "<what changed>"` exports the game, packs the models, plays the packed game for 45 seconds, copies everything to the clone and calls `tools/push.sh`.
 `tools/push.sh "<what changed>"` alone commits and pushes what is in the clone.
+
+Tidelight.exe is not the official Godot: `tools/godot_small.sh` builds it from the official source without the parts the game never uses (72 MB instead of 97). Anything new that
+needs physics, navigation, video or the network needs those parts switched on there first. It was compared with the official one under Wine: the same tests pass and the same scenes
+look the same on Vulkan and OpenGL. If a computer has trouble with it, the official template from setup.sh can take its place with nothing else changed.
 
 What is on GitHub: the history holds only what people write (code, shaders, scripts, words, settings). Everything heavy (PLAY/, art, design, audio, fonts, data)
 is in one commit at the very end, "The newest build of the game", and every push replaces it, so there is one copy of each and the repository does not grow.
@@ -92,8 +96,6 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 ## Still to do
 1. Nobody has listened to the new sounds yet.
 2. Chapters 5 and 6 (days 81 on) are only designed, in DESIGN_120_DAYS.md.
-3. Half of the game's size is the Godot program itself. A build of Godot with only what the game uses would be about half as big, but it has to be tried on a real
-   Windows computer before anyone is given it.
 
 ## Chapter 2 (days 21 to 40)
 - Nights: scripts/game/nights.gd. From day 21 each night names its own mixture (`mix`) and what must be in it (`must`). Four waves (Director.waves_of).

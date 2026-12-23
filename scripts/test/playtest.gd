@@ -304,6 +304,60 @@ func under(txt: String) -> String:
 			out += "%s at %s size %s, over %s in %s; " % [b.text, at, b.size, h, h.get_parent() if h else null]
 	return out
 
+# through the door on this side
+func _door(ex) -> bool:
+	var was: bool = ex.in_room
+	var d: Array = ex.items.filter(func(q): return q.t == "door" and bool(q.get("room", false)) == was)
+	if d.is_empty():
+		return false
+	for i in 60:
+		if not is_instance_valid(ex) or ex.ended:
+			return false
+		if ex.in_room != was and not ex.busy:
+			await settle()
+			return true
+		if ex.hud.has_dialog():
+			await settle()
+		elif ex.path.is_empty() and not ex.busy:
+			await ck.click(_toward(ex, d[0].node.position + Vector3(0, 0.6, 0)))
+		await wait(0.25)
+	return ex.in_room != was
+
+# the puzzle of the place, with the mouse
+func _riddle(ex) -> void:
+	for i in 110:
+		if not is_instance_valid(ex) or ex.ended or ex.puzzle.solved:
+			break
+		if ex.hud.has_dialog():
+			await settle()
+			continue
+		if not ex.path.is_empty() or not ex.action.is_empty() or ex.busy or ex.puzzle.playing:
+			await wait(0.2)
+			continue
+		var n = ex.puzzle.next()
+		if n == null:
+			break
+		if n.has("stand"):
+			await ck.click(_toward(ex, n.stand))
+			await wait(0.8)
+			continue
+		if not n.get("held", false) and bool(n.get("room", false)) != ex.in_room:
+			if not await _door(ex):
+				break
+			continue
+		await ck.click(_toward(ex, n.node.position + Vector3(0, 0.6, 0)))
+		await wait(0.35)
+	if is_instance_valid(ex) and not ex.ended:
+		await wait(1.5)
+		if ex.puzzle.solved:
+			riddles += 1
+		else:
+			problem("the puzzle on %s was not solved: next is %s, she is at %s, carrying %s: %s" % [ex.id, ex.puzzle.next(), ex.girl.position, ex.carrying != null, ex.ui.msg.text])
+		if not ex.in_room:
+			await _door(ex)
+
+var riddles := 0
+
 func trip(diving := false) -> String:
 	var g = main.game
 	if diving:
@@ -346,6 +400,8 @@ func trip(diving := false) -> String:
 		await _crystals(ex)
 	var last_pos := Vector3.INF
 	var still := 0
+	var doors := 0
+	var thought := false
 	while is_instance_valid(ex) and not ex.ended and ex.tday < 0.8:
 		if g.hud.has_dialog():
 			await settle()
@@ -361,12 +417,23 @@ func trip(diving := false) -> String:
 		var it = null
 		var bd := 1e9
 		for q in ex.items:
-			if q in skip or q.get("lit", false) or q.t == "turn" or q.get("receiver", false):
+			if q in skip or q.get("lit", false) or q.t in ["turn", "part", "door"] or q.get("receiver", false) or bool(q.get("room", false)) != ex.in_room:
 				continue
 			var d: float = q.node.position.distance_to(ex.girl.position)
 			if d < bd:
 				bd = d
 				it = q
+		if it == null and ex.in_room and not ex.puzzle.solved and not thought:
+			thought = true
+			await _riddle(ex)
+			skip = skip.filter(func(q): return not q.has("needs_solved"))
+			continue
+		if it == null and doors < 2:
+			# in at the door when there is nothing left out here, and out again when there is nothing left in there
+			doors += 1
+			if not await _door(ex):
+				doors = 2
+			continue
 		if it == null:
 			break
 		var at: Vector3 = it.node.position
@@ -378,6 +445,10 @@ func trip(diving := false) -> String:
 			if g.hud.has_dialog():
 				await settle()
 				talked = it.has("folk")
+				continue
+			if it.t == "sunk" and not ex.seal_job.is_empty():
+				await wait(0.2)
+				tries -= 1
 				continue
 			if not ex.action.is_empty() or not ex.path.is_empty():
 				await wait(0.1)
@@ -440,7 +511,7 @@ func _crystals(ex) -> void:
 # where to click to walk to a place: on it, or as far along the way there as the screen shows (a person sees the stairs)
 func _toward(ex, p: Vector3) -> Vector2:
 	var s: Vector2 = ex.cam.unproject_position(p)
-	var room := Rect2(340, 180, 900, 560)
+	var room := Rect2(340, 180, 900, 560) if not ex.in_room else Rect2(300, 120, 1000, 690)
 	if room.has_point(s) and not ex.cam.is_position_behind(p):
 		return s
 	var best: Vector2 = ex.cam.unproject_position(ex.girl.position) + Vector2(rng.randf_range(-200, 200), rng.randf_range(-120, 120))
@@ -553,6 +624,61 @@ func _key(k: Key) -> void:
 		e.pressed = down
 		get_viewport().push_input(e, true)
 		await get_tree().process_frame
+
+# every puzzle with the real mouse: --test-riddles=reef,wreck
+func riddles_of(m, arg: String) -> void:
+	main = m
+	rng.seed = 5
+	seed(5)
+	get_window().size = Vector2i(1600, 900)
+	ck = load("res://scripts/test/clicker.gd").new()
+	ck.main = main
+	add_child(ck)
+	var sh = load("res://scripts/test/shooter.gd").new()
+	sh.main = main
+	add_child(sh)
+	for lid in arg.split(","):
+		var w: Dictionary = Places.WHAT[lid]
+		var after: String = w.get("room", {"door": {"after": "moon_water"}}).door.get("after", "")
+		sh.extra = {lid: {"done": [after], "visits": 2}}
+		await sh._isle(lid, 0)
+		var ex = sh._ex()
+		for h in ex.hazards:
+			h.queue_free()
+		ex.hazards.clear()
+		await settle()
+		Engine.time_scale = 3.0
+		if not await _door(ex):
+			# under water at this time of day
+			ex.tday = 0.75 if ex.tide_a > ex.tide_b else 0.02
+			await wait(2.0)
+			if not await _door(ex):
+				problem("could not get in on %s: she is at %s: %s" % [lid, ex.girl.position, ex.ui.msg.text])
+				continue
+		var had := riddles
+		var t0: float = ex.t
+		ex.tday = minf(ex.tday, 0.3)
+		await _riddle(ex)
+		if riddles == had + 1:
+			# and the chest it was for
+			var bx: Array = ex.items.filter(func(q): return q.get("id", "") == lid + "_hid")
+			for i in 40:
+				if bx.is_empty() or not ex.items.has(bx[0]):
+					break
+				if ex.hud.has_dialog():
+					await settle()
+				elif ex.path.is_empty() and ex.action.is_empty():
+					await ck.click(_toward(ex, bx[0].node.position + Vector3(0, 0.6, 0)))
+				await wait(0.3)
+			await settle()
+			if not Places.has_map(lid):
+				problem("the chest on %s did not open: it is at %s, she is at %s, busy %s, page %s, says %s, under the mouse %s" % [lid, bx[0].node.position if not bx.is_empty() else null, ex.girl.position, ex.busy, ex.hud.has_dialog(), ex.ui.msg.text, ex._item_at(_toward(ex, bx[0].node.position + Vector3(0, 0.6, 0))).get("id", "?") if not bx.is_empty() and ex._item_at(_toward(ex, bx[0].node.position + Vector3(0, 0.6, 0))) != null else null])
+			elif not await _door(ex):
+				problem("could not get out again on %s: she is at %s" % [lid, ex.girl.position])
+			else:
+				print("   %s solved with the mouse in %.0f seconds" % [lid, ex.t - t0])
+		Engine.time_scale = 1.0
+	print("RIDDLES ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
 
 func run(m, arg: String) -> void:
 	main = m

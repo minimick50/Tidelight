@@ -15,7 +15,7 @@ extends RefCounted
 #   salvage, glass, dig, fish, gather   found again on every visit
 #   chart, note, key, chest, lantern, pet, relic   found once
 
-const DAY_LEN := 320.0          # seconds of daylight on a trip
+const DAY_LEN := 300.0          # seconds of daylight on a trip
 const WADE := 0.3               # how deep the girl can wade
 const STEP := 0.4               # ground grid spacing
 

@@ -1075,10 +1075,11 @@ func _through(it: Dictionary) -> void:
 		if a.has("cloud"):
 			(a.cloud as Node3D).visible = not in_room
 	cam.bounds = def.room if in_room else def.get("view", def.rect)
-	cam.dist_target = (15.0 if room_nodes.is_empty() else 16.4) if in_room else 27.0
+	cam.dist_target = 16.4 if in_room else 27.0
 	cam.focus(girl.position, cam.dist_target)
 	cam.snap()
 	_daylight()
+	ui.place.text = str(Places.WHAT.get(id, {}).get("room", {}).get("name", "The Library")) if in_room else str(def.name)
 	if carrying != null:
 		carrying["room"] = in_room
 	await game.get_parent()._fade(0.0, 0.35)
@@ -1087,6 +1088,18 @@ func _through(it: Dictionary) -> void:
 		st.done.append("in_" + id)
 		ui.add_find(str(it.place), UI.GOLD)
 		_note_dialog(str(it.place), str(it.first))
+
+# now and then a drip, a creak, a frog
+var air_t := 2.0
+func _air(delta: float) -> void:
+	air_t -= delta
+	if air_t > 0.0:
+		return
+	air_t = randf_range(2.2, 6.0)
+	var what: Array = Places.WHAT.get(id, {}).get("room", {}).get("air", [])
+	if not what.is_empty():
+		var a: Array = what[randi() % what.size()]
+		Audio.sfx(str(a[0]), float(a[1]), float(a[2]) * randf_range(0.94, 1.06))
 
 # no sky in here, only the lamps
 func _room_light() -> void:
@@ -1495,7 +1508,7 @@ func _sunk() -> void:
 	home_cell = cell_of(Vector3(def.start.x, 0, def.start.z))
 	_walk_high()
 	for tries in 900:
-		if spots.size() >= (4 if Places.kit("whistle") else 3):
+		if spots.size() >= (3 if Places.kit("whistle") else 2):
 			break
 		var i := rng.randi_range(4, nx - 5)
 		var j := rng.randi_range(4, nz - 5)
@@ -1562,11 +1575,11 @@ func _fetch(delta: float) -> void:
 		var at := seal.position + Vector3(0, 1.0, 0)
 		var better := 1.4 if Places.kit("whistle") else 1.0
 		var r := rng.randf()
-		if r < 0.36:
-			_loot({"glass": 2 if r < 0.12 * better else 1}, at)
+		if r < 0.25 * better:
+			_loot({"glass": 1}, at)
 			ui.say("He puts it down very gently on her boot. Sea glass.", 3.0)
 		else:
-			_loot({"brass": roundi(rng.randi_range(12, 26) * better)}, at)
+			_loot({"brass": roundi(rng.randi_range(8, 18) * better)}, at)
 			ui.say(SUNK[rng.randi() % SUNK.size()] + " The seal is extremely proud.", 3.5)
 		Audio.sfx("gather")
 		game.requests.note("sunk")
@@ -1876,6 +1889,8 @@ func _physics_process(delta: float) -> void:
 	_seal(delta)
 	if puzzle:
 		puzzle.tick(delta)
+	if in_room:
+		_air(delta)
 	_prompts()
 	_warnings()
 	strand_t -= delta

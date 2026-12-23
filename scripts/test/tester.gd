@@ -109,6 +109,10 @@ func run(m, mode: String) -> void:
 		var ak = load("res://scripts/test/asktest.gd").new()
 		add_child(ak)
 		await ak.run(main)
+	elif mode.begins_with("--test-riddles="):
+		var rdl = load("res://scripts/test/playtest.gd").new()
+		add_child(rdl)
+		await rdl.riddles_of(main, mode.get_slice("=", 1))
 	elif mode.begins_with("--test-places"):
 		var plt = load("res://scripts/test/placestest.gd").new()
 		add_child(plt)

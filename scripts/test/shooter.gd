@@ -265,7 +265,7 @@ func _step(key: String, val: String) -> void:
 				game.world.set_tide(World.LOW_TIDE if val == "low" else World.HIGH_TIDE, true)
 			await _run_for(0.2)
 		"do":
-			# what comes of using something, straight away: do=reef_s1 draws it, do=reef_box opens it, do=x_reef digs
+			# what comes of using something, straight away: do=reef_s1 draws it, do=reef_hid opens it, do=x_reef digs
 			var exd = _ex()
 			for it in exd.items.duplicate():
 				if str(it.get("id", "")) == val:
@@ -294,6 +294,28 @@ func _step(key: String, val: String) -> void:
 					it["room"] = true
 					pz.use(it)
 				await _run_for(0.7)
+		"send":
+			# the seal goes for the nearest thing in the water; send=1.5 stops the clock that long after
+			var exs = _ex()
+			var near = null
+			for it in exs.items:
+				if it.t == "sunk" and (near == null or it.node.position.distance_to(exs.girl.position) < near.node.position.distance_to(exs.girl.position)):
+					near = it
+			if near != null:
+				var by = exs._nearest_open(exs.cell_of(near.node.position))
+				if by != null:
+					exs.girl.position = exs.cell_pos(by)
+				exs.cam.snap()
+				exs._send_seal(near)
+				await _run_for(float(val))
+		"where":
+			# which parts of the puzzle she can walk to from where she stands
+			var exw = _ex()
+			for it in exw.puzzle.keys:
+				var c0 = exw._nearest_open(exw.cell_of(exw.girl.position))
+				var c1 = exw._nearest_open(exw.cell_of(it.node.position))
+				var way = exw.grid.get_id_path(c0, c1, true) if c0 != null and c1 != null else []
+				print("where: from %s to key %d at %s: %d steps, ends %.1f m off" % [exw.girl.position, int(it.n), it.node.position, way.size(), exw.cell_pos(way[-1]).distance_to(it.node.position) if not way.is_empty() else -1.0])
 		"drawn":
 			# as if she had been all over these islands: drawn=reef,wreck; dug=reef digs up what the map from there leads to
 			for lid in (Levels.known() if val == "all" else Array(a)):
@@ -635,7 +657,7 @@ func _isle(lid: String, day: int) -> void:
 	_state(day if day > 0 else maxi(int(Levels.DEFS[lid].from_day), 3) + 1, true)
 	G.state.explored.erase(lid)
 	for src in owns:
-		G.state.levels[src] = {"done": [src + "_box"], "visits": 1}
+		G.state.levels[src] = {"done": [src + "_hid"], "visits": 1}
 	for l in extra:
 		G.state.levels[l] = extra[l]
 	await _begin()

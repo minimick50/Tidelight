@@ -45,11 +45,20 @@ func _written_down() -> void:
 				_no("no drawing of " + s[0])
 			if str(s[5]).length() > 175:
 				_no("%s does not fit on its page (%d letters)" % [s[0], str(s[5]).length()])
+		var names := {str(w.puzzle.id): true}
+		for it in d.items:
+			if it.has("id"):
+				if names.has(it.id):
+					_no("two things on %s are called %s" % [lid, it.id])
+				names[it.id] = true
 		var q: Dictionary = w.puzzle
 		for k in q["keys"] + q.get("things", []) + ([q.hear] if q.has("hear") else []) + ([q.gate] if q.has("gate") else []) + [w.box] + w.get("props", []):
 			var mn := str(k.get("model", "it_bottle"))
 			if mn != "it_none" and not ModelLib.has(mn):
 				_no("no model %s on %s" % [mn, lid])
+		for a in w.get("room", {}).get("air", []):
+			if Audio._load("sfx_%s.ogg" % a[0]) == null:
+				_no("no sound %s on %s" % [a[0], lid])
 		if q.has("sound") and Audio._load("sfx_%s.ogg" % q.sound) == null:
 			_no("no sound %s on %s" % [q.sound, lid])
 		for it in d.items:
@@ -95,7 +104,7 @@ func _again(lid: String) -> void:
 		if Places.TREASURE[s].isle == lid:
 			src = s
 	sh.owns = [src]
-	sh.extra = {lid: {"done": [str(Places.WHAT[lid].puzzle.id), lid + "_box", "in_" + lid], "visits": 2}}
+	sh.extra = {lid: {"done": [str(Places.WHAT[lid].puzzle.id), lid + "_hid", "in_" + lid], "visits": 2}}
 	await sh._isle(lid, 0)
 	var ex = sh._ex()
 	if ex == null:
@@ -108,7 +117,7 @@ func _again(lid: String) -> void:
 	Engine.time_scale = 6.0
 	if not ex.puzzle.solved:
 		_no("the puzzle on %s has not stayed solved" % lid)
-	if ex.items.any(func(q): return q.get("id", "") == lid + "_box"):
+	if ex.items.any(func(q): return q.get("id", "") == lid + "_hid"):
 		_no("the chest on %s is there again" % lid)
 	# the cross
 	var x: Array = ex.items.filter(func(q): return q.t == "xmark")

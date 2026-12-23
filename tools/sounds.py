@@ -499,6 +499,14 @@ def stone():
 	put(x, 0.46, np.sin(2 * np.pi * (70 + 60 * np.exp(-q * 40)) * q) * np.exp(-q * 30), 0.9 * np.abs(x).max())
 	save("stone", room(x, 0.35, 0.2), 0.6)
 
+# one drop into still water, in a room with stone walls
+def drip():
+	d = 0.30; t = T(d)
+	f = 900 + 1500 * np.clip(t / 0.05, 0, 1) ** 1.5
+	x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 26) * np.clip(t / 0.002, 0, 1)
+	x += 0.5 * np.sin(2 * np.pi * 620 * t) * np.exp(-t * 40)
+	save("drip", room(x, 1.4, 0.55), 0.45)
+
 # brass teeth going over a pawl
 def ratchet():
 	out = np.zeros(int(SR * 0.5))
@@ -514,7 +522,7 @@ ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 
 	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake,
 	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles, "claws": claws, "flap": flap, "growl": growl, "pipes": pipes, "pipeorgan": pipeorgan, "giggle": giggle,
 	"windup": windup, "drill": drill, "ink": ink, "squeal": squeal, "kettle": kettle, "steam": steam, "magnet": magnet, "whalesong": whalesong, "ticktock": ticktock, "bleat": bleat, "groan": groan, "hum": hum,
-	"note_shell": note_shell, "note_chime": note_chime, "note_bell": note_bell, "note_frog": note_frog, "stone": stone, "ratchet": ratchet}
+	"note_shell": note_shell, "note_chime": note_chime, "note_bell": note_bell, "note_frog": note_frog, "stone": stone, "ratchet": ratchet, "drip": drip}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

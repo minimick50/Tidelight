@@ -200,7 +200,7 @@ func did(it: Dictionary) -> void:
 
 func _box():
 	for e in ex.items:
-		if e.get("id", "") == str(ex.id) + "_box":
+		if e.get("id", "") == str(ex.id) + "_hid":
 			return e
 	return null
 
@@ -346,14 +346,19 @@ func _post(it: Dictionary) -> void:
 	var p := _place(it)
 	if ex.seal_post != null and (ex.seal_post as Vector3).distance_to(p) < 0.5:
 		ex.seal_post = null
-		it["verb"] = str(q.verb)
+		for e in keys:
+			e["verb"] = str(q.verb)
 		ex.ui.say("Come on, then.", 1.6)
+		return
+	if ex.seal_post != null:
+		# the seal is on the other one, so this one is hers
+		ex.go_to(p)
 		return
 	if not ex.seal_job.is_empty():
 		ex.ui.say("He is busy.", 1.6)
 		return
 	for e in keys:
-		e["verb"] = str(q.verb)
+		e["verb"] = "Stand on it"
 	ex.seal_post = p
 	it["verb"] = str(q.off)
 	Audio.sfx("seal", 0.7)
@@ -361,6 +366,9 @@ func _post(it: Dictionary) -> void:
 
 func _plates(delta: float) -> void:
 	var down := 0
+	if ex.seal_post == null:
+		for e in keys:
+			e["verb"] = str(q.verb)
 	for e in keys:
 		var p := _place(e)
 		var by_seal: bool = ex.seal_post != null and (ex.seal_post as Vector3).distance_to(p) < 0.5 and Vector2(ex.seal.position.x - p.x, ex.seal.position.z - p.z).length() < 0.7
@@ -577,6 +585,13 @@ func solve(wait: float) -> void:
 	if q.k == "tune" and not q.get("lit", false):
 		_again()
 	ex.ui.add_find("Worked it out", UI.GOLD)
+	ex.girl.set_sprite("girl_cheer")
+	ex.seal.set_sprite("seal_cheer")
+	ex.get_tree().create_timer(1.6).timeout.connect(func():
+		if is_instance_valid(ex) and not ex.ended:
+			if ex.action.is_empty():
+				ex.girl.set_sprite("girl")
+			ex.seal.set_sprite("seal_34"))
 	ex.ui.say(str(q.done), 5.0)
 
 # nothing more to be done with any of it, except to play on what sounds

@@ -2,14 +2,22 @@ extends Node
 # Checks every expedition level: where the girl can walk at low and high tide, and whether every
 # item can be reached from where she lands. Writes a map per level to res://shots/lvl_<id>_walk.png
 # and dumps the ground heights for Blender to res://blender/levels.json.
-#   godot --headless --path . res://scripts/test/levelcheck.tscn
+#   godot --headless --path . res://scripts/test/levelcheck.tscn [-- --only=winter,pear]
 
 func _ready() -> void:
 	G.start_new()
 	var dump := {}
 	var all_ok := true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
+	var only: PackedStringArray = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
+	if not only.is_empty():
+		dump = JSON.parse_string(FileAccess.get_file_as_string("res://blender/levels.json"))
 	for lid in Levels.LIST:
+		if not only.is_empty() and not lid in only:
+			continue
 		var ex := Expedition.new()
 		ex.def = Levels.DEFS[lid]
 		ex.id = lid

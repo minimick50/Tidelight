@@ -29,7 +29,7 @@ const WEAR := {
 	"float_red": [Vector3(0.85, 0.75, 0.60), 0.8, 0.58], "white": [Vector3(0.62, 0.34, 0.16), 0.6, 0.60], "wing": [Vector3(0.62, 0.50, 0.34), 0.5, 0.56],
 	"coat_navy": [Vector3(0.30, 0.33, 0.36), 0.16, 0.62], "yellow": [Vector3(0.62, 0.36, 0.08), 0.35, 0.60],
 	"wood_teal": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60], "wood_orange": [Vector3(0.36, 0.22, 0.12), 0.6, 0.60],
-	"plank_teal": [Vector3(0.26, 0.17, 0.10), 0.55, 0.625], "bell_green": [Vector3(0.62, 0.38, 0.12), 0.8, 0.53], "roof_tile": [Vector3(0.24, 0.10, 0.07), 0.5, 0.60],
+	"plank_teal": [Vector3(0.26, 0.17, 0.10), 0.55, 0.625], "shell_whale": [Vector3(0.40, 0.42, 0.50), 0.55, 0.60], "hull_skin": [Vector3(0.52, 0.215, 0.070), 0.85, 0.57], "rust": [Vector3(0.62, 0.27, 0.08), 0.8, 0.56], "bell_green": [Vector3(0.62, 0.38, 0.12), 0.8, 0.53], "roof_tile": [Vector3(0.24, 0.10, 0.07), 0.5, 0.60],
 }
 static var _cache := {}
 static var _mats := {}

@@ -16,6 +16,8 @@ const PAL := {
 	"gull": {"rock_tint": Color(1.06, 1.02, 0.98), "guano": 1.0, "turf_tint": Color(1.02, 1.02, 0.9)},
 	"ruin": {"rock_tint": Color(1.12, 0.98, 0.84), "sand_tint": Color(1.0, 0.94, 0.84), "turf_tint": Color(0.92, 1.02, 0.86)},
 	"north": {"rock_tint": Color(1.02, 1.04, 1.08), "sand_tint": Color(0.94, 0.94, 0.92), "turf_tint": Color(0.98, 1.04, 0.84)},
+	"swamp": {"rock_tint": Color(0.84, 0.86, 0.80), "sand_tint": Color(0.66, 0.60, 0.48), "turf_tint": Color(0.86, 1.02, 0.66), "moss_tint": Color(0.90, 0.96, 0.70), "muddy": 0.75},
+	"ice": {"rock_tint": Color(0.92, 0.95, 1.04), "sand_tint": Color(0.80, 0.84, 0.90), "turf_tint": Color(0.80, 0.86, 0.74), "moss_tint": Color(1.0, 0.98, 0.80)},
 	"sunken": {"rock_tint": Color(1.02, 1.14, 1.20), "sand_tint": Color(0.96, 1.02, 0.94), "moss_tint": Color(0.52, 0.72, 0.66), "turf_tint": Color(0.52, 0.72, 0.66), "moss_amount": 0.5},
 	"drowned": {"rock_tint": Color(0.62, 0.64, 0.72), "sand_tint": Color(0.50, 0.50, 0.53), "moss_tint": Color(0.62, 0.66, 0.60), "turf_tint": Color(0.62, 0.68, 0.62), "muddy": 0.7},
 }

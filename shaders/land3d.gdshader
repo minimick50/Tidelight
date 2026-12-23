@@ -29,6 +29,7 @@ uniform float shade_depth = 1.0;      // how dark the cracks go
 global uniform float g_tide;
 global uniform float g_night;
 global uniform float g_under;
+global uniform float g_snow;            // how much snow lies on whatever faces up
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -145,6 +146,25 @@ void fragment() {
 	float wet = (1.0 - smoothstep(g_tide + 0.05, g_tide + 0.75, p.y + (fl2.a - 0.5) * 0.5)) * (1.0 - sk) * (1.0 - bk);
 	c = mix(c, c * vec3(0.52, 0.60, 0.62), wet * 0.85);
 	c = mix(c, vec3(0.055, 0.075, 0.035), wet * smoothstep(0.55, 0.8, fl2.g) * 0.5);
+
+	// ---- snow on the tops, hanging a little way over every rim, thin where feet have been
+	if (g_snow > 0.0) {
+		float rag = (fl.g - 0.5) * 0.62 + (fl2.b - 0.5) * 0.40;
+		float lies = smoothstep(0.30, 0.52, n.y + rag * 0.45);
+		float over = (1.0 - smoothstep(0.10, 0.46, below + rag * 0.7)) * smoothstep(-0.30, 0.10, n.y) * step(0.001, below);
+		float k = max(lies, over * 0.95) * smoothstep(g_tide + 0.22, g_tide + 0.52, p.y + rag * 0.4);
+		k *= 1.0 - 0.80 * smoothstep(0.35, 0.60, m.b + rag * 0.5);
+		k = smoothstep(1.0 - g_snow, 1.0 - g_snow + 0.30, k * (0.72 + 0.5 * fl.r));
+		// drifts: long soft waves of it, blue in the hollows, with a fine crust
+		vec4 dr = texture(t_fleck, p.xz * vec2(0.034, 0.061) + 0.17);
+		vec4 dr2 = texture(t_fleck, p.xz * vec2(0.11, 0.19) + dr.rg * 0.10);
+		float wavey = dr.g * 0.55 + dr2.b * 0.45;
+		vec3 sn = mix(vec3(0.43, 0.54, 0.72), vec3(0.76, 0.81, 0.88), smoothstep(0.30, 0.68, wavey * 0.8 + 0.2 * n.y));
+		sn *= 0.93 + 0.14 * fl2.r;
+		c = mix(c, sn, k);
+		nr = normalize(mix(nr, n, k * 0.85));
+		wet *= 1.0 - k;
+	}
 
 	// ---- shade between the stones, cool and deep
 	float s = clamp(mix(1.0, ao, shade_depth), 0.0, 1.0);

@@ -830,6 +830,9 @@ import pieces3
 PIECES.update(pieces3.TABLE)
 import pieces4
 PIECES.update(pieces4.TABLE)
+import pieces5
+pieces5.X = sys.modules[__name__]
+PIECES.update(pieces5.TABLE)
 pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
 
 
@@ -1006,6 +1009,7 @@ def place_pieces(isle, own):
 			pc = Piece(name, x, z, q["rot"], q["s"])
 			pc.isle = isle
 			pc.sign = q.get("sign", False)
+			pc.len = q.get("len", 3.0)
 			(fn or PIECES[kind])(pc)
 		else:
 			print("no piece", kind)
@@ -1091,7 +1095,7 @@ def level(lid, fast=False):
 
 
 def Levels_index(lid):
-	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair"].index(lid)
+	return ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair", "winter", "theatre", "mangrove", "bones", "abbey", "moonwell", "pear", "yard"].index(lid)
 
 
 # ------------------------------------------------------------------ things to find
@@ -1397,6 +1401,6 @@ if __name__ == "__main__":
 	for k, fn in ITEMS.items():
 		if a or "items" in which or k in which:
 			fn()
-	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair"]:
+	for lid in ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair", "winter", "theatre", "mangrove", "bones", "abbey", "moonwell", "pear", "yard"]:
 		if a or "levels" in which or lid in which:
 			level(lid, "fast" in which)

@@ -556,6 +556,9 @@ def gear(p, loc, r, w=0.05, teeth=12, mat="brass", rot=(90, 0, 0), spokes=6):
 def _lay_uv(bm, k):
 	"""texture coordinates in metres: along the piece's longest edge and across it, so grain follows every plank and each
 	stone gets its own patch of the picture. Round, smooth pieces are wrapped about their long axis without a break."""
+	uv = bm.loops.layers.uv.get("UV0")
+	if uv:                    # a skin that has laid its own (skin.py)
+		return
 	uv = bm.loops.layers.uv.new("UV0")
 	if not bm.faces:
 		return
@@ -603,6 +606,7 @@ def _bm_join(chunks, mats):
 	big.faces.layers.float.new("tint")
 	big.faces.layers.int.new("edge")
 	big.loops.layers.uv.new("UV0")
+	big.loops.layers.float_vector.new("paint")
 	for k, (bm, m, t) in enumerate(chunks):
 		mi = mats.index(m)
 		_lay_uv(bm, k + 1)
@@ -722,6 +726,8 @@ def colorize(ao=True, ao_dist=0.5, ao_rays=12, ao_k=0.7, grime=0.0, grime_h=1.0,
 			me.color_attributes.remove(me.color_attributes["Col"])
 		tint_a = me.attributes.get("tint")
 		edge_a = me.attributes.get("edge")
+		# a surface can bring colours of its own (skin.py): they take the place of the material's
+		paint_a = me.attributes.get("paint")
 		tints = [d.value for d in tint_a.data] if tint_a else [1.0] * len(me.polygons)
 		edges = [d.value for d in edge_a.data] if edge_a else [0] * len(me.polygons)
 		vao = [1.0] * len(me.vertices)
@@ -767,6 +773,10 @@ def colorize(ao=True, ao_dist=0.5, ao_rays=12, ao_k=0.7, grime=0.0, grime_h=1.0,
 				vi = me.loops[li].vertex_index
 				wp = mw @ me.vertices[vi].co
 				c = Vector(col) * t
+				if paint_a:
+					own = paint_a.data[li].vector
+					if own.x + own.y + own.z > 0.0:
+						c = own * t
 				mk = 0.0
 				if moss > 0 and moss_k > 0:
 					up = _sstep(0.35, 0.85, wn.z)

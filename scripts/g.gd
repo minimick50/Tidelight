@@ -5,7 +5,7 @@ signal toast(text)
 
 const VERSION := "0.9-chapter4"
 const CHAPTER_DAYS := 20
-const LAST_DAY := 80              # the last day there is so far
+const LAST_DAY := 120              # the last day there is so far
 
 const SPRITE_H := {
 	"keeper": 2.3, "girl": 2.1, "seal": 1.15,
@@ -134,6 +134,7 @@ const PETS := {
 	"bellguard": {"name": "Bell Guard", "desc": "Stands at the door all night. Once every wave it throws whatever gets there back down the road.", "home": "station", "sprite": "bellguard", "model": "bellguard", "catch": 9, "from": 63},
 	"ray": {"name": "Sea Ray", "desc": "Glides round the tide pool, and pulls at the boat's rope. Boat trips last a minute longer.", "home": "pool", "sprite": "wild_ray", "model": "wild_ray", "fish": true, "from": 74},
 	"angler": {"name": "Little Angler", "desc": "Very small, very fierce, and it carries its own lamp. One more signal flare every night.", "home": "pool", "sprite": "wild_angler", "model": "wild_angler", "catch": 8, "from": 71},
+	"jumperfish": {"name": "Jumper Fish", "desc": "Somebody has knitted it. Everything that comes by road is 6% slower: it shows them how cold the water is.", "home": "pool", "sprite": "jumperfish", "model": "jumperfish", "catch": 8, "from": 81},
 }
 
 # where each pet is found, for the Pets list

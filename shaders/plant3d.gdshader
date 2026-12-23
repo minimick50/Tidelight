@@ -18,6 +18,7 @@ uniform float fill = 0.03;                                            // a littl
 uniform vec3 night_tint : source_color = vec3(0.34, 0.80, 0.86);      // leaves at night: deep blue-green, never black
 uniform float night_lift = 0.075;
 global uniform float g_night;
+global uniform float g_snow;
 
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
@@ -44,6 +45,10 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	vec3 c = COLOR.rgb;
+	if (g_snow > 0.0) {
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		c = mix(c, vec3(0.84, 0.89, 0.96), smoothstep(0.35, 0.85, up) * g_snow * 0.85);
+	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

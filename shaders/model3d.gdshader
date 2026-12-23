@@ -20,6 +20,7 @@ uniform vec4 table[1000];
 global uniform float g_night;
 global uniform float g_dusk;
 global uniform float g_under;
+global uniform float g_snow;
 instance uniform float flash = 0.0;
 instance uniform vec4 tint : source_color = vec4(1.0);
 instance uniform float corrupt = 0.0;
@@ -93,6 +94,18 @@ void fragment() {
 		float k = smoothstep(0.30, 0.62, UV2.x * 1.15 + (m.a - 0.5) * 0.45 + (f - 0.5) * 0.5) * step(0.02, UV2.x);
 		c = mix(c, m.rgb * mix(0.35, 1.0, shade) * tint.rgb, k * mossy);
 		gloss = mix(gloss, 0.95, k);
+	}
+	if (g_snow > 0.0 && rim < 0.5 && emit_k < 0.01 && rough > 0.2) {
+		// snow on things that stand still. People and creatures shake it off
+		vec3 sp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float sup = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		vec4 sf = texture(t_fleck, sp.xz * 0.33 + sp.y * 0.11);
+		float thin = texture(t_fleck, sp.xz * 0.075 + 0.4).b;
+		float k = smoothstep(0.52, 0.76, sup + (sf.g - 0.5) * 0.9 - 0.62 * smoothstep(0.42, 0.62, thin)) * smoothstep(0.16, 0.44, shade + (sf.b - 0.5) * 0.3);
+		k = smoothstep(1.0 - g_snow, 1.0 - g_snow + 0.35, k);
+		c = mix(c, mix(vec3(0.46, 0.56, 0.74), vec3(0.76, 0.81, 0.88), 0.35 + 0.65 * sf.r), k);
+		gloss = mix(gloss, 0.92, k);
+		metal *= 1.0 - k;
 	}
 	c = mix(c, vec3(1.0, 0.96, 0.9), flash);
 	ALBEDO = c;

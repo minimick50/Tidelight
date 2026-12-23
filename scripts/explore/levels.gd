@@ -19,7 +19,7 @@ const DAY_LEN := 270.0          # seconds of daylight on a trip
 const WADE := 0.3               # how deep the girl can wade
 const STEP := 0.4               # ground grid spacing
 
-const LIST := ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair"]
+const LIST := ["reef", "wreck", "gulls", "garden", "drowned", "heron", "cove", "kites", "stormhead", "town", "stair", "winter", "theatre", "mangrove"]
 
 # the islands the Keeper talks about so far: the ones of chapter 2 only once it has begun
 static func known() -> Array:
@@ -27,7 +27,7 @@ static func known() -> Array:
 
 static func relics_known() -> Array:
 	var ch := G.chapter(int(G.state.get("day", 1)))
-	return RELICS.keys().filter(func(r): return ch >= {"mirror": 2, "signals": 2, "windrose": 3, "firstlamp": 3, "tongue": 4, "keystone": 4}.get(r, 1))
+	return RELICS.keys().filter(func(r): return ch >= {"mirror": 2, "signals": 2, "windrose": 3, "firstlamp": 3, "tongue": 4, "keystone": 4, "flags": 5, "pearl": 5, "spyglass": 5}.get(r, 1))
 
 const DEFS := {
 	"reef": {
@@ -729,10 +729,197 @@ const DEFS := {
 		"random": {"glass": [[-16.0, 15.0], [-7.4, 6.4], [2.6, 3.4], [6.0, 7.0], [21.4, 6.6], [9.8, -5.8], [-0.4, -8.8], [6.6, -13.2], [-4.0, -20.6], [-11.4, 3.2]], "glass_n": 7,
 			"dig": [[-11.8, 15.6], [-5.6, 17.0], [18.6, 9.4], [7.2, 4.6]], "dig_n": 3},
 	},
+	"winter": {
+		"name": "The Winter Station", "scene": "winter_station", "from_day": 81, "palette": "ice", "danger": true, "snow": 1.0,
+		"blurb": "A red cabin at the edge of the ice. Somebody has left three flags up and not come back.",
+		"arrive": "The boat bumps through ice as thin as window glass. There is a red cabin with snow up to its elbows, three flags on a mast, and a sledge packed for a journey nobody went on. In a blue cave beside the door a grey seal opens one eye. The seal beside her opens both.",
+		"rect": Rect2(-34, -28, 68, 54), "boat": Vector3(3.9, 0, 20.4), "start": Vector3(0.5, 0, 14.8), "boat_yaw": 190.0,
+		"route": [Vector3(17.6, 0.0, -1.0), Vector3(28.0, 0.0, -16.0), Vector3(36.0, 0.0, -36.0)],
+		"ground": [
+			{"t": "beach", "c": Vector2(0.0, 15.0), "r": Vector2(11.0, 4.6), "h": 0.72, "seed": 131},
+			{"t": "rock", "c": Vector2(-1.0, 1.6), "r": Vector2(14.6, 9.0), "h": 2.2, "seed": 132, "flat": 0.05},
+			{"t": "rock", "c": Vector2(-17.0, -7.0), "r": Vector2(8.0, 7.0), "h": 4.6, "seed": 133, "flat": 0.10},
+			{"t": "rock", "c": Vector2(4.4, -15.0), "r": Vector2(13.0, 6.2), "h": 5.2, "seed": 134, "flat": 0.08},
+			{"t": "rock", "c": Vector2(19.6, 4.4), "r": Vector2(6.4, 6.0), "h": 1.6, "seed": 135, "flat": 0.12},
+			{"t": "rock", "c": Vector2(-6.0, -23.6), "r": Vector2(9.0, 3.6), "h": 8.4, "seed": 136, "flat": 0.4},
+			{"t": "rock", "c": Vector2(-22.4, 8.6), "r": Vector2(4.4, 4.0), "h": 2.4, "seed": 137, "flat": 0.4},
+			{"t": "rock", "c": Vector2(26.0, -8.0), "r": Vector2(4.4, 4.6), "h": 5.2, "seed": 138, "flat": 0.4},
+			{"t": "ramp", "w": 3.0, "pts": [Vector3(0.5, 0.68, 14.6), Vector3(0.5, 1.5, 12.7), Vector3(0.4, 2.18, 10.9), Vector3(0.2, 2.22, 9.0)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-8.4, 2.22, 3.4), Vector3(-9.8, 3.0, 1.9), Vector3(-11.6, 4.5, -0.6), Vector3(-13.4, 4.62, -3.0)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(8.6, 2.22, -4.0), Vector3(8.8, 3.6, -7.0), Vector3(8.6, 5.18, -10.4), Vector3(8.0, 5.22, -12.2)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(11.4, 2.18, 4.0), Vector3(13.8, 1.9, 4.2), Vector3(16.4, 1.58, 4.4)]},
+			{"t": "cut", "c": Vector2(20.6, 6.0), "r": Vector2(1.9, 1.4), "h": 0.95},
+			{"t": "cut", "c": Vector2(-7.4, 15.6), "r": Vector2(1.4, 1.0), "h": -0.2},
+		],
+		"pieces": [
+			{"k": "winter_cabin", "p": Vector3(3.0, 0, -0.6), "rot": -30.0},
+			{"k": "ice_cave", "p": Vector3(-5.6, 0, -2.2), "rot": 14.0},
+			{"k": "dock", "p": Vector3(0.5, 0, 18.8)},
+			{"k": "sledge", "p": Vector3(-5.0, 0, 5.0), "rot": 62.0},
+			{"k": "sextant", "p": Vector3(8.6, 0, 3.0), "rot": -12.0},
+			{"k": "signal_mast", "p": Vector3(9.0, 0, -0.6)},
+			{"k": "crates", "p": Vector3(-2.2, 0, 2.6)},
+			{"k": "rope_fence", "p": Vector3(4.6, 0, 9.2), "rot": 6.0, "len": 4.6}, {"k": "rope_fence", "p": Vector3(-4.0, 0, 9.4), "rot": -4.0, "len": 4.4}, {"k": "rope_fence", "p": Vector3(11.0, 0, 6.2), "rot": 52.0, "len": 2.8},
+			{"k": "redberry", "p": Vector3(-8.6, 0, 6.2)}, {"k": "redberry", "p": Vector3(-2.6, 0, 7.6), "s": 0.9}, {"k": "redberry", "p": Vector3(12.0, 0, -0.6)}, {"k": "redberry", "p": Vector3(-1.4, 0, -4.6)}, {"k": "redberry", "p": Vector3(-18.6, 0, -4.0)}, {"k": "redberry", "p": Vector3(1.6, 0, -13.0)}, {"k": "redberry", "p": Vector3(17.4, 0, 7.4), "s": 0.9},
+			{"k": "crystals_ice", "p": Vector3(-21.0, 0, -9.6), "s": 1.2}, {"k": "crystals_ice", "p": Vector3(13.4, 0, -16.4), "s": 1.3}, {"k": "crystals_ice", "p": Vector3(-1.6, 0, -17.6)}, {"k": "crystals_ice", "p": Vector3(22.8, 0, 2.4), "s": 0.9}, {"k": "crystals_ice", "p": Vector3(-10.6, 0, 14.8), "s": 0.8},
+			{"k": "rocks", "p": Vector3(5.8, 0, 15.8)}, {"k": "rocks", "p": Vector3(-13.6, 0, -9.6)}, {"k": "cairn", "p": Vector3(4.6, 0, -16.6)},
+			{"k": "driftwood", "p": Vector3(-5.6, 0, 17.0), "rot": 16.0},
+		],
+		"props": [{"model": "greyseal", "p": Vector3(-5.35, 2.62, -0.98), "h": 0.74, "yaw": 34.0, "free": true, "alive": true}],
+		"items": [
+			{"id": "winter_n1", "t": "note", "p": Vector2(6.6, 5.0), "model": "it_carving", "note": "winter_1"},
+			{"id": "winter_n2", "t": "note", "p": Vector2(-17.4, -9.0), "model": "it_barrel_note", "note": "winter_2"},
+			{"id": "winter_n3", "t": "note", "p": Vector2(7.6, -14.8), "model": "it_bottle", "note": "winter_3"},
+			{"id": "winter_n4", "t": "note", "p": Vector2(18.4, 2.2), "model": "it_carving", "note": "winter_4"},
+			{"id": "winter_l1", "t": "lantern", "p": Vector2(-10.8, 4.6)},
+			{"id": "winter_l2", "t": "lantern", "p": Vector2(-15.4, -7.4)},
+			{"id": "winter_l3", "t": "lantern", "p": Vector2(4.4, -12.4)},
+			{"id": "winter_fish", "t": "pet", "p": Vector2(20.4, 6.5), "pet": "jumperfish"},
+			{"id": "winter_box", "t": "chest", "p": Vector2(0.6, -15.4), "model": "it_icebox", "needs_lit": ["winter_l1", "winter_l2", "winter_l3"],
+				"locked": "There is a sea chest in there, and about two feet of ice round it. She breathes on it. Nothing happens. It would take something warm, and a good deal of it: every lamp on the station, for a start.",
+				"loot": {"brass": 280, "glass": 12}, "relic": "flags", "open_text": "With all three lamps burning the ice lets go with a sigh. Inside is a set of signal flags, folded very small, and a card that says which means what. The last one has been added in pencil. It is yellow, and it means: we have jam."},
+			{"t": "salvage", "p": Vector2(-3.6, 14.4)}, {"t": "salvage", "p": Vector2(-8.4, 7.4)}, {"t": "salvage", "p": Vector2(7.0, 7.0)}, {"t": "salvage", "p": Vector2(-20.4, -5.6)}, {"t": "salvage", "p": Vector2(-14.4, -10.6)},
+			{"t": "salvage", "p": Vector2(10.6, -13.0)}, {"t": "salvage", "p": Vector2(-3.6, -14.6)}, {"t": "salvage", "p": Vector2(22.6, 7.6)}, {"t": "salvage", "p": Vector2(5.6, -5.4)},
+			{"t": "gather", "p": Vector2(-8.4, 13.6), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(17.0, 9.0), "model": "wild_urchin"},
+			{"t": "fish", "p": Vector2(-2.6, 18.0), "face": Vector2(0, 1)},
+		],
+		"hazards": [
+			{"k": "splinter", "pts": [Vector2(-9.0, 5.4), Vector2(-6.6, 7.8), Vector2(-7.6, 3.6)]},
+			{"k": "crab", "pts": [Vector2(-16.8, -3.6), Vector2(-19.0, -8.2)]},
+			{"k": "splinter", "pts": [Vector2(6.4, -16.6), Vector2(11.4, -15.0), Vector2(6.0, -12.6)]},
+			{"k": "crab", "pts": [Vector2(16.6, 6.0), Vector2(20.4, 3.0)]},
+		],
+		"random": {"glass": [[-1.6, 13.8], [3.6, 13.6], [-12.4, 5.4], [10.0, 5.2], [-19.6, -9.0], [-12.8, -6.6], [2.2, -17.0], [11.6, -11.4], [16.4, 2.0], [23.4, 5.0]], "glass_n": 7,
+			"dig": [[-6.0, 15.4], [2.4, 7.2], [-7.6, 8.4], [-16.6, -11.4], [8.8, -16.8]], "dig_n": 3},
+	},
+	"theatre": {
+		"name": "The Pearl Theatre", "scene": "pearl_theatre", "from_day": 85, "palette": "ruin", "danger": true,
+		"blurb": "A stage under a shell as big as a house. The curtains are open. Nobody has come.",
+		"arrive": "Somebody once built a theatre here, for sailors, with a shell to throw the sound out to sea. The seats are swept. The curtains are tied back. It has the feeling of a room in which everybody has just stopped talking.",
+		"rect": Rect2(-34, -28, 68, 54), "boat": Vector3(2.4, 0, 20.4), "start": Vector3(-1.0, 0, 14.8), "boat_yaw": 190.0,
+		"route": [Vector3(15.6, 0.0, -4.0), Vector3(26.0, 0.0, 4.0), Vector3(44.0, 0.0, -8.0)],
+		"ground": [
+			{"t": "beach", "c": Vector2(-1.0, 15.4), "r": Vector2(11.0, 4.6), "h": 0.72, "seed": 141},
+			{"t": "rock", "c": Vector2(0.0, -1.4), "r": Vector2(16.4, 11.8), "h": 2.0, "seed": 142, "flat": 0.04},
+			{"t": "rock", "c": Vector2(-23.0, -4.0), "r": Vector2(6.6, 6.8), "h": 3.4, "seed": 143, "flat": 0.10},
+			{"t": "rock", "c": Vector2(22.8, -2.6), "r": Vector2(6.6, 6.6), "h": 3.0, "seed": 144, "flat": 0.10},
+			{"t": "rock", "c": Vector2(0.0, -21.6), "r": Vector2(15.0, 4.0), "h": 6.4, "seed": 145, "flat": 0.4},
+			{"t": "rock", "c": Vector2(-24.0, 11.4), "r": Vector2(4.0, 3.6), "h": 2.4, "seed": 146, "flat": 0.4},
+			{"t": "ramp", "w": 3.2, "pts": [Vector3(-1.0, 0.68, 14.6), Vector3(-1.0, 1.4, 12.8), Vector3(-0.8, 1.98, 11.0), Vector3(-0.4, 2.02, 8.6)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(-12.0, 2.02, 2.2), Vector3(-14.0, 2.7, 1.2), Vector3(-16.4, 3.42, -0.4), Vector3(-19.0, 3.44, -1.8)]},
+			{"t": "ramp", "w": 2.6, "pts": [Vector3(12.0, 2.02, 1.4), Vector3(14.0, 2.5, 0.8), Vector3(16.2, 3.02, 0.0), Vector3(18.6, 3.04, -0.8)]},
+			{"t": "cut", "c": Vector2(6.8, 15.6), "r": Vector2(1.4, 1.0), "h": -0.2},
+		],
+		"pieces": [
+			{"k": "shell_stage", "p": Vector3(0.0, 0, -5.0)},
+			{"k": "wave_banner", "p": Vector3(-7.8, 0, 1.4)}, {"k": "wave_banner", "p": Vector3(7.4, 0, 1.4)},
+			{"k": "dock", "p": Vector3(-1.0, 0, 18.8)},
+			{"k": "stage_props", "p": Vector3(-23.2, 0, -5.4), "rot": 8.0},
+			{"k": "crates", "p": Vector3(24.6, 0, -1.0)}, {"k": "stage_props", "p": Vector3(23.4, 0, -6.0), "rot": -10.0, "s": 0.9},
+			{"k": "rope_fence", "p": Vector3(4.6, 0, 9.0), "rot": 8.0, "len": 5.0}, {"k": "rope_fence", "p": Vector3(-6.4, 0, 9.2), "rot": -6.0, "len": 5.0},
+			{"k": "tree", "p": Vector3(-11.8, 0, -7.0)}, {"k": "tree", "p": Vector3(12.0, 0, -7.4)}, {"k": "tree", "p": Vector3(-19.6, 0, -8.0), "s": 0.9}, {"k": "tree", "p": Vector3(19.4, 0, -6.8), "s": 0.9}, {"k": "tree", "p": Vector3(11.6, 0, 6.6), "s": 0.8},
+			{"k": "column", "p": Vector3(-10.6, 0, 5.4)}, {"k": "column", "p": Vector3(9.8, 0, 5.2), "broken": true}, {"k": "column", "p": Vector3(-27.0, 0, -2.0), "broken": true},
+			{"k": "rocks", "p": Vector3(4.4, 0, 16.6)}, {"k": "driftwood", "p": Vector3(-7.0, 0, 17.0), "rot": 14.0}, {"k": "coral", "p": Vector3(9.0, 0, 13.6)}, {"k": "kelp", "p": Vector3(-14.0, 0, 13.0)},
+		],
+		"items": [
+			{"id": "theatre_n1", "t": "note", "p": Vector2(3.0, 7.8), "model": "it_carving", "note": "theatre_1"},
+			{"id": "theatre_n2", "t": "note", "p": Vector2(-25.8, -5.6), "model": "it_barrel_note", "note": "theatre_2"},
+			{"id": "theatre_n3", "t": "note", "p": Vector2(26.0, -4.4), "model": "it_bottle", "note": "theatre_3"},
+			{"id": "theatre_n4", "t": "note", "p": Vector2(5.6, -10.6), "model": "it_carving", "note": "theatre_4"},
+			{"id": "theatre_l1", "t": "lantern", "p": Vector2(-9.2, -3.4)},
+			{"id": "theatre_l2", "t": "lantern", "p": Vector2(9.2, -3.4)},
+			{"id": "theatre_l3", "t": "lantern", "p": Vector2(-20.6, -1.8)},
+			{"id": "theatre_l4", "t": "lantern", "p": Vector2(20.4, -1.4)},
+			{"id": "theatre_trap", "t": "chest", "p": Vector2(0.0, -0.9), "model": "it_hatch", "needs_lit": ["theatre_l1", "theatre_l2", "theatre_l3", "theatre_l4"],
+				"locked": "A trapdoor in front of the stage. There is a notice nailed to it: NOT UNTIL ALL FOUR LIGHTS ARE UP. It is not signed, but it has the look of a man who has been disappointed before.",
+				"loot": {"brass": 300, "glass": 12}, "relic": "pearl", "open_text": "Under the stage there is a sheet of tin for thunder, a box of moustaches, and a pearl the size of an egg, wrapped in the last page of a play. On the page the lamp comes back on. Somebody has crossed that out. Somebody else has written it in again, larger."},
+			{"t": "salvage", "p": Vector2(-5.4, 14.0)}, {"t": "salvage", "p": Vector2(4.0, 13.6)}, {"t": "salvage", "p": Vector2(-12.6, 5.4)}, {"t": "salvage", "p": Vector2(-7.6, -9.4)}, {"t": "salvage", "p": Vector2(12.4, 3.6)},
+			{"t": "salvage", "p": Vector2(-22.0, -8.4)}, {"t": "salvage", "p": Vector2(21.4, 1.4)}, {"t": "salvage", "p": Vector2(9.6, -9.6)}, {"t": "salvage", "p": Vector2(7.4, 6.8)},
+			{"t": "gather", "p": Vector2(-8.4, 15.8), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(26.2, 0.8), "model": "wild_urchin"},
+			{"t": "fish", "p": Vector2(-4.4, 18.0), "face": Vector2(0, 1)},
+		],
+		"hazards": [
+			{"k": "jestercrab", "pts": [Vector2(-3.0, 3.4), Vector2(3.4, 3.6), Vector2(0.4, 6.4)]},
+			{"k": "jestercrab", "pts": [Vector2(-10.4, 1.6), Vector2(-12.6, -3.4)]},
+			{"k": "jestercrab", "pts": [Vector2(20.0, 0.4), Vector2(25.6, -2.4)]},
+			{"k": "crab", "pts": [Vector2(-24.0, -2.0), Vector2(-20.6, -6.0)]},
+		],
+		"random": {"glass": [[-3.6, 13.6], [2.6, 15.8], [-9.0, 7.6], [6.4, 3.8], [-13.6, -1.4], [13.6, -3.4], [-3.8, -11.4], [-26.4, -3.6], [23.6, 1.8], [10.6, 1.0]], "glass_n": 7,
+			"dig": [[-6.6, 15.8], [6.0, 14.0], [-5.6, 6.4], [13.4, -0.8], [-21.0, -4.4]], "dig_n": 3},
+	},
+	"mangrove": {
+		"name": "The Mangrove Lookout", "scene": "mangrove_lookout", "from_day": 89, "palette": "swamp", "danger": true, "fog": 0.12,
+		"blurb": "Trees on stilts, boardwalks, and a telescope somebody has left pointing at us.",
+		"arrive": "There is no island here, only mud and roots, and a great many planks. The trees stand up out of the water on their fingertips. In the middle is a hut with a straw hat of a roof, and a telescope in it. It is pointing at the lighthouse.",
+		"rect": Rect2(-34, -28, 68, 54), "boat": Vector3(3.4, 0, 21.0), "start": Vector3(0.0, 0, 14.6), "boat_yaw": 190.0,
+		"route": [Vector3(15.6, 0.0, -4.0), Vector3(28.0, 0.0, -2.0), Vector3(46.0, 0.0, 10.0)],
+		"ground": [
+			{"t": "beach", "c": Vector2(0.0, 15.0), "r": Vector2(9.0, 4.4), "h": 0.86, "seed": 151},
+			{"t": "beach", "c": Vector2(0.0, 2.0), "r": Vector2(11.0, 7.4), "h": 1.0, "seed": 152},
+			{"t": "rock", "c": Vector2(1.5, -5.2), "r": Vector2(7.0, 5.6), "h": 2.3, "seed": 153, "flat": 0.05},
+			{"t": "beach", "c": Vector2(-19.0, 4.0), "r": Vector2(8.0, 7.0), "h": 0.96, "seed": 154},
+			{"t": "beach", "c": Vector2(19.0, 3.0), "r": Vector2(8.0, 7.0), "h": 0.96, "seed": 155},
+			{"t": "beach", "c": Vector2(-15.0, -14.0), "r": Vector2(8.6, 6.0), "h": 1.0, "seed": 156},
+			{"t": "beach", "c": Vector2(16.0, -14.0), "r": Vector2(8.6, 6.0), "h": 1.0, "seed": 157},
+			{"t": "ramp", "w": 2.2, "pts": [Vector3(0.0, 0.92, 12.2), Vector3(-0.6, 1.0, 10.4), Vector3(0.4, 1.05, 8.4), Vector3(0.0, 1.02, 6.2)]},
+			{"t": "ramp", "w": 2.2, "pts": [Vector3(-7.0, 1.02, 2.6), Vector3(-9.4, 1.1, 3.8), Vector3(-12.0, 1.1, 3.4), Vector3(-14.6, 1.0, 4.2)]},
+			{"t": "ramp", "w": 2.2, "pts": [Vector3(7.0, 1.02, 2.4), Vector3(9.4, 1.1, 1.4), Vector3(12.0, 1.1, 2.6), Vector3(14.6, 1.0, 2.8)]},
+			{"t": "ramp", "w": 2.4, "pts": [Vector3(1.5, 1.04, 3.8), Vector3(1.5, 1.6, 2.0), Vector3(1.5, 2.34, 0.2), Vector3(1.5, 2.36, -1.2)]},
+			{"t": "ramp", "w": 2.2, "pts": [Vector3(-18.4, 1.0, -0.4), Vector3(-19.4, 1.1, -3.4), Vector3(-17.6, 1.1, -6.4), Vector3(-16.6, 1.02, -10.0)]},
+			{"t": "ramp", "w": 2.2, "pts": [Vector3(18.4, 1.0, -1.2), Vector3(19.6, 1.1, -4.0), Vector3(18.0, 1.1, -6.8), Vector3(17.2, 1.02, -10.0)]},
+			{"t": "ramp", "w": 2.2, "pts": [Vector3(-9.4, 1.02, -14.4), Vector3(-5.0, 1.12, -15.4), Vector3(0.4, 1.12, -14.4), Vector3(5.6, 1.12, -15.4), Vector3(10.2, 1.02, -14.4)]},
+		],
+		"pieces": [
+			{"k": "lookout", "p": Vector3(1.5, 0, -5.0)},
+			{"k": "mangrove", "p": Vector3(-5.6, 0, -4.6), "s": 1.15}, {"k": "mangrove", "p": Vector3(8.4, 0, -6.0), "s": 1.05}, {"k": "mangrove", "p": Vector3(-24.0, 0, 1.4)}, {"k": "mangrove", "p": Vector3(24.4, 0, 0.4), "s": 1.05},
+			{"k": "mangrove", "p": Vector3(-20.6, 0, -16.6), "s": 1.1}, {"k": "mangrove", "p": Vector3(21.6, 0, -16.4), "s": 1.1}, {"k": "mangrove", "p": Vector3(-8.0, 0, 14.6), "s": 0.85}, {"k": "mangrove", "p": Vector3(9.4, 0, 15.4), "s": 0.9}, {"k": "mangrove", "p": Vector3(0.6, 0, -21.4), "s": 1.2},
+			{"k": "dock", "p": Vector3(0.0, 0, 18.8)},
+			{"k": "reeds", "p": Vector3(-5.0, 0, 6.4)}, {"k": "reeds", "p": Vector3(5.4, 0, 6.6)}, {"k": "reeds", "p": Vector3(-22.0, 0, 8.6)}, {"k": "reeds", "p": Vector3(21.0, 0, 8.4)}, {"k": "reeds", "p": Vector3(-10.0, 0, -11.2)}, {"k": "reeds", "p": Vector3(11.4, 0, -11.6)},
+			{"k": "reeds", "p": Vector3(-14.6, 0, 8.6)}, {"k": "reeds", "p": Vector3(14.4, 0, 7.4)}, {"k": "reeds", "p": Vector3(5.4, 0, 13.0)}, {"k": "reeds", "p": Vector3(-20.6, 0, -11.4)},
+			{"k": "crates", "p": Vector3(23.0, 0, 5.4)}, {"k": "upturned", "p": Vector3(-20.4, 0, 6.2), "rot": 24.0}, {"k": "driftwood", "p": Vector3(4.6, 0, 16.6), "rot": 20.0},
+		],
+		"items": [
+			{"id": "mangrove_glass", "t": "look", "p": Vector2(1.5, -1.9), "model": "it_none"},
+			{"id": "mangrove_n1", "t": "note", "p": Vector2(-2.6, 3.4), "model": "it_carving", "note": "mangrove_1"},
+			{"id": "mangrove_n2", "t": "note", "p": Vector2(-22.0, 4.6), "model": "it_barrel_note", "note": "mangrove_2"},
+			{"id": "mangrove_n3", "t": "note", "p": Vector2(20.8, 0.8), "model": "it_bottle", "note": "mangrove_3"},
+			{"id": "mangrove_n4", "t": "note", "p": Vector2(0.4, -15.6), "model": "it_carving", "note": "mangrove_4"},
+			{"id": "mangrove_l1", "t": "lantern", "p": Vector2(-5.6, 0.4)},
+			{"id": "mangrove_l2", "t": "lantern", "p": Vector2(-16.8, 6.8)},
+			{"id": "mangrove_l3", "t": "lantern", "p": Vector2(17.4, 5.8)},
+			{"id": "mangrove_nest", "t": "chest", "p": Vector2(14.4, -16.4), "model": "it_nestbox", "needs_lit": ["mangrove_l1", "mangrove_l2", "mangrove_l3"],
+				"locked": "A nest as big as a bath, up on four sticks, with one blue egg in it and something underneath that is not an egg. Every time she reaches out, a heron clears its throat somewhere behind her. It does not care for being visited in the dark.",
+				"loot": {"brass": 300, "glass": 12}, "relic": "spyglass", "open_text": "With the lamps lit the heron can see who it is, and that seems to be all it wanted. It stands up, very politely, and steps to one side. Under the egg is the other half of the telescope."},
+			{"t": "salvage", "p": Vector2(-3.6, 14.4)}, {"t": "salvage", "p": Vector2(3.6, 14.0)}, {"t": "salvage", "p": Vector2(-8.0, 0.4)}, {"t": "salvage", "p": Vector2(6.0, 4.6)}, {"t": "salvage", "p": Vector2(-17.6, 1.6)},
+			{"t": "salvage", "p": Vector2(22.6, 3.0)}, {"t": "salvage", "p": Vector2(-13.0, -16.6)}, {"t": "salvage", "p": Vector2(18.6, -12.6)}, {"t": "salvage", "p": Vector2(-17.6, -13.0)},
+			{"t": "gather", "p": Vector2(-23.0, 6.8), "model": "wild_spearcrab"}, {"t": "gather", "p": Vector2(12.4, -17.0), "model": "wild_spearcrab"},
+			{"t": "fish", "p": Vector2(-2.6, 17.4), "face": Vector2(0, 1)},
+		],
+		"hazards": [
+			{"k": "crab", "pts": [Vector2(-5.0, 3.0), Vector2(-1.6, 5.4), Vector2(4.6, 3.6)]},
+			{"k": "pipecroc", "pts": [Vector2(-16.0, 2.6), Vector2(-19.6, 6.0)]},
+			{"k": "crab", "pts": [Vector2(16.4, 1.0), Vector2(20.0, 5.4)]},
+			{"k": "pipecroc", "pts": [Vector2(-18.0, -14.4), Vector2(-12.4, -14.0)]},
+		],
+		"random": {"glass": [[-1.6, 13.4], [5.6, 14.8], [-7.6, 4.2], [8.0, 4.0], [-21.4, 2.0], [19.0, 7.0], [-15.0, -11.6], [17.6, -16.6], [-11.6, -16.4], [20.6, -13.4]], "glass_n": 7,
+			"dig": [[-5.6, 15.6], [2.8, 6.0], [-16.6, 5.0], [16.0, 4.4], [-14.0, -12.4], [15.0, -12.6]], "dig_n": 4},
+	},
 }
 
 # what the girl reads (the journal keeps every one she finds)
 const NOTES := {
+	"mangrove_1": {"title": "Rules of the Lookout", "text": "1. Do not lean on the rail. 2. Do not feed the crocodile. 3. If the crocodile begins to play, do not dance, it only encourages him. 4. Write down everything you see. 5. EVERYTHING, Bertram."},
+	"mangrove_2": {"title": "Bertram's Notebook", "text": "Tuesday. Mud. Wednesday. Mud, and a heron. Thursday. A light out at sea where there is no rock for it to stand on. I looked at it through the glass for an hour and I could not find what was holding it up. Friday. I have not written anything for Friday. I do not remember Friday."},
+	"mangrove_3": {"title": "A Letter in a Rum Bottle", "text": "The big tree on the point was the first of all of them. My grandmother tied her boat to it. When we came down this morning it had gone, and there were footprints, and they were roots. It has taken the boat. It is walking towards that light."},
+	"mangrove_4": {"title": "Carved on a Plank", "text": "It is not angry. It is dreaming, and something has got into the dream. It cannot be hurried and it cannot be stopped, but it will not step over a net, and it is careful of the heron."},
+	"theatre_1": {"title": "A Playbill", "text": "TONIGHT, weather permitting, THE PEARL PLAYERS present THE LAMP AT THE END OF THE WORLD, a tragedy in three acts, with a Very Large Sea Monster (Mr Pym). Bring a cushion. Bring a second cushion for act three."},
+	"theatre_2": {"title": "The Prompter's Book", "text": "ACT THREE. The lamp goes out. The stage is quite dark. PYM: Who is there? (He waits. Nobody is there.) And against the line, in pencil, very small: tonight somebody answered."},
+	"theatre_3": {"title": "A Letter, Not Posted", "text": "Dear Ma, we have a new patron. He sits right at the back every night and never claps. You cannot see him, only his two eyes, like lamps a long way off. He has asked Mr Pym to come and play for him in private. It is very good money. The rest of us are to go along and be the crabs."},
+	"theatre_4": {"title": "Cut into the Back of the Shell", "text": "HE IS NOT CRYING. THAT IS THE MASK. Lower down, in a hurry: you cannot touch him while the crabs are dancing. Stop the dance. Then the mask comes off, and it is only old Pym."},
+	"winter_1": {"title": "The Station Log, first page", "text": "Wind north, force six. Ice on everything, including the porridge. Flags up as ordered: white for KEEP OFF, blue for I SEE YOU, yellow for WE HAVE JAM. In eleven winters nobody has ever answered the yellow one."},
+	"winter_2": {"title": "The Station Log, a later page", "text": "There is a light on the ice to the north that was not there last winter. It does not flicker. The whales have been going to look at it. They pass in the evening, very slowly, one behind another. They do not come back past."},
+	"winter_3": {"title": "The Station Log, the last page", "text": "One came back tonight. Somebody has bolted a jaw of iron on her, and hung her with chains, and hung the chains with lamps, and every lamp is dead. She went by so close that the cups rang. I am going to find out who does that to a whale. Feed the seal. He likes jam. - H."},
+	"winter_4": {"title": "Scratched on the Ice", "text": "Three lines, cut with a boat hook, and the ice has nearly healed over them. IT IS NOT HER. IT IS WHAT SHE IS CARRYING. BREAK THE ICE OFF HER BACK AND SHE WILL REMEMBER WHICH WAY IS DOWN."},
 	"town_1": {"title": "Pencil Marks on a Door Frame", "text": "Nine lines, one over the other, each with a name and a date. ILSE. ILSE. TOM. ILSE. TOM. The last one is higher than the girl, and beside it in a different hand: Tom says he is taller than the lamp now. He is not. We measured."},
 	"town_2": {"title": "The Bell-Ringer's Slate", "text": "I ring it for the boats, and I ring it for the hour, and I ring it when he lights the lamp, so that everybody may look up. Tonight there are two lamps. One is ours, on the hill. The other is out at sea, just the same height and just the same colour. I have rung the bell. I do not know which one they are looking at."},
 	"town_3": {"title": "Round the Foot of the Statue", "text": "Two hundred and eleven names, cut very neatly. Under them: THEY ROWED TOWARDS A LIGHT AND IT WAS NOT MINE. Then a space, as if somebody had meant to go on. Then one more name, so small that she has to feel for it with her finger. It only says: Keeper."},
@@ -769,6 +956,56 @@ const NOTES := {
 	"storm_4": {"title": "The Keeper's Hand, on an Old Oar", "text": "Got back on the eleventh day. No light, no C., no house to speak of. A boat gone. I sat on the step until it was dark and then I sat there in the dark. If you are reading this, C., I came as fast as the wind would let me. I am going to find a smaller rock. I will leave the lamp on. - K."},
 }
 
+# where the pieces of the last two chapters are solid: [x, z, radius] for each round block, z towards the front of the piece;
+# or box = half its width and half its depth
+const SOLID := {
+	"winter_cabin": {"box": Vector2(2.35, 2.95), "more": [[1.38, 3.75, 0.35], [-0.72, 3.75, 0.35]]},
+	"ice_cave": {"more": [[-2.1, 0.7, 0.8], [2.1, 0.7, 0.8], [-1.8, -0.6, 0.9], [1.8, -0.6, 0.9], [0.0, -1.0, 1.3], [0.0, 0.4, 1.0], [0.0, 1.3, 1.0]]},
+	"sledge": {"more": [[0.0, -0.7, 0.55], [0.0, 0.0, 0.55], [0.0, 0.7, 0.55]]},
+	"sextant": {"more": [[-0.55, 0.0, 0.5], [0.0, 0.0, 0.5], [0.55, 0.0, 0.5]]},
+	"signal_mast": {"more": [[0.0, 0.0, 0.42]]},
+	"redberry": {"more": [[0.0, 0.0, 0.42]]},
+	"crystals_ice": {"more": [[0.0, 0.0, 1.05]]},
+	"rope_fence": {"line": 0.22},
+	"mangrove": {"more": [[0.0, 0.0, 1.0]]},
+	"lookout": {"more": [[0.0, -1.0, 1.7], [-1.0, 0.4, 1.7], [1.0, 0.4, 1.7], [0.0, 0.8, 1.7], [0.0, 0.0, 2.2]]},
+	"reeds": {"more": [[0.0, 0.0, 0.7]]},
+	"shell_stage": {"more": [[0.0, 0.0, 3.35], [-2.6, -2.2, 1.6], [2.6, -2.2, 1.6], [0.0, -2.8, 1.8]], "arcs": [[4.75, 11.0, 73.0, 0.42], [6.15, 11.0, 73.0, 0.42]]},
+	"wave_banner": {"more": [[0.0, 0.0, 0.4]]},
+	"stage_props": {"more": [[-1.3, 0.0, 0.4], [-0.65, 0.0, 0.4], [0.0, 0.0, 0.4], [0.65, 0.0, 0.4], [1.3, 0.0, 0.4], [0.45, 0.85, 0.6]]},
+}
+
+static func solids(pc: Dictionary) -> Array:
+	var q: Dictionary = SOLID.get(str(pc.k), {})
+	var out: Array = []
+	if q.is_empty():
+		return out
+	var s: float = pc.get("s", 1.0)
+	var rot := deg_to_rad(float(pc.get("rot", 0.0)))
+	var at := Vector2(pc.p.x, pc.p.z)
+	var local: Array = q.get("more", []).duplicate()
+	if q.has("box"):
+		var b: Vector2 = q.box
+		var nx := maxi(2, int(ceil(b.x * 2.0 / 0.85)))
+		var nz := maxi(2, int(ceil(b.y * 2.0 / 0.85)))
+		for i in nx:
+			for j in nz:
+				local.append([(float(i) / (nx - 1) - 0.5) * (b.x * 2.0 - 1.0), (float(j) / (nz - 1) - 0.5) * (b.y * 2.0 - 1.0), 0.5])
+	if q.has("line"):
+		var n := int(float(pc.get("len", 3.0)) / 0.5) + 1
+		for i in n:
+			local.append([(float(i) / maxi(1, n - 1) - 0.5) * float(pc.get("len", 3.0)), 0.0, float(q.line)])
+	# arcs = [radius, from, to (degrees either side of the front), half thickness]
+	for c in q.get("arcs", []):
+		var m := int(deg_to_rad(float(c[2]) - float(c[1])) * float(c[0]) / 0.5) + 1
+		for i in m + 1:
+			var g := deg_to_rad(lerpf(float(c[1]), float(c[2]), float(i) / m))
+			local.append([sin(g) * float(c[0]), cos(g) * float(c[0]), float(c[3])])
+			local.append([-sin(g) * float(c[0]), cos(g) * float(c[0]), float(c[3])])
+	for l in local:
+		out.append([at + Vector2(l[0], l[1]).rotated(-rot) * s, float(l[2]) * s])
+	return out
+
 const RELICS := {
 	"clapper": {"name": "Coral Clapper", "desc": "Fog Bells stun for 0.2s longer.", "woken": "Fog Bells stun for 0.4s longer.", "icon": "bell_2"},
 	"compass": {"name": "Marigold's Compass", "desc": "Boat trips last 45 seconds longer.", "woken": "Boat trips last 90 seconds longer.", "icon": "prop_gauge"},
@@ -780,6 +1017,9 @@ const RELICS := {
 	"windrose": {"name": "Wind Rose", "desc": "Everything that flies is 10% slower.", "woken": "Everything that flies is 20% slower.", "icon": "prop_gauge"},
 	"firstlamp": {"name": "The First Lamp", "desc": "Beacon Lamps and Prism Towers burn 12% hotter.", "woken": "Beacon Lamps and Prism Towers burn 24% hotter.", "icon": "prop_lantern"},
 	"tongue": {"name": "The Bell's Tongue", "desc": "Fog Bells hit 40% harder, and the drowned bell hurries things for only half as long.", "woken": "Fog Bells hit 80% harder, and nothing hurries for the drowned bell any more.", "icon": "bell_3"},
+	"pearl": {"name": "The Prompter's Pearl", "desc": "Creatures and raiders pay 8% more brass.", "woken": "Creatures and raiders pay 16% more brass.", "icon": "it_glass"},
+	"spyglass": {"name": "The Other Half", "desc": "Storm Watchtowers reach 12% further.", "woken": "Storm Watchtowers reach 25% further.", "icon": "prop_gauge"},
+	"flags": {"name": "The Station Flags", "desc": "Everybody sees trouble coming: all defences reach 5% further.", "woken": "Everybody sees trouble coming: all defences reach 10% further.", "icon": "prop_sign"},
 	"keystone": {"name": "The Keystone", "desc": "The lighthouse has 5 more Light.", "woken": "The lighthouse has 10 more Light.", "icon": "lighthouse_4"},
 }
 

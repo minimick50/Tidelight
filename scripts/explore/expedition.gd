@@ -17,6 +17,8 @@ const SEA_COLOURS := {
 	"misty": {"deep": Color(0.03, 0.17, 0.21), "mid": Color(0.06, 0.28, 0.32), "shallow": Color(0.13, 0.42, 0.43), "bright": Color(0.30, 0.58, 0.55), "clearness": 0.8},
 	"ruin": {"deep": Color(0.02, 0.24, 0.29), "mid": Color(0.03, 0.38, 0.40), "shallow": Color(0.08, 0.56, 0.52), "bright": Color(0.30, 0.76, 0.66)},
 	"north": {"deep": Color(0.02, 0.22, 0.32), "mid": Color(0.03, 0.38, 0.46), "shallow": Color(0.08, 0.58, 0.60), "bright": Color(0.36, 0.84, 0.80)},
+	"swamp": {"deep": Color(0.03, 0.15, 0.14), "mid": Color(0.06, 0.26, 0.22), "shallow": Color(0.16, 0.42, 0.32), "bright": Color(0.42, 0.64, 0.42), "clearness": 0.75},
+	"ice": {"deep": Color(0.03, 0.20, 0.32), "mid": Color(0.07, 0.36, 0.48), "shallow": Color(0.22, 0.60, 0.68), "bright": Color(0.62, 0.88, 0.92)},
 	"drowned": {"deep": Color(0.02, 0.10, 0.14), "mid": Color(0.04, 0.18, 0.23), "shallow": Color(0.08, 0.30, 0.33), "bright": Color(0.18, 0.44, 0.44), "clearness": 0.7},
 }
 
@@ -71,6 +73,7 @@ var knock := Vector3.ZERO
 var gust_t := 8.0               # until the next gust, on an island that has them
 var gusting := 0.0
 var streaks: CPUParticles3D
+var snowfall: CPUParticles3D
 var t := 0.0
 var warned := 0
 var rng := RandomNumberGenerator.new()
@@ -147,6 +150,7 @@ func start(g, level_id: String) -> void:
 func _exit_tree() -> void:
 	if is_queued_for_deletion():
 		RenderingServer.global_shader_parameter_set("g_under", 0.0)
+		RenderingServer.global_shader_parameter_set("g_snow", 0.0)
 
 func paused() -> bool:
 	return busy or ended or hud.has_dialog() or get_tree().paused
@@ -154,8 +158,12 @@ func paused() -> bool:
 func _environment() -> void:
 	sky = World.make_sky(self)
 	RenderingServer.global_shader_parameter_set("g_under", 1.0 if under else 0.0)
+	RenderingServer.global_shader_parameter_set("g_snow", float(def.get("snow", 0.0)))
 	if under:
 		return
+	if def.has("snow"):
+		snowfall = NightSky.snowfall()
+		add_child(snowfall)
 	sea = Sea.new()
 	add_child(sea)
 	sea.setup("lvl_" + id, SEA_COLOURS.get(def.palette, {}))
@@ -299,6 +307,8 @@ func _ground() -> void:
 				var b2: Vector2 = pc.top
 				for i in 6:
 					blocks.append([a2.lerp(b2, float(i) / 7.0), 0.35])
+	for pc in def.pieces:
+		blocks.append_array(Levels.solids(pc))
 	for b in def.get("blocks", []):
 		blocks.append([Vector2(b[0], b[1]), float(b[2])])
 	if def.has("under"):
@@ -322,6 +332,8 @@ func _props() -> void:
 			if pn:
 				(pn as Node3D).visible = false
 		add_child(m)
+		if q.get("alive", false):
+			ModelLib.set_all(m, "rim", 1.0)
 		if q.get("dim", false):
 			# only stone, for now
 			ModelLib.set_all(m, "glow_boost", 0.0)
@@ -534,7 +546,7 @@ func _items() -> void:
 const MODELS := {"salvage": "it_salvage", "glass": "it_glass", "dig": "it_dig", "chart": "it_chart", "note": "it_bottle",
 	"key": "it_key", "chest": "it_chest", "lantern": "it_lantern", "gather": "wild_urchin", "turn": "it_turntable"}
 const VERBS := {"salvage": "Search", "glass": "Pick up", "dig": "Dig", "fish": "Fish", "chart": "Take", "note": "Read",
-	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn"}
+	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn", "look": "Look through"}
 
 func _spawn(e: Dictionary) -> void:
 	var p2: Vector2 = e.p
@@ -928,11 +940,36 @@ func interact(it: Dictionary) -> void:
 			_befriend(it)
 		"turn":
 			beams.turn(it)
+		"look":
+			_look_through(it)
 		"event":
 			if float(it.dur) > 0.0:
 				_begin(it, float(it.dur), "")
 			else:
 				it.cb.call(it)
+
+# the telescope: it shows where everything worth digging for on this island is
+func _look_through(it: Dictionary) -> void:
+	var n := 0
+	for e in items:
+		if e.t in ["dig", "salvage", "glass"] and not e.has("spotted"):
+			e["spotted"] = true
+			var s := Sprite3D.new()
+			s.texture = Fx.soft_tex()
+			s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			s.modulate = Color(1.0, 0.86, 0.5, 0.9)
+			s.pixel_size = 0.011
+			s.no_depth_test = true
+			s.shaded = false
+			s.position = Vector3(0, 1.1, 0)
+			(e.node as Node3D).add_child(s)
+			n += 1
+	Audio.sfx("page")
+	fx.sparks((it.node as Node3D).position + Vector3(0, 1.4, 0), Color(1.0, 0.86, 0.5))
+	if n > 0:
+		ui.say("She looks all round, slowly. There are %d things out there somebody has dropped. She puts a finger on each of them." % n, 4.0)
+	else:
+		ui.say("Mud. A heron. A crocodile, pretending to be mud. And a long way out, one light that does not flicker.", 4.0)
 
 func _face(p: Vector3) -> void:
 	var d := p - girl.position
@@ -1372,6 +1409,8 @@ func _physics_process(delta: float) -> void:
 	lamp_light.omni_range = 6.5 if raising else 4.0
 	if def.has("gusts"):
 		_wind(delta)
+	if snowfall:
+		snowfall.position = cam.target + Vector3(-1.5, 12.0, 0.0)
 	# moving
 	var mv := Vector3.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):

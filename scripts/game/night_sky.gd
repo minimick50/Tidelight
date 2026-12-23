@@ -99,6 +99,40 @@ func _make_streaks() -> void:
 	streaks = wind_streaks(90)
 	add_child(streaks)
 
+# slow, soft snow, drifting down round wherever the camera looks
+static func snowfall(n := 260) -> CPUParticles3D:
+	var s := CPUParticles3D.new()
+	s.amount = n
+	s.lifetime = 7.0
+	s.preprocess = 7.0
+	s.local_coords = false
+	s.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	s.emission_box_extents = Vector3(24, 1.0, 20)
+	s.direction = Vector3(0.35, -1, 0.1)
+	s.spread = 14.0
+	s.initial_velocity_min = 1.5
+	s.initial_velocity_max = 2.6
+	s.gravity = Vector3.ZERO
+	s.scale_amount_min = 0.5
+	s.scale_amount_max = 1.25
+	var q := QuadMesh.new()
+	q.size = Vector2(0.15, 0.15)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Fx.soft_tex()
+	m.albedo_color = Color(0.95, 0.97, 1.0, 0.85)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	s.mesh = q
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.12, 0.8, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	s.color_ramp = g
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return s
+
 static func wind_streaks(n: int) -> CPUParticles3D:
 	var s := CPUParticles3D.new()
 	s.amount = n

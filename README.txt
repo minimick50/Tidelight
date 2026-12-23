@@ -31,6 +31,18 @@ New in chapters 5 and 6
   - Snow at home, two tides in one night, four new pets, eight new relics, ten more inventions, sixteen more letters,
     fifteen more creatures with names, thirteen more visits from Old Wen, and three new pieces of music.
 
+Exploring, filled out
+  - Every island has a hidden place to go into: a singing cave, a ship's hold, Osk's kitchen, a drowned schoolroom, the root cellar
+    under the pear tree, and more. The islands you have already been to have them too.
+  - In every one there is a puzzle: tunes to play back, pumps to work, stone fish to turn, a pair of scales, a lock with pictures
+    on, things to find and carry home. Everything you need to know is written down somewhere, or can be heard.
+  - The chest in there holds a map with a cross on it, and the cross is on another island. What is buried there is good for something:
+    boots that walk faster, a whistle for the seal, more Light.
+  - Things glint in the water close to the shore. Send the seal.
+  - Ninety-five sights to draw. A small pencil shows where. They go into the Sketchbook (Journal, Sketches), and enough of them
+    bring presents, and in the end a third boat trip every day.
+  - M on a trip opens the map of the island, with you on it. There is more daylight for a trip than there was.
+
 Every place its own
   - Every island has colours, light and weather of its own: the Moon Well is always just after moonrise, the Pear Tree is deep in
     October, petals blow through the Pearl Theatre, embers over the Raiders' Cove, fireflies in the mangroves.
@@ -192,7 +204,7 @@ Controls
   B                 hold the lighthouse beam yourself (night, from the fourth lighthouse)
   C                 call the serpent (night, once she is free)
   J                 journal
-  On an island      WASD or click to walk, E to use things, hold Q or right mouse to raise the lantern
+  On an island      WASD or click to walk, E to use things, M for the map, hold Q or right mouse to raise the lantern
   Esc               menu
   F12               screenshot (saved in %APPDATA%\Godot\app_userdata\Tidelight\screenshots)
 

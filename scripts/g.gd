@@ -297,7 +297,7 @@ func pets_known() -> Array:
 
 # how many times the boat can go out in a day
 func trips_per_day() -> int:
-	return 2 if bool(state.get("hut", false)) else 1
+	return (2 if bool(state.get("hut", false)) else 1) + (1 if Places.kit("third") else 0)
 
 func has_relic(r: String) -> bool:
 	return r in state.get("relics", [])

@@ -128,7 +128,9 @@ func use(it: Dictionary) -> void:
 		_lift(it)
 		return
 	if solved:
-		ex.ui.say("That is all done.", 2.0)
+		# the ones that sound can be played for as long as she likes
+		if it.role == "key" and not playing:
+			_sound(it)
 		return
 	if it.role == "hear":
 		_play_it()
@@ -316,23 +318,23 @@ func _rays() -> void:
 	if not q.get("rays", false):
 		return
 	for e in keys:
-		var a := _place(e) + Vector3(0, 1.45, 0)
+		var a := _place(e) + Vector3(0, 1.16, 0)
 		var y := TAU / float(q.turns) * int(e.dir) + deg_to_rad(float(q.base))
 		var d := Vector3(sin(y), 0, cos(y))
 		var far := 1.1
 		for o in keys:
 			if o != e:
-				var v := _place(o) + Vector3(0, 1.45, 0) - a
+				var v := _place(o) + Vector3(0, 1.16, 0) - a
 				if v.normalized().dot(d) > 0.96:
 					far = v.length()
 		var m := MeshInstance3D.new()
 		var c := CylinderMesh.new()
-		c.top_radius = 0.035
-		c.bottom_radius = 0.035
+		c.top_radius = 0.028
+		c.bottom_radius = 0.028
 		c.height = far
 		c.radial_segments = 6
 		m.mesh = c
-		m.material_override = Fx.glow_mat(Color(1.0, 0.82, 0.48), 3.2 if far > 1.5 else 1.4)
+		m.material_override = Fx.glow_mat(Color(1.0, 0.82, 0.48), 2.0 if far > 1.5 else 1.0)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.position = a + d * far * 0.5
 		m.rotation = Vector3(PI * 0.5, y, 0)
@@ -368,7 +370,9 @@ func _plates(delta: float) -> void:
 			e["down"] = on
 			var top := _part(e, "top")
 			if top:
-				ex.create_tween().tween_property(top, "position:y", -0.10 if on else 0.0, 0.2)
+				if not top.has_meta("up"):
+					top.set_meta("up", top.position.y)
+				ex.create_tween().tween_property(top, "position:y", float(top.get_meta("up")) - (0.07 if on else 0.0), 0.2)
 			Audio.sfx("stone", 0.45 if on else 0.25)
 			if on and by_seal and not by_girl:
 				ex.ui.say(str(q.one), 3.5)
@@ -474,6 +478,20 @@ func _fire(k: float) -> void:
 		ex.add_child(l)
 	l.omni_range = 3.0 + 6.0 * k
 	l.light_energy = 3.4 * k
+	# what can be seen of it through the door of the stove
+	var glow: MeshInstance3D = ex.get_node_or_null("embers")
+	if glow == null:
+		glow = MeshInstance3D.new()
+		glow.name = "embers"
+		var b := SphereMesh.new()
+		b.radius = 0.17
+		b.height = 0.30
+		glow.mesh = b
+		glow.material_override = Fx.glow_mat(Color(1.0, 0.58, 0.22), 4.0)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.position = Vector3(Places.ROOM.x + q.fire.x + 0.03, Places.FLOOR + 0.46, Places.ROOM.y + q.fire.z - 0.13)
+		ex.add_child(glow)
+	glow.scale = Vector3(0.9, 0.9, 0.5) * (0.4 + 0.6 * k)
 
 # ---------- the scales ----------
 func _weigh(it: Dictionary) -> void:
@@ -549,6 +567,7 @@ func solve(wait: float) -> void:
 		Audio.sfx("clatter", 0.6)
 		ex.create_tween().tween_property(gate, "position:y", Places.FLOOR + float(q.gate.up), 1.6).set_trans(Tween.TRANS_SINE)
 	_rays()
+	_leave_be()
 	var bx = _box()
 	if bx != null:
 		var p := _place(bx)
@@ -560,6 +579,17 @@ func solve(wait: float) -> void:
 	ex.ui.add_find("Worked it out", UI.GOLD)
 	ex.ui.say(str(q.done), 5.0)
 
+# nothing more to be done with any of it, except to play on what sounds
+func _leave_be() -> void:
+	if q.k == "tune" and not q.get("lit", false):
+		return
+	for e in keys + things:
+		ex.items.erase(e)
+		if e.has("label"):
+			(e.label as Label3D).visible = false
+		if ex.prompt_item != null and is_same(ex.prompt_item, e):
+			ex.prompt_item = null
+
 func _again() -> void:
 	for i in 3:
 		await ex.get_tree().create_timer(0.22).timeout
@@ -569,15 +599,12 @@ func _again() -> void:
 
 # how it looks when she comes back another day
 func _as_solved() -> void:
+	_leave_be()
 	if sheet:
 		sheet.position.y = Places.FLOOR - 0.12
 	if gate:
 		gate.position.y = Places.FLOOR + float(q.gate.up)
 	_rays()
-	for e in keys:
-		e["verb"] = "Look at it"
-		if q.k == "pump":
-			e["did"] = true
 	if q.k == "bring":
 		for t in things:
 			var k = null

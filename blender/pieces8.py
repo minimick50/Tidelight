@@ -568,6 +568,26 @@ def pl_cave():
 	out("pl_cave", 0.5, 1.0)
 
 
+@item("pl_mouth")
+def pl_mouth():
+	"""the open mouth of the stone face on the Quiet Reef: two lips, eight teeth, and the dark"""
+	p = start(35)
+	gd = [[V(math.cos(math.radians(a)) * 0.80 * k, -0.42 + 0.62 * math.sin(math.radians(a)) * k + 0.3 * (1 - k), max(0.03, math.sin(math.radians(a)) * 1.02 * k + 0.03)) for a in range(0, 181, 12)] for k in (1.05, 0.75, 0.4, 0.03)]
+	lay(p, "coal", gd, smooth=False, out=lambda q: V(0, -1, 0.8))
+	box(p, "coal", (1.5, 0.8, 0.02), (0, -0.15, 0.03), bevel=0.0)
+	pts = [V(math.cos(math.radians(a)) * 0.92, -0.42 + 0.62 * math.sin(math.radians(a)), math.sin(math.radians(a)) * 1.12) for a in range(-4, 185, 9)]
+	tube(p, "ruin_pale", pts, [0.15 + 0.05 * math.sin(math.pi * i / (len(pts) - 1)) for i in range(len(pts))], n=9, tint=1.05)
+	tube(p, "ruin_pale", [V(-0.95, -0.52, 0.02), V(-0.4, -0.72, 0.05), V(0.4, -0.72, 0.05), V(0.95, -0.52, 0.02)], [0.13, 0.15, 0.15, 0.13], n=9, tint=0.95)
+	for k in range(5):
+		a = math.radians(36 + 27 * k)
+		q = V(math.cos(a) * 0.74, -0.44 + 0.62 * math.sin(a), math.sin(a) * 0.98)
+		box(p, "ruin_pale", (0.20, 0.13, 0.26), q, (-28, math.degrees(a) - 90, 0), bevel=0.04, tint=1.3)
+	for x in (-0.60, 0.60):
+		box(p, "ruin_pale", (0.20, 0.13, 0.20), (x, -0.58, 0.14), (0, 0, 14 * (1 if x < 0 else -1)), bevel=0.04, tint=1.3)
+	sphere(p, "leaf_green", 0.12, (-0.98, -0.45, 0.30), scale=(1, 1, 0.6), seg=9, rings=6, bump=0.3)
+	out("pl_mouth", 0.4, 0.6)
+
+
 @item("pl_steps")
 def pl_steps():
 	"""a way down: a kerb of old stone round a hole, with steps going into the dark"""

@@ -94,6 +94,9 @@ func _cam() -> Cam3D:
 	var ex = _ex()
 	return ex.cam if ex else main.game.rig
 
+var owns: Array = []
+var extra := {}
+
 func _parse(s: String):
 	if s.is_valid_int():
 		return int(s)
@@ -261,6 +264,64 @@ func _step(key: String, val: String) -> void:
 			else:
 				game.world.set_tide(World.LOW_TIDE if val == "low" else World.HIGH_TIDE, true)
 			await _run_for(0.2)
+		"do":
+			# what comes of using something, straight away: do=reef_s1 draws it, do=reef_box opens it, do=x_reef digs
+			var exd = _ex()
+			for it in exd.items.duplicate():
+				if str(it.get("id", "")) == val:
+					exd.girl.position = (it.node as Node3D).position + Vector3(0, 0, 0.8)
+					exd.cam.snap()
+					match str(it.t):
+						"sight":
+							exd._draw_it(it)
+						"xmark":
+							exd._dig_up(it)
+						"chest":
+							exd._open(it)
+			await _frames(4)
+		"solve":
+			# the next so many steps of the puzzle of the place, one after another: solve=3, or solve=99 for all of it
+			var pz: Puzzle = _ex().puzzle
+			for i in int(val):
+				var it = pz.next()
+				if it == null:
+					break
+				if it.has("stand"):
+					_ex().girl.position = it.stand
+				elif pz.q.k == "pump":
+					pz.did(it)
+				else:
+					it["room"] = true
+					pz.use(it)
+				await _run_for(0.7)
+		"drawn":
+			# as if she had been all over these islands: drawn=reef,wreck; dug=reef digs up what the map from there leads to
+			for lid in (Levels.known() if val == "all" else Array(a)):
+				if not G.state.levels.has(lid):
+					G.state.levels[lid] = {"done": [], "visits": 1}
+				for it in Places.def(lid).items:
+					if it.has("id") and it.t != "xmark" and not it.id in G.state.levels[lid].done:
+						G.state.levels[lid].done.append(it.id)
+		"owns":
+			# the maps she has when she goes ashore next: owns=gulls puts the cross on the Quiet Reef
+			owns = Array(a)
+		"dug":
+			for src in a:
+				var on := str(Places.TREASURE[src].isle)
+				if not G.state.levels.has(on):
+					G.state.levels[on] = {"done": [], "visits": 1}
+				G.state.levels[on].done.append("x_" + src)
+		"bare":
+			# nobody there, and nothing in the air to say what can be done: for the pictures in the sketchbook
+			var ex = _ex()
+			for e in ex.items:
+				for c in (e.node as Node3D).get_children():
+					if c is Sprite3D or c is Label3D:
+						c.visible = false
+			for who in [ex.girl, ex.seal]:
+				who.body.visible = false
+				who.shadow.visible = false
+			ex.lamp.visible = false
 		"lit":
 			var ex = _ex()
 			for it in ex.items:
@@ -573,6 +634,10 @@ func _start_night() -> void:
 func _isle(lid: String, day: int) -> void:
 	_state(day if day > 0 else maxi(int(Levels.DEFS[lid].from_day), 3) + 1, true)
 	G.state.explored.erase(lid)
+	for src in owns:
+		G.state.levels[src] = {"done": [src + "_box"], "visits": 1}
+	for l in extra:
+		G.state.levels[l] = extra[l]
 	await _begin()
 	var game: Game = main.game
 	Engine.time_scale = 6.0

@@ -168,6 +168,17 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
   With every favour done they come to supper on the next morning of the Long Watch (scene "table", `supper` in the state). The pictures: pieces7.py `long_table` with everybody stood round it by `who`.
 - Every island has colours, light, something in the air and music of its own: scripts/explore/looks.gd (LOOK, DRIFT, TUNE). Everything green takes the island's `tone` through the global shader value
   g_tone (land3d and plant3d), at run time: no island has to be built again for a new colour. Home has none (g_tone 0). The pictures on the Chart are taken in the game; after changing a LOOK, take that one again.
+- What there is on the islands besides the ground: scripts/explore/places.gd (class Places). WHAT has, for each island, a hidden room (its door, lamps, what is solid), a puzzle, the chest in it, a few
+  things lying about, and five sights to draw; TREASURE has what the map in each chest leads to (one cross on every island); NOTES the notes in the rooms; PRIZES what so many drawings bring.
+  `Places.def(lid)` is Levels.DEFS with all of that put in, and is what a trip is played on. The island models are built from Levels alone: nothing in places.gd needs an island building again.
+  Rooms are models of their own (`room_<isle>`, blender/rooms.py), stand at ROOM off the edge of the map and are only drawn while she is in one; the clock runs at a third of its speed in there.
+- The puzzles: scripts/explore/puzzle.gd, eight kinds (tune, face, pump, post, bring, lever, weigh; the head of the file says what each needs). Their pieces: blender/pieces8.py; named parts (arm, drum,
+  flame, top, beam, pan_l, pan_r) are moved by the game. `next()` says what has to be used next: the seal hints with it after three mistakes, and `--test-explore=<isle>` solves every puzzle with it.
+- The seal: `_sunk` and `_send_seal` in expedition.gd (things on the bottom, close in), `seal_post` (told to stay on a plate). `carrying` is what she has in her arms; E with nothing near puts it down.
+- What treasure is good for: `Places.kit("boots")` and so on, asked where it matters in expedition.gd. Nothing new is kept in the state: all of it follows from the `done` lists of the islands.
+- The sketchbook: Journal, Sketches. The drawings are art/sketch/<id>.webp. After changing a sight: `python3 tools/sketches.py steps <isle>` gives the shooter steps, then `tools/sketches.py draw <pictures>`.
+- `levelcheck.tscn -- --places` checks that everything in places.gd can be reached (nothing is written for Blender then). The shooter: `door` goes in, `do=<id>` draws, opens or digs at once,
+  `drawn=reef,wreck` and `dug=reef` fill the book, `bare` takes everybody and every mark out of the picture.
 - Fishing: scripts/game/catch.gd. FISH has the two dozen kinds (from which day, at which tide, how big, what they pay, and a few numbers their drawing is made of); PRIZES comes with 6, 12, 18
   and 24 kinds; G.state.catch keeps how many and the biggest. The Journal shows them under Pets & Fish. Test: `--test-catch` (SHOT_DIR set: a sheet of all the drawings).
 - "The story so far" (Menu, by day) tells any scene again that has been told: Cutscene.TOLD and told_by(day). chaptertest.gd checks that every scene can really be SEEN (size, picture, Skip on

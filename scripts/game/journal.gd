@@ -37,7 +37,7 @@ static func sections() -> Array:
 		{"id": "creatures", "title": "Creatures", "icon": "beasts", "col": Color(0.35, 0.28, 0.40), "build": func(b: Journal): return b._creatures()},
 		{"id": "pets", "title": "Pets & Fish", "icon": "pets", "col": Color(0.69, 0.35, 0.27), "build": func(b: Journal): return b._pets()},
 		{"id": "people", "title": "People", "icon": "people", "col": Color(0.60, 0.42, 0.24), "build": func(b: Journal): return b._people()},
-		{"id": "sketches", "title": "Sketchbook", "icon": "sketch", "col": Color(0.62, 0.38, 0.30), "build": func(b: Journal): return b._sketches()},
+		{"id": "sketches", "title": "Sketches", "icon": "sketch", "col": Color(0.62, 0.38, 0.30), "build": func(b: Journal): return b._sketches()},
 		{"id": "islands", "title": "Islands", "icon": "isles", "col": Color(0.25, 0.47, 0.33), "build": func(b: Journal): return b._islands()},
 		{"id": "nights", "title": "Nights", "icon": "nights", "col": Color(0.21, 0.32, 0.47), "build": func(b: Journal): return b._nights()},
 		{"id": "asks", "title": "Requests", "icon": "asks", "col": Color(0.52, 0.22, 0.19), "build": func(b: Journal): return b._asks()},
@@ -2203,7 +2203,7 @@ func _sketch_page(page: Control, lid: String) -> void:
 		var w := TEXT.x - x
 		if own:
 			var yy := put_text(page, str(s[4]), Vector2(x, y), w, one_line(str(s[4]), "Cinzel", 20, w), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
-			put_hand(page, str(s[5]), Vector2(x, yy), w, _fit(str(s[5]), "girl", w, y + ph + 6.0 - yy, 24.0, 1.08), {"hand": "girl", "lead": 1.08})
+			put_hand(page, str(s[5]), Vector2(x, yy), w, _fit(str(s[5]), "girl", w, y + ph + 5.0 - yy, 24.0, 1.08, 16.0), {"hand": "girl", "lead": 1.08})
 		else:
 			put_text(page, "Not drawn yet", Vector2(x, y + 6), w, 20, {"font": "Cinzel", "col": Color(BROWN, 0.75)})
 			put_hand(page, "Inside the hidden place." if s.size() > 6 else "Somewhere on the island.", Vector2(x, y + 36), w, 24.0, {"lead": 1.12, "col": Color(UI.INK, 0.7)})
@@ -2620,9 +2620,9 @@ func _asked_page(page: Control, from: int, to: int) -> void:
 		y += 50.0
 
 # the largest size at which a piece of handwriting fits a height
-static func _fit(text: String, hand: String, w: float, h: float, most: float, lead := 1.2) -> float:
+static func _fit(text: String, hand: String, w: float, h: float, most: float, lead := 1.2, least := 20.0) -> float:
 	var s := most
-	while s > 20.0 and Pen.wrap(text, hand, s, w).size() * s * lead > h:
+	while s > least and Pen.wrap(text, hand, s, w).size() * s * lead > h:
 		s -= 1.0
 	return s
 

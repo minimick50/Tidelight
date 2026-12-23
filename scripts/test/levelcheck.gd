@@ -22,7 +22,7 @@ func _ready() -> void:
 		if not only.is_empty() and not lid in only:
 			continue
 		var ex := Expedition.new()
-		ex.def = Levels.DEFS[lid] if not played else Places.def(lid).duplicate()
+		ex.def = (Levels.DEFS[lid] if not played else Places.def(lid)).duplicate()
 		if played:
 			ex.def["items"] = (ex.def.items as Array) + _parts(ex.def)
 		ex.id = lid
@@ -150,6 +150,10 @@ func _ready() -> void:
 		dump[lid] = {"nx": ex.nx, "nz": ex.nz, "ox": ex.org.x, "oz": ex.org.y, "step": Levels.STEP, "h": hl, "src": src,
 			"palette": ex.def.palette, "under": ex.def.has("under"), "pieces": pieces, "ramps": ramps, "blocks": blocks, "cuts": cuts, "keep": _keep_clear(ex)}
 		ex.queue_free()
+	if played:
+		print("ALL REACHABLE" if all_ok else "SOME UNREACHABLE")
+		get_tree().quit()
+		return
 	var f := FileAccess.open("res://blender/levels.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(dump))
 	f.close()

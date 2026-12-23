@@ -589,6 +589,10 @@ func start_day(fresh: bool) -> void:
 		if d > 1:
 			hud.toast("The story scenes can be seen now. To see the ones you missed: Menu, The Story So Far.")
 			hud.toast("There is a page for every fish you catch now, too. Journal, Pets & Fish.")
+	if not G.state.unlock_seen.has("places_tip"):
+		G.state.unlock_seen["places_tip"] = true
+		if d > 2:
+			hud.toast("Every island has a hidden place now, sights to draw, and things only the seal can reach. The islands you know have them too.")
 	dir.lantern_epoch += 1
 	if G.is_boss(d):
 		hud.set_hint(str(Nights.boss(d).hint))
@@ -855,7 +859,7 @@ func _corrupt_mat() -> ShaderMaterial:
 func _update_actions() -> void:
 	var d := int(G.state.day)
 	var list: Array = []
-	list.append({"text": "Boat Trip", "icon": "chart", "cb": open_boat, "disabled": bool(G.state.boat_used), "tip": "The girl and the seal sail out to explore or salvage. " + ("Once a day." if G.trips_per_day() == 1 else "Twice a day, with the Navigator's charts.")})
+	list.append({"text": "Boat Trip", "icon": "chart", "cb": open_boat, "disabled": bool(G.state.boat_used), "tip": "The girl and the seal sail out to explore or salvage. " + ["Once a day.", "Twice a day, with the Navigator's charts.", "Three times a day, now that she knows the way."][G.trips_per_day() - 1]})
 	list.append({"text": "Fishing (%d)" % int(G.state.get("casts", 3)), "icon": "tide", "cb": open_fishing, "disabled": int(G.state.get("casts", 3)) <= 0, "tip": "Cast a line off the pier for brass, sea glass and pets."})
 	list.append({"text": "Pets", "icon": "paw", "cb": open_pets, "tip": "Your pets and what they do."})
 	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": "Everything found and learned so far. (J)", "look": Journal.dress})
@@ -2350,7 +2354,7 @@ func open_boat() -> void:
 	if G.state.boat_used or busy or dir.phase != "day":
 		return
 	var v := hud.dialog("The Chart", 1180)
-	v.add_child(UI.ink("The girl and the seal can take the boat out %s a day. Exploring new waters costs a Chart. Places you have found can be visited again: salvage, sea glass and buried things come back every day." % ("once" if G.trips_per_day() == 1 else "twice"), 19))
+	v.add_child(UI.ink("The girl and the seal can take the boat out %s a day. Exploring new waters costs a Chart. Places you have found can be visited again: salvage, sea glass and buried things come back every day." % ["once", "twice", "three times"][G.trips_per_day() - 1], 19))
 	# one row of islands, or two once there are too many for one. From chapter 5 there are more than fit: the newest come first, and the rest are
 	# further down
 	var row := GridContainer.new()
@@ -2421,14 +2425,13 @@ func open_boat() -> void:
 	hud.button_row(v, [UI.button("Not today", func(): hud.close(v))])
 
 func _trip_status(lid: String) -> String:
-	var info: Dictionary = Levels.DEFS[lid]
-	var done: Array = G.state.levels.get(lid, {}).get("done", [])
 	var left := 0
-	for it in info.items:
-		if it.has("id") and not str(it.id) in done:
-			if it.t == "pet" and (G.has_pet(str(it.pet)) or int(G.state.day) < int(G.PETS[it.pet].get("from", 1))):
-				continue
+	for it in Journal.finds(lid):
+		if not Journal.is_found(lid, it) and not (it.t == "pet" and int(G.state.day) < int(G.PETS[it.pet].get("from", 1))):
 			left += 1
+	for m in Places.maps():
+		if Places.TREASURE[m].isle == lid and not Places.dug(m):
+			return "There is a cross on our map of it. %d things still to find there besides." % left if left > 0 else "There is a cross on our map of it."
 	if left == 0:
 		return "Everything there has been found, but the salvage comes back, and something new is always going on."
 	return "%d things still to find there, and something new is always going on." % left

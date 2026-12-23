@@ -94,10 +94,10 @@ func _ready() -> void:
 	root.add_child(bottom)
 	var hp := PanelContainer.new()
 	bottom.add_child(hp)
-	var keys := "WASD or click to walk    E or click to search    "
+	var keys := "WASD or click to walk    E or click to use    "
 	if ex.def.get("danger", false):
 		keys += "Q / right mouse: raise the lantern    "
-	keys += "Esc: menu"
+	keys += "M: map    Esc: menu"
 	var kl := UI.label(keys, 17, Color(0.9, 0.92, 0.9))
 	kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp.add_child(kl)

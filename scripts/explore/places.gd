@@ -19,6 +19,7 @@ const WHAT := {
 		"room": {"name": "The Singing Cave", "size": Vector2(5.2, 4.2), "door": {"p": Vector2(-14.2, 1.2), "verb": "Go into its mouth"}, "exit": Vector2(-1.0, 3.5),
 			"lamps": [[-3.6, 2.4, -2.4, 7.0], [3.2, 2.2, -2.6, 7.0], [1.6, 1.0, -0.4, 6.0, Color(0.35, 0.95, 0.90)]], "solid": [[1.7, -0.3, 1.45]],
 			"first": "The stone face has its mouth open, and it always has. She ducks under the teeth. Inside it is cold and green and the walls are wet, and somewhere in here something is humming, very quietly, the same bit over and over, the way people do when they are washing up."},
+		"mouth": {"p": Vector3(-14.35, 0, 0.45), "yaw": 4.0},
 		"puzzle": {"id": "reef_song", "k": "tune", "sound": "note_shell", "order": [0, 2, 1, 2], "pitch": [0.75, 0.945, 1.125], "at": Vector2(3.9, 1.3),
 			"keys": [{"p": Vector2(-3.5, -2.05), "up": 0.30, "model": "pz_shell", "s": 1.25, "reach": 2.2}, {"p": Vector2(-0.7, -2.85), "up": 0.34, "model": "pz_shell", "s": 1.0, "reach": 2.2}, {"p": Vector2(3.6, -2.45), "up": 0.38, "model": "pz_shell", "s": 0.78, "reach": 2.2}],
 			"hear": {"p": Vector2(-3.8, 1.0), "up": 0.24, "reach": 2.1, "model": "pz_conch", "verb": "Put her ear to it"}, "verb": "Blow", "heard": "Four notes. It is the shells it is humming to.", "wrong": "The humming stops, waits, and starts again from the beginning.",
@@ -49,10 +50,10 @@ const WHAT := {
 			["wreck_s5", Vector2(-1.6, 2.2), Vector3(0.4, 0.8, -1.4), 10.0, "The Hold", "Hammocks for nine. One is much shorter than the others. I think there was somebody my size.", true]],
 	},
 	"gulls": {
-		"room": {"name": "The Nursery", "size": Vector2(5.0, 4.2), "door": {"p": Vector2(6.3, -1.6), "verb": "Go in"}, "exit": Vector2(0.6, 3.5),
+		"room": {"name": "The Nursery", "size": Vector2(5.0, 4.2), "door": {"p": Vector2(0.2, -0.6), "verb": "Go in"}, "exit": Vector2(0.6, 3.5),
 			"lamps": [[0.4, 4.2, -1.2, 9.0, Color(0.95, 0.93, 0.80)], [-3.4, 2.0, -2.0, 6.0]], "solid": [[-1.5, -3.0, 0.8], [2.0, -3.1, 0.7]],
 			"first": "It is not a cave so much as a bedroom. There is a hole in the roof, and light comes down it, and feathers. On the ledges are three very good nests, and in the middle stands a gull with her head on one side. The nests are empty. The gull looks at the girl as if she might know something about that."},
-		"cave": {"p": Vector3(6.3, 0, -2.9), "yaw": 0.0},
+		"cave": {"p": Vector3(0.2, 0, -2.1), "yaw": 0.0},
 		"puzzle": {"id": "gulls_eggs", "k": "bring", "verb": "Put the egg back", "things": [{"p": Vector2(3.2, 1.8), "model": "th_egg", "fits": "egg", "room": true}, {"p": Vector2(-6.2, 15.4), "model": "th_egg", "fits": "egg"}, {"p": Vector2(12.9, -6.6), "model": "th_egg", "fits": "egg"}],
 			"keys": [{"p": Vector2(-3.3, -2.35), "up": 0.26, "reach": 2.3, "fat": 0.75, "model": "so_nest", "key": "egg"}, {"p": Vector2(0.3, -2.95), "up": 0.34, "reach": 2.3, "fat": 0.75, "model": "so_nest", "key": "egg"}, {"p": Vector2(3.5, -2.15), "up": 0.28, "reach": 2.3, "fat": 0.75, "model": "so_nest", "key": "egg"}],
 			"name": "egg", "take": "It is warm, and rather heavier than it looks. Somebody will be missing this.", "empty": "An empty nest, lined with the good sort of moss. There ought to be an egg in it.", "step": ["One. The gull makes a noise like a small gate.", "Two. The gull counts them. She counts them again.", ""],
@@ -61,17 +62,17 @@ const WHAT := {
 			"text": "The gull pushes the shiny nest across the floor with her beak. It is all for the girl: sea glass, a teaspoon, a brass button, and a bit of paper that turns out to be half of a very old map."},
 		"items": [{"t": "gather", "p": Vector2(4.0, 0.2), "model": "it_nest_glass", "what": "nest"}, {"id": "gulls_deep", "t": "note", "p": Vector2(-1.4, 1.6), "note": "gulls_deep"}],
 		"props": [{"model": "gull", "p": Vector2(0.2, -0.6), "h": 0.85, "yaw": 10.0, "alive": true}],
-		"sights": [["gulls_s1", Vector2(13.4, -7.2), Vector3(11.8, 6.6, -8.4), 8.0, "Day-Mark Number Three", "Forty years of the Keeper rowing out here with an oil can. There is a dent in the rail where he leans."],
-			["gulls_s2", Vector2(-12.6, -3.0), Vector3(-11.0, 5.4, -3.2), 6.0, "A Nest on the Ledge", "Three eggs, one button and a spoon. She has turned the spoon so that it shines at the sea."],
+		"sights": [["gulls_s1", Vector2(13.4, -7.2), Vector3(11.8, 7.4, -8.4), 11.0, "Day-Mark Number Three", "Forty years of the Keeper rowing out here with an oil can. There is a dent in the rail where he leans."],
+			["gulls_s2", Vector2(-11.4, -5.4), Vector3(-12.6, 4.8, -4.6), 4.6, "A Nest on the Ledge", "Three eggs, one button and a spoon. She has turned the spoon so that it shines at the sea."],
 			["gulls_s3", Vector2(0.4, 1.4), Vector3(2.8, 2.4, -1.2), 9.0, "The One Who Looks Up", "The gulls have been unkind to this one. It does not seem to mind. It is looking at them, not at us."],
 			["gulls_s4", Vector2(1.4, 12.6), Vector3(3.6, 1.0, 13.9), 7.0, "Somebody's Summer Camp", "A striped blanket, a kettle and a chair for one. The kettle is still warm. There is nobody here. I looked."],
 			["gulls_s5", Vector2(-1.6, 1.0), Vector3(0.2, 1.0, -1.6), 10.0, "The Nursery", "The light comes down through the roof and moves over the nests, one at a time, like somebody going round with a candle.", true]],
 	},
 	"garden": {
-		"room": {"name": "The Cistern", "size": Vector2(5.4, 4.4), "wet": 0.045, "door": {"p": Vector2(-10.4, 2.6), "verb": "Go down"}, "exit": Vector2(0.0, 3.8),
+		"room": {"name": "The Cistern", "size": Vector2(5.4, 4.4), "wet": 0.045, "door": {"p": Vector2(10.6, 3.7), "verb": "Go down"}, "exit": Vector2(0.0, 3.8),
 			"lamps": [[-3.8, 2.6, -2.6, 7.0], [3.8, 2.6, -2.6, 7.0], [0.0, 1.2, -0.4, 6.0, Color(0.40, 0.90, 0.95)]], "solid": [[-2.3, -1.6, 0.42], [2.3, -1.6, 0.42], [-2.3, 1.5, 0.42], [2.3, 1.5, 0.42], [0.0, -0.4, 1.15]],
 			"first": "Steps, going down under the garden, each one with a fish cut in it. At the bottom is a room full of pillars standing up to their ankles in clear water. This is where the reef people kept the sea when they wanted it indoors. Four stone fish look at the walls, and in the middle there is a dry basin."},
-		"steps": {"p": Vector3(-10.4, 0, 1.4), "yaw": 0.0},
+		"steps": {"p": Vector3(10.6, 0, 2.5), "yaw": 0.0},
 		"puzzle": {"id": "garden_fish", "k": "face", "turns": 4, "base": 45.0, "want": [[0, 3, 1, 2]], "start": [2, 0, 3, 0], "verb": "Turn the fish", "sound": "stone",
 			"keys": [{"p": Vector2(-3.9, -2.7), "model": "pz_fish"}, {"p": Vector2(3.9, -2.7), "model": "pz_fish"}, {"p": Vector2(-3.9, 2.2), "model": "pz_fish"}, {"p": Vector2(3.9, 2.2), "model": "pz_fish"}],
 			"step": "This one is looking at the basin now.", "done": "All four fish spit at once. The basin fills, and something under it floats up."},
@@ -79,7 +80,7 @@ const WHAT := {
 			"text": "It is quite dry inside. Whoever packed it packed it for the bottom of the sea. A little bag of old brass, some glass, and a map drawn on eelskin."},
 		"items": [{"t": "salvage", "p": Vector2(-4.4, 0.2)}, {"id": "garden_deep", "t": "note", "p": Vector2(4.4, 0.0), "model": "it_carving", "note": "garden_deep"}],
 		"sights": [["garden_s1", Vector2(2.0, -4.0), Vector3(0.0, 2.8, -7.6), 9.0, "The Lady with the Lamp", "She has very big hands for a statue. You would need them, for a lamp like that."],
-			["garden_s2", Vector2(-4.6, 0.8), Vector3(0.0, 0.8, -0.4), 9.0, "The Pool in the Middle", "It is only as deep as my knees, but it goes on being blue for much further down than that."],
+			["garden_s2", Vector2(-4.6, 0.8), Vector3(0.0, 0.5, -0.4), 9.0, "The Pool in the Middle", "It is only as deep as my knees, but it goes on being blue for much further down than that."],
 			["garden_s3", Vector2(6.8, 4.2), Vector3(5.8, 2.0, 6.0), 7.0, "What Is Left of the Roof", "Four pillars, and the sky does the rest. It leaks."],
 			["garden_s4", Vector2(1.6, 9.6), Vector3(0.0, 2.2, 7.4), 9.0, "The Front Door", "There are hinges, but there never was a door. I think they only wanted you to stop for a moment and then come in."],
 			["garden_s5", Vector2(-1.0, 2.6), Vector3(0.0, 1.0, -1.4), 10.5, "The Cistern", "Every drop that falls in here says a different note. I stayed for eleven.", true]],
@@ -112,7 +113,7 @@ const WHAT := {
 			"text": "On top is a note: IF YOU MENDED IT YOU CAN HAVE WHAT IS IN THE BOX. - O. What is in the box is his savings, a dried fish, and a map he won at cards."},
 		"items": [{"t": "salvage", "p": Vector2(-3.4, 2.7)}, {"id": "heron_deep", "t": "note", "p": Vector2(2.6, -0.2), "note": "heron_deep"}],
 		"sights": [["heron_s1", Vector2(-7.4, -10.2), Vector3(-3.4, 4.6, -14.0), 13.0, "Osk's Light", "He painted it himself, and you can see where he stopped for lunch."],
-			["heron_s2", Vector2(-15.6, 5.2), Vector3(-13.7, 1.8, 4.2), 6.0, "A Heron, Thinking", "I waited for it to finish. It is not that sort of thinking."],
+			["heron_s2", Vector2(-15.6, 5.2), Vector3(-13.7, 1.8, 4.2), 6.0, "A Post for a Heron", "Osk puts these out for them, so that they can sit down. They stand next to it."],
 			["heron_s3", Vector2(-24.2, 0.6), Vector3(-25.4, 1.0, -1.6), 7.0, "The Boat That Is a House", "Two mice and a crab live in it. The crab has the best end."],
 			["heron_s4", Vector2(17.6, -6.0), Vector3(15.6, 5.0, -8.8), 9.0, "A Wall with a Good View", "There is no house behind it. I think somebody built the window first and was so pleased with it that he stopped."],
 			["heron_s5", Vector2(-1.4, 1.4), Vector3(0.2, 1.2, -1.6), 10.0, "Osk's Kitchen", "Forty-one herons, all looking left. Osk says that is their good side.", true]],
@@ -128,7 +129,7 @@ const WHAT := {
 			"text": "The bit they were keeping for the Captain. Brass, mostly, and a hat, and a map with a cross on it that somebody has gone over twice so as not to forget."},
 		"items": [{"t": "salvage", "p": Vector2(-3.2, 0.2)}, {"id": "cove_deep", "t": "note", "p": Vector2(-2.6, 1.9), "model": "it_burnt", "note": "cove_deep"}],
 		"sights": [["cove_s1", Vector2(-10.0, 11.4), Vector3(-7.6, 2.0, 9.8), 8.0, "The Skull Gate", "It is a whale and two sheep. They have put teeth on it to make it look worse."],
-			["cove_s2", Vector2(-3.2, 1.0), Vector3(-5.2, 1.4, -0.9), 7.0, "A Heap of Other People's Things", "A clock, a cello, a wedding hat, somebody's front door. They do not even want most of it."],
+			["cove_s2", Vector2(-3.2, 1.0), Vector3(-5.0, 1.2, -0.8), 6.0, "A Heap of Other People's Things", "Every box has somebody's name on it. One says FRAGILE. They have dropped that one twice."],
 			["cove_s3", Vector2(22.4, -5.4), Vector3(22.0, 4.0, -7.6), 7.0, "The Rail of Lamps", "Every one of these was somebody's. I have drawn them lit. I shall know them again."],
 			["cove_s4", Vector2(2.0, 7.2), Vector3(-0.4, 1.4, 9.0), 7.0, "The Boat They Never Finished", "Good ribs. Whoever began this knew what he was doing. I wonder if they ever let him build anything else."],
 			["cove_s5", Vector2(-1.4, 1.4), Vector3(0.2, 1.1, -1.6), 9.5, "The Strongroom", "The night light with rabbits on is the worst. Somewhere there is somebody who cannot get to sleep.", true]],
@@ -164,7 +165,7 @@ const WHAT := {
 		"sights": [["storm_s1", Vector2(6.4, -6.6), Vector3(3.6, 7.0, -11.6), 14.0, "What Is Left of Stormhead", "It must have been five times as tall as ours. You can put your hand flat on the stones and feel the sea hitting the bottom of them."],
 			["storm_s2", Vector2(-7.0, 6.6), Vector3(-10.0, 5.6, 2.6), 10.0, "The House with No Roof", "Two chairs on one side of the table, and none on the other. They used to sit and look out together."],
 			["storm_s3", Vector2(18.8, 0.8), Vector3(20.6, 5.6, -0.7), 8.0, "The Fog Bell", "The rope is new. Everything else here is forty-four years old and the rope is new."],
-			["storm_s4", Vector2(4.2, 2.6), Vector3(2.4, 4.4, 1.0), 6.0, "An Iron Band", "One of the hoops that held the tower together. It is as thick as I am, and it has been tied in a bow."],
+			["storm_s4", Vector2(4.2, 2.6), Vector3(2.4, 2.9, 1.1), 6.0, "A Piece of the Top", "One bite of the tower wall, with the green stripe still on it. It came down whole, and landed the right way up."],
 			["storm_s5", Vector2(-0.6, 1.4), Vector3(0.0, 1.2, -1.8), 10.0, "The Oil Cellar", "The Keeper has never said there was a cellar. When I showed him this he looked at it for a long time and then he put the kettle on.", true]],
 	},
 	"town": {
@@ -195,9 +196,9 @@ const WHAT := {
 		"box": {"p": Vector2(0.0, -2.8), "model": "it_coffer", "loot": {"brass": 250, "glass": 10}, "locked": "There is a lens in the lid, and nothing coming through it. The four of them ought to be handing something on.",
 			"text": "It is what each of the pupils left behind on the last day: a button, a tooth, a very good marble, a little money for the next one. And a map, with a cross on it, in crayon."},
 		"items": [{"t": "salvage", "p": Vector2(-4.5, -0.6)}, {"id": "stair_deep", "t": "note", "p": Vector2(4.5, -0.4), "model": "it_carving", "note": "stair_deep"}],
-		"sights": [["stair_s1", Vector2(-1.0, 7.2), Vector3(-3.3, 5.0, 6.0), 8.0, "The First Marker", "It has a lens in it as big as a plate. If you put your eye to it you can see the next one, and the next one after that."],
-			["stair_s2", Vector2(13.6, -12.8), Vector3(16.4, 8.6, -11.5), 8.0, "Crystals", "They are cold, and they buzz. The seal will not go near them, but he will not go away from them either."],
-			["stair_s3", Vector2(-12.6, 5.6), Vector3(-14.8, 5.2, 4.4), 7.0, "The Wall You Learn From", "The bottom row is at the height of a child of six, and it has been traced so often that the letters are round."],
+		"sights": [["stair_s1", Vector2(-1.0, 7.2), Vector3(-3.4, 3.7, 6.0), 8.0, "The First Marker", "It has a lens in it as big as a plate. If you put your eye to it you can see the next one, and the next one after that."],
+			["stair_s2", Vector2(13.6, -12.8), Vector3(16.4, 4.6, -11.6), 8.0, "Crystals", "They are cold, and they buzz. The seal will not go near them, but he will not go away from them either."],
+			["stair_s3", Vector2(-12.6, 5.6), Vector3(-14.6, 3.4, 4.4), 7.5, "The Wall You Learn From", "The bottom row is at the height of a child of six, and it has been traced so often that the letters are round."],
 			["stair_s4", Vector2(-2.6, -17.4), Vector3(-2.2, 12.8, -20.6), 11.0, "The Top Step", "From here you can see every light on the coast, and you can see that ours is the smallest, and that it is on."],
 			["stair_s5", Vector2(-0.8, 2.6), Vector3(0.0, 1.2, -1.4), 10.5, "The Hall of Lessons", "They all have the same face, but one of them has been given a moustache. It is quite old chalk.", true]],
 	},
@@ -207,7 +208,7 @@ const WHAT := {
 			"first": "It is colder inside than out. There is ice on the ceiling, ice on the porridge, and ice right round the big box in the corner, as thick as her arm. The stove is quite empty. On the shelf over it stand nine jars of jam and one gap."},
 		"puzzle": {"id": "winter_stove", "k": "bring", "verb": "Put it in the stove", "things": [{"p": Vector2(3.4, 2.2), "model": "th_log", "fits": "log", "room": true}, {"p": Vector2(11.0, 3.9), "model": "th_log", "fits": "log"}, {"p": Vector2(-2.4, 10.0), "model": "th_log", "fits": "log"}],
 			"keys": [{"p": Vector2(-3.4, -1.6), "model": "it_none", "key": "log", "many": 3, "reach": 2.2}], "name": "log", "take": "A good dry log. Well, a good log.", "empty": "The stove is cold. It would take three good logs to make any difference in here.",
-			"step": ["It catches. It is not much of a fire yet.", "Better. The porridge has begun to drip.", ""], "fire": Vector3(-3.4, 0.8, -2.2), "done": "Now it roars. All round the room there is a sound of dripping, and then the ice on the box lets go all at once."},
+			"step": ["It catches. It is not much of a fire yet.", "Better. The porridge has begun to drip.", ""], "fire": Vector3(-3.4, 0.8, -2.2), "done": "Now it roars. All round the room there is a sound of dripping, and the ice on the box begins to creak."},
 		"box": {"p": Vector2(3.3, -2.4), "model": "it_icebox", "loot": {"brass": 280, "glass": 12}, "locked": "Solid ice, all round. It would want a proper fire in that stove.",
 			"text": "The tenth jar of jam. Harald had hidden it from himself. It is wrapped in eleven winters' pay, and the pay is wrapped in a map."},
 		"items": [{"t": "salvage", "p": Vector2(-2.2, 1.8)}, {"id": "winter_deep", "t": "note", "p": Vector2(1.9, 0.9), "note": "winter_deep"}],
@@ -228,9 +229,9 @@ const WHAT := {
 			"text": "Three crowns, a rubber fish, a purse of what turns out to be real money, and the map they used in THE TREASURE OF THE SPANISH CAPTAIN. It looks a great deal too good to be only a prop."},
 		"items": [{"t": "salvage", "p": Vector2(-2.0, 1.6)}, {"id": "theatre_deep", "t": "note", "p": Vector2(0.4, 0.2), "note": "theatre_deep"}],
 		"sights": [["theatre_s1", Vector2(3.0, 2.8), Vector3(0.0, 4.4, -5.4), 13.0, "The Shell", "It was a real one. Whatever lived in it must have been the size of a church, and I hope it moved out on purpose."],
-			["theatre_s2", Vector2(-24.4, -3.2), Vector3(-22.8, 3.8, -5.6), 7.0, "Nine Painted Waves", "From the front they are the sea. From the back they say PLANK, PLANK, PLANK."],
+			["theatre_s2", Vector2(-24.4, -3.2), Vector3(-22.8, 4.4, -5.4), 7.0, "Half of the Costumes", "Eleven crabs, one queen, and the back end of a horse. The front end is on the other side of the island. They had words."],
 			["theatre_s3", Vector2(5.8, 3.6), Vector3(7.4, 3.6, 1.4), 7.0, "The Green Banner", "TONIGHT, it says, on both sides, so that whichever way the wind blows it is always tonight."],
-			["theatre_s4", Vector2(21.4, -4.2), Vector3(23.4, 3.8, -6.0), 7.0, "Most of a Castle", "One tower, one gate and a dragon with a hole for somebody's head. I put my head in it."],
+			["theatre_s4", Vector2(-4.4, 3.8), Vector3(0.0, 2.6, 0.2), 9.5, "The Best Seats", "The front row gets wet in act two. It is cut into the stone, so that nobody can say they were not told."],
 			["theatre_s5", Vector2(-1.4, 1.8), Vector3(0.0, 1.3, -1.6), 10.5, "Under the Stage", "It is much more magic when you know how it works.", true]],
 	},
 	"mangrove": {
@@ -277,7 +278,7 @@ const WHAT := {
 		"sights": [["moon_s1", Vector2(3.6, -3.4), Vector3(0.0, 8.4, -8.6), 11.0, "The Sky, in Brass", "Everything in it is in the right place, he says, except us. He has us a little to the left."],
 			["moon_s2", Vector2(-4.4, 6.8), Vector3(-6.8, 4.0, 5.0), 8.0, "A Pillar with Nothing on It", "There were six moons in the garden and they only needed five pillars. This is the other one."],
 			["moon_s3", Vector2(22.2, 2.6), Vector3(24.0, 4.2, 1.4), 6.0, "A Bone, Far from Home", "It has walked here from the Whale House, I think. Miss Quill says things do."],
-			["moon_s4", Vector2(-22.4, 0.8), Vector3(-25.0, 4.6, -3.0), 8.0, "Moonflowers", "They only open when nobody is looking. I drew them with my eyes shut and then checked."],
+			["moon_s4", Vector2(-3.6, 12.6), Vector3(-4.6, 1.7, 10.0), 6.5, "Moonflowers", "They only open when nobody is looking. I drew them with my eyes shut and then checked."],
 			["moon_s5", Vector2(0.6, 2.6), Vector3(-0.4, 1.2, -0.8), 10.0, "The Library Under the Well", "The tallest books are at the bottom, because he is not. There is a ladder, but it is full of cat.", true]],
 	},
 	"pear": {
@@ -293,7 +294,7 @@ const WHAT := {
 		"sights": [["pear_s1", Vector2(4.6, 1.6), Vector3(0.0, 7.4, -4.4), 15.0, "The Pear Tree", "I tried to draw every pear. I got as far as sixty and one fell off."],
 			["pear_s2", Vector2(5.6, -2.2), Vector3(2.4, 5.4, -3.6), 7.0, "The Swing", "It goes out over the edge. You are supposed to shut your eyes. The seal went twice."],
 			["pear_s3", Vector2(-1.8, 7.0), Vector3(-4.4, 2.6, 3.9), 7.0, "The Door in the Roots", "It has a doorbell. It is a pear on a string."],
-			["pear_s4", Vector2(22.0, 3.6), Vector3(23.4, 3.4, 2.4), 6.0, "Poppies", "They are for the ones who were not brought home. There is one for each, and somebody waters them."],
+			["pear_s4", Vector2(22.0, 3.6), Vector3(23.4, 3.1, 2.4), 3.6, "Poppies", "They are for the ones who were not brought home. There is one for each, and somebody waters them."],
 			["pear_s5", Vector2(-1.4, 1.4), Vector3(0.2, 1.3, -1.6), 9.5, "The Root Cellar", "Plum, plum, plum, pear, plum. She says she likes plums. I do not think anybody likes plums that much.", true]],
 	},
 	"abbey": {
@@ -338,7 +339,7 @@ const TREASURE := {
 		"text": "A tin trunk, and in the trunk a pair of boots, greased, stuffed with newspaper and hardly worn. BOATSWAIN, it says inside. She puts on both pairs of socks. They fit."},
 	"wreck": {"isle": "gulls", "p": Vector2(-6.4, 3.2), "clue": "Where the birds walk about, on the side with the long stair.", "what": "A Tin Whistle", "kit": "whistle", "does": "The seal swims out and back in half the time, and looks harder.",
 		"text": "It is a tin whistle on a string, wrapped in oilcloth. She blows it. Nothing. Then the seal, who had been asleep, is suddenly standing on her foot. It is not a whistle for people."},
-	"gulls": {"isle": "reef", "p": Vector2(-20.2, 1.6), "clue": "High up, behind the big smile.", "what": "The Reef People's Spade", "kit": "spade", "does": "Digging takes half as long, and it never comes up with only shells.",
+	"gulls": {"isle": "reef", "p": Vector2(-12.4, -3.0), "clue": "High up, behind the big smile.", "what": "The Reef People's Spade", "kit": "spade", "does": "Digging takes half as long, and it never comes up with only shells.",
 		"text": "The thing she was digging for turns out to be a spade. She sits and laughs for some time. It is made of green bronze and it goes into the ground as if the ground had been expecting it."},
 	"garden": {"isle": "drowned", "p": Vector2(4.8, -12.4), "clue": "Behind the tower, where it could not see you from the sea.", "what": "The Keeper's Flask", "kit": "flask", "does": "The lantern burns its oil much more slowly.",
 		"text": "A flask of the good oil, with his initials on it, buried where he could get at it if the lamp room was ever taken. He never had to be ashamed of being careful. She fills her lantern, and it burns white."},
@@ -452,11 +453,11 @@ static func def(lid: String) -> Dictionary:
 		items.append(door)
 		items.append({"t": "door", "p": inside, "to": (out.p as Vector2) + Vector2(0, 0.7), "verb": "Go out", "into": false, "room": true, "model": "it_none", "way": true})
 		props.append({"model": "room_" + lid, "p": Vector3(ROOM.x, FLOOR, ROOM.y), "free": true, "whole": true, "room": true})
-	for k in ["cave", "steps"]:
+	for k in ["cave", "steps", "mouth"]:
 		if w.has(k):
 			var e: Dictionary = w[k]
 			props.append({"model": "pl_" + k, "p": e.p, "yaw": e.yaw, "free": true, "whole": true, "ground": true})
-			blocks.append([e.p.x, e.p.z, 0.95])
+			blocks.append([e.p.x, e.p.z, 0.95 if k != "mouth" else 0.4])
 	var in_there := func(it: Dictionary) -> Dictionary:
 		var q := it.duplicate()
 		q["p"] = ROOM + (q.p as Vector2)

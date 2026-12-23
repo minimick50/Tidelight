@@ -109,6 +109,10 @@ func run(m, mode: String) -> void:
 		var ak = load("res://scripts/test/asktest.gd").new()
 		add_child(ak)
 		await ak.run(main)
+	elif mode.begins_with("--test-places"):
+		var plt = load("res://scripts/test/placestest.gd").new()
+		add_child(plt)
+		await plt.run(main, mode.get_slice("=", 1) if mode.contains("=") else "")
 	elif mode.begins_with("--test-voices"):
 		var vt = load("res://scripts/test/voicetest.gd").new()
 		add_child(vt)

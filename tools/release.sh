@@ -2,6 +2,7 @@
 # release.sh "<commit message>"   export the split build, prove it starts, copy everything to the clone, then tools/push.sh puts it on main in place of the last build
 S=${TL_S:-/tmp/claude-0/s/398655380597/scratchpad}; T=/home/user/tidelight; R=/home/user/tidelight-repo; set -e
 cd $T; mkdir -p build/split
+godot --headless --path . -s res://tools/art.gd > /dev/null 2>&1; godot --headless --path . --import > /dev/null 2>&1      # new pictures into the form the game keeps
 godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe 2>&1 | grep -iE "^error|script error" | head -5 || true
 godot --headless --path . -s res://scripts/test/packmodels.gd 2>&1 | grep packed
 rm -f build/split/*_models2.pck; mkdir -p $S/splittest; rm -f $S/splittest/*.pck; cp build/split/*.pck build/Tidelight_tests.pck $S/splittest/; [ -f $S/splittest/Tidelight ] || cp "$(readlink -f "$(which godot)")" $S/splittest/Tidelight

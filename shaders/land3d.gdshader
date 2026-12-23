@@ -30,6 +30,7 @@ global uniform float g_tide;
 global uniform float g_night;
 global uniform float g_under;
 global uniform float g_snow;            // how much snow lies on whatever faces up
+global uniform vec4 g_tone;             // the colour everything green takes on this island, and how far it goes towards it
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -41,6 +42,10 @@ void vertex() {
 
 float lum(vec3 c) {
 	return dot(c, vec3(0.3, 0.6, 0.1));
+}
+
+vec3 toned(vec3 c) {
+	return mix(c, g_tone.rgb * lum(c) / 0.28, g_tone.a);
 }
 
 
@@ -106,13 +111,13 @@ void fragment() {
 	float dry_land = smoothstep(0.55, 1.15, p.y);
 	float want = m.r * moss_amount * dry_land * (up * 0.62 + crack * 0.6 + spill * 0.7);
 	float mk = smoothstep(0.42, 0.60, want + (fl.r - 0.5) * 0.55 + (moss.a - 0.5) * 0.35);
-	vec3 mc = moss.rgb * moss_tint;
+	vec3 mc = toned(moss.rgb * moss_tint);
 
 	// ---- turf: moss near the edges, greener grass further in
 	vec4 turf = texture(t_turf, p.xz * 0.25);
 	float gk = m.a;
 	float green = smoothstep(0.35, 0.65, fl.b * 0.7 + fl.g * 0.3 + (turf.a - moss.a) * 0.35);
-	vec3 tc = mix(mc, turf.rgb * turf_tint, green * 0.8);
+	vec3 tc = mix(mc, toned(turf.rgb * turf_tint), green * 0.8);
 	mc = mix(mc, tc, smoothstep(0.4, 0.7, gk));
 	mk = max(mk, smoothstep(0.35, 0.62, gk + (moss.a - 0.5) * 0.5 + (fl.r - 0.5) * 0.35) * smoothstep(0.60, 0.82, n.y));
 	c = mix(c, mc, mk);

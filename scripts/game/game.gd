@@ -613,6 +613,7 @@ static func night_music(d: int) -> String:
 	return ("boss" if G.is_boss(d) else "night") + ("3" if d > 80 else "2" if d > 40 else "")
 
 func _snow(k: float) -> void:
+	Looks.dress_home()
 	RenderingServer.global_shader_parameter_set("g_snow", k)
 	if k > 0.0 and snowfall == null:
 		snowfall = NightSky.snowfall(420)
@@ -2468,7 +2469,7 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 	rig.active = false
 	remove_child(world)
 	hud.set_explore(true)
-	Audio.play_music("under" if Levels.DEFS[lid].has("under") else ("dark" if Levels.DEFS[lid].get("danger", false) else "isle"))
+	Audio.play_music(Looks.tune(lid))
 	var ex := Expedition.new()
 	add_child(ex)
 	ex.start(self, lid)

@@ -19,6 +19,7 @@ uniform vec3 night_tint : source_color = vec3(0.34, 0.80, 0.86);      // leaves 
 uniform float night_lift = 0.075;
 global uniform float g_night;
 global uniform float g_snow;
+global uniform vec4 g_tone;                                           // the colour everything green takes on this island
 
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
@@ -45,6 +46,12 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	vec3 c = COLOR.rgb;
+	if (g_tone.a > 0.0) {
+		// leaves and blades, from mustard to green; petals, bark and coral keep their own colour
+		float most = max(c.r, c.g);
+		float leafy = smoothstep(1.35, 2.1, (c.r + c.g) * 0.5 / max(c.b, 0.002)) * (1.0 - smoothstep(0.38, 0.62, abs(c.r - c.g) / max(most, 0.002))) * (1.0 - smoothstep(0.55, 0.80, most));
+		c = mix(c, g_tone.rgb * dot(c, vec3(0.3, 0.6, 0.1)) / 0.28, g_tone.a * leafy);
+	}
 	if (g_snow > 0.0) {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		c = mix(c, vec3(0.84, 0.89, 0.96), smoothstep(0.35, 0.85, up) * g_snow * 0.85);

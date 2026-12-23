@@ -166,6 +166,8 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
   (`word`), the Journal has them under People (`WHO`, together with Wen, Osk, the Navigator, Rook and Pell). Models: blender/folk.py; portraits: `wares.tscn -- --folk`. Test: `--test-folk[=ids]`.
   What each of them sends after the first favour stands on Lantern Rock from the next morning: scripts/game/thanks.gd (PLACES), blender/gifts.py; the shooter's `tops=` finds how high a rock is.
   With every favour done they come to supper on the next morning of the Long Watch (scene "table", `supper` in the state). The pictures: pieces7.py `long_table` with everybody stood round it by `who`.
+- Every island has colours, light, something in the air and music of its own: scripts/explore/looks.gd (LOOK, DRIFT, TUNE). Everything green takes the island's `tone` through the global shader value
+  g_tone (land3d and plant3d), at run time: no island has to be built again for a new colour. Home has none (g_tone 0). The pictures on the Chart are taken in the game; after changing a LOOK, take that one again.
 - Fishing: scripts/game/catch.gd. FISH has the two dozen kinds (from which day, at which tide, how big, what they pay, and a few numbers their drawing is made of); PRIZES comes with 6, 12, 18
   and 24 kinds; G.state.catch keeps how many and the biggest. The Journal shows them under Pets & Fish. Test: `--test-catch` (SHOT_DIR set: a sheet of all the drawings).
 - "The story so far" (Menu, by day) tells any scene again that has been told: Cutscene.TOLD and told_by(day). chaptertest.gd checks that every scene can really be SEEN (size, picture, Skip on

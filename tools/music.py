@@ -582,6 +582,178 @@ def serpent():
         T.add(whale(pts,3.6),at,p,0.95)
     write('music_serpent',reverb(T.buf,4.2,0.42),loud=-18.0,q='4')
 
-ALL={'title':title,'day':day,'night':night,'boss':lambda:night('music_boss',124,True),'victory':victory,'isle':isle,'dark':dark,'under':under,'night2':night2,'boss2':boss2,'night3':night3,'boss3':boss3,'serpent':serpent}
+# ================= THE ISLANDS, EACH WITH ITS OWN =================
+def breath(L,lo,hi,secs,level):
+    """wind: noise that swells and dies, without a seam"""
+    y=rng.standard_normal(L); b,a=signal.butter(2,[lo/(SR/2),hi/(SR/2)],'band'); y=signal.lfilter(b,a,y)
+    t=np.arange(L)/SR; period=L/SR/max(1,round(L/SR/secs))
+    return y*(0.35+0.65*np.sin(np.pi*t/period)**2)*0.05*level
+
+def fair():
+    """the Pearl Theatre and the Salvage Yard: a waltz for a small stage and a barrel organ"""
+    T=Track(150,48,3)
+    prog=[('F2','M'),('F2','M'),('C2','M'),('C2','M'),('C2','M'),('C2','M'),('F2','M'),('F2','M'),
+          ('F2','M'),('D2','m'),('Bb1','M'),('Bb1','M'),('F2','M'),('C2','M'),('F2','M'),('F2','M')]
+    mel=parse_mel("C5:1 F5:1 A5:1 | C6:2 A5:1 | G5:1 E5:1 C5:1 | Bb5:2 G5:1 | E5:1 G5:1 Bb5:1 | G5:1 F5:1 E5:1 | F5:1 A5:1 C6:1 | A5:3 |"
+                  " C5:1 F5:1 A5:1 | D6:2 A5:1 | Bb5:1 D6:1 F6:1 | D6:2 Bb5:1 | C6:1 A5:1 F5:1 | G5:1 A5:1 G5:0.5 E5:0.5 | F5:3 | r:3")
+    low=parse_mel("A3:3 | F3:3 | E3:3 | G3:3 | Bb3:3 | G3:2 E3:1 | F3:3 | C4:3 | A3:3 | F3:3 | D3:3 | F3:3 | A3:3 | Bb3:2 G3:1 | A3:3 | F3:1 E3:1 D3:1")
+    for rep in range(3):
+        b0=rep*48
+        for i,(r,k) in enumerate(prog):
+            notes=chord_notes(n(r),k); b=b0+i*3
+            T.add(bass(mtof(n(r)+(0 if i%2==0 else (7 if n(r)<n('C2') else -5))),0.8*T.beat,True),b,-0.05,1.0)
+            for j in (1,2):
+                for x in notes: T.add(pluck(mtof(x+24),0.25*T.beat,0.6,0.45),b+j,0.3,0.34)
+                T.add(shaker(0.7),b+j,0.45,0.8)
+            if rep: T.add(kick(0.35),b,0); T.add(hat(0.35),b+2.5,0.4)
+            if rep==2:
+                for j in range(6): T.add(box(mtof(notes[(0,1,2,1,2,1)[j]]+48),0.1),b+j*0.5,-0.5+0.16*j,0.20)
+        b=b0
+        for m,d in mel:
+            if m is not None:
+                if rep!=1: T.add(organ(mtof(m),d*T.beat*0.88,(0.4,1.0,0.3,0.7,0.3,0.4,0.2)),b,0.05,1.1)
+                if rep==1: T.add(flute(mtof(m),d*T.beat*0.9,5.4),b,0.15,0.9)
+                T.add(box(mtof(m+12)),b,0.35,0.42)
+            b+=d
+        if rep:
+            b=b0
+            for m,d in low:
+                T.add(horn(mtof(m),d*T.beat*0.92),b,-0.3,0.8); b+=d
+    write('music_fair',reverb(T.buf,1.8,0.22),loud=-17.5,q='3')
+
+def orchard():
+    """the Pear Tree and Heron Point: an old song, for a fire with not many people round it"""
+    T=Track(104,48,3)
+    prog=[('G2','M'),('C3','M'),('G2','M'),('D3','M'),('E3','m'),('C3','M'),('D3','M'),('D3','M'),
+          ('G2','M'),('C3','M'),('G2','M'),('D3','M'),('E3','m'),('C3','M'),('D3','M'),('G2','M')]
+    mel=parse_mel("D5:1.5 E5:0.5 G5:1 | E5:2 C5:1 | D5:1 G5:1 B5:1 | A5:3 | G5:1 E5:1 B4:1 | C5:1 E5:1 G5:1 | F#5:1.5 E5:0.5 D5:1 | A4:3 |"
+                  " D5:1.5 E5:0.5 G5:1 | E5:1 G5:1 C6:1 | B5:1.5 A5:0.5 G5:1 | A5:2 F#5:1 | G5:1 B5:1 E5:1 | E5:1 D5:1 C5:1 | D5:1 F#5:1 A5:1 | G5:3")
+    under=parse_mel("B4:3 | G4:3 | B4:3 | F#4:3 | G4:3 | G4:3 | A4:3 | F#4:3 | B4:3 | G4:3 | D5:3 | D5:3 | B4:3 | G4:3 | F#4:3 | B4:3")
+    for rep in range(3):
+        b0=rep*48
+        for i,(r,k) in enumerate(prog):
+            notes=chord_notes(n(r),k); b=b0+i*3
+            T.add(bass(mtof(n(r)-12 if n(r)>n('B2') else n(r)),2.2*T.beat),b,0,0.62)
+            for j,x in enumerate([notes[0]+12,notes[2]+12,notes[0]+24,notes[1]+24,notes[0]+24,notes[2]+12]):
+                T.add(pluck(mtof(x),0.6*T.beat,0.55,1.5),b+j*0.5,-0.4+0.13*j,0.46 if j else 0.6)
+            if rep: T.add(strings(mtof(notes[0]+12),3*T.beat,900),b,-0.35,0.55); T.add(strings(mtof(notes[1]+12),3*T.beat,900),b,0.3,0.42)
+            if rep==2: T.add(timp(73,0.35),b,0.1,0.5); T.add(shaker(0.6),b+1,0.4); T.add(shaker(0.6),b+2,0.4)
+        b=b0
+        for m,d in mel:
+            if rep==0: T.add(pluck(mtof(m),d*T.beat,1.0,1.9),b,0.15,0.95)
+            else: T.add(flute(mtof(m),d*T.beat*0.93,4.8),b,0.15,0.9)
+            if rep==2: T.add(pluck(mtof(m),d*T.beat,0.8,1.5),b,0.3,0.45)
+            b+=d
+        if rep==2:
+            b=b0
+            for m,d in under: T.add(flute(mtof(m),d*T.beat*0.95,4.4),b,-0.35,0.5); b+=d
+    write('music_orchard',reverb(T.buf,2.4,0.28),loud=-18.0,q='3')
+
+def moon():
+    """the Moon Well: hardly a tune, more of a slow turning"""
+    T=Track(58,16,4)
+    prog=[('Eb2','M7'),('F2','M'),('Eb2','M7'),('G2','m7'),('Ab2','M7'),('Bb1','sus'),('C2','m7'),('Bb1','sus')]*2
+    mel=parse_mel("r:1 Bb5:1 D6:2 | C6:3 A5:1 | Bb5:2 G5:2 | D5:4 | r:1 C6:1 Eb6:2 | F5:3 Eb5:1 | G5:4 | r:4 |"
+                  " r:1 G5:1 Bb5:2 | A5:3 C6:1 | D6:2 Bb5:2 | F5:4 | r:1 Ab5:1 C6:2 | Bb5:3 F5:1 | Eb5:4 | r:4")
+    for i,(r,k) in enumerate(prog):
+        root=n(r); notes=chord_notes(root,k); b=i*4
+        T.add(pad([mtof(x+24) for x in notes],4*T.beat,cut=1300,att=1.6,rel=2.4),b,0,1.0)
+        T.add(strings(mtof(root+12),4*T.beat,420),b,-0.2,0.8)
+        T.add(bass(mtof(root),3.4*T.beat),b,0,0.34)
+        turn=[notes[0],notes[2],notes[1]+12,notes[-1]+12,notes[1]+12,notes[2]]
+        for j in range(12):
+            T.add(pluck(mtof(turn[j%6]+36),0.3,0.35,1.7),b+j/3,-0.6+1.2*((j*5)%12)/11,0.20+0.05*(j%3==0))
+    b=0
+    for m,d in mel:
+        if m is not None:
+            T.add(bell(mtof(m),d*T.beat),b,0.15,0.42); T.add(bell(mtof(m),0.4),b+0.75,-0.45,0.10)
+            if b>=32: T.add(flute(mtof(m-12),d*T.beat*0.95,4.2),b,-0.1,0.55)
+        b+=d
+    T.buf[:,0]+=waves(T.L,0.5); T.buf[:,1]+=waves(T.L,0.5)
+    write('music_moon',reverb(T.buf,4.6,0.42),loud=-19.0,q='3')
+
+def north():
+    """Stormhead, the Keepers' Stair and the Winter Station: a long way to the next house"""
+    T=Track(82,32,4)
+    prog=[('A2','m'),('F2','M'),('C3','M'),('G2','M'),('A2','m'),('F2','M'),('G2','M'),('G2','M'),
+          ('D3','m'),('A2','m'),('F2','M'),('G2','M'),('A2','m'),('F2','M'),('G2','M'),('A2','m')]
+    mel=parse_mel("E5:3 D5:1 | C5:4 | G5:3 E5:1 | D5:4 | C5:2 E5:2 | A5:3 G5:1 | B4:2 D5:2 | G5:4 |"
+                  " F5:3 E5:1 | C5:2 E5:2 | A4:3 C5:1 | D5:4 | E5:3 D5:1 | C5:2 A4:2 | B4:3 G4:1 | A4:4")
+    for rep in range(2):
+        b0=rep*64
+        for i,(r,k) in enumerate(prog):
+            root=n(r); notes=chord_notes(root,k); b=b0+i*4
+            T.add(strings(mtof(root),4*T.beat,600),b,-0.25,0.95); T.add(strings(mtof(root+7),4*T.beat,700),b,0.25,0.55)
+            T.add(pad([mtof(x+12) for x in notes],4*T.beat,cut=900+500*rep,att=1.1,rel=1.8),b,0,0.7)
+            for j,x in enumerate([notes[0]+12,notes[2]+12,notes[1]+24,notes[2]+24]):
+                T.add(pluck(mtof(x),0.8*T.beat,0.5,2.0),b+j,-0.35+0.22*j,0.42)
+            if i%4==0: T.add(bell(mtof(n('A5')),1.5),b,0.5,0.15); T.add(timp(55,0.5),b,0,0.6)
+            if rep:
+                for j in (0,2.5): T.add(timp(55,0.45),b+j,0.1,0.5)
+        b=b0
+        for m,d in mel:
+            if rep==0: T.add(flute(mtof(m),d*T.beat*0.95,4.4),b,0.1,0.9)
+            else:
+                T.add(horn(mtof(m-12),d*T.beat*0.95),b,-0.15,1.0); T.add(flute(mtof(m),d*T.beat*0.95,4.4),b,0.25,0.62)
+            b+=d
+    T.buf[:,0]+=breath(T.L,300,1400,9.0,0.9); T.buf[:,1]+=breath(T.L,260,1200,11.0,0.9)
+    write('music_north',reverb(T.buf,3.4,0.34),loud=-18.0,q='3')
+
+def chapel():
+    """the Abbey, the Sunken Garden and the Whale House: a plain hymn, heard from outside"""
+    T=Track(68,32,4)
+    prog=[('C3','M'),('F2','M'),('C3','M'),('G2','M'),('A2','m'),('F2','M'),('G2','M'),('C3','M'),
+          ('F2','M'),('C3','M'),('D3','m'),('A2','m'),('F2','M'),('C3','M'),('G2','M'),('C3','M')]
+    mel=parse_mel("E5:2 G5:2 | A5:3 G5:1 | E5:2 C5:2 | D5:4 | E5:2 A5:2 | C6:3 A5:1 | B5:2 G5:2 | G5:4 |"
+                  " A5:2 C6:2 | G5:3 E5:1 | F5:2 A5:2 | E5:4 | F5:2 A5:2 | G5:2 E5:2 | D5:3 B4:1 | C5:4")
+    alto=parse_mel("C5:4 | C5:4 | G4:4 | B4:4 | C5:4 | F5:4 | D5:4 | E5:4 | F5:4 | E5:2 C5:2 | D5:4 | C5:4 | C5:4 | C5:4 | G4:4 | E4:4")
+    for rep in range(2):
+        b0=rep*64
+        for i,(r,k) in enumerate(prog):
+            root=n(r); notes=chord_notes(root,k); b=b0+i*4
+            for x in [root]+[q+12 for q in notes]: T.add(organ(mtof(x),3.9*T.beat,(0.5,1.0,0.15,0.25,0.05,0.1,0.02),soft=0.5),b,0,0.62)
+            T.add(pad([mtof(x+24) for x in notes],4*T.beat,cut=1500,att=0.9,rel=1.6),b,0.1,0.6)
+            if i%8==0: T.add(bell(mtof(n('C4')),3.5),b,-0.3,0.55); T.add(bell(mtof(n('G4')),2.5),b+2,0.3,0.28)
+            if rep:
+                for j in range(8): T.add(pluck(mtof([notes[0],notes[1],notes[2],notes[0]+12,notes[2],notes[1]+12,notes[0]+12,notes[2]][j]+24),0.5*T.beat,0.4,1.6),b+j*0.5,-0.5+j/7,0.24)
+        b=b0
+        for m,d in mel:
+            T.add(organ(mtof(m),d*T.beat*0.97,(0.3,1.0,0.1,0.4,0.05,0.15,0.03),soft=0.6),b,0.1,0.95)
+            if rep: T.add(flute(mtof(m),d*T.beat*0.95,4.6),b,0.3,0.6)
+            b+=d
+        b=b0
+        for m,d in alto: T.add(strings(mtof(m),d*T.beat,1100),b,-0.3,0.75); b+=d
+    write('music_chapel',reverb(T.buf,4.0,0.40),loud=-18.5,q='3')
+
+def marsh():
+    """the Mangrove Lookout: something in the reeds has rhythm"""
+    T=Track(108,32,4)
+    prog=[('E2','m'),('E2','m'),('G2','M'),('A2','M'),('E2','m'),('E2','m'),('B2','m'),('E2','m')]
+    mel=parse_mel("E5:0.5 G5:0.5 A5:1 r:0.5 B5:0.5 A5:1 | G5:1 E5:1 r:2 | D5:0.5 G5:0.5 B5:1 r:0.5 D6:0.5 B5:1 | A5:1 E5:1 C#5:1 r:1 |"
+                  " E5:0.5 G5:0.5 A5:1 r:0.5 B5:0.5 D6:1 | B5:1 G5:0.5 E5:0.5 r:2 | F#5:1 D5:0.5 B4:0.5 r:0.5 D5:0.5 F#5:1 | E5:2 r:2")
+    talk=parse_mel("r:4 | r:2 B4:0.5 D5:0.5 E5:1 | r:4 | r:2 E5:0.5 C#5:0.5 A4:1 | r:4 | r:2 G4:0.5 A4:0.5 B4:1 | r:4 | r:2 B4:0.5 G4:0.5 E4:1")
+    for rep in range(4):
+        b0=rep*32
+        for i,(r,k) in enumerate(prog):
+            root=n(r); notes=chord_notes(root,k); b=b0+i*4
+            for at,g in ((0,1.0),(1.5,0.7),(2.5,0.8)): T.add(bass(mtof(root),0.5*T.beat,True),b+at,0,0.95*g)
+            for j in range(8):
+                T.add(shaker(0.95 if j%2 else 0.55),b+j*0.5,0.45,0.9)
+                T.add(pluck(mtof(notes[(0,2,1,2,0,2,1,2)[j]]+24),0.12*T.beat,0.3,0.32),b+j*0.5,-0.5+0.1*j,0.55 if j in (0,3,6) else 0.32)
+            T.add(timp(70,0.6),b,0,0.7); T.add(timp(92,0.4),b+2.5,0.2,0.6)
+            if rep%2: T.add(pad([mtof(x+24) for x in notes],4*T.beat,cut=1000,att=0.8),b,0,0.5)
+        b=b0
+        if rep!=2:
+            for m,d in mel:
+                if m is not None: T.add(pluck(mtof(m),d*T.beat*0.6,0.9,0.8),b,0.2,1.05)
+                b+=d
+        b=b0
+        if rep:
+            for m,d in talk:
+                if m is not None: T.add(flute(mtof(m),d*T.beat*0.9,6.0),b,-0.25,0.85)
+                b+=d
+    write('music_marsh',reverb(T.buf,1.8,0.22),loud=-18.0,q='3')
+
+ALL={'fair':fair,'orchard':orchard,'moon':moon,'north':north,'chapel':chapel,'marsh':marsh,'title':title,'day':day,'night':night,'boss':lambda:night('music_boss',124,True),'victory':victory,'isle':isle,'dark':dark,'under':under,'night2':night2,'boss2':boss2,'night3':night3,'boss3':boss3,'serpent':serpent}
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k]()

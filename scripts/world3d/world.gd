@@ -157,6 +157,7 @@ func set_daylight(n: float, d: float) -> void:
 	night = n
 	dusk = d
 	sky_light({"env": env, "sky": sky_mat, "sun": sun, "moon": moon}, n, d, fog)
+	Looks.tint_home(n, env, moon)
 	var lit := clampf(n + d * 0.5, 0.0, 1.0)
 	for l in lanterns:
 		(l.light as OmniLight3D).light_energy = 2.8 * lit

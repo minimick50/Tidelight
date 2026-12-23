@@ -101,7 +101,7 @@ const DEFS := {
 	},
 
 	"wreck": {
-		"name": "The Wreck Shallows", "scene": "boat_fog", "from_day": 4, "palette": "misty", "fog": 0.55,
+		"name": "The Wreck Shallows", "scene": "wreck_shallows", "from_day": 4, "palette": "misty", "fog": 0.55,
 		"blurb": "A wreck sits in the shallows, ribs full of salvage. Wave crabs skitter in the foam.",
 		"arrive": "Fog over grey water, and the broken hull of the supply ship Marigold lying on the sandbank. Its hold can only be reached when the tide is out.",
 		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(-4.1, 0, 20.0), "start": Vector3(-4.0, 0, 15.6), "boat_yaw": 160.0,
@@ -167,7 +167,7 @@ const DEFS := {
 	},
 
 	"gulls": {
-		"name": "Gull Rocks", "scene": "dusk_sea", "from_day": 6, "palette": "gull", "fog": 0.0,
+		"name": "Gull Rocks", "scene": "gull_rocks", "from_day": 6, "palette": "gull", "fog": 0.0,
 		"blurb": "Gulls wheel over a crown of rocks. Their nests are lined with sea glass.",
 		"arrive": "Tall stacks of rock ring a grassy bowl, loud with gulls. Paths wind up to the nests at the top. An old day-mark lantern stands dark on the tallest stack.",
 		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(3.9, 0, 21.0), "start": Vector3(1.0, 0, 16.6), "boat_yaw": 190.0,
@@ -309,7 +309,7 @@ const DEFS := {
 	},
 
 	"drowned": {
-		"name": "The Drowned Light", "scene": "night_one", "from_day": 17, "palette": "drowned", "fog": 0.35, "danger": true,
+		"name": "The Drowned Light", "scene": "drowned_light", "from_day": 17, "palette": "drowned", "fog": 0.35, "danger": true,
 		"blurb": "Another lighthouse, broken and dark. Something huge left tracks here.",
 		"arrive": "A broken lighthouse on a spit of black rock, its lamp room torn open. Huge claw marks score the stone. Corrupted creatures guard the path. Its keeper's lens may still be inside.",
 		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(-4.1, 0, 21.0), "start": Vector3(-4.6, 0, 16.6), "boat_yaw": 170.0,
@@ -1192,6 +1192,7 @@ const DEFS := {
 			{"t": "cut", "c": Vector2(6.0, -6.4), "r": Vector2(2.1, 1.5), "h": 1.55},
 			{"t": "cut", "c": Vector2(-6.8, 15.6), "r": Vector2(1.4, 1.0), "h": -0.2},
 		],
+		"lamps": [[-1.6, 5.4, -6.4, 7.5], [2.2, 5.4, -6.4, 7.5], [0.3, 2.2, -3.2, 6.0]],
 		"pieces": [
 			{"k": "rose_window", "p": Vector3(0.0, 0, -9.6)},
 			{"k": "gothic_arcade", "p": Vector3(-8.2, 0, -3.0), "rot": 88.0, "len": 7.8},

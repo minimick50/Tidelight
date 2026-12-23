@@ -68,6 +68,11 @@ g_snow={
 "value": 0.0
 }
 
+g_tone={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 g_tide={
 "type": "float",
 "value": 0.0

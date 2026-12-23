@@ -78,6 +78,7 @@ var gust_t := 8.0               # until the next gust, on an island that has the
 var gusting := 0.0
 var streaks: CPUParticles3D
 var snowfall: CPUParticles3D
+var drift: CPUParticles3D       # petals, leaves, embers: whatever is in the air here
 var t := 0.0
 var warned := 0
 var rng := RandomNumberGenerator.new()
@@ -156,6 +157,7 @@ func _exit_tree() -> void:
 	if is_queued_for_deletion():
 		RenderingServer.global_shader_parameter_set("g_under", 0.0)
 		RenderingServer.global_shader_parameter_set("g_snow", 0.0)
+		Looks.dress_home()
 
 func paused() -> bool:
 	return busy or ended or hud.has_dialog() or get_tree().paused
@@ -164,14 +166,18 @@ func _environment() -> void:
 	sky = World.make_sky(self)
 	RenderingServer.global_shader_parameter_set("g_under", 1.0 if under else 0.0)
 	RenderingServer.global_shader_parameter_set("g_snow", float(def.get("snow", 0.0)))
+	Looks.dress(id, str(def.palette))
 	if under:
 		return
 	if def.has("snow"):
 		snowfall = NightSky.snowfall()
 		add_child(snowfall)
+	drift = Looks.drift(id)
+	if drift:
+		add_child(drift)
 	sea = Sea.new()
 	add_child(sea)
-	sea.setup("lvl_" + id, SEA_COLOURS.get(def.palette, {}))
+	sea.setup("lvl_" + id, Looks.sea(id, SEA_COLOURS.get(def.palette, {})))
 	# cloud all round the edge of the world, and fog banks on misty days
 	var rng2 := RandomNumberGenerator.new()
 	rng2.seed = id.hash()
@@ -191,6 +197,8 @@ func _cloud(p: Vector3, size: float, sh: Shader, r: RandomNumberGenerator) -> vo
 	m.set_shader_parameter("noise_tex", Models.noise_tex())
 	m.set_shader_parameter("seed", r.randf() * 10.0)
 	m.set_shader_parameter("alpha", 1.0)
+	m.set_shader_parameter("night", Looks.night(id))
+	m.set_shader_parameter("dusk", Looks.low(id, 0.0) * 0.6)
 	m.render_priority = 20
 	var mi := Models.mi(q, m, p, self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -761,8 +769,11 @@ func _daylight() -> void:
 	if under:
 		_deep_light()
 		return
-	World.sky_light(sky, 0.0, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4), true)
-	life.set_light(0.0, d)
+	d = Looks.low(id, d)
+	var n := Looks.night(id)
+	World.sky_light(sky, n, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4), true)
+	Looks.tint(id, sky)
+	life.set_light(n, d)
 
 # everything is blue down here, bluer the further off it is, and black where the ground falls away
 func _deep_light() -> void:
@@ -1520,6 +1531,8 @@ func _physics_process(delta: float) -> void:
 	lamp_light.omni_range = 6.5 if raising else 4.0
 	if def.has("gusts"):
 		_wind(delta)
+	if drift:
+		drift.position = cam.target + Vector3(-1.0, 3.4 if float(Looks.DRIFT[id].up) > 0.0 else 6.0, 1.0)
 	if snowfall:
 		snowfall.position = cam.target + Vector3(-1.5, 12.0, 0.0)
 	# moving

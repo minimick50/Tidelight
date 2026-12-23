@@ -248,6 +248,8 @@ func start_night(d: int) -> void:
 	spawn_list.clear()
 	night_time = 0.0
 	min_rem = INF
+	last_came = 0.0
+	patience = 1.0
 	low = dusk_low(d)
 	world.set_tide(World.LOW_TIDE if low else World.HIGH_TIDE)
 	for tw in towers.values():
@@ -338,9 +340,21 @@ func _turn_tide() -> void:
 		if is_instance_valid(e):
 			e.on_tide_changed(low)
 
+# How well creatures still put up with being stunned, netted, frozen, frightened and pushed about: 1 until a good while after the
+# last of them has come, then less and less, so that no night can go on for ever
+const GRACE := 150.0
+const TIRED := 120.0
+var last_came := 0.0
+var patience := 1.0
+
 func _physics_process(delta: float) -> void:
 	if phase != "night":
 		return
+	if not spawn_list.is_empty() or wave < waves.size() - 1:
+		last_came = night_time
+		patience = 1.0
+	else:
+		patience = clampf(1.0 - (night_time - last_came - GRACE) / TIRED, 0.0, 1.0)
 	noise = maxf(0.0, noise - delta)
 	rush = maxf(0.0, rush - delta)
 	voices.tick(delta)
@@ -976,7 +990,7 @@ func speed_k(e: Enemy) -> float:
 	if has_mod("snow") and not e.fly and not e.kind in Enemy.BOSSES:
 		k *= 0.92
 	for tw in hushers:
-		if is_instance_valid(tw) and tw.disabled <= 0.0 and not e.fly and Tower.flat_dist(tw.position, e.position) < tw.range_now():
+		if is_instance_valid(tw) and tw.disabled <= 0.0 and not e.fly and Tower.flat_dist(tw.position, e.position) < tw.range_now() * HUSHED:
 			k *= 0.75
 			break
 	if e.fly and G.has_relic("windrose"):
@@ -1309,6 +1323,7 @@ func wave_goes(tw: Tower, way: Vector2) -> void:
 			stats.hosed = int(stats.get("hosed", 0)) + 1
 
 # which defences a Singing Stone is helping, and how much. Two stones do not add up: the better one counts
+const HUSHED := 0.65      # a Hush is only heard this much of the way
 var hushers: Array = []
 func _sings() -> void:
 	hushers.clear()

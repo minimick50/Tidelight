@@ -36,6 +36,8 @@ func run(m, arg: String) -> void:
 				print("^^ ", k, " ", mw)
 	if arg == "" or arg == "book":
 		await _words()
+		_pads()
+		_mercy()
 		await _book()
 	Engine.time_scale = 1.0
 	print("ARMS ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
@@ -340,6 +342,32 @@ func _thunder(tw: Tower, mw: String) -> void:
 		await secs(1.0)
 		print("      the pieces did %d more" % (lost(a) + lost(b) - was))
 
+# a night that was lost comes back weaker, and it is still so when the game has been closed in between
+func _mercy() -> void:
+	var keep: Dictionary = G.state.duplicate(true)
+	G.state.day = 17
+	G.state.tries = {}
+	G.save_point("dawn")
+	var full := G.night_tough(17)
+	var next := G.night_tough(18)
+	for i in 7:
+		G.note_loss(17)
+	ok("the save point can still be read", G.load_save("dawn_017.json"))
+	ok("a lost night comes back weaker", is_equal_approx(G.night_tough(17), full * (1.0 - G.MERCY * G.MERCY_MOST)), str(G.night_tough(17)))
+	ok("only that night", is_equal_approx(G.night_tough(18), next), str(G.night_tough(18)))
+	DirAccess.remove_absolute(G.SAVE_DIR + "dawn_017.json")
+	G.state = keep
+
+# where each of them is no use, for the panel at a pad to say so
+func _pads() -> void:
+	print("pads with nothing in reach")
+	for k in G.TOWERS:
+		var l: Array = game.world.pads.filter(func(p): return BuildPanel.warning(game, p, k) != "").map(func(p): return int(p.index))
+		if not l.is_empty():
+			print("   %s: %s" % [k, l])
+		if l.size() > game.world.pads.size() / 2:
+			ok("%s is of use on most pads" % k, false, str(l))
+
 # no writing on a page of the Journal runs over other writing, or off the paper
 func _book() -> void:
 	print("the Journal")
@@ -405,6 +433,8 @@ func _words() -> void:
 			ok(k, false, str(miss))
 	for e in G.ENEMIES:
 		for k in Arms.KINDS:
+			if Nights.lesson(e) == null:
+				ok("a word about %s" % e, false)
 			var v := Armoury.verdict(e, k)
 			if v.size() != 3 and not k in ["fixer"]:
 				ok("%s against %s" % [k, e], false)

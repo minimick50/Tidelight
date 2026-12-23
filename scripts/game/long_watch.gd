@@ -191,7 +191,7 @@ static func _grown(d: int) -> float:
 static func boss_hp(k: String, d: int) -> float:
 	if not on(d):
 		return float(G.ENEMIES[k].hp)
-	var easy := {"walkingtree": 0.74, "boss": 0.7, "moonammonite": 0.9, "puppeteer": 0.34, "hollow": 0.62, "galebird": 0.66, "lionship": 0.5, "liondeck": 0.4, "organfish": 0.85, "whale": 0.8, "steamer": 0.85}
+	var easy := {"walkingtree": 0.74, "boss": 0.76, "moonammonite": 0.9, "puppeteer": 0.34, "hollow": 0.73, "galebird": 0.66, "lionship": 0.5, "liondeck": 0.4, "organfish": 0.85, "whale": 0.8, "steamer": 0.85}
 	return 90000.0 * float(easy.get(k, 1.0)) * _grown(d)
 
 # ---------- presents ----------

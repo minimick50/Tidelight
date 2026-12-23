@@ -2077,11 +2077,15 @@ func _on_night_lost() -> void:
 	await get_tree().create_timer(0.6, false).timeout
 	dir.clear_enemies()
 	G.state.stats.lost = int(G.state.stats.get("lost", 0)) + 1
+	var was := G.mercy(int(G.state.day))
+	G.note_loss(int(G.state.day))
 	Audio.play_music("")
 	Audio.sfx("lose")
 	var v := hud.dialog("The Light Went Out", 640)
 	v.add_child(hud.scene_image("night_one", 220))
 	v.add_child(UI.ink("The creatures reached the lamp and the light failed. You can try this night again from this morning's save point, pick an older save point, or start the whole game over.", 20))
+	if G.mercy(int(G.state.day)) < was:
+		v.add_child(UI.ink("The Keeper has been up with a file and a pot of oil. Try this night again and what comes will be a little weaker than it was.", 20))
 	# what did the most harm, and what works against it
 	var through: Dictionary = dir.stats.get("through", {})
 	var worst := ""

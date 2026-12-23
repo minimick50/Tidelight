@@ -271,6 +271,8 @@ func _can_hit(e: Enemy) -> bool:
 		return false
 	if e.sunk and not kind in ["bell", "wave", "horn", "rod", "clock"] and not (e.kind == "graveeel" and kind in ["lamp", "prism"]):
 		return false
+	if kind == "rod" and e.kind == "cloudram":
+		return false      # lightning only does it good
 	if e.misted and not kind in SEES_MIST:
 		return false
 	if not e.low_down() and not G.TOWERS[kind].air and not (kind == "bell" and (e.kind == "galebird" or G.built("belfry"))):

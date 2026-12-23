@@ -252,7 +252,7 @@ func _lanes() -> void:
 			if pts[i].y < 0.5 and cum[i] < cum[cum.size() - 1] * 0.8:
 				wet = cum[i]
 		lanes[k] = {"pts": pts, "cum": cum, "len": cum[cum.size() - 1], "rule": l.rule, "zone": int(l.zone),
-			"name": l.name, "title": l.name, "sea": l.get("sea", false), "from_day": int(l.from_day), "wet": wet}
+			"name": l.name, "title": l.name, "sea": l.get("sea", false), "ship": l.get("ship", false), "from_day": int(l.from_day), "wet": wet}
 
 func lane_point(k: String, d: float) -> Dictionary:
 	var l: Dictionary = lanes[k]

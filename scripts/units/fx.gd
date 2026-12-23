@@ -418,7 +418,7 @@ func steam(pos: Vector3, r: float) -> void:
 	var dim := lerpf(1.0, 0.70, float(world.night) if "night" in world else 0.0)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	g.colors = PackedColorArray([Color(dim, dim, dim, 0.0), Color(0.96 * dim, 0.98 * dim, dim, 0.48), Color(0.95 * dim, 0.98 * dim, dim, 0.0)])
+	g.colors = PackedColorArray([Color(dim, dim, dim, 0.0), Color(0.96 * dim, 0.98 * dim, dim, 0.24), Color(0.95 * dim, 0.98 * dim, dim, 0.0)])
 	p.color_ramp = g
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0.45))

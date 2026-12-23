@@ -172,6 +172,13 @@ static func icon(name: String, size := 28) -> TextureRect:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
+# clicks go straight through this and everything in it
+static func see_through(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for q in c.get_children():
+		if q is Control:
+			see_through(q)
+
 static func sprite_rect(name: String, size: Vector2) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = Art.sprite(name)

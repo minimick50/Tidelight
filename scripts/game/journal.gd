@@ -2065,7 +2065,7 @@ func _beast_page(page: Control, kind: String) -> void:
 	put_text(page, "sent back to the sea", Vector2(x, y + 52), w, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
 	put_line(page, y + 82.0, x + 20.0, TEXT.x - 20.0, 0.25)
 	var big := kind in Enemy.BOSSES
-	var hp := (float(info.hp) * G.kit_k(int(G.state.day)) if big else float(info.hp) * G.hp_scale(int(G.state.day))) * (G.boss_tough() if big else G.night_tough(int(G.state.day)))
+	var hp := (float(info.hp) * G.boss_kit(int(G.state.day)) if big else float(info.hp) * G.hp_scale(int(G.state.day))) * (G.boss_tough() if big else G.night_tough(int(G.state.day)))
 	var rows := [["Health tonight", str(int(round(hp)))], ["Armour", "none" if float(info.armor) <= 0.0 else "%d%%" % int(round(float(info.armor) * 100.0))],
 		["Pace", "%.1f m a second" % float(info.speed)], ["Light it takes", ("all of it" if kind in ["boss", "captain", "hollow", "firstkeeper"] else str(int(info.dmg))) if not info.has("ship") else ("none" if kind == "rowboat" else ("1 a hit" if kind == "brig" else "2 a hit"))]]
 	var yy := y + 90.0

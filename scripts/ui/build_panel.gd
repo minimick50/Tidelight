@@ -55,7 +55,7 @@ static func fill(g: Game, p: Dictionary, box: VBoxContainer) -> void:
 			last = k
 		for q in tiles:
 			_dress(tiles[q], q, q == k)
-		_about(about, k)
+		_about(about, k, warning(g, p, k))
 		build.disabled = not G.tower_unlocked(k) or taken(g, k) or not G.can_afford({"brass": G.TOWERS[k].cost[0]})
 		g.show_reach(p, k)
 	for k in tiles:
@@ -74,6 +74,24 @@ static func fill(g: Game, p: Dictionary, box: VBoxContainer) -> void:
 # there is only one of it, and it is standing somewhere else already
 static func taken(g: Game, k: String) -> bool:
 	return G.TOWERS[k].has("one") and (k in g.pending.values() or g.world.pads.any(func(q): return q.tower and q.tower.kind == k))
+
+# what somebody should know before they put it just here: nothing comes near enough for it to be any use
+static func warning(g: Game, p: Dictionary, k: String) -> String:
+	if k in ["sing", "fixer"]:
+		var near: bool = g.world.pads.any(func(q): return q != p and G.zone_open(int(q.zone)) and Tower.flat_dist(q.pos, p.pos) <= float(G.TOWERS[k].range[0]))
+		return "" if near else "There is no other pad within its reach from here."
+	var best := INF
+	for l in g.world.lanes:
+		var lane: Dictionary = g.world.lanes[l]
+		if not G.zone_open(int(lane.zone)):
+			continue
+		# tin crabs do not swim, and nothing lies still in the ships' channel
+		if (k == "tin" and lane.rule == "boats") or (k in ["tin", "kelp", "pots", "barrel", "crane"] and lane.get("ship", false)):
+			continue
+		for q in lane.pts:
+			if k != "tin" or q.y > 0.7:
+				best = minf(best, Tower.flat_dist(q, p.pos))
+	return "" if best <= float(G.TOWERS[k].range[0]) else ("There is no dry road within its reach from here." if k == "tin" else "No road comes within its reach from here.")
 
 static func _tile(k: String) -> Button:
 	var info: Dictionary = G.TOWERS[k]
@@ -113,7 +131,7 @@ static func _dress(b: Button, k: String, on: bool) -> void:
 		s.border_color = UI.GOLD if on else (Color(0.62, 0.48, 0.26) if open else Color(0.24, 0.30, 0.33))
 		b.add_theme_stylebox_override(state, s)
 
-static func _about(v: VBoxContainer, k: String) -> void:
+static func _about(v: VBoxContainer, k: String, warn := "") -> void:
 	for c in v.get_children():
 		v.remove_child(c)
 		c.queue_free()
@@ -138,3 +156,5 @@ static func _about(v: VBoxContainer, k: String) -> void:
 		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		s.custom_minimum_size.x = COLS * (TILE.x + 4) - 4
 		v.add_child(s)
+		if warn != "":
+			v.add_child(UI.label(warn, 15, Color(1.0, 0.66, 0.48), "AlegreyaSans-Bold"))

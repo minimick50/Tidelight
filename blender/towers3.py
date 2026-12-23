@@ -549,7 +549,7 @@ def lobster_pot(p, c, s=1.0, yaw=0.0, floor=True, tag=None):
 	for k in range(9):
 		y = -L + (k + 0.5) * 2 * L / 9
 		for sg in (-1, 1):
-			rope(p, [V(math.cos(math.pi * i / 8) * (r + 0.006), max(-L, min(L, y + sg * (i - 4) * 0.045)), math.sin(math.pi * i / 8) * (r + 0.006) * 1.15 + 0.03) for i in range(9)], 0.0065, n=4, twist=False)
+			tube(p, "rope", [V(math.cos(math.pi * i / 6) * (r + 0.006), max(-L, min(L, y + sg * (i - 3) * 0.060)), math.sin(math.pi * i / 6) * (r + 0.006) * 1.15 + 0.03) for i in range(7)], 0.0075, n=3, caps=False)
 	for i in range(4):
 		box(p, "timber", (0.085, 2 * L + 0.05, 0.020), (-0.15 + 0.10 * i, 0, 0.012), bevel=0.005)
 	# the mouth at one end: a funnel of net

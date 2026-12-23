@@ -954,6 +954,7 @@ func _build_card() -> void:
 	sv.add_child(slim_goal)
 	slim_pips = Pips.new()
 	sv.add_child(slim_pips)
+	UI.see_through(slim)
 
 func _fresh_card() -> void:
 	var q := today()

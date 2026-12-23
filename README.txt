@@ -33,7 +33,11 @@ New: seventeen more defences
     picked would reach from there. Click the picture twice to build it at once.
   - A new part of the Journal, Defences: what each one does at every level, what the Keeper thinks of it, and how many it has
     sent home. The pages about the creatures say which of the new ones to use.
-  - The nights have been gone over again to suit. Fog Bells side by side can no longer hold a whole crowd still for ever.
+  - The nights have been gone over again to suit: what comes is a little tougher from day 8 on, and level 3 opens on day 8
+    instead of day 10. Nothing can be held still, pushed back or sent back for ever any more, whatever you put side by side.
+  - A night that has been lost comes back a little weaker each time you try it again, down to a point. The One-Clawed Wreck (20)
+    and the Hollow Light (60) have a bit less health, now that not every fort is made of harpoons.
+  - The Singing Stone reaches almost twice as far as it did. The pads stand well apart, and from most of them it reached nobody.
 
 New in chapters 5 and 6
 -----------------------

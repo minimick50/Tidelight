@@ -50,11 +50,11 @@ const TOWERS := {
 	# chapter 4
 	"wave": {"name": "Tide Engine", "short": "Pushes back. Puts out fires", "desc": "Throws a wave: pushes creatures back the way they came, slows them, and puts out fires. Ground only.", "cost": [170, 210, 300], "range": [5.8, 6.3, 6.9],
 		"dmg": [26.0, 42.0, 66.0], "rate": [5.4, 5.0, 4.6], "air": false, "ground": true, "unlock": 62, "push": [2.2, 2.8, 3.5]},
-	"sing": {"name": "Singing Stone", "short": "Makes its neighbours faster", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [5.6, 6.3, 7.1],
+	"sing": {"name": "Singing Stone", "short": "Makes its neighbours faster", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [8.6, 9.6, 10.8],
 		"dmg": [0.0, 0.0, 0.0], "rate": [0.0, 0.0, 0.0], "air": false, "ground": false, "unlock": 68, "boost": [0.14, 0.19, 0.25]},
 	# the ones that came later (scripts/units/arms.gd says what they do, blender/towers3.py has their models). "note" is what the Keeper has to say about each
 	"sling": {"name": "Pebble Sling", "short": "Cheap and quick. Air and ground", "desc": "Throws pebbles one after another at anything that walks or flies. Armour turns most of them.", "cost": [45, 60, 95], "range": [5.8, 6.3, 6.9],
-		"dmg": [9.0, 15.0, 24.0], "rate": [0.55, 0.50, 0.45], "air": true, "ground": true, "unlock": 2,
+		"dmg": [10.0, 17.0, 28.0], "rate": [0.55, 0.50, 0.45], "air": true, "ground": true, "unlock": 2,
 		"note": "I made one of these when I was nine. My mother took it off me. This one is bigger."},
 	"kelp": {"name": "Kelp Slinger", "short": "Makes the road slippery", "desc": "Throws wet kelp on the road. Whatever walks over it slips and slows down, and it lies there for a while. Ground only.", "cost": [60, 80, 130], "range": [6.6, 7.1, 7.7],
 		"dmg": [6.0, 10.0, 16.0], "rate": [3.6, 3.3, 3.0], "air": false, "ground": true, "unlock": 7, "patch": [1.7, 1.95, 2.25], "last": [6.0, 7.5, 9.0], "slip": [0.40, 0.50, 0.60],
@@ -63,7 +63,7 @@ const TOWERS := {
 		"dmg": [24.0, 39.0, 62.0], "rate": [3.0, 2.8, 2.6], "air": true, "ground": true, "unlock": 9, "soft": [4.0, 5.0, 6.0],
 		"note": "Forty gallons. You will never want for a cup of tea out there, and nor will they."},
 	"crane": {"name": "Salvage Crane", "short": "More brass from what falls near it", "desc": "Whatever is stopped within its reach leaves more brass behind. Every so often it picks a small one up and drops it.", "cost": [110, 140, 220], "range": [5.4, 6.0, 6.6],
-		"dmg": [40.0, 66.0, 105.0], "rate": [7.0, 6.2, 5.4], "air": false, "ground": true, "unlock": 16, "find": [0.40, 0.60, 0.80],
+		"dmg": [40.0, 66.0, 105.0], "rate": [7.0, 6.2, 5.4], "air": false, "ground": true, "unlock": 16, "find": [0.35, 0.50, 0.65],
 		"note": "They have half my shed stuck to them. I would like it back, please."},
 	"pots": {"name": "Lobster Pots", "short": "Traps that wait on the road", "desc": "Sets pots on the roads round it, and they wait there. The first thing to tread on one is caught in it for a while. It goes on setting them between waves. Ground only.", "cost": [130, 155, 230], "range": [6.5, 7.0, 7.6],
 		"dmg": [80.0, 128.0, 200.0], "rate": [4.2, 3.6, 3.0], "air": false, "ground": true, "unlock": 27, "hold": [1.8, 2.3, 2.8], "most": [4, 5, 6],
@@ -71,7 +71,7 @@ const TOWERS := {
 	"barrel": {"name": "Barrel Run", "short": "Rolls down the road into all of them", "desc": "Rolls a barrel down the road towards the sea. It hits everything it meets on the way and knocks it back a step. Ground only.", "cost": [160, 190, 280], "range": [6.4, 6.9, 7.4],
 		"dmg": [72.0, 116.0, 182.0], "rate": [4.8, 4.5, 4.2], "air": false, "ground": true, "unlock": 35, "roll": [10.0, 12.0, 14.0],
 		"note": "There were herring in them once. There is still something in them. I have not looked."},
-	"fixer": {"name": "Fixing Post", "short": "Mends its neighbours, and oils them", "desc": "A tin man with a bucket and a hammer. He puts out fires and frees defences that are stunned, frozen, inked or sealed. Everything he looks after does more damage.", "cost": [140, 170, 240], "range": [6.6, 7.2, 7.9],
+	"fixer": {"name": "Fixing Post", "short": "Mends its neighbours, and oils them", "desc": "A tin man with a bucket and a hammer. He puts out fires and frees defences that are stunned, frozen, inked or sealed. Everything he looks after does more damage.", "cost": [140, 170, 240], "range": [8.2, 9.0, 10.0],
 		"dmg": [0.0, 0.0, 0.0], "rate": [5.0, 4.2, 3.5], "air": false, "ground": false, "unlock": 38, "oil": [0.10, 0.15, 0.22],
 		"note": "I gave him my old cap. He has started tapping things to see if they are sound, the way I do."},
 	"rod": {"name": "Storm Rod", "short": "Lightning that jumps between them", "desc": "Lightning jumps from one creature to the next. It hurts half as much again if they are wet, and it finds what is hiding under the water. In a storm it works faster.", "cost": [200, 240, 340], "range": [7.0, 7.6, 8.3],
@@ -127,7 +127,7 @@ const MASTER := {
 	"net": [{"id": "wide", "name": "Wide Net", "desc": "Catches two more at once."}, {"id": "tar", "name": "Tarred Net", "desc": "What is netted takes 40% more damage from everything."}],
 	"prism": [{"id": "fan", "name": "Wide Fan", "desc": "Two more beams."}, {"id": "focus", "name": "Gathered Light", "desc": "When there are fewer creatures than beams, the spare beams all turn on the nearest one."}],
 	"wave": [{"id": "breaker", "name": "Breaker", "desc": "The wave hits three times as hard."}, {"id": "riptide", "name": "Riptide", "desc": "What it soaks stays slow twice as long, and takes 20% more damage until it dries."}],
-	"sing": [{"id": "choir", "name": "Choir", "desc": "Carries a third further."}, {"id": "hush", "name": "Hush", "desc": "Creatures it can reach walk a quarter slower."}],
+	"sing": [{"id": "choir", "name": "Choir", "desc": "Carries a third further."}, {"id": "hush", "name": "Hush", "desc": "Creatures close by walk a quarter slower."}],
 	"sling": [{"id": "three", "name": "Three at Once", "desc": "Every throw is three pebbles, at three of them."}, {"id": "smooth", "name": "Lucky Stones", "desc": "Every fourth pebble hits three times as hard, and bursts."}],
 	"kelp": [{"id": "strands", "name": "Long Strands", "desc": "The weed lies there twice as long."}, {"id": "sting", "name": "Stinging Weed", "desc": "It hurts to walk on."}],
 	"kettle": [{"id": "spouts", "name": "Long Spouts", "desc": "The steam reaches almost a third further."}, {"id": "boil", "name": "Rolling Boil", "desc": "Scalded armour is no use at all until it cools."}],
@@ -165,7 +165,7 @@ const ENEMIES := {
 	"urchin": {"name": "Sea Urchin", "hp": 150.0, "speed": 1.25, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "urchin"},
 	"bellcrab": {"name": "Armored Bell Crab", "hp": 380.0, "speed": 0.95, "armor": 0.4, "reward": 14, "dmg": 2, "pts": 3.0, "fly": false, "h": "bellcrab"},
 	"moth": {"name": "Lantern Moth", "hp": 110.0, "speed": 2.1, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 2.0, "fly": true, "h": "moth"},
-	"boss": {"name": "The One-Clawed Wreck", "hp": 3600.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
+	"boss": {"name": "The One-Clawed Wreck", "hp": 3300.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
 	# chapter 2
 	"skipper": {"name": "Foam Skipper", "hp": 105.0, "speed": 2.7, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "skipper"},
 	"raider": {"name": "Torch Raider", "hp": 170.0, "speed": 1.5, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.6, "fly": false, "h": "raider", "human": true},
@@ -183,7 +183,7 @@ const ENEMIES := {
 	"ragwing": {"name": "Ragwing Manta", "hp": 900.0, "speed": 0.95, "armor": 0.1, "reward": 36, "dmg": 4, "pts": 9.0, "fly": true, "h": "ragwing"},
 	"graveeel": {"name": "Gravesail Eel", "hp": 720.0, "speed": 1.75, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 6.4, "fly": false, "h": "graveeel"},
 	"squid": {"name": "Anchor Squid", "hp": 640.0, "speed": 3.2, "armor": 0.15, "reward": 32, "dmg": 4, "pts": 7.6, "fly": false, "h": "squid"},
-	"hollow": {"name": "The Hollow Light", "hp": 26000.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
+	"hollow": {"name": "The Hollow Light", "hp": 22000.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
 	# chapter 4. Terns are counted by the flock
 	"ramhead": {"name": "Ramhead", "hp": 1050.0, "speed": 0.95, "armor": 0.35, "reward": 38, "dmg": 6, "pts": 9.5, "fly": false, "h": "ramhead"},
 	"glassback": {"name": "Glassback", "hp": 820.0, "speed": 0.9, "armor": 0.25, "reward": 26, "dmg": 4, "pts": 8.0, "fly": false, "h": "glassback"},
@@ -339,12 +339,44 @@ func night_many(day: int) -> float:
 	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
 	return float(l.get("boss_many", l.many)) if is_boss(day) else float(l.get("many2", l.many) if day > CHAPTER_DAYS else l.many)
 
-func night_tough(day: int) -> float:
+func _tough(day: int) -> float:
 	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
 	return float(l.get("boss_tough", l.tough)) if is_boss(day) else float(l.get("tough2", l.tough) if day > CHAPTER_DAYS else l.tough)
 
+func night_tough(day: int) -> float:
+	return _tough(day) * mercy(day)
+
 func boss_tough() -> float:
-	return minf(night_tough(CHAPTER_DAYS), 1.1)
+	return minf(_tough(CHAPTER_DAYS), 1.1) * mercy(int(state.day))
+
+# With twenty-six defences there are forts a night has no answer to, and nights a fort has none to. So a night that has been lost
+# comes back a little weaker every time, down to a point. Not in the Long Watch: that is there to be lost in the end
+const MERCY := 0.08
+const MERCY_FIERCE := 0.05
+const MERCY_MOST := 5
+func losses(day: int) -> int:
+	var t: Dictionary = state.get("tries", {})
+	return int(t.get("n", 0)) if int(t.get("day", 0)) == day and day <= LAST_DAY else 0
+
+func mercy(day: int) -> float:
+	return 1.0 - (MERCY_FIERCE if str(settings.get("nights", "normal")) == "fierce" else MERCY) * mini(losses(day), MERCY_MOST)
+
+# written into the save points of that morning, so it is remembered whichever way somebody comes back to it
+func note_loss(day: int) -> void:
+	var t := {"day": day, "n": losses(day) + 1}
+	state.tries = t
+	for pre in ["dawn", "chapter"]:
+		var file := SAVE_DIR + "%s_%03d.json" % [pre, day]
+		if not FileAccess.file_exists(file):
+			continue
+		var data = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if typeof(data) != TYPE_DICTIONARY:
+			continue
+		data.tries = t
+		var f := FileAccess.open(file, FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(data))
+			f.close()
 
 # The models are in two files of their own beside the exe: GitHub takes no file over 100 MB.
 const PACKS := ["Tidelight_models.pck", "Tidelight_islands.pck"]
@@ -487,12 +519,16 @@ const LENS_K := 0.08             # what each grinding at the Lens Works adds to 
 
 # How much tougher the nights have been made since the later defences came (measured with --test-lab: a fort with some of
 # everything in it holds about this much more than one of the first nine kinds, a little less so that nobody has to have them all)
-const KIT := [[1, 1.0], [4, 1.0], [8, 1.06], [20, 1.08], [40, 1.10], [60, 1.10], [80, 1.20], [100, 1.25]]
+const KIT := [[1, 1.0], [4, 1.0], [8, 1.06], [20, 1.10], [30, 1.16], [40, 1.22], [43, 1.10], [60, 1.10], [80, 1.20], [100, 1.25], [110, 1.30], [120, 1.38]]
 func kit_k(day: int) -> float:
 	for i in range(1, KIT.size()):
 		if day <= int(KIT[i][0]):
 			return lerpf(KIT[i - 1][1], KIT[i][1], float(maxi(day, 1) - int(KIT[i - 1][0])) / float(int(KIT[i][0]) - int(KIT[i - 1][0])))
 	return float(KIT[-1][1])
+
+# (a boss is one creature: a crowd of defences for crowds is no use against it, so it has only grown half as much)
+func boss_kit(day: int) -> float:
+	return 1.0 + (kit_k(day) - 1.0) * 0.5
 
 func hp_scale(day: int) -> float:
 	# steep through chapter 1, gentler just after it because the new creatures are tougher to begin with, then steeper

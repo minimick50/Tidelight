@@ -346,8 +346,10 @@ func _pup() -> void:
 	pup.setup(null, "pup_34", G.SPRITE_H.seal * 0.80, 0.6)
 	glints.append(_spark(at + Vector3(0, 1.2, 0), Color(0.75, 0.95, 1.0, 0.8), 0.010))
 
+var carried_for := 0.0
 func _lift(it: Dictionary) -> void:
 	carried = true
+	carried_for = 0.0
 	ex.items.erase(it)
 	if ex.prompt_item == it:
 		ex.prompt_item = null
@@ -362,23 +364,28 @@ func _lift(it: Dictionary) -> void:
 	Audio.sfx("pup")
 	ex.ui.say("It is heavier than it looks, and it is not grateful. Down to the water!", 4.0)
 
-func _carry() -> void:
+func _carry(delta: float) -> void:
+	carried_for += delta
 	var g: Vector3 = ex.girl.position
-	# a step from the water's edge is near enough
+	# a step from the water's edge is near enough. If she has been carrying it about for a while, two will do, and a steeper bank
+	var tired := carried_for > 6.0
 	var fwd := Vector3.INF
 	var deep := 0.12
-	for i in 12:
-		var o := Vector3(cos(TAU * i / 12.0), 0, sin(TAU * i / 12.0))
-		var w: float = ex.tide - ex.height_at(g.x + o.x * 1.4, g.z + o.z * 1.4)
-		if w > deep and not ex._blocked(g.x + o.x * 1.4, g.z + o.z * 1.4, 0.2):
-			deep = w
-			fwd = o
-	if fwd == Vector3.INF or ex.tide - g.y < -0.9:
+	for r: float in ([1.4, 2.3] if tired else [1.4]):
+		for i in 12:
+			var o := Vector3(cos(TAU * i / 12.0), 0, sin(TAU * i / 12.0)) * r
+			var w: float = ex.tide - ex.height_at(g.x + o.x, g.z + o.z)
+			if w > deep and not ex._blocked(g.x + o.x, g.z + o.z, 0.2):
+				deep = w
+				fwd = o
+		if fwd != Vector3.INF:
+			break
+	if fwd == Vector3.INF or ex.tide - g.y < (-1.4 if tired else -0.9):
 		return
 	over = true
 	carried = false
 	pup.reparent(self, false)
-	pup.position = Vector3(g.x + fwd.x * 1.4, ex.tide - 0.18, g.z + fwd.z * 1.4)
+	pup.position = Vector3(g.x + fwd.x, ex.tide - 0.18, g.z + fwd.z)
 	pup.rotation = Vector3.ZERO
 	pup.face_moves = true
 	pup.set_sprite("pup_float")
@@ -939,7 +946,7 @@ func _physics_process(delta: float) -> void:
 		"thief": _thief_run(delta)
 		"pup":
 			if carried:
-				_carry()
+				_carry(delta)
 			cry -= delta
 			if cry <= 0.0:
 				cry = ex.rng.randf_range(6.0, 11.0)

@@ -350,7 +350,7 @@ func _rod() -> void:
 		left -= 1
 		var next: Enemy = null
 		for o in d.enemies:
-			if is_instance_valid(o) and not o.dead and o.visible and not done.has(o.get_instance_id()) and o.fuse <= 0.0 and Tower.flat_dist(o.global_position, at) - o.girth < 3.3:
+			if is_instance_valid(o) and not o.dead and o.visible and not done.has(o.get_instance_id()) and o.fuse <= 0.0 and o.kind != "cloudram" and Tower.flat_dist(o.global_position, at) - o.girth < 3.3:
 				if next == null or Tower.flat_dist(o.global_position, at) < Tower.flat_dist(next.global_position, at):
 					next = o
 		e = next
@@ -614,8 +614,8 @@ func _clock() -> void:
 	fire()
 	Audio.sfx("strike")
 	var r := tw.range_now()
-	fx.ring(tw.position, r, Color(1.0, 0.93, 0.70, 0.7), 0.9)
-	fx.ring(tw.position, r * 0.6, Color(1.0, 0.93, 0.70, 0.5), 0.6)
+	fx.ring(tw.position, r, Color(1.0, 0.93, 0.70, 0.45), 0.9)
+	fx.ring(tw.position, r * 0.6, Color(1.0, 0.93, 0.70, 0.35), 0.6)
 	world.flash_light(tw._muzzle(), 9.0, 5.0, Color(1.0, 0.9, 0.65), 0.6)
 	var secs := (num("back") + (2.0 if G.built("weight") else 0.0)) * tuned()
 	for e in list:

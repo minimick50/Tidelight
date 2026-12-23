@@ -174,6 +174,10 @@ func wish(i: int, d: int) -> String:
 	var brass := int(G.state.brass)
 	var opts: Array = []
 	var sum := 0.0
+	# somebody who looks at what is coming has something for what flies, and does not only hold things up
+	var all := maxf(1.0, G.state.towers.size())
+	var air: float = G.state.towers.filter(func(t): return bool(G.TOWERS[t.kind].air)).size() / all
+	var hold: float = G.state.towers.filter(func(t): return G.JOB[t.kind] == "hold").size() / all
 	for k in G.TOWERS:
 		if not G.tower_unlocked(k) or int(G.TOWERS[k].cost[0]) > brass or BuildPanel.taken(g, k) or (old and k in Arms.KINDS):
 			continue
@@ -182,6 +186,10 @@ func wish(i: int, d: int) -> String:
 			w *= 0.35
 		elif G.JOB[k] == "hit":
 			w *= 1.3
+		if d > 12 and bool(G.TOWERS[k].air) and air < 0.45:
+			w *= 2.0
+		if G.JOB[k] == "hold" and hold > 0.30:
+			w *= 0.3
 		if k == "sling" and d > 12:
 			w *= 0.3
 		if k == "watch" and d < 14:
@@ -232,13 +240,23 @@ func adapt() -> void:
 	if heed == "":
 		return
 	var g = main.game
-	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"], "ramhead": ["bell", "wave"], "glassback": ["harpoon", "mortar"], "splinter": ["mortar", "net"], "suit": ["lamp", "prism"], "kelpwife": ["mortar", "wave"], "strider": ["lamp", "prism"], "jestercrab": ["bell", "lamp"], "bellowfish": ["watch", "lamp"], "brollybat": ["lamp", "prism"], "cloudram": ["lamp", "prism"], "cook": ["net", "bell"], "raiddiver": ["bell", "lamp"], "wickrat": ["net", "bell"], "drillmole": ["bell", "wave"], "sealserpent": ["lamp", "prism"]}.get(heed, ["mortar", "lamp"])
+	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"boss": ["harpoon", "bell"], "saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"], "ramhead": ["bell", "wave"], "glassback": ["harpoon", "mortar"], "splinter": ["mortar", "net"], "suit": ["lamp", "prism"], "kelpwife": ["mortar", "wave"], "strider": ["lamp", "prism"], "jestercrab": ["bell", "lamp"], "bellowfish": ["watch", "lamp"], "brollybat": ["lamp", "prism"], "cloudram": ["lamp", "prism"], "cook": ["net", "bell"], "raiddiver": ["bell", "lamp"], "wickrat": ["net", "bell"], "drillmole": ["bell", "wave"], "sealserpent": ["lamp", "prism"]}.get(heed, ["mortar", "lamp"])
 	want = want.filter(func(k): return G.tower_unlocked(k))
 	var done := 0
-	for i in [0, 9, 2, 14, 15, 4, 24, 11, 6]:
+	# what the page names, and of the later ones what it says is good for this
+	if not old:
+		for k in Arms.KINDS:
+			var v := Armoury.verdict(heed, k)
+			if not v.is_empty() and v[0] == "good" and int(v[2]) >= 2 and G.tower_unlocked(k) and not G.TOWERS[k].has("one"):
+				want.push_front(k)
+	# first whatever is of no use against it, then harpoons and bells
+	var order: Array = [0, 9, 2, 14, 15, 4, 24, 11, 6, 1, 3, 10, 13, 5, 7].filter(func(i): return g.world.pads[i].tower != null and not g.world.pads[i].tower.kind in want)
+	var idle: Array = order.filter(func(i): return G.ENEMIES[heed].fly and not bool(G.TOWERS[g.world.pads[i].tower.kind].air))
+	order = idle + order.filter(func(i): return not i in idle and g.world.pads[i].tower.kind in ["harpoon", "bell"])
+	for i in order:
 		var pad: Dictionary = g.world.pads[i]
-		if done >= 3 or pad.tower == null or not pad.tower.kind in ["harpoon", "bell"] or pad.tower.kind in want:
-			continue
+		if done >= (4 if int(G.state.brass) > 2500 else 2):
+			break
 		var kind: String = want[done % want.size()]
 		for what in ["Sell*", "Build"]:
 			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
@@ -424,7 +442,7 @@ func _riddle(ex) -> void:
 		if ex.puzzle.solved:
 			riddles += 1
 		else:
-			problem("the puzzle on %s was not solved: next is %s, she is at %s, carrying %s: %s" % [ex.id, ex.puzzle.next(), ex.girl.position, ex.carrying != null, ex.ui.msg.text])
+			problem("the puzzle on %s was not solved: she is at %s, carrying %s: %s; doing %s, going %s, busy %s, page %s, playing %s, next is %s" % [ex.id, ex.girl.position, ex.carrying != null, ex.ui.msg.text, ex.action.keys(), ex.path.size(), ex.busy, ex.hud.has_dialog(), ex.puzzle.playing, ex.puzzle.next()])
 		if not ex.in_room:
 			await _door(ex)
 
@@ -640,7 +658,7 @@ func night() -> void:
 		if br and is_instance_valid(br) and br.kind in Enemy.BOSSES:
 			boss = "%s, %d of %d health, %.0f m to go" % [br.kind, br.hp, br.maxhp, br.remaining()]
 		for tw in g.dir.towers.values():
-			if tw.burning > 2.0 and not g.jobs.any(func(j): return j.type == "douse" and int(j.pad) == int(tw.pad.index)):
+			if is_instance_valid(tw) and tw.burning > 2.0 and not g.jobs.any(func(j): return j.type == "douse" and int(j.pad) == int(tw.pad.index)):
 				var fp: Vector2 = g.rig.unproject_position(tw.position + Vector3(0, 0.6, 0))
 				if Rect2(320, 160, 1200, 600).has_point(fp) and not (g.keeper_busy and g.jobs.size() > 2):
 					await ck.click(fp)
@@ -651,7 +669,7 @@ func night() -> void:
 				if Rect2(320, 160, 1200, 600).has_point(hp) and not (g.keeper_busy and g.jobs.size() > 2):
 					await ck.click(hp)
 		for tw in g.dir.towers.values():
-			if tw.sealed > 2.0 and not g.jobs.any(func(j): return j.type == "unseal" and int(j.pad) == int(tw.pad.index)):
+			if is_instance_valid(tw) and tw.sealed > 2.0 and not g.jobs.any(func(j): return j.type == "unseal" and int(j.pad) == int(tw.pad.index)):
 				var wp: Vector2 = g.rig.unproject_position(tw.position + Vector3(0, 0.6, 0))
 				if Rect2(320, 160, 1200, 600).has_point(wp) and not (g.keeper_busy and g.jobs.size() > 2):
 					await ck.click(wp)
@@ -687,7 +705,7 @@ func night() -> void:
 	if boss != "":
 		print("   the boss: ", boss, "  defences ", g.dir.towers.values().map(func(tw): return "%s%d" % [tw.kind[0], tw.level + 1]))
 	if g.dir.phase == "night":
-		problem("the night never ended")
+		problem("the night never ended: %s" % [g.dir.enemies.filter(func(e): return is_instance_valid(e)).map(func(e): return "%s %s %.0f of %.0f, %d of %d hp, stun %.1f held %.1f iced %.1f fight %.1f scared %.1f" % [e.kind, e.lane, e.dist, e.lane_len(), e.hp, e.maxhp, e.stun, e.held, e.iced, e.fight, e.scared])])
 
 func _key(k: Key) -> void:
 	for down in [true, false]:

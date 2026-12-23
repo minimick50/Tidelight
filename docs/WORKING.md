@@ -96,6 +96,10 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 G.KIT is how much tougher every night has been made since the later defences came: `--test-lab=<day>,<tougher>,OLD+NEW` compares a fort of the first nine kinds with one of some of everything.
 Things that stop or throw back creatures must not add up for ever: Enemy.STEADY (stuns), BRACE (Tide Engines), scare_rest (Foghorns) and rewind_rest (Slow Clocks) see to that. Six of one kind in the lab shows at once when one does.
 
+The pads stand 6 to 10 m apart: something that helps other defences needs a reach of more than 8 m to find any (Singing Stone, Fixing Post). BuildPanel.warning says so at a pad where one would be no use; `--test-arms=book` lists those pads.
+A lost night comes back weaker (G.mercy, G.note_loss, kept in that morning's save point). Balance so that a mixed fort nobody has thought about loses to a boss once or twice, not four times.
+A night cannot go on for ever: Director.patience falls from 1 to 0 a good while after the last creature has come (GRACE, TIRED), and with it everything that stuns, holds, pushes or slows.
+
 ## Still to do
 1. Nobody has listened to the new sounds yet.
 2. Nobody has listened to the music of chapters 5 and 6 (night3, boss3, serpent) either: only its loudness and length are measured.

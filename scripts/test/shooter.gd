@@ -331,6 +331,18 @@ func _step(key: String, val: String) -> void:
 				await _frames(1)
 				gu += 1
 			await _run_for(float(ks[1]) if ks.size() > 1 else 0.05)
+		"lose":
+			# the page after a lost night: lose=crab
+			main.game.dir.stats["through"] = {val: 9}
+			main.game._on_night_lost()
+			await _run_for(1.2)
+		"offer":
+			# the page to build from at a pad, with one picked: offer=tin,12
+			var of := val.split(",")
+			main.game.select_pad(-1)
+			BuildPanel.last = of[0]
+			main.game.select_pad(int(of[1]))
+			await _run_for(0.4)
 		"late":
 			# the page somebody sees who comes back with an older save
 			for k in Arms.KINDS:

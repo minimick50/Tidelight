@@ -84,6 +84,10 @@ func _ready() -> void:
 	finds = VBoxContainer.new()
 	finds.add_theme_constant_override("separation", 2)
 	bag_box.add_child(finds)
+	# they only tell her things: a click on one is meant for whatever is behind it
+	UI.see_through(p)
+	UI.see_through(bp)
+	oil_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	# controls and the way home
 	var bottom := HBoxContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

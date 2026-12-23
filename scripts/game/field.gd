@@ -98,6 +98,8 @@ func slick(at: Vector3, r: float, secs: float, slip: float, dmg: float, model :=
 # how fast something can go where it is standing: 1 on dry ground
 func grip(e: Enemy) -> float:
 	var k := 1.0
+	if d.patience < 0.5:
+		return 1.0
 	for s in slicks:
 		if Tower.flat_dist(s.pos, e.position) < s.r + e.girth * 0.4:
 			k = minf(k, 1.0 - s.slip * (0.4 if e.heavy or e.tall or e.kind in Enemy.BOSSES else 1.0))

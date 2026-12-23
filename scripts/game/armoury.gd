@@ -146,7 +146,7 @@ static func verdict(e: String, t: String) -> Array:
 			return ["none", "Hops over it", 2] if e == "jestercrab" else ["good", "Bowls it over" if e in SMALL else "Hits in full", 1 if e in SMALL else 0]
 		"rod":
 			if e == "cloudram":
-				return ["none", "Thunder suits it", 3]
+				return ["none", "Leaves it alone", 3]
 			if e in SWIM:
 				return ["good", "Finds it in the water", 3]
 			return ["good", "Half its armour", 1] if hard else ["good", "Jumps between them", 2 if e in SMALL else 1]
@@ -198,7 +198,9 @@ static func verdict(e: String, t: String) -> Array:
 
 # of the later ones that can be built by now, the two that are made for this
 static func also(e: String) -> String:
-	var l: Array = Arms.KINDS.filter(func(k): return G.tower_unlocked(k) and verdict(e, k)[0] == "good" and int(verdict(e, k)[2]) >= 2)
+	var l: Array = Arms.KINDS.filter(func(k):
+		var v := verdict(e, k)
+		return not v.is_empty() and G.tower_unlocked(k) and v[0] == "good" and int(v[2]) >= 2)
 	l.sort_custom(func(a, b): return int(verdict(e, a)[2]) > int(verdict(e, b)[2]) or (int(verdict(e, a)[2]) == int(verdict(e, b)[2]) and int(G.TOWERS[a].unlock) > int(G.TOWERS[b].unlock)))
 	if l.is_empty():
 		return ""
@@ -212,7 +214,9 @@ static func works(e: String, given: Dictionary) -> Dictionary:
 	for k in given:
 		all[k] = [given[k][0], given[k][1], 1.5 if given[k][0] == "good" else 1.0]
 	for k in Arms.KINDS:
-		all[k] = verdict(e, k)
+		var v := verdict(e, k)
+		if not v.is_empty():
+			all[k] = v
 	return all
 
 static func pick(all: Dictionary, order: Array, most: int) -> Array:

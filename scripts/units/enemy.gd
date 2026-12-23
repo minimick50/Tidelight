@@ -185,7 +185,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	data = G.ENEMIES[k]
 	maxhp = float(data.hp) * G.hp_scale(day)
 	if k in BOSSES:
-		maxhp = LongWatch.boss_hp(k, day) * G.kit_k(day)
+		maxhp = LongWatch.boss_hp(k, day) * G.boss_kit(day)
 	maxhp *= G.boss_tough() if k in BOSSES else director.tough
 	hp = maxhp
 	speed = float(data.speed)
@@ -364,7 +364,8 @@ func low_down() -> bool:
 	return not fly or held > 0.0 or diving > 0.0 or low or iced > 0.0
 
 func net(secs: float, tar: bool, with := "net_drape") -> void:
-	if dead:
+	secs *= dir.patience
+	if dead or secs < 0.05:
 		return
 	if ways and ways.netted(secs):
 		return
@@ -400,6 +401,7 @@ func stagger(secs: float) -> void:
 	if tripped <= 0.0:
 		# the sooner after the last one, the less it does
 		secs *= 1.0 - 0.65 * clampf((steady - stun) / STEADY, 0.0, 1.0)
+	secs *= dir.patience
 	stun = maxf(stun, secs)
 	steady = maxf(steady, stun + STEADY)
 
@@ -408,6 +410,7 @@ func shove(metres: float, wet: float, rip: bool) -> void:
 	if dead or held > 0.0 or swept > 0.0 or fuse > 0.0 or fallen > 0.0 or (fly and not over_lane) or kind == "squid":
 		return
 	soaked = maxf(soaked, wet)
+	metres *= dir.patience
 	riptide = riptide or rip
 	throw_cd = maxf(throw_cd, 3.5)
 	var k := 1.0
@@ -429,7 +432,7 @@ func shove(metres: float, wet: float, rip: bool) -> void:
 
 # ---------- the later defences ----------
 func can_be_stopped() -> bool:
-	return visible and not fly and not ship and not heavy and not tall and not sunk and fallen <= 0.0 and held <= 0.0 and hoist <= 0.0 and swept <= 0.0 and fuse <= 0.0 and in_water < 0.35 and not kind in BOSSES and kind != "squid" and not (ways and ways.under > 0.0)
+	return visible and dir.patience > 0.4 and not fly and not ship and not heavy and not tall and not sunk and fallen <= 0.0 and held <= 0.0 and hoist <= 0.0 and swept <= 0.0 and fuse <= 0.0 and in_water < 0.35 and not kind in BOSSES and kind != "squid" and not (ways and ways.under > 0.0)
 
 func can_be_lifted() -> bool:
 	return can_be_stopped() and girth < 0.6 and title == "" and iced <= 0.0 and hide_t <= 0.0 and ram_run <= 0.0
@@ -438,7 +441,7 @@ func can_be_scared() -> bool:
 	return visible and scare_rest <= 0.0 and not ship and not kind in BOSSES and kind != "squid" and held <= 0.0 and iced <= 0.0 and hoist <= 0.0 and fallen <= 0.0 and fuse <= 0.0 and swept <= 0.0 and diving <= 0.0
 
 func can_go_back() -> bool:
-	return visible and trail.size() > 3 and not ship and not kind in AFLOAT and kind != "squid" and held <= 0.0 and iced <= 0.0 and hoist <= 0.0 and fallen <= 0.0 and fuse <= 0.0 and swept <= 0.0 and diving <= 0.0 and rewind <= 0.0 and rewind_rest <= 0.0 and still_for <= 0.0
+	return visible and dir.patience > 0.5 and trail.size() > 3 and not ship and not kind in AFLOAT and kind != "squid" and held <= 0.0 and iced <= 0.0 and hoist <= 0.0 and fallen <= 0.0 and fuse <= 0.0 and swept <= 0.0 and diving <= 0.0 and rewind <= 0.0 and rewind_rest <= 0.0 and still_for <= 0.0
 
 func is_wet() -> bool:
 	return soaked > 0.0 or sunk or (in_water > 0.05 and not fly)
@@ -468,7 +471,7 @@ func scare(secs: float, deep: bool) -> void:
 		return
 	ram_wind = 0.0
 	ram_run = 0.0
-	scared = secs * (0.5 if heavy or tall or title != "" else 1.0)
+	scared = secs * dir.patience * (0.5 if heavy or tall or title != "" else 1.0)
 	scare_rest = scared + 7.0
 	throw_cd = maxf(throw_cd, scared + 1.0)
 
@@ -476,7 +479,7 @@ func scare(secs: float, deep: bool) -> void:
 func cool(bit: float, secs: float, burst: float) -> void:
 	if iced > 0.0:
 		return
-	if ship or heavy or tall or kind in BOSSES:
+	if ship or heavy or tall or kind in BOSSES or dir.patience < 0.5:
 		chill = minf(0.55, chill + bit * 0.5)
 		return
 	if thaw > 0.0:

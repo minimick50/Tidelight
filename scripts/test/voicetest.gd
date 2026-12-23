@@ -28,7 +28,7 @@ func run(m) -> void:
 	var sh = load("res://scripts/test/shooter.gd").new()
 	sh.main = main
 	add_child(sh)
-	var nights: Array = [9, 37, 58, 88, 93, 105]
+	var nights: Array = [9, 37, 58, 88, 93, 106]
 	for arg in OS.get_cmdline_user_args():
 		if str(arg).begins_with("--test-voices="):
 			nights = Array(str(arg).substr(14).split(",")).map(func(x): return int(x))

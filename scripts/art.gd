@@ -50,6 +50,9 @@ func sprite(name: String) -> Texture2D:
 func scene(name: String) -> Texture2D:
 	return tex("scenes/" + name)
 
+func sketch(name: String) -> Texture2D:
+	return tex("sketch/" + name)
+
 # New sprite art straight from an image generator has empty space around it: cut it to the drawing,
 # so its feet sit on the ground and it is sized like the built-in art.
 func _trim(img: Image) -> Image:

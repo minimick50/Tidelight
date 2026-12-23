@@ -27,6 +27,15 @@ const LIST := {
 	"call_on": {"when": "trip", "goal": "Call on {what}",
 		"says": "There's somebody home on one of those islands, and I'm told {what} makes a very good cup of tea. Go and say good morning from me.",
 		"thanks": "And how did they look? Well? Good. I worry about people. It's the job."},
+	"sunk": {"when": "trip", "goal": "Send the seal in for something",
+		"says": "The seal's getting stout. Take him somewhere with a bit of sea round it and send him down for something.",
+		"thanks": "Look at him. He's walked past the window with that four times."},
+	"sketch": {"when": "trip", "goal": "Draw something new",
+		"says": "I haven't been off this rock in a while. Bring me back a drawing of somewhere, would you? Doesn't have to be a good one.",
+		"thanks": "Well now. I know that place. I'd forgotten the colour of it."},
+	"treasure": {"when": "trip", "goal": "Dig where the map says",
+		"says": "You've got a map with a cross on it in that book, and I've got an itch to know. Go and dig it up before I do it myself.",
+		"thanks": "Would you look at that. And after all this time."},
 	"rocks": {"when": "home", "goal": "Gather {n} things off the rocks",
 		"says": "There's good shell going to waste down on the rocks. Have a look before the gulls do.",
 		"thanks": "You'd be amazed what this lot fetches."},
@@ -230,6 +239,7 @@ const KEEP := 5                 # how many days a request rests before it is lik
 var game
 var morning := {}               # how things stood when the day began
 var fish := 0
+var ashore := {}                # what was done on the islands today: sunk, sketch, treasure
 var glass := 0                  # sea glass brought home from today's trip
 var sent := {}                  # creatures sent back tonight, by kind
 var past_bend := 0
@@ -299,6 +309,7 @@ func new_day() -> void:
 			_pay(q)
 		G.state.request = choose(d)
 	fish = 0
+	ashore = {}
 	glass = 0
 	dug = 0
 	past_bend = 0
@@ -371,6 +382,12 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 		"new_fish":
 			var fresh := Catch.bites().filter(func(k): return not Catch.book().has(k)).size()
 			return {"pay": {"brass": 45}, "w": 1.3 + 0.2 * fresh} if fresh >= 2 and int(G.state.casts) >= 3 else {}
+		"sunk":
+			return {"pay": {"brass": 35}, "w": 0.9} if _isles(d).any(func(l): return not Levels.DEFS[l].has("under")) else {}
+		"sketch":
+			return {"pay": {"brass": 45}, "w": 1.1} if _isles(d).any(func(l): return Places.sights(l).any(func(s): return not Places.has_drawn(l, s[0]))) else {}
+		"treasure":
+			return {"pay": {"brass": 55, "glass": 1}, "w": 1.6} if Places.maps().any(func(m): return not Places.dug(m) and G.explored(Places.TREASURE[m].isle)) else {}
 		"call_on":
 			var home := Folk.ORDER.filter(func(k): return Folk.PEOPLE[k].isle != "" and int(Folk.PEOPLE[k].from) <= d and G.explored(Folk.PEOPLE[k].isle))
 			if home.is_empty():
@@ -616,6 +633,8 @@ static func _notes_on(lid: String) -> int:
 func note(what: String) -> void:
 	if what == "fish":
 		fish += 1
+	else:
+		ashore[what] = int(ashore.get(what, 0)) + 1
 
 func _physics_process(delta: float) -> void:
 	tick -= delta
@@ -645,6 +664,8 @@ func _count(q: Dictionary) -> int:
 	match str(q.id):
 		"fish", "two_fish":
 			return fish
+		"sunk", "sketch", "treasure":
+			return int(ashore.get(str(q.id), 0))
 		"new_fish":
 			return Catch.kinds() - int(morning.get("kinds", Catch.kinds()))
 		"call_on":
@@ -856,7 +877,7 @@ func _pay(q: Dictionary) -> void:
 # line, and only when there is something to be done about it there.
 const WIDE := 286.0
 const AT_NIGHT := ["build", "upgrade", "swap", "lantern", "east", "north", "golden", "skerries", "aims"]
-const ON_TRIPS := ["fish", "two_fish", "new_fish"]
+const ON_TRIPS := ["fish", "two_fish", "new_fish", "sunk", "sketch", "treasure"]
 
 var card: PanelContainer
 var face: Portrait

@@ -37,6 +37,7 @@ static func sections() -> Array:
 		{"id": "creatures", "title": "Creatures", "icon": "beasts", "col": Color(0.35, 0.28, 0.40), "build": func(b: Journal): return b._creatures()},
 		{"id": "pets", "title": "Pets & Fish", "icon": "pets", "col": Color(0.69, 0.35, 0.27), "build": func(b: Journal): return b._pets()},
 		{"id": "people", "title": "People", "icon": "people", "col": Color(0.60, 0.42, 0.24), "build": func(b: Journal): return b._people()},
+		{"id": "sketches", "title": "Sketchbook", "icon": "sketch", "col": Color(0.62, 0.38, 0.30), "build": func(b: Journal): return b._sketches()},
 		{"id": "islands", "title": "Islands", "icon": "isles", "col": Color(0.25, 0.47, 0.33), "build": func(b: Journal): return b._islands()},
 		{"id": "nights", "title": "Nights", "icon": "nights", "col": Color(0.21, 0.32, 0.47), "build": func(b: Journal): return b._nights()},
 		{"id": "asks", "title": "Requests", "icon": "asks", "col": Color(0.52, 0.22, 0.19), "build": func(b: Journal): return b._asks()},
@@ -55,6 +56,13 @@ static func open(g, section := "") -> Journal:
 	j.start_at = section
 	g.hud.dialog_layer.add_child(j)
 	return j
+
+# out on a trip: straight to the map of the island she is on
+static var isle_now := ""
+static func open_isle(g, lid: String) -> void:
+	isle_now = lid
+	open(g, "islands")
+	isle_now = ""
 
 static func can_open(g) -> bool:
 	if g.hud.has_dialog():
@@ -76,7 +84,7 @@ static func unread() -> int:
 
 # a note from an island, or a letter from the tide
 static func note_info(id: String) -> Dictionary:
-	return Levels.NOTES[id] if Levels.NOTES.has(id) else Flotsam.letter(id)
+	return Places.note(id) if Levels.NOTES.has(id) or Places.NOTES.has(id) else Flotsam.letter(id)
 
 static func place_name(lid: String) -> String:
 	return "Letters from the Tide" if lid == "tide" else str(Levels.DEFS[lid].name)
@@ -297,6 +305,8 @@ func _spread_to_open(section: String) -> int:
 			for id in pages[i].get("notes", []):
 				if id in G.state.journal and not id in G.state.read_notes:
 					return i / 2
+	elif section == "islands" and isle_now != "":
+		return (at * 2 + 1 + Levels.known().find(isle_now) + (firsts.islands % 2)) / 2
 	elif section == "nights":
 		for i in range(firsts.nights, pages.size()):
 			var days: Array = pages[i].get("days", [])
@@ -1231,11 +1241,11 @@ static func notes_on(lid: String) -> Array:
 	if lid == "tide":
 		return Flotsam.LETTERS.keys()
 	var here: Array = []
-	for it in Levels.DEFS[lid].items:
+	for it in Places.def(lid).items:
 		if it.has("note"):
 			here.append(str(it.note))
 	var out: Array = []
-	for id in Levels.NOTES:
+	for id in Levels.NOTES.keys() + Places.NOTES.keys():
 		if id in here:
 			out.append(id)
 	return out
@@ -2135,15 +2145,24 @@ const LANDMARKS := {"arch": 25.0, "hull": 44.0, "mast": 34.0, "nest": 22.0, "col
 	"mill": 42.0, "kite_shed": 32.0, "wind_harp": 32.0, "stump": 44.0, "lost_house": 32.0, "bell_frame": 28.0, "town_house": 24.0, "town_tower": 40.0, "well": 20.0, "crystals": 22.0, "obelisk": 20.0,
 	"winter_cabin": 32.0, "ice_cave": 32.0, "shell_stage": 36.0, "lookout": 34.0, "whale_house": 36.0, "whale_ribs": 30.0, "moon_well": 34.0, "pear_tree": 44.0, "rose_window": 38.0, "ship_bow": 34.0, "yard_shed": 32.0, "yard_crane": 32.0,
 	"beach_camp": 26.0, "stone_face": 28.0}
-const FOUND_MARKS := {"note": "Notes", "chest": "Chests", "lantern": "Old lanterns", "pet": "Friends", "chart": "Charts", "key": "Keys", "look": "Views"}
+const FOUND_MARKS := {"note": "Notes", "chest": "Chests", "lantern": "Old lanterns", "pet": "Friends", "chart": "Charts", "key": "Keys", "look": "Views", "sight": "Sights drawn"}
 
 static var _lands := {}
+
+# an island without the hidden place that stands off the edge of it
+static func flat(lid: String) -> Dictionary:
+	var d: Dictionary = Levels.DEFS[lid]
+	if not d.has("view"):
+		return d
+	d = d.duplicate()
+	d["rect"] = d.view
+	return d
 
 # the heights of an island as a picture, from the same shapes the island is built from
 static func land(lid: String) -> Texture2D:
 	if _lands.has(lid):
 		return _lands[lid]
-	var g := Levels.terrain(Levels.DEFS[lid])
+	var g := Levels.terrain(flat(lid))
 	var img := Image.create_from_data(int(g.nx), int(g.nz), false, Image.FORMAT_RF, (g.h as PackedFloat32Array).to_byte_array())
 	img.convert(Image.FORMAT_RH)
 	_lands[lid] = ImageTexture.create_from_image(img)
@@ -2151,7 +2170,7 @@ static func land(lid: String) -> Texture2D:
 
 # things that are found once on an island, and how many of them have been
 static func finds(lid: String) -> Array:
-	return Levels.DEFS[lid].items.filter(func(it): return it.has("id") and it.t != "turn")
+	return Places.def(lid).items.filter(func(it): return it.has("id") and not it.t in ["turn", "xmark"])
 
 static func is_found(lid: String, it: Dictionary) -> bool:
 	if it.t == "pet" and G.has_pet(str(it.pet)):
@@ -2160,6 +2179,128 @@ static func is_found(lid: String, it: Dictionary) -> bool:
 
 static func found_on(lid: String) -> int:
 	return finds(lid).filter(func(it): return is_found(lid, it)).size()
+
+# ---------- the sketchbook, and the maps with crosses on ----------
+func _sketches() -> Array:
+	var out: Array = [_maps_page]
+	for lid in Levels.known():
+		if not Places.sights(lid).is_empty():
+			out.append(_sketch_page.bind(lid))
+	return out
+
+func _sketch_page(page: Control, lid: String) -> void:
+	var all := Places.sights(lid)
+	var got: int = all.filter(func(s): return Places.has_drawn(lid, s[0])).size()
+	var sub := "Every bit of it." if got == all.size() else ("%s of %s so far." % [_count(got, true) if got > 0 else "None", _count(all.size())])
+	var y := put_title(page, str(Levels.DEFS[lid].name), sub) + 4.0
+	var step := (TEXT.y - y) / all.size()
+	var ph := minf(112.0, step - 8.0)
+	for s in all:
+		var own := Places.has_drawn(lid, s[0])
+		var r := Rect2(0, y, ph * 1.5, ph)
+		_put_sketch(page, str(s[0]), r, own)
+		var x := r.size.x + 18.0
+		var w := TEXT.x - x
+		if own:
+			var yy := put_text(page, str(s[4]), Vector2(x, y), w, one_line(str(s[4]), "Cinzel", 20, w), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+			put_hand(page, str(s[5]), Vector2(x, yy), w, _fit(str(s[5]), "girl", w, y + ph + 6.0 - yy, 24.0, 1.08), {"hand": "girl", "lead": 1.08})
+		else:
+			put_text(page, "Not drawn yet", Vector2(x, y + 6), w, 20, {"font": "Cinzel", "col": Color(BROWN, 0.75)})
+			put_hand(page, "Inside the hidden place." if s.size() > 6 else "Somewhere on the island.", Vector2(x, y + 36), w, 24.0, {"lead": 1.12, "col": Color(UI.INK, 0.7)})
+		y += step
+
+# a drawing on its own piece of paper, or the empty corners where one is going to go
+func _put_sketch(page: Control, sid: String, r: Rect2, own: bool) -> void:
+	if own:
+		put_pic(page, Places.sketch(sid), r)
+		return
+	var c := Control.new()
+	c.position = r.position
+	c.size = r.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var k := 16.0
+		var ink := Color(0.36, 0.22, 0.10, 0.55)
+		for e in [[Vector2.ZERO, 1, 1], [Vector2(r.size.x, 0), -1, 1], [Vector2(0, r.size.y), 1, -1], [r.size, -1, -1]]:
+			c.draw_line(e[0], e[0] + Vector2(k * e[1], 0), ink, 2.0, true)
+			c.draw_line(e[0], e[0] + Vector2(0, k * e[2]), ink, 2.0, true)
+		c.draw_rect(Rect2(Vector2(4, 4), r.size - Vector2(8, 8)), Color(0.36, 0.22, 0.10, 0.06)))
+	page.add_child(c)
+	put_pic(page, art("m_f_sight", 34.0), Rect2(r.position + r.size * 0.5 - Vector2(17, 17), Vector2(34, 34)), {"col": Color(1, 1, 1, 0.35)})
+
+# the map of one treasure: the island, and a cross
+static func treasure_map(src: String, wide: float) -> Control:
+	var t: Dictionary = Places.TREASURE[src]
+	var lid := str(t.isle)
+	var d := flat(lid)
+	var rect: Rect2 = d.rect
+	var s := Vector2(wide, wide * rect.size.y / rect.size.x)
+	var c := ColorRect.new()
+	c.custom_minimum_size = s
+	c.size = s
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.material = _mat("", CHART, {"land": land(lid), "size": s, "known": 1.0, "seed": float(absi(src.hash()) % 60), "mini_map": 0.0}, false)
+	for pc in d.pieces:
+		var k := str(pc.k)
+		if LANDMARKS.has(k):
+			var z: float = LANDMARKS[k] * (0.6 + 0.4 * float(pc.get("s", 1.0))) * wide / 532.0
+			var p: Vector2 = (Vector2(pc.p.x, pc.p.z) - rect.position) / rect.size * s
+			var q := TextureRect.new()
+			q.texture = art("m_" + k, z)
+			q.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			q.position = p - Vector2(z * 0.5, z * 0.82)
+			q.size = Vector2(z, z)
+			q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			c.add_child(q)
+	var x := TextureRect.new()
+	var xs := 40.0 * wide / 532.0 + 6.0
+	x.texture = art("x_dug" if Places.dug(src) else "x_here", xs)
+	x.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	x.position = ((t.p as Vector2) - rect.position) / rect.size * s - Vector2(xs, xs) * 0.5
+	x.size = Vector2(xs, xs)
+	x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(x)
+	return c
+
+# the maps that have not led anywhere yet, and what the others led to
+func _maps_page(page: Control) -> void:
+	var maps := Places.maps()
+	var to_dig := maps.filter(func(m): return not Places.dug(m))
+	var had := maps.filter(func(m): return Places.dug(m))
+	var sub := "%d of %d drawn. " % [Places.drawn(), Places.all_sights()]
+	sub += "Nobody has left us a map yet." if maps.is_empty() else ("%s to dig up." % (_count(to_dig.size(), true) + (" treasure" if to_dig.size() == 1 else " treasures")) if not to_dig.is_empty() else "Every cross dug up, so far.")
+	var y := put_title(page, "Drawings and Maps", sub) + 2.0
+	_put_gauge(page, Rect2(0, y, TEXT.x, 16), float(Places.drawn()) / Places.all_sights())
+	y += 24.0
+	for p in Places.PRIZES:
+		if Places.drawn() < int(p.n):
+			y = put_text(page, "At %d drawings there is something to be had for it." % int(p.n), Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN}) + 4.0
+			break
+	if maps.is_empty():
+		put_hand(page, "There is a hidden place on every island. That is where people leave maps.", Vector2(40, y + 90), TEXT.x - 80, 31.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.85), "hand": "girl"})
+		return
+	for m in to_dig.slice(0, 2):
+		var c := treasure_map(m, 224.0)
+		c.position = Vector2(0, y)
+		page.add_child(c)
+		var x := 240.0
+		var yy := put_text(page, str(Levels.DEFS[Places.TREASURE[m].isle].name), Vector2(x, y + 6), TEXT.x - x, 21, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) + 2.0
+		yy = put_hand(page, str(Places.TREASURE[m].clue), Vector2(x, yy), TEXT.x - x, 25.0, {"lead": 1.12}) + 2.0
+		put_text(page, "From %s." % in_words(str(Levels.DEFS[m].name)), Vector2(x, yy), TEXT.x - x, 17, {"col": BROWN})
+		y += 182.0
+	if to_dig.size() > 2:
+		y = put_text(page, "And %s more." % _count(to_dig.size() - 2), Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN}) + 2.0
+	if had.is_empty():
+		return
+	put_line(page, y + 2.0)
+	y += 8.0
+	var step := minf(46.0, (TEXT.y - y) / ceilf(had.size() / 2.0))
+	for i in had.size():
+		var t: Dictionary = Places.TREASURE[had[i]]
+		var at := Vector2((TEXT.x * 0.5 + 6.0) * (i % 2), y + step * (i / 2))
+		var w := TEXT.x * 0.5 - 8.0
+		put_text(page, str(t.what), at, w, one_line(str(t.what), "Cinzel", 17, w), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+		put_text(page, str(t.does), at + Vector2(0, 20), w, one_line(str(t.does), "Alegreya", 15, w) if step < 44.0 else 15, {"col": BROWN})
 
 func _islands() -> Array:
 	var out: Array = [_bay_page]
@@ -2228,7 +2369,7 @@ func _bay_page(page: Control) -> void:
 		put_text(page, note, Vector2(p.x - w * 0.5, yy - 4), w, 18 if not many else 15, {"align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": BROWN if on or open else Color(BROWN, 0.75)})
 
 func _island_page(page: Control, lid: String) -> void:
-	var def: Dictionary = Levels.DEFS[lid]
+	var def: Dictionary = flat(lid)
 	var on := G.explored(lid)
 	var open := int(G.state.day) >= int(def.from_day)
 	var trips := int(G.state.get("levels", {}).get(lid, {}).get("visits", 0))
@@ -2250,8 +2391,18 @@ func _island_page(page: Control, lid: String) -> void:
 				put_pic(page, art("m_" + k, s), Rect2(p - Vector2(s * 0.5, s * (0.5 if k == "pier" else 0.82)), Vector2(s, s)))
 		for it in finds(lid):
 			if is_found(lid, it):
+				if it.get("room", false):
+					continue
 				var p: Vector2 = spot.call(it.p)
 				_put_mark(page, "m_f_" + str(it.t), p)
+		for src in Places.maps():
+			if Places.TREASURE[src].isle == lid:
+				put_pic(page, art("x_here" if not Places.dug(src) else "x_dug", 34.0), Rect2(spot.call(Places.TREASURE[src].p) - Vector2(17, 17), Vector2(34, 34)))
+		if game.hud.exploring:
+			for ch in game.get_children():
+				if ch is Expedition and ch.id == lid and not ch.in_room:
+					var gp: Vector2 = spot.call(Vector2(ch.girl.position.x, ch.girl.position.z))
+					put_pic(page, art("here", 40.0), Rect2(gp - Vector2(20, 38), Vector2(40, 40)))
 	else:
 		var line := "Nobody has walked this one yet. The fog keeps the rest to itself." if open else "Still lost in the fog."
 		put_hand(page, line, Vector2(70, r.position.y + r.size.y * 0.40), TEXT.x - 140, 31.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.85)})
@@ -2270,7 +2421,7 @@ func _island_page(page: Control, lid: String) -> void:
 			s[0] += 1
 		sorts[it.t] = s
 	var i := 0
-	for t in ["note", "lantern", "chest", "pet", "chart", "key", "look"]:
+	for t in ["note", "lantern", "chest", "sight", "pet", "chart", "key", "look"]:
 		if not sorts.has(t):
 			continue
 		var at := Vector2((TEXT.x / 3.0) * (i % 3), y + 33.0 * (i / 3))
@@ -2944,6 +3095,11 @@ const ART := {
 	"m_f_chest": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M7 22 H41 V40 H7 Z M7 22 Q8 10 24 10 Q40 10 41 22 Z" fill="#c98f4a"/><path d="M20 20 H28 V29 H20 Z" fill="#ffd98a"/></g>'],
 	"m_f_lantern": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 16 H33 L36 40 H12 Z" fill="#ffdc84"/><path d="M17 16 Q24 4 31 16 M10 41 H38" fill="none"/><path d="M24 22 C29 29 28 35 24 36 C20 35 19 29 24 22 Z" fill="#fffbe6" stroke="#c98f2e" stroke-width="1.6"/></g>'],
 	"m_f_pet": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><ellipse cx="24" cy="31" rx="10" ry="8.5" fill="#8a5c34"/><ellipse cx="11" cy="21" rx="3.6" ry="5" fill="#8a5c34"/><ellipse cx="19" cy="13" rx="3.8" ry="5.3" fill="#8a5c34"/><ellipse cx="29" cy="13" rx="3.8" ry="5.3" fill="#8a5c34"/><ellipse cx="37" cy="21" rx="3.6" ry="5" fill="#8a5c34"/></g>'],
+	"sketch": [Vector2(48, 48), '<path d="M7 41 H33 M7 41 V9 H29" /><path d="M41 6 L45 10 L25 31 L19 33 L21 27 Z" fill="#fff" fill-opacity=".28"/><path d="M12 32 q4 -7 8 -4 M12 16 h9"/>', 3.0],
+	"m_f_sight": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M33 5 L42 14 L18 38 L9 29 Z" fill="#e9b44c"/><path d="M33 5 L37 1 L46 10 L42 14 Z" fill="#c8553d"/><path d="M9 29 L18 38 L4 43 Z" fill="#f3dfb8"/><path d="M6 38 L4 43 L9 41 Z" fill="#3a2410"/></g>'],
+	"x_here": [Vector2(48, 48), '<g fill="none" stroke-linecap="round"><path d="M10 11 C18 19 30 29 39 38 M38 9 C31 20 19 29 9 39" stroke="#5a1408" stroke-width="9" opacity=".35"/><path d="M10 11 C18 19 30 29 39 38 M38 9 C31 20 19 29 9 39" stroke="#b3261a" stroke-width="6.5"/></g>'],
+	"x_dug": [Vector2(48, 48), '<g fill="none" stroke-linecap="round" opacity=".55"><path d="M10 11 C18 19 30 29 39 38 M38 9 C31 20 19 29 9 39" stroke="#6b3a22" stroke-width="5"/><circle cx="24" cy="24" r="21" stroke="#6b3a22" stroke-width="2.5"/></g>'],
+	"here": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.6" stroke-linejoin="round"><path d="M24 46 C14 31 9 26 9 18 A15 15 0 0 1 39 18 C39 26 34 31 24 46 Z" fill="#e2b13c"/><circle cx="24" cy="18" r="6" fill="#8c2f1c"/></g>'],
 	"m_f_look": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-30 24 24)"><path d="M5 19 H20 V29 H5 Z" fill="#4c7a6e"/><path d="M20 17 H32 V31 H20 Z" fill="#d8a94a"/><path d="M32 14 H43 V34 H32 Z" fill="#e9c477"/></g><path d="M24 30 L16 44 M24 30 L32 44"/></g>'],
 	"m_f_chart": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 10 L19 14 L30 9 L40 13 V38 L30 34 L19 39 L8 35 Z"/><path d="M19 14 V39 M30 9 V34" fill="none" stroke-width="1.7"/><path d="M24 20 l5 5 M29 20 l-5 5" fill="none" stroke="#b03a26" stroke-width="2.4"/></g>'],
 	"m_f_key": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><circle cx="16" cy="16" r="8" fill="#e2b45a"/><path d="M22 22 L39 39 M33 33 L38 28 M37 37 L41 33" fill="none" stroke-width="4"/></g>'],

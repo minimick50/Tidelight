@@ -621,6 +621,7 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 	var shot_n := 0
 	var waited := false
 	var doors := 0
+	var solving := {}
 	if ex.beams != null:
 		await _solve_beams(game, ex)
 	while ex.live and not ex.ended and (Time.get_ticks_msec() - t0) * 0.001 < budget_s:
@@ -633,7 +634,9 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 		for it in ex.items:
 			if tried.get((it.node as Node3D).get_instance_id(), 0) >= 2:
 				continue
-			if it.t == "lantern" and (it.get("lit", false) or it.get("receiver", false)) or it.t == "turn":
+			if it.t == "lantern" and (it.get("lit", false) or it.get("receiver", false)) or it.t in ["turn", "part"]:
+				continue
+			if it.t == "sunk" and not ex.seal_job.is_empty():
 				continue
 			# what is behind a door waits until she has gone through it
 			if it.t == "door" or bool(it.get("room", false)) != ex.in_room:
@@ -642,6 +645,11 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 			if d < bd:
 				bd = d
 				best = it
+		if best == null and ex.in_room and ex.puzzle != null and not ex.puzzle.solved and not solving.has("tried"):
+			solving["tried"] = true
+			await _solve_puzzle(game, ex)
+			tried.clear()
+			continue
 		if best == null and doors < 2:
 			# everything on this side is done: through the door, and out again when that side is done too
 			var through: Array = ex.items.filter(func(q): return q.t == "door" and bool(q.get("room", false)) == ex.in_room)
@@ -685,7 +693,7 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 					_auto_minigames(game)
 					_press_dialogs(game)
 					await _frames(1)
-			if ex.path.is_empty() and ex.action.is_empty() and not ex.busy and g > 10:
+			if ex.path.is_empty() and ex.action.is_empty() and ex.seal_job.is_empty() and not ex.busy and g > 10:
 				break
 			await _frames(1)
 			g += 1
@@ -714,6 +722,53 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 	if ex.live and not ex.ended:
 		ex.end_trip("chose")
 	return res
+
+# everything the puzzle of the place wants, one thing after another, with the same clicks a player has
+func _solve_puzzle(game, ex) -> void:
+	var g := 0
+	while not ex.puzzle.solved and g < 70 and ex.live and not ex.ended:
+		g += 1
+		while game.hud.has_dialog() or ex.busy or ex.puzzle.playing:
+			_press_dialogs(game)
+			await _frames(1)
+		var it = ex.puzzle.next()
+		if it == null:
+			break
+		if it.has("stand"):
+			ex.go_to(it.stand)
+			var w := 0
+			while not ex.puzzle.solved and w < 900:
+				await _frames(1)
+				w += 1
+			continue
+		# out for something that lies outside, and in again with it in her arms
+		if bool(it.get("room", false)) != ex.in_room and not it.get("held", false):
+			var doors: Array = ex.items.filter(func(q): return q.t == "door" and bool(q.get("room", false)) == ex.in_room)
+			await _go_and_use(game, ex, doors[0])
+			continue
+		await _go_and_use(game, ex, it)
+	print("bot: puzzle ", ex.puzzle.id, " ", "solved in %d" % g if ex.puzzle.solved else "PROBLEM: not solved, stuck at %s" % str(ex.puzzle.next()))
+	if ex.carrying != null:
+		ex.puzzle.put_down()
+	if not ex.in_room:
+		var back: Array = ex.items.filter(func(q): return q.t == "door" and q.get("into", false))
+		await _go_and_use(game, ex, back[0])
+	await get_tree().create_timer(1.4).timeout
+
+func _go_and_use(game, ex, it) -> void:
+	var was: bool = ex.in_room
+	var spot: Vector3 = (it.node as Node3D).position
+	if Vector2(spot.x - ex.girl.position.x, spot.z - ex.girl.position.z).length() < Expedition.reach(it):
+		ex.interact(it)
+	else:
+		ex.go_to(spot, it)
+	var w := 0
+	while w < 1500 and (not ex.path.is_empty() or not ex.action.is_empty() or ex.busy or w < 4 or it.t == "door" and ex.in_room == was):
+		if game.hud.has_dialog():
+			_press_dialogs(game)
+		await _frames(1)
+		w += 1
+	await _frames(12)
 
 # which way each crystal has to point for a beam to get from here to one that is still dark
 func _beam_way(b: Beams, p: Vector2, y: float, d: Vector2, last, used: Array) -> Variant:

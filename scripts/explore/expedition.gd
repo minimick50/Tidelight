@@ -2,7 +2,8 @@ class_name Expedition
 extends Node3D
 # A day trip: the girl and the seal ashore on one of the islands in Levels. You walk her around
 # (WASD or click), search and dig, read what was left behind, relight old lanterns, open chests,
-# turn crystals that send a beam of light on, befriend creatures and fish, while the sun crosses the sky and the tide turns. When the light
+# turn crystals that send a beam of light on, befriend creatures and fish, while the sun crosses the sky and the tide turns. There is a hidden
+# place on every island with a puzzle in it (Places, Puzzle), sights to draw, and spots that the maps from other islands lead to. When the light
 # goes, or you choose to, they sail home with the bag.
 
 signal finished(result)
@@ -14,6 +15,7 @@ const PICK_PX := 46.0
 # how close she has to stand to a thing to use it: further off when it is big
 static func reach(it: Dictionary) -> float:
 	return float(it.get("reach", PROMPT_R))
+
 const SEA_COLOURS := {
 	"tropic": {"deep": Color(0.02, 0.30, 0.36), "mid": Color(0.04, 0.47, 0.49), "shallow": Color(0.09, 0.64, 0.58), "bright": Color(0.36, 0.84, 0.72)},
 	"windy": {"deep": Color(0.02, 0.26, 0.36), "mid": Color(0.03, 0.42, 0.50), "shallow": Color(0.08, 0.62, 0.62), "bright": Color(0.38, 0.84, 0.76)},
@@ -87,7 +89,13 @@ var ambient: Array = []
 var life                        # Life, or Deep in a place under the sea
 var under := false              # on the sea bed, in a helmet: no tide, no boat, and air instead of daylight
 var beams: Beams
+var boots := false
 var happening: Happening
+var puzzle: Puzzle
+var carrying = null             # what she has in her arms: one of the things of a puzzle
+var seal_post = null            # where the seal has been told to stay
+var seal_job := {}              # the seal on its way to something under the water: {"it", "step", "t"}
+var room_nodes: Array = []      # the hidden place, only drawn while she is in it
 var seal_tip := 0.0
 var tide_warned := false
 var lit_cache: Array = []
@@ -101,7 +109,7 @@ func start(g, level_id: String) -> void:
 	game = g
 	hud = g.hud
 	id = level_id
-	def = Levels.DEFS[id]
+	def = Places.def(id)
 	under = def.has("under")
 	if not G.state.has("levels"):
 		G.state.levels = {}
@@ -117,6 +125,9 @@ func start(g, level_id: String) -> void:
 	tide_a = World.HIGH_TIDE if dl else World.LOW_TIDE
 	if G.has_pet("ray"):
 		day_len += 60.0
+	boots = Places.kit("boots")
+	if Places.kit("sundial"):
+		day_len += 40.0
 	if under:
 		tide_a = -30.0
 		tide_b = -30.0
@@ -131,6 +142,11 @@ func start(g, level_id: String) -> void:
 	_grid()
 	_people()
 	_items()
+	if def.has("puzzle"):
+		puzzle = Puzzle.new(self, def.puzzle)
+		puzzle.build()
+	if not under:
+		_sunk()
 	_hazards()
 	if def.has("beams"):
 		beams = Beams.new()
@@ -146,6 +162,8 @@ func start(g, level_id: String) -> void:
 	home_cell = cell_of(Vector3(def.start.x, 0, def.start.z))
 	ui.say(def.name, 3.5)
 	live = true
+	if Places.kit("glasses"):
+		_point_out()
 	Folk.settle(self, id)
 	var hk := Happening.choose(id, st)
 	if hk != "":
@@ -355,9 +373,18 @@ func _props() -> void:
 		if q.get("dim", false):
 			# only stone, for now
 			ModelLib.set_all(m, "glow_boost", 0.0)
-		var hh := Puppet._aabb(m).size.y
-		m.scale = Vector3.ONE * float(q.h) / maxf(hh, 0.1)
-		m.position = q.p
+		if q.get("whole", false):
+			# built to the size it is
+			m.position = q.p
+			if q.get("ground", false):
+				m.position.y = height_at(q.p.x, q.p.z)
+		else:
+			var hh := Puppet._aabb(m).size.y
+			m.scale = Vector3.ONE * float(q.h) / maxf(hh, 0.1)
+			m.position = q.p
+		if q.get("room", false):
+			m.visible = false
+			room_nodes.append(m)
 		m.rotation.y = deg_to_rad(float(q.get("yaw", 0.0)))
 		var act: String = q.get("act", "idle")
 		for ap in m.find_children("*", "AnimationPlayer", true, false):
@@ -374,9 +401,9 @@ func _props() -> void:
 	for k in ["lamps", "room_lamps"]:
 		for f in def.get(k, []):
 			var w := OmniLight3D.new()
-			w.light_color = Color(1.0, 0.74, 0.44)
+			w.light_color = f[4] if f.size() > 4 else Color(1.0, 0.74, 0.44)
 			w.omni_range = f[3]
-			w.light_energy = 1.1 if k == "lamps" else 2.6
+			w.light_energy = 1.1 if k == "lamps" else (2.6 if not Places.WHAT[id].has("room") else 3.3)
 			w.position = Vector3(f[0], f[1], f[2])
 			w.visible = k == "lamps"
 			add_child(w)
@@ -562,6 +589,8 @@ func _items() -> void:
 			var pk: String = e.pet
 			if G.has_pet(pk) or d < int(G.PETS[pk].get("from", 1)):
 				continue
+		if e.t == "xmark" and not Places.has_map(str(e.from)):
+			continue
 		_spawn(e)
 	var rnd: Dictionary = def.get("random", {})
 	for kind in ["glass", "dig"]:
@@ -578,7 +607,7 @@ func _items() -> void:
 const MODELS := {"salvage": "it_salvage", "glass": "it_glass", "dig": "it_dig", "chart": "it_chart", "note": "it_bottle",
 	"key": "it_key", "chest": "it_chest", "lantern": "it_lantern", "gather": "wild_urchin", "turn": "it_turntable"}
 const VERBS := {"salvage": "Search", "glass": "Pick up", "dig": "Dig", "fish": "Fish", "chart": "Take", "note": "Read",
-	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn", "look": "Look through", "door": "Go in"}
+	"key": "Take", "chest": "Open", "lantern": "Light", "pet": "Befriend", "gather": "Gather", "turn": "Turn", "look": "Look through", "door": "Go in", "sight": "Draw", "xmark": "Dig here", "sunk": "Send the seal"}
 
 func _spawn(e: Dictionary) -> void:
 	var p2: Vector2 = e.p
@@ -618,7 +647,7 @@ func _spawn(e: Dictionary) -> void:
 				pup.position = Vector3(0, 0.12, 0)
 		elif ModelLib.has(mname):
 			var m := ModelLib.make(mname)
-			m.rotation.y = rng.randf_range(-0.5, 0.5) if e.t != "chest" else 0.0
+			m.rotation.y = rng.randf_range(-0.5, 0.5) if not e.t in ["chest", "part", "xmark", "door"] else 0.0
 			n.add_child(m)
 			e["model"] = m
 		else:
@@ -657,14 +686,16 @@ func _spawn(e: Dictionary) -> void:
 		n.add_child(fl)
 		e["flame"] = fl
 		_set_lit(e, e.get("lit", false), true)
-	if e.t in ["glass", "chart", "key", "note"]:
+	if e.t == "sight":
+		_pencil(e)
+	if e.t in ["glass", "chart", "key", "note", "xmark"] or e.get("way", false):
 		var spark := Sprite3D.new()
 		spark.texture = Fx.soft_tex()
 		spark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		spark.modulate = Color(0.6, 1.0, 0.95, 0.8) if e.t == "glass" else Color(1.0, 0.86, 0.5, 0.8)
 		spark.pixel_size = 0.007
 		spark.shaded = false
-		spark.position = Vector3(0, 0.7, 0)
+		spark.position = Vector3(0, 0.7 if not e.get("way", false) else 1.1, 0)
 		n.add_child(spark)
 		e["spark"] = spark
 	var lb := Label3D.new()
@@ -677,7 +708,7 @@ func _spawn(e: Dictionary) -> void:
 	lb.no_depth_test = true
 	lb.shaded = false
 	lb.modulate = UI.GOLD
-	lb.position.y = 2.0 if e.t != "lantern" else (3.6 if e.get("big", false) or e.get("statue", false) else 2.3)
+	lb.position.y = (2.0 if e.t != "part" else 1.75) if e.t != "lantern" else (3.6 if e.get("big", false) or e.get("statue", false) else 2.3)
 	lb.visible = false
 	n.add_child(lb)
 	e["label"] = lb
@@ -837,6 +868,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.keycode == KEY_E or e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
 			if prompt_item != null:
 				interact(prompt_item)
+			elif carrying != null:
+				puzzle.put_down()
+		elif e.keycode == KEY_M:
+			Journal.open_isle(game, id)
 		elif e.keycode == KEY_ESCAPE:
 			game.open_menu()
 
@@ -845,7 +880,7 @@ func _item_at(screen: Vector2):
 	var bd := PICK_PX
 	for it in items:
 		var n: Node3D = it.node
-		if not is_instance_valid(n) or not n.visible:
+		if not is_instance_valid(n) or not n.visible or it.get("held", false):
 			continue
 		var hp := n.position + Vector3(0, 0.6, 0)
 		if cam.is_position_behind(hp):
@@ -868,10 +903,10 @@ func _ground_at(screen: Vector2):
 		tt += 0.4
 	return null
 
-func _nearest_open(c: Vector2i):
+func _nearest_open(c: Vector2i, far := 10):
 	if cell_ok(c):
 		return c
-	for r in range(1, 10):
+	for r in range(1, far):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				if absi(dx) != r and absi(dy) != r:
@@ -978,6 +1013,14 @@ func interact(it: Dictionary) -> void:
 						ap.get_animation("open").loop_mode = Animation.LOOP_NONE
 						ap.play("open")
 			_befriend(it)
+		"sight":
+			_begin(it, 1.9, "Drawing")
+		"xmark":
+			_begin(it, 3.2, "Digging")
+		"sunk":
+			_send_seal(it)
+		"part":
+			puzzle.use(it)
 		"turn":
 			beams.turn(it)
 		"look":
@@ -1000,6 +1043,10 @@ func _through(it: Dictionary) -> void:
 	Audio.sfx("page")
 	await game.get_parent()._fade(1.0, 0.35)
 	in_room = bool(it.get("into", false))
+	seal_post = null
+	seal_job = {}
+	for rn in room_nodes:
+		rn.visible = in_room
 	var env: Environment = sky.env
 	if in_room:
 		room_was = [env.background_mode, env.ambient_light_source]
@@ -1009,25 +1056,37 @@ func _through(it: Dictionary) -> void:
 	var to: Vector2 = it.to
 	girl.position = Vector3(to.x, height_at(to.x, to.y), to.y)
 	if not can_stand(girl.position):
-		var free = _nearest_open(cell_of(girl.position))
+		# the water may have come up while she was in there
+		var free = _nearest_open(cell_of(girl.position), 30)
 		if free != null:
 			girl.position = cell_pos(free)
 	seal.position = Vector3(to.x + 0.9, height_at(to.x + 0.9, to.y + 0.7), to.y + 0.7)
 	for l in room_lights:
 		l.visible = in_room
-	sea.visible = not in_room
+	if sea:
+		sea.visible = not in_room
+	RenderingServer.global_shader_parameter_set("g_snow", float(def.get("snow", 0.0)) if not in_room else 0.0)
+	for fall in [snowfall, drift, streaks]:
+		if fall:
+			fall.visible = not in_room
 	boat.visible = not in_room
 	life.visible = not in_room
 	for a in ambient:
 		if a.has("cloud"):
 			(a.cloud as Node3D).visible = not in_room
 	cam.bounds = def.room if in_room else def.get("view", def.rect)
-	cam.dist_target = 15.0 if in_room else 27.0
+	cam.dist_target = (15.0 if room_nodes.is_empty() else 16.4) if in_room else 27.0
 	cam.focus(girl.position, cam.dist_target)
 	cam.snap()
 	_daylight()
+	if carrying != null:
+		carrying["room"] = in_room
 	await game.get_parent()._fade(0.0, 0.35)
 	busy = false
+	if in_room and it.has("first") and not "in_" + id in st.done:
+		st.done.append("in_" + id)
+		ui.add_find(str(it.place), UI.GOLD)
+		_note_dialog(str(it.place), str(it.first))
 
 # no sky in here, only the lamps
 func _room_light() -> void:
@@ -1035,13 +1094,13 @@ func _room_light() -> void:
 	var e: Environment = sky.env
 	var su: DirectionalLight3D = sky.sun
 	su.light_color = Color(0.78, 0.80, 1.0)
-	su.light_energy = 0.35
+	su.light_energy = 0.35 if room_nodes.is_empty() else 0.62
 	su.visible = true
 	(sky.moon as DirectionalLight3D).visible = false
 	su.rotation_degrees = Vector3(-70, -20, 0)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.56, 0.60)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.55 if room_nodes.is_empty() else 0.95
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.004, 0.005, 0.012)
 	e.fog_density = 0.0
@@ -1081,6 +1140,9 @@ func _requirements(it: Dictionary) -> bool:
 	if it.has("needs_key") and not str(it.needs_key) in done:
 		_note_dialog("Locked", it.get("locked", "It's locked."))
 		return false
+	if it.has("needs_solved") and not str(it.needs_solved) in done:
+		_note_dialog("Not Yet", str(it.locked))
+		return false
 	if it.has("needs_all"):
 		var short := 0
 		for k in it.needs_all:
@@ -1110,12 +1172,14 @@ func _begin(it: Dictionary, dur: float, verb: String) -> void:
 		dur *= 0.55
 	if it.t == "salvage" and near_seal:
 		dur *= 0.75
+	if it.t in ["dig", "xmark"] and Places.kit("spade"):
+		dur *= 0.5
 	action = {"it": it, "t": 0.0, "dur": dur, "verb": verb}
 	girl.face_idle = false
 	bar.visible = true
 	bar.ratio = 0.0
 	bar.queue_redraw()
-	girl.set_sprite(it.get("pose", {"lantern": "girl_point", "chest": "girl_point", "gather": "girl_pick"}.get(str(it.t), "girl_dig")))
+	girl.set_sprite(it.get("pose", {"lantern": "girl_point", "chest": "girl_point", "gather": "girl_pick", "sight": "girl_point", "part": "girl_dig"}.get(str(it.t), "girl_dig")))
 	if verb != "":
 		ui.say(verb + "...", dur)
 	if it.t == "dig" and near_seal:
@@ -1140,7 +1204,7 @@ func _finish_action() -> void:
 	var at: Vector3 = (it.node as Node3D).position + Vector3(0, 1.0, 0)
 	match str(it.t):
 		"salvage":
-			var b := rng.randi_range(10, 18)
+			var b := roundi(rng.randi_range(10, 18) * (1.33 if Places.kit("satchel") else 1.0))
 			_loot({"brass": b}, at)
 			if rng.randf() < 0.14:
 				_loot({"glass": 1}, at + Vector3(0, 0.4, 0))
@@ -1157,6 +1221,9 @@ func _finish_action() -> void:
 			elif r < 0.84:
 				_loot({"brass": 38}, at)
 				ui.say("An old brass coin pouch!")
+			elif Places.kit("spade"):
+				_loot({"brass": rng.randi_range(10, 18)}, at)
+				ui.say("The green spade brings up a handful of old brass buttons.")
 			else:
 				fx.text(at, "just shells", Color(0.85, 0.85, 0.8), 18)
 				ui.say("Only shells. The seal looks disappointed.")
@@ -1169,6 +1236,12 @@ func _finish_action() -> void:
 			_light(it)
 		"chest":
 			_open(it)
+		"sight":
+			_draw_it(it)
+		"xmark":
+			_dig_up(it)
+		"part":
+			puzzle.did(it)
 		"event":
 			it.cb.call(it)
 
@@ -1200,8 +1273,9 @@ func _gather(it: Dictionary, at: Vector3) -> void:
 	_remove(it)
 
 func _take_glass(it: Dictionary) -> void:
-	_loot({"glass": 1}, (it.node as Node3D).position + Vector3(0, 0.8, 0))
-	ui.say("Sea glass!")
+	var two := Places.kit("penny") and rng.randf() < 0.35
+	_loot({"glass": 2 if two else 1}, (it.node as Node3D).position + Vector3(0, 0.8, 0))
+	ui.say("Sea glass!" if not two else "Sea glass! And another piece, underneath.")
 	Audio.sfx("gather")
 	_remove(it)
 
@@ -1224,7 +1298,7 @@ func _take_once(it: Dictionary) -> void:
 			_note_dialog("A Key", str(it.text))
 		"note":
 			_keep_note(str(it.note))
-			var info: Dictionary = Levels.NOTES[it.note]
+			var info: Dictionary = Places.note(str(it.note))
 			_remove(it)
 			_note_dialog(str(info.title), str(info.text) + "\n\n(Kept in the Journal.)")
 
@@ -1233,7 +1307,7 @@ func _keep_note(nid: String) -> void:
 		G.state.journal = []
 	if not nid in G.state.journal:
 		G.state.journal.append(nid)
-	ui.add_find("Note: " + str(Levels.NOTES[nid].title), Color(0.85, 0.9, 1.0))
+	ui.add_find("Note: " + str(Places.note(nid).title), Color(0.85, 0.9, 1.0))
 
 func _light(it: Dictionary) -> void:
 	_mark(it)
@@ -1305,7 +1379,12 @@ func _open(it: Dictionary) -> void:
 		lines.append("\nRelic: %s\n%s" % [info.name, info.desc])
 		got.append("Relic: " + str(info.name))
 		ui.add_find("Relic: " + str(info.name), UI.GOLD)
-	_note_dialog(title, txt + "\n" + "\n".join(lines))
+	if it.has("map"):
+		got.append("A map with a cross on it")
+		ui.add_find("A map with a cross on it", UI.GOLD)
+		_map_dialog(str(it.map), txt + "\n" + "   ".join(lines))
+	else:
+		_note_dialog(title, txt + "\n" + "\n".join(lines))
 	if not (m is Node3D):
 		_remove(it, false)
 	else:
@@ -1408,6 +1487,193 @@ func _befriend(it: Dictionary) -> void:
 	else:
 		ui.say("It scuttles off a little way. Try again.")
 
+# ---------- what only the seal can reach ----------
+# a few things a day lie on the bottom, close in: you can see them glint
+func _sunk() -> void:
+	var spots: Array = []
+	var h: PackedFloat32Array = ground.h
+	home_cell = cell_of(Vector3(def.start.x, 0, def.start.z))
+	_walk_high()
+	for tries in 900:
+		if spots.size() >= (4 if Places.kit("whistle") else 3):
+			break
+		var i := rng.randi_range(4, nx - 5)
+		var j := rng.randi_range(4, nz - 5)
+		var y := h[j * nx + i]
+		var p := Vector2(org.x + i * Levels.STEP, org.y + j * Levels.STEP)
+		if y > World.LOW_TIDE - 0.55 or in_view(p) == false or p.distance_to(Vector2(def.boat.x, def.boat.z)) < 3.5:
+			continue
+		var near := false
+		for o in [Vector2i(9, 0), Vector2i(-9, 0), Vector2i(0, 9), Vector2i(0, -9), Vector2i(6, 6), Vector2i(-6, 6), Vector2i(6, -6), Vector2i(-6, -6)]:
+			var c := Vector2i(clampi(i + o.x, 0, nx - 1), clampi(j + o.y, 0, nz - 1))
+			if _high_ok.has(c) and h[c.y * nx + c.x] < 2.3:
+				near = true
+		if not near or _blocked(p.x, p.y, 0.9) or spots.any(func(q): return p.distance_to(q) < 9.0):
+			continue
+		spots.append(p)
+		_spawn({"t": "sunk", "p": p, "y": tide, "reach": 5.4, "model": "it_none"})
+
+func in_view(p: Vector2) -> bool:
+	return (def.get("view", def.rect) as Rect2).grow(-5.0).has_point(p)
+
+const SUNK := ["A brass tap.", "Half a cannonball. The other half is still down there, he says.", "A doorknob with a sea horse on it.", "A dinner fork, very bent.", "The number 4.", "A ship's button as big as a biscuit.",
+	"One roller skate. Brass wheels.", "A key to something.", "A small bell with no clapper.", "A tin soldier who has seen things.", "The lid of somebody's best teapot.", "A trumpet, full of shrimps. He put the shrimps back."]
+
+func _send_seal(it: Dictionary) -> void:
+	if not seal_job.is_empty() or seal_post != null:
+		ui.say("He is busy.", 1.6)
+		return
+	seal_job = {"it": it, "step": "out", "t": 0.0}
+	it.label.visible = false
+	girl.set_sprite("girl_point")
+	get_tree().create_timer(0.9).timeout.connect(func(): if is_instance_valid(girl) and action.is_empty(): girl.set_sprite("girl"))
+	Audio.sfx("seal", 0.8)
+	ui.say("Off he goes.", 1.6)
+
+func _fetch(delta: float) -> void:
+	var it: Dictionary = seal_job.it
+	var fast := 2.0 if Places.kit("whistle") else 1.0
+	var to: Vector3 = (it.node as Node3D).position if seal_job.step != "back" else girl.position + Vector3(sin(girl.yaw), 0, cos(girl.yaw)) * 1.1
+	var d := to - seal.position
+	d.y = 0
+	var gy := height_at(seal.position.x, seal.position.z)
+	var swims := tide - gy > 0.25
+	if seal_job.step == "down":
+		seal_job.t = float(seal_job.t) + delta * fast
+		seal.position.y = tide - 0.3 - minf(1.0, float(seal_job.t) * 2.4) * 1.5
+		seal.visible = float(seal_job.t) < 0.35
+		if float(seal_job.t) > 1.9:
+			seal_job.step = "back"
+			seal.visible = true
+			Audio.sfx("splash", 0.7)
+			fx.ring(Vector3(seal.position.x, tide, seal.position.z), 1.6, Color(0.9, 1.0, 1.0, 0.9), 0.8)
+		return
+	seal.position += d.normalized() * minf((5.4 if swims else 4.4) * fast * delta, d.length())
+	seal.position.y = tide - 0.3 if swims else gy
+	seal.set_sprite("seal_float" if swims else "seal_34")
+	if d.length() > 0.3:
+		return
+	if seal_job.step == "out":
+		seal_job.step = "down"
+		Audio.sfx("splash", 0.8)
+		fx.ring(Vector3(seal.position.x, tide, seal.position.z), 1.8, Color(0.9, 1.0, 1.0, 0.9), 0.8)
+	else:
+		seal_job = {}
+		var at := seal.position + Vector3(0, 1.0, 0)
+		var better := 1.4 if Places.kit("whistle") else 1.0
+		var r := rng.randf()
+		if r < 0.36:
+			_loot({"glass": 2 if r < 0.12 * better else 1}, at)
+			ui.say("He puts it down very gently on her boot. Sea glass.", 3.0)
+		else:
+			_loot({"brass": roundi(rng.randi_range(12, 26) * better)}, at)
+			ui.say(SUNK[rng.randi() % SUNK.size()] + " The seal is extremely proud.", 3.5)
+		Audio.sfx("gather")
+		game.requests.note("sunk")
+		_remove(it)
+
+# everything worth digging for, seen from far off
+func _point_out() -> void:
+	for e in items:
+		if e.t in ["dig", "salvage", "glass", "sunk"] and not e.has("spotted"):
+			e["spotted"] = true
+			var s := Sprite3D.new()
+			s.texture = Fx.soft_tex()
+			s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			s.modulate = Color(1.0, 0.86, 0.5, 0.75)
+			s.pixel_size = 0.009
+			s.no_depth_test = true
+			s.shaded = false
+			s.position = Vector3(0, 1.0, 0)
+			(e.node as Node3D).add_child(s)
+
+# ---------- the sketchbook ----------
+static var _pencil_tex: Texture2D
+
+# a small pencil in the air where there is something worth drawing
+func _pencil(e: Dictionary) -> void:
+	if _pencil_tex == null:
+		_pencil_tex = Journal.svg('<g transform="rotate(38 32 32)"><rect x="26" y="8" width="12" height="38" fill="#e9b44c" stroke="#3a2410" stroke-width="2.5"/><rect x="26" y="4" width="12" height="7" rx="2" fill="#c8553d" stroke="#3a2410" stroke-width="2.5"/><path d="M26 46 L32 60 L38 46 Z" fill="#f3dfb8" stroke="#3a2410" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 55 L32 60 L34 55 Z" fill="#3a2410"/></g>', Vector2(64, 64), 1.5)
+	var s := Sprite3D.new()
+	s.texture = _pencil_tex
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.pixel_size = 0.62 / maxf(1.0, _pencil_tex.get_width())
+	s.shaded = false
+	s.position = Vector3(0, 1.45, 0)
+	(e.node as Node3D).add_child(s)
+	e["mark"] = s
+
+func _draw_it(it: Dictionary) -> void:
+	_mark(it)
+	var n := Places.drawn()
+	Audio.sfx("page")
+	got.append("Drew: " + str(it.title))
+	ui.add_find("Drew: " + str(it.title), Color(1.0, 0.93, 0.75))
+	_remove(it)
+	var v := hud.dialog(str(it.title), 620)
+	v.add_child(_paper_pic(Places.sketch(str(it.id)), 300))
+	var l := UI.ink(str(it.text), 20)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	var c := UI.ink("Sketchbook: %d of %d" % [n, Places.all_sights()], 16)
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(c)
+	for p in Places.PRIZES:
+		if int(p.n) == n:
+			var w := UI.ink(str(p.text), 19, "AlegreyaSans-Bold")
+			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(w)
+			if p.has("light"):
+				Places.brighten(int(p.light))
+			if p.has("loot"):
+				_loot(p.loot, girl.position + Vector3(0, 1.6, 0))
+			Audio.sfx("fanfare", 0.8)
+			got.append("%d drawings in the sketchbook" % n)
+	hud.button_row(v, [UI.button("Good", func(): hud.close(v), true, 160)])
+	game.requests.note("sketch")
+
+static func _paper_pic(tex: Texture2D, h: int) -> Control:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(0, h)
+	return r
+
+# ---------- maps ----------
+func _map_dialog(src: String, text: String) -> void:
+	var v := hud.dialog("A Map with a Cross on It", 640)
+	var l := UI.ink(text, 18)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	var c := CenterContainer.new()
+	c.add_child(Journal.treasure_map(src, 380.0))
+	v.add_child(c)
+	var t := UI.ink("%s. \"%s\"" % [str(Levels.DEFS[Places.TREASURE[src].isle].name), str(Places.TREASURE[src].clue)], 19, "AlegreyaSans-Bold")
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	hud.button_row(v, [UI.button("Good", func(): hud.close(v), true, 160)])
+
+func _dig_up(it: Dictionary) -> void:
+	var tr: Dictionary = Places.TREASURE[it.from]
+	_mark(it)
+	var p: Vector3 = (it.node as Node3D).position
+	Audio.sfx("fanfare")
+	fx.puff(p + Vector3(0, 0.2, 0), Color(0.85, 0.78, 0.62, 0.9), 16, 0.8)
+	fx.sparks(p + Vector3(0, 0.9, 0), Color(1.0, 0.85, 0.5))
+	flash_light(p + Vector3(0, 1.0, 0), 7.0, 4.0, Color(1.0, 0.8, 0.5), 0.9)
+	_remove(it)
+	boots = Places.kit("boots")
+	if tr.has("light"):
+		Places.brighten(int(tr.light))
+	if tr.has("loot"):
+		_loot(tr.loot, p + Vector3(0, 1.2, 0))
+	got.append(str(tr.what))
+	ui.add_find(str(tr.what), UI.GOLD)
+	_note_dialog(str(tr.what), str(tr.text) + "\n\n" + str(tr.does))
+	game.requests.note("treasure")
+
 # ---------- danger ----------
 func hit_by(h) -> void:
 	if invuln > 0.0:
@@ -1417,7 +1683,9 @@ func hit_by(h) -> void:
 	away.y = 0
 	knock = away.normalized() * 6.0
 	var lost := int(ceil(int(bag.brass) * 0.25))
-	if int(bag.brass) > 0:
+	if int(bag.brass) > 0 and Places.kit("hat"):
+		ui.say("%s! It knocks her flat, but the hat stays on, and so does what is in it." % _called(h.kind), 3.0)
+	elif int(bag.brass) > 0:
 		lost = maxi(lost, mini(5, int(bag.brass)))
 		bag.brass = int(bag.brass) - lost
 		fx.text(girl.position + Vector3(0, 1.8, 0), "-%d brass" % lost, Color(0.85, 0.6, 1.0), 22)
@@ -1461,7 +1729,7 @@ func ask_home() -> void:
 	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home" if not under else "Go up", func(): hud.close(v); end_trip("chose"), true)])
 
 static func feather_k() -> float:
-	return 1.0 if not G.has_relic("feather") else (1.4 if G.woken("feather") else 1.15)
+	return (1.0 if not G.has_relic("feather") else (1.4 if G.woken("feather") else 1.15)) + (0.1 if Places.kit("jam") else 0.0)
 
 func end_trip(reason: String) -> void:
 	if ended:
@@ -1489,6 +1757,18 @@ func _process(delta: float) -> void:
 			var k := 0.5 + 0.5 * sin(t * 3.0 + (it.node as Node3D).position.x)
 			sp.modulate.a = 0.3 + 0.55 * k
 			sp.position.y = 0.6 + k * 0.15
+		if it.has("mark"):
+			# it bobs, and is not there from far away
+			var pm: Sprite3D = it.mark
+			pm.position.y = 1.45 + sin(t * 2.2 + (it.node as Node3D).position.x) * 0.07
+			pm.modulate.a = 1.0 - smoothstep(9.0, 15.0, (it.node as Node3D).position.distance_to(girl.position))
+		if it.t == "sunk" and t >= float(it.get("next_ring", 0.0)) and not get_tree().paused:
+			it["next_ring"] = t + 1.7
+			(it.node as Node3D).position.y = tide
+			var gp: Vector3 = (it.node as Node3D).position
+			fx.ring(Vector3(gp.x, tide + 0.02, gp.z), 0.7, Color(1.0, 0.92, 0.6, 0.85), 1.1)
+			if seal_job.is_empty() or seal_job.it != it:
+				fx.sparks(Vector3(gp.x, tide + 0.1, gp.z), Color(1.0, 0.92, 0.65))
 		if it.t == "fish" and t >= float(it.get("next_ring", 0.0)) and not get_tree().paused:
 			it["next_ring"] = t + 2.2
 			var fp: Vector3 = (it.node as Node3D).position
@@ -1501,7 +1781,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if paused():
 		return
-	tday = minf(1.0, tday + delta / day_len)
+	# it is always a little later out there than it feels in here
+	tday = minf(1.0, tday + delta * (0.3 if in_room else 1.0) / day_len)
 	_daylight()
 	var k := smoothstep(0.35, 0.65, tday)
 	tide = lerpf(tide_a, tide_b, k)
@@ -1519,16 +1800,17 @@ func _physics_process(delta: float) -> void:
 	elif oil >= 60.0:
 		oil_out = false
 	raising = want and not oil_out
-	var burn := 22.0 * (0.5 if G.has_relic("wick") else 1.0)
+	var burn := 22.0 * (0.5 if G.has_relic("wick") else 1.0) * (0.6 if Places.kit("flask") else 1.0)
+	var arm := 5.5 * (1.5 if Places.kit("moon") else 1.0)
 	if raising:
 		oil = maxf(0.0, oil - burn * delta)
 		for h in hazards:
-			if is_instance_valid(h) and h.mode != "gone" and h.mode != "flee" and h.position.distance_to(girl.position) < 5.5:
+			if is_instance_valid(h) and h.mode != "gone" and h.mode != "flee" and h.position.distance_to(girl.position) < arm:
 				h.scare(girl.position)
 	else:
 		oil = minf(100.0, oil + 11.0 * delta)
 	lamp_light.light_energy = lerpf(lamp_light.light_energy, 3.2 if raising else 0.6, 1.0 - exp(-10.0 * delta))
-	lamp_light.omni_range = 6.5 if raising else 4.0
+	lamp_light.omni_range = (6.5 if not Places.kit("moon") else 9.5) if raising else 4.0
 	if def.has("gusts"):
 		_wind(delta)
 	if drift:
@@ -1545,7 +1827,7 @@ func _physics_process(delta: float) -> void:
 		mv.z -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		mv.z += 1
-	var speed := SPEED * (0.84 if under else 1.0)
+	var speed := SPEED * (0.84 if under else 1.0) * (1.2 if boots else 1.0) * (0.88 if carrying != null else 1.0)
 	var depth := tide - girl.position.y
 	if depth > 0.05:
 		speed *= 0.65
@@ -1592,6 +1874,8 @@ func _physics_process(delta: float) -> void:
 		if action.t >= action.dur:
 			_finish_action()
 	_seal(delta)
+	if puzzle:
+		puzzle.tick(delta)
 	_prompts()
 	_warnings()
 	strand_t -= delta
@@ -1690,10 +1974,15 @@ func _seal(delta: float) -> void:
 	var fwd := Vector3(sin(girl.yaw), 0, cos(girl.yaw))
 	var side := Vector3(fwd.z, 0, -fwd.x)
 	var want := girl.position - fwd * 1.3 + side * 0.7
+	if seal_post != null:
+		want = seal_post
+	elif not seal_job.is_empty():
+		_fetch(delta)
+		return
 	var d := want - seal.position
 	d.y = 0
 	var dist := d.length()
-	if dist > 0.35:
+	if dist > (0.35 if seal_post == null else 0.05):
 		var sp := clampf(dist * 2.2, 0.0, 6.0) * delta
 		seal.position += d.normalized() * minf(sp, dist)
 	var gy := height_at(seal.position.x, seal.position.z)
@@ -1728,7 +2017,7 @@ func _prompts() -> void:
 		if not is_instance_valid(n):
 			continue
 		var d := Vector2(n.position.x - girl.position.x, n.position.z - girl.position.z).length() - (reach(it) - PROMPT_R)
-		if it.t == "lantern" and it.get("lit", false):
+		if it.t == "lantern" and it.get("lit", false) or it.get("held", false):
 			continue
 		if absf(n.position.y - girl.position.y) > 2.0:
 			continue
@@ -1773,20 +2062,25 @@ func _warnings() -> void:
 
 var _high_ok := {}
 
+# everywhere she can walk to from the landing at high tide
+func _walk_high() -> void:
+	if not _high_ok.is_empty():
+		return
+	var h: PackedFloat32Array = ground.h
+	var q: Array = [home_cell]
+	_high_ok[home_cell] = true
+	while not q.is_empty():
+		var c: Vector2i = q.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + o
+			if n.x < 0 or n.y < 0 or n.x >= nx or n.y >= nz or _high_ok.has(n):
+				continue
+			var k := n.y * nx + n.x
+			if static_ok[k] == 1 and h[k] >= World.HIGH_TIDE - Levels.WADE:
+				_high_ok[n] = true
+				q.append(n)
+
 # would she be cut off from the landing once the tide is high?
 func _cut_off_at_high() -> bool:
-	if _high_ok.is_empty():
-		var h: PackedFloat32Array = ground.h
-		var q: Array = [home_cell]
-		_high_ok[home_cell] = true
-		while not q.is_empty():
-			var c: Vector2i = q.pop_back()
-			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var n: Vector2i = c + o
-				if n.x < 0 or n.y < 0 or n.x >= nx or n.y >= nz or _high_ok.has(n):
-					continue
-				var k := n.y * nx + n.x
-				if static_ok[k] == 1 and h[k] >= World.HIGH_TIDE - Levels.WADE:
-					_high_ok[n] = true
-					q.append(n)
+	_walk_high()
 	return not _high_ok.has(cell_of(girl.position))

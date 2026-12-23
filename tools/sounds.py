@@ -462,11 +462,59 @@ def hum():
 	x = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((220.0, 1.0), (440.0, .35), (660.0, .20), (880.0, .16), (1320.0, .08)))
 	save("hum", x * np.clip(t / 0.9, 0, 1) * np.clip((d - t) / 0.9, 0, 1), 0.4)
 
+# ---------- the puzzles in the hidden places. Each note is made at C (523.3) and played higher or lower
+def note_shell():
+	d = 1.0; t = T(d)
+	f = 523.3 * (1 - 0.05 * np.exp(-t * 22))
+	x = tone(f, t, [1, .30, .16, .05], 0.006, 5.0)
+	air = R.normal(size=len(t)); air = low(air, 1500, 1) - low(air, 380, 1)
+	e = np.clip(t / 0.05, 0, 1) * np.clip((d - t) / 0.45, 0, 1)
+	save("note_shell", room((x + 0.9 * air) * e, 1.1, 0.40), 0.55)
+
+def note_chime():
+	t = T(1.9)
+	x = sum(a * np.sin(2 * np.pi * 523.3 * m * t) * np.exp(-t * k) for m, a, k in ((1, 1, 2.2), (2.76, .55, 3.6), (5.40, .28, 6.0), (8.93, .12, 10.0)))
+	save("note_chime", room(x * np.clip(t / 0.002, 0, 1), 0.9, 0.30), 0.5)
+
+def note_bell():
+	t = T(1.7)
+	x = sum(a * np.sin(2 * np.pi * 523.3 * m * t + m) * np.exp(-t * k) for m, a, k in ((0.5, .4, 2.0), (1, 1, 2.4), (1.19, .35, 3.0), (2.0, .55, 3.4), (3.01, .25, 5.0), (4.1, .12, 8.0)))
+	save("note_bell", room(x * np.clip(t / 0.003, 0, 1), 0.9, 0.30), 0.55)
+
+def note_frog():
+	d = 0.42; t = T(d)
+	f = 261.6 * (1 + 0.16 * np.clip(t / 0.12, 0, 1))
+	buzz = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 46 * t))
+	x = tone(f, t, [1, .85, .9, .5, .45, .25, .2, .1]) * buzz
+	x = low(x, 1500, 1) - 0.5 * low(x, 240, 1)
+	save("note_frog", room(x * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.5, 0.35, 0.22), 0.55)
+
+# one heavy stone turning on another
+def stone():
+	d = 0.62; t = T(d)
+	n = R.normal(size=len(t))
+	grit = low(n, 520 + 380 * np.sin(2 * np.pi * 13 * t) ** 2, 1) - low(n, 110, 1)
+	x = grit * (0.6 + 0.4 * np.sin(2 * np.pi * 27 * t)) * np.sin(np.pi * t / d) ** 0.6
+	q = T(0.14)
+	put(x, 0.46, np.sin(2 * np.pi * (70 + 60 * np.exp(-q * 40)) * q) * np.exp(-q * 30), 0.9 * np.abs(x).max())
+	save("stone", room(x, 0.35, 0.2), 0.6)
+
+# brass teeth going over a pawl
+def ratchet():
+	out = np.zeros(int(SR * 0.5))
+	for k in range(6):
+		q = T(0.045)
+		put(out, 0.02 + 0.062 * k, (np.sin(2 * np.pi * (1500 + 90 * k) * q) + 0.7 * np.sin(2 * np.pi * 3300 * q) + 0.8 * R.normal(size=len(q))) * np.exp(-q * 150), 0.8)
+	q = T(0.12)
+	put(out, 0.38, (np.sin(2 * np.pi * 310 * q) + 0.5 * np.sin(2 * np.pi * 870 * q)) * np.exp(-q * 38), 1.0)
+	save("ratchet", room(out, 0.25, 0.14), 0.5)
+
 ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
 	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
 	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake,
 	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles, "claws": claws, "flap": flap, "growl": growl, "pipes": pipes, "pipeorgan": pipeorgan, "giggle": giggle,
-	"windup": windup, "drill": drill, "ink": ink, "squeal": squeal, "kettle": kettle, "steam": steam, "magnet": magnet, "whalesong": whalesong, "ticktock": ticktock, "bleat": bleat, "groan": groan, "hum": hum}
+	"windup": windup, "drill": drill, "ink": ink, "squeal": squeal, "kettle": kettle, "steam": steam, "magnet": magnet, "whalesong": whalesong, "ticktock": ticktock, "bleat": bleat, "groan": groan, "hum": hum,
+	"note_shell": note_shell, "note_chime": note_chime, "note_bell": note_bell, "note_frog": note_frog, "stone": stone, "ratchet": ratchet}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

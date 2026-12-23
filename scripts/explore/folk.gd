@@ -6,6 +6,7 @@ class_name Folk
 #
 # G.state.folk = {id: {"met": day, "done": favours done, "n": times talked to}}. Saved at dawn like everything else.
 
+const SUPPER := 6               # more Light, once they have all sat down at one table
 const ORDER := ["harald", "bertram", "pym", "quill", "ilse", "astronomer", "finch", "pim"]
 const PEOPLE := {
 	"harald": {"name": "Harald", "of": "the Winter Station", "isle": "winter", "from": 88, "at": Vector2(0.9, 5.2), "yaw": -6.0, "h": 1.86,
@@ -82,7 +83,7 @@ const PEOPLE := {
 		"hello": "I'm Pim! You're YOU! You're exactly the same as the button!\n\nI have been here since six o'clock and I've been up all the stairs and I counted them, and there is one more going up than coming down. The Keeper says I can be assistant if I can sit still for a minute, and I did it, nearly.\n\nI made you this. It's soap. It's meant to be a lighthouse.",
 		"gift": {"brass": 100, "glass": 6},
 		"favours": [],
-		"chat": ["I did the lamp last night! I did the bit where you say good evening to it.", "Gran says that the sea is just a very big puddle that went to school.", "The Keeper let me ring the bell. Then he let me stop ringing the bell.", "Did you know that your seal can do stairs? He can't do them quietly.",
+		"chat": ["I want to have EVERYBODY to supper. Gran says that they'll come when they haven't got jobs that want doing.", "I did the lamp last night! I did the bit where you say good evening to it.", "Gran says that the sea is just a very big puddle that went to school.", "The Keeper let me ring the bell. Then he let me stop ringing the bell.", "Did you know that your seal can do stairs? He can't do them quietly.",
 			"I wrote to Bertram, and he wrote back, and it just says GIRL, ONE.", "I'm going to be the Keeper after you, and then it's the seal, and then it's whoever wants it.", "Somebody's got to wave at the boats. I've worked it out. It's four hundred waves a week.",
 			"I had a bad dream that it was dark, and then I came down here and it wasn't."]},
 }
@@ -104,6 +105,10 @@ static func at_home(isle: String) -> String:
 		if PEOPLE[id].isle == isle and int(G.state.day) >= int(PEOPLE[id].from):
 			return id
 	return ""
+
+# every favour done: then they all come to supper (game.gd plays it on the next morning of the Long Watch, and there is a present in it)
+static func everybody() -> bool:
+	return ORDER.all(func(id): return done(id) >= PEOPLE[id].favours.size())
 
 # what the chart says under an island where somebody lives
 static func word(isle: String) -> String:
@@ -132,7 +137,7 @@ static func known() -> Array:
 
 # ---------- what their favours do ----------
 static func light() -> int:
-	return 3 * done("harald")
+	return 3 * done("harald") + (SUPPER if bool(G.state.get("supper", false)) else 0)
 
 static func reach_k() -> float:
 	return 1.0 + 0.03 * done("bertram")
@@ -241,12 +246,13 @@ static func page(hud, id: String, pay: Callable, bye := Callable()) -> void:
 				pay.call(q.treat)
 				foot = "%s gives you %s." % [q.name, _what(q.treat)]
 			btns = [UI.button("Good day", leave, true, 160)]
+	b[id]["seen"] = int(G.state.day)
 	_write(v, id, says, foot)
 	hud.button_row(v, btns)
 
 static func _thanks(hud, id: String, f: Dictionary, bye: Callable) -> void:
 	var v: VBoxContainer = hud.dialog("%s, of %s" % [PEOPLE[id].name, PEOPLE[id].of], 720)
-	_write(v, id, f.thanks, "%s: %s" % [f.name, f.desc])
+	_write(v, id, f.thanks, "%s: %s%s" % [f.name, f.desc, "\nAnd something is on its way to Lantern Rock. Look for it tomorrow." if done(id) == 1 and Thanks.PLACES.has(id) else ""])
 	hud.button_row(v, [UI.button("Good day", func():
 		hud.close(v)
 		if bye.is_valid():

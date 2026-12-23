@@ -36,6 +36,7 @@ var dark_marks := {}            # lantern pos -> Label3D "!" over a snuffed lant
 var life: Life
 var requests: Requests          # the Keeper's daily request
 var trader: Trader              # Old Wen's barge
+var thanks: Thanks              # what the people of the islands have sent
 var flotsam: Flotsam            # what the tide washed up this morning
 var navigator: Puppet           # the chart-maker, from day 30
 var pim: Puppet                 # the assistant keeper, from day 121
@@ -118,6 +119,9 @@ func _ready() -> void:
 	trader = Trader.new()
 	world.units.add_child(trader)
 	trader.setup(self)
+	thanks = Thanks.new()
+	world.units.add_child(thanks)
+	thanks.setup(self)
 	flotsam = Flotsam.new()
 	world.units.add_child(flotsam)
 	flotsam.setup(self)
@@ -182,6 +186,7 @@ func _refresh_buildings() -> void:
 	_refresh_engineer()
 	_refresh_diver()
 	_refresh_pim()
+	thanks.refresh()
 	Harbour.refresh(self)
 	_refresh_lying()
 	station_node.visible = bool(G.state.station)
@@ -566,6 +571,7 @@ func start_day(fresh: bool) -> void:
 	_refresh_engineer()
 	_refresh_diver()
 	_refresh_pim()
+	thanks.refresh()
 	trader.dawn()
 	flotsam.dawn()
 	_update_actions()
@@ -577,6 +583,12 @@ func start_day(fresh: bool) -> void:
 		await _day_events()
 		if Folk.news(d) != "":
 			hud.toast(Folk.news(d))
+	# a game begun when the story scenes could not be seen: say where they are, once
+	if not G.state.unlock_seen.has("told_tip"):
+		G.state.unlock_seen["told_tip"] = true
+		if d > 1:
+			hud.toast("The story scenes can be seen now. To see the ones you missed: Menu, The Story So Far.")
+			hud.toast("There is a page for every fish you catch now, too. Journal, Pets & Fish.")
 	dir.lantern_epoch += 1
 	if G.is_boss(d):
 		hud.set_hint(str(Nights.boss(d).hint))
@@ -620,6 +632,16 @@ func _day_events() -> void:
 		play_cutscene.emit(opening, func(): told[0] = true)
 		while not told[0]:
 			await get_tree().process_frame
+	if LongWatch.on(d) and Folk.everybody() and not bool(G.state.get("supper", false)):
+		var sat := [false]
+		play_cutscene.emit("table", func(): sat[0] = true)
+		while not sat[0]:
+			await get_tree().process_frame
+		G.state.supper = true
+		G.state.light_max = G.light_full()
+		G.state.light = int(G.state.light_max)
+		G.changed.emit()
+		await _scene_card("The Long Table", "long_table", "They have all gone home, and each of them has left a lamp in the window on the stairs.\n\nThe light holds %d more Light, for good. It is not brighter. There is only more of it." % Folk.SUPPER)
 	for z in G.ZONE_REVEAL_DAY:
 		if int(G.ZONE_REVEAL_DAY[z]) == d and not G.zone_open(z):
 			await reveal(z)
@@ -1855,6 +1877,7 @@ func begin_night() -> void:
 	flotsam.hurry()
 	flotsam.clear()
 	trader.dusk()
+	thanks.dusk()
 	_indoors()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
@@ -1891,6 +1914,7 @@ func _calm_night() -> void:
 	flotsam.hurry()
 	flotsam.clear()
 	trader.dusk()
+	thanks.dusk()
 	_indoors()
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.4)
@@ -2273,11 +2297,11 @@ func open_fishing() -> void:
 	var mg := Minigame.new()
 	mg.setup(1.15, band)
 	v.add_child(mg)
-	mg.finished.connect(func(ok: bool): _fish_done(v, ok))
+	mg.finished.connect(func(ok: bool): _fish_done(v, ok, mg.hits_list == [true, true]))
 	G.state.casts = int(G.state.get("casts", 3)) - 1
 	_update_actions()
 
-func _fish_done(v: Control, ok: bool) -> void:
+func _fish_done(v: Control, ok: bool, clean := false) -> void:
 	await get_tree().create_timer(0.5).timeout
 	hud.close(v)
 	var r := hud.dialog("A Bite!" if ok else "It Got Away", 520)
@@ -2297,13 +2321,19 @@ func _fish_done(v: Control, ok: bool) -> void:
 			r.add_child(UI.ink("You hooked a %s! It swims happily into the Tide Pool.\n%s" % [G.PETS[pet].name, G.PETS[pet].desc], 20))
 			_refresh_buildings()
 			Audio.sfx("fanfare")
-		elif randf() < 0.22:
+		elif randf() < 0.14:
 			G.add("glass", 1)
 			r.add_child(UI.ink("Tangled in the weed: a piece of sea glass. +1 Sea Glass", 20))
 		else:
-			var b := randi_range(16, 30) * (2 if G.moored("tackleshop") else 1)
-			G.add("brass", b)
-			r.add_child(UI.ink("A fat silver fish. The trader pays %d brass." % b, 20))
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			var c := Catch.land(rng, clean, 2.0 if G.moored("tackleshop") else 1.0)
+			G.add("brass", int(c.brass))
+			G.add("glass", int(c.glass))
+			Catch.show(r, c)
+			if c.fresh:
+				Audio.sfx("fanfare", 0.7)
+			_update_actions()
 	hud.button_row(r, [UI.button("Good", func(): hud.close(r), true)])
 
 # ---------- boat trips ----------

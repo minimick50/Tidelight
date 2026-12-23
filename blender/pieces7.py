@@ -293,6 +293,76 @@ def pc_raider_table(pc):
 	box(p, "scroll", (0.62, 0.42, 0.010), (0.85, 0.12, top + 0.008), (0, 0, 9), tint=1.0)
 
 
+def pc_long_table(pc):
+	"""supper for everybody: boards on trestles down the plaza, a cloth, candles, and what each of them brought. Only for a story picture"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	z = g + 0.78
+	half = 3.1
+	for x in (-2.5, 0.0, 2.5):
+		for sy in (-1, 1):
+			tube(p, "timber_dark", [V(x, sy * 0.42, g), V(x, sy * 0.10, z - 0.03)], 0.040, n=6)
+		box(p, "timber_dark", (0.09, 0.80, 0.07), (x, 0, z - 0.05), bevel=0.01)
+	for k in range(5):
+		box(p, ("timber", "wood", "timber")[k % 3], (half * 2 + rnd(-0.1, 0.1), 0.205, 0.05), (rnd(-0.03, 0.03), -0.42 + 0.21 * k, z), (0, 0, rnd(-0.3, 0.3)), bevel=0.012, tint=rnd(0.85, 1.1))
+	# the cloth: a long runner that hangs over both ends
+	rows, cols = [], []
+	for j in range(9):
+		t = j / 8 - 0.5
+		row, col = [], []
+		for i in range(45):
+			u = i / 44 * 2 - 1
+			x = u * (half + 0.36)
+			over = max(0.0, abs(x) - half - 0.02)
+			zz = z + 0.034 + 0.004 * math.sin(i * 1.7 + j) - over * 1.25
+			xx = math.copysign(min(abs(x), half + 0.03 + over * 0.12), x)
+			row.append(V(xx, t * 0.56 + 0.010 * math.sin(i * 0.8), zz))
+			edge = j in (0, 8)
+			band = i % 11 in (0, 1)
+			col.append((0.075, 0.27, 0.285) if edge or band else (0.74, 0.68, 0.55))
+		rows.append(row)
+		cols.append(col)
+	lay(p, "cloth_skin", rows, cols, out=lambda c: V(0, 0, 1))
+	for sy in (-1, 1):
+		for x0 in (-1.6, 1.6):
+			box(p, "timber", (2.7, 0.28, 0.06), (x0, sy * 1.02, g + 0.44), (0, 0, rnd(-1.5, 1.5)), bevel=0.014, tint=rnd(0.85, 1.05))
+			for x in (-1.0, 1.0):
+				box(p, "timber_dark", (0.12, 0.24, 0.42), (x0 + x, sy * 1.02, g + 0.21), bevel=0.012)
+	top = z + 0.040
+	# a plate and a cup for everybody
+	for k in range(9):
+		x = -2.72 + 0.68 * k
+		for sy in (-1, 1):
+			c = V(x + rnd(-0.04, 0.04), sy * 0.36, top)
+			lathe(p, "paint_cream", [(0.0, 0.0), (0.075, 0.0), (0.125, 0.022), (0.118, 0.030), (0.070, 0.011), (0.0, 0.010)], c, n=16, tint=rnd(0.9, 1.05))
+			cup(p, tuple(c + V(0.17, sy * -0.06, 0)), rnd(0.8, 0.95))
+			if k % 2 == 0:
+				sphere(p, ("float_red", "pear_gold", "wood_orange")[(k + (sy > 0)) % 3], 0.040, c + V(0.02, 0, 0.040), seg=9, rings=6)
+	# down the middle: the big pot, bread, a fish on a board, pears in a bowl, jam, and candles
+	lathe(p, "coal", [(0.0, 0.0), (0.16, 0.0), (0.235, 0.10), (0.215, 0.25), (0.245, 0.28), (0.215, 0.285), (0.185, 0.23), (0.0, 0.20)], (0.0, 0.0, top), n=18)
+	for x, m in ((-1.05, "wood_orange"), (1.95, "wood_orange")):
+		sphere(p, m, 1.0, (x, 0.02, top + 0.065), scale=(0.21, 0.105, 0.085), seg=14, rings=9)
+		for k in range(4):
+			box(p, "paint_cream", (0.012, 0.10, 0.02), (x - 0.10 + 0.065 * k, 0.02, top + 0.142), (0, 0, 24), bevel=0.003)
+	box(p, "timber_dark", (0.62, 0.22, 0.03), (1.12, 0.0, top + 0.014), (0, 0, 4), bevel=0.01)
+	sphere(p, "fin_blue" if "fin_blue" in kit.PAL else "steel", 1.0, (1.10, 0.0, top + 0.065), scale=(0.215, 0.062, 0.040), seg=14, rings=8)
+	slab(p, "steel", [V(1.28, 0.0, top + 0.065), V(1.40, 0.0, top + 0.065)], (0, 0, 1), [0.03, 0.15], 0.012, 0.0)
+	lathe(p, "wood", [(0.0, 0.0), (0.10, 0.0), (0.21, 0.09), (0.195, 0.095), (0.09, 0.02), (0.0, 0.02)], (-2.0, 0.0, top), n=18)
+	for k in range(8):
+		a = k * 2.4
+		sphere(p, "pear_gold", 1.0, (-2.0 + math.cos(a) * 0.095 * (k > 0), math.sin(a) * 0.095 * (k > 0), top + 0.085 + 0.045 * (k < 3)), scale=(0.046, 0.046, 0.060), seg=9, rings=7, tint=rnd(0.9, 1.15))
+	for x in (-0.48, 2.62):
+		lathe(p, "jam" if "jam" in kit.PAL else "float_red", [(0.0, 0.0), (0.058, 0.0), (0.062, 0.02), (0.062, 0.095), (0.048, 0.110), (0.0, 0.110)], (x, 0.05, top), n=14)
+		lathe(p, "float_red", [(0.0, 0.135), (0.052, 0.130), (0.064, 0.105), (0.080, 0.085)], (x, 0.05, top), n=14)
+	for x in (-2.72, -1.52, -0.26, 0.62, 1.58, 2.32):
+		h = rnd(0.12, 0.24)
+		y = rnd(-0.08, 0.08)
+		lathe(p, "brass_old", [(0.0, 0.0), (0.062, 0.0), (0.066, 0.012), (0.020, 0.020), (0.0, 0.02)], (x, y, top), n=12)
+		cyl(p, "paint_cream", 0.021, h, (x, y, top + 0.015 + h / 2), n=9)
+		tube(p, "candle", [V(x, y, top + h + 0.010), V(x + 0.003, y, top + h + 0.040), V(x, y, top + h + 0.092)], [0.010, 0.017, 0.002], n=7)
+
+
 def pc_loot_heap(pc):
 	"""everything they have taken off other people's walls: lamps, mostly"""
 	p = pc.name
@@ -391,7 +461,7 @@ def pc_raider_mast(pc):
 	dead_lantern(p, V(0.52, -0.22, z + 0.62), 1.3)
 
 
-TABLE = {"raider_table": pc_raider_table, "loot_heap": pc_loot_heap, "boat_frame": pc_boat_frame, "raider_mast": pc_raider_mast, "beach_camp": pc_beach_camp, "giant_clam": pc_giant_clam, "old_jars": pc_old_jars, "signpost": pc_signpost, "stone_face": pc_stone_face}
+TABLE = {"long_table": pc_long_table, "raider_table": pc_raider_table, "loot_heap": pc_loot_heap, "boat_frame": pc_boat_frame, "raider_mast": pc_raider_mast, "beach_camp": pc_beach_camp, "giant_clam": pc_giant_clam, "old_jars": pc_old_jars, "signpost": pc_signpost, "stone_face": pc_stone_face}
 
 
 class Bench:
@@ -404,6 +474,7 @@ class Bench:
 
 
 if __name__ == "__main__":
+	import folk
 	kit.PAL.update({"wall": ((0.62, 0.53, 0.43), 0.94, 0.0, None, 0, 0.5), "kerb": ((0.84, 0.71, 0.55), 0.92, 0.0, None, 0, 0.35)})
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 	for k in which:

@@ -32,6 +32,8 @@ static func told_by(day: int) -> Array:
 		if day > (i + 1) * G.CHAPTER_DAYS and q.size() > 2:
 			l.append(["The last night", q[2]])
 			l.append(["The ending", q[3]])
+		if q[1] == "watch" and bool(G.state.get("supper", false)):
+			l.append(["The long table", "table"])
 		out.append([i + 1, q[0], l])
 	return out
 
@@ -116,6 +118,13 @@ const SCRIPTS := {
 	"boss6": [
 		{"scene": "false_light", "text": "On the longest night of the year, a very long time ago, something small and hungry learned that if you hold up a lamp, they come to you.", "from": [1.30, 0.0, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss3"},
 		{"scene": "false_light", "text": "It has been copying us ever since. It has got everything right but one thing.", "sub": "Put it out. Keep ours lit.", "from": [1.60, 0.0, -0.14], "to": [1.42, 0.0, -0.08]},
+	],
+	"table": [
+		{"scene": "long_table", "text": "Nobody sent out an invitation. They all simply turned up on the same evening, and every one of them had brought something to eat.", "from": [1.04, 0.0, 0.0], "to": [1.16, 0.03, 0.02], "music": "title"},
+		{"scene": "long_table_near", "text": "There was jam. There were nine pears, and somebody had counted them. The table was a plank, on loan, and Barnaby Finch did not take his eyes off it.", "from": [1.22, -0.06, 0.04], "to": [1.06, 0.03, 0.0]},
+		{"scene": "long_table_near", "text": "Mr Pym stood up to say a few words, and was asked, quite kindly, to sit down again.", "from": [1.42, 0.08, -0.02], "to": [1.30, 0.03, 0.02]},
+		{"scene": "long_table", "text": "Miss Quill sat next to the Astronomer. Bertram wrote it all down. It says: EVERYBODY.", "from": [1.34, -0.08, 0.02], "to": [1.20, 0.06, 0.02]},
+		{"scene": "home_lights", "text": "And when it got dark, the Keeper went up to light the lamp, as he has every night for forty years. This time, he could hear them all coming up the stairs behind him.", "sub": "The Long Table", "from": [1.05, 0.0, 0.0], "to": [1.28, 0.0, -0.05]},
 	],
 	"watch": [
 		{"scene": "home_lights", "text": "In the morning there was a crab on the step. It was only a crab. It looked at the door for a bit, and then it went and stood in the sun.", "from": [1.20, 0.0, -0.02], "to": [1.05, 0.0, 0.0], "music": "title"},

@@ -21,6 +21,12 @@ const LIST := {
 	"two_fish": {"when": "home", "goal": "Catch two fish",
 		"says": "The seal ate my supper. Then it ate its own. Two fish ought to settle the matter.",
 		"thanks": "One each. Nobody tell the seal about seconds."},
+	"new_fish": {"when": "home", "goal": "Catch a kind of fish we have not had",
+		"says": "I've a clean page in the Journal and nothing to draw on it. Bring me a fish that I haven't met.",
+		"thanks": "Hold it still. Hold it stiller. There, now put it back before it notices."},
+	"call_on": {"when": "trip", "goal": "Call on {what}",
+		"says": "There's somebody home on one of those islands, and I'm told {what} makes a very good cup of tea. Go and say good morning from me.",
+		"thanks": "And how did they look? Well? Good. I worry about people. It's the job."},
 	"rocks": {"when": "home", "goal": "Gather {n} things off the rocks",
 		"says": "There's good shell going to waste down on the rocks. Have a look before the gulls do.",
 		"thanks": "You'd be amazed what this lot fetches."},
@@ -253,7 +259,7 @@ static func fill(text: String, q: Dictionary) -> String:
 	elif place == "":
 		text = text.replace("on {place}", "ashore")
 	return text.replace("{n}", _word(int(q.get("n", 1)))) \
-		.replace("{what}", ONE.get(what, str(G.PETS[what].name) if G.PETS.has(what) else what)) \
+		.replace("{what}", ONE.get(what, str(G.PETS[what].name) if G.PETS.has(what) else (str(Folk.PEOPLE[what].name).replace("The ", "the ") if Folk.PEOPLE.has(what) else what))) \
 		.replace("{many}", MANY.get(what, what)) \
 		.replace("{place}", Journal.in_words(str(Levels.DEFS[place].name)) if place != "" else "the island")
 
@@ -298,7 +304,7 @@ func new_day() -> void:
 	past_bend = 0
 	sent = {}
 	night = false
-	morning = {"aims": {}, "harbour": G.state.harbour.size(), "lenses": int(G.state.lenses), "buds": _buds(), "built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
+	morning = {"kinds": Catch.kinds(), "aims": {}, "harbour": G.state.harbour.size(), "lenses": int(G.state.lenses), "buds": _buds(), "built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
 	for tw in G.state.towers:
 		morning.towers[int(tw.pad)] = [str(tw.kind), int(tw.level)]
 		morning.aims[int(tw.pad)] = str(tw.get("aims", "front"))
@@ -362,6 +368,16 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 			return {"pay": {"brass": 25}} if int(G.state.casts) >= 1 else {}
 		"two_fish":
 			return {"n": 2, "pay": {"brass": 45}, "w": 1.6 if calm else 0.8} if int(G.state.casts) >= 3 else {}
+		"new_fish":
+			var fresh := Catch.bites().filter(func(k): return not Catch.book().has(k)).size()
+			return {"pay": {"brass": 45}, "w": 1.3 + 0.2 * fresh} if fresh >= 2 and int(G.state.casts) >= 3 else {}
+		"call_on":
+			var home := Folk.ORDER.filter(func(k): return Folk.PEOPLE[k].isle != "" and int(Folk.PEOPLE[k].from) <= d and G.explored(Folk.PEOPLE[k].isle))
+			if home.is_empty():
+				return {}
+			var strange := home.filter(func(k): return not Folk.met(k))
+			var who: String = (home if strange.is_empty() else strange)[rng.randi() % (home if strange.is_empty() else strange).size()]
+			return {"what": who, "pay": {"brass": 40}, "w": 2.4 if not strange.is_empty() else 0.7}
 		"rocks":
 			var n := mini(3, _wild_left())
 			return {"n": n, "pay": {"brass": 25}, "w": 0.8} if n >= 2 else {}
@@ -629,6 +645,10 @@ func _count(q: Dictionary) -> int:
 	match str(q.id):
 		"fish", "two_fish":
 			return fish
+		"new_fish":
+			return Catch.kinds() - int(morning.get("kinds", Catch.kinds()))
+		"call_on":
+			return int(Folk.book().get(str(q.what), {}).get("seen", 0) == int(G.state.day))
 		"rocks":
 			return int(morning.wild) - _wild_left()
 		"build":
@@ -836,7 +856,7 @@ func _pay(q: Dictionary) -> void:
 # line, and only when there is something to be done about it there.
 const WIDE := 286.0
 const AT_NIGHT := ["build", "upgrade", "swap", "lantern", "east", "north", "golden", "skerries", "aims"]
-const ON_TRIPS := ["fish", "two_fish"]
+const ON_TRIPS := ["fish", "two_fish", "new_fish"]
 
 var card: PanelContainer
 var face: Portrait

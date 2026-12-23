@@ -144,3 +144,26 @@ func _at_home(game) -> void:
 	await _press(game, "Good day")
 	ok(not game.hud.has_dialog(), "and goes on with her work")
 	ok(Folk.known().size() >= 1, "she has a place in the Journal")
+	# every favour done: the next morning they all come to supper
+	for id in Folk.ORDER:
+		Folk.book()[id] = {"met": 90, "done": Folk.PEOPLE[id].favours.size(), "n": 0}
+	var most := G.light_full()
+	G.state.day = int(G.state.day) + 1
+	var seen := false
+	game.start_day(true)
+	for i in 1500:
+		for c in main.ui_layer.get_children():
+			if c is Cutscene and not c.finished:
+				seen = seen or (c.size.x > 600.0 and c.slides[0].scene == "long_table")
+				c._end()
+		t._press_dialogs(game)
+		if not game.busy and seen:
+			break
+		await get_tree().process_frame
+	ok(seen, "they all come to supper")
+	ok(bool(G.state.get("supper", false)) and G.light_full() == most + Folk.SUPPER, "and the lamp holds more for it")
+	ok(game.thanks.up.size() == 7 and game.thanks.up.ilse.visible, "and what they sent stands on Lantern Rock: %d" % game.thanks.up.size())
+	game.thanks.dusk()
+	await t._wait(6.0)
+	ok(not game.thanks.up.ilse.visible and game.thanks.up.harald.visible, "the post boat is off before dark, the flag stays up")
+	ok(Cutscene.told_by(int(G.state.day))[-1][2].any(func(q): return q[1] == "table"), "which can be seen again from the menu")

@@ -31,12 +31,21 @@ New in chapters 5 and 6
   - Snow at home, two tides in one night, four new pets, eight new relics, ten more inventions, sixteen more letters,
     fifteen more creatures with names, thirteen more visits from Old Wen, and three new pieces of music.
 
+The catch
+  - Fishing has something to catch now: two dozen kinds of fish, from the Button Sprat to the Barn Door Halibut. Some only
+    bite at low water, some only at high, and new ones turn up as the story goes on.
+  - The Journal (Pets & Fish) has a drawing of every kind, how many you have had, and the biggest. Two hits without a miss bring
+    a bigger one. 6, 12, 18 and 24 kinds each earn you something for good.
+
 The people of the islands
   - Late in the story the people who wrote you letters come home: Harald at the Winter Station, Bertram up at the
     Lookout, Mr Pym, Miss Quill, Ilse, the Astronomer and Barnaby Finch. The Chart shows who is in.
   - Talk to them. Each has a present for you, then two favours to ask, and every favour makes the lighthouse better
     for good: more Light, longer reach, cheaper upgrades and so on. Good for all that brass late in the game.
+  - The first favour you do for each of them puts something new on Lantern Rock: a yellow flag, a little theatre, a blue
+    post boat and four more.
   - They are in the Journal too, under People, with what the Keeper thinks of them.
+  - Do every favour, and see who comes to supper.
 
 After the story: the Long Watch
 -------------------------------

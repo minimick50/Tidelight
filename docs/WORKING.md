@@ -164,6 +164,10 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
   two favours each, a chat and something small on other visits); Pim is on the plaza from day 121 (game.gd `_refresh_pim`). A favour costs brass or sea glass and does one thing for good
   (`light`, `reach_k`, `clean_k`, `stun`, `beam_k`, `price_k`, `post`). State: G.state.folk. Creatures whose path comes within 5.5 m of somebody at home stay away. The chart shows who is home
   (`word`), the Journal has them under People (`WHO`, together with Wen, Osk, the Navigator, Rook and Pell). Models: blender/folk.py; portraits: `wares.tscn -- --folk`. Test: `--test-folk[=ids]`.
+  What each of them sends after the first favour stands on Lantern Rock from the next morning: scripts/game/thanks.gd (PLACES), blender/gifts.py; the shooter's `tops=` finds how high a rock is.
+  With every favour done they come to supper on the next morning of the Long Watch (scene "table", `supper` in the state). The pictures: pieces7.py `long_table` with everybody stood round it by `who`.
+- Fishing: scripts/game/catch.gd. FISH has the two dozen kinds (from which day, at which tide, how big, what they pay, and a few numbers their drawing is made of); PRIZES comes with 6, 12, 18
+  and 24 kinds; G.state.catch keeps how many and the biggest. The Journal shows them under Pets & Fish. Test: `--test-catch` (SHOT_DIR set: a sheet of all the drawings).
 - "The story so far" (Menu, by day) tells any scene again that has been told: Cutscene.TOLD and told_by(day). chaptertest.gd checks that every scene can really be SEEN (size, picture, Skip on
   the screen): for four releases they ran at zero size, because the test only asked whether they had run.
 - The Long Watch: from day 121 there is no end. scripts/game/long_watch.gd makes every night from its number (THEMES, SHAPES), Nights.info, named and boss hand over to it. Bosses are pale

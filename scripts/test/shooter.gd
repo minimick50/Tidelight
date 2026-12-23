@@ -172,6 +172,25 @@ func _step(key: String, val: String) -> void:
 			p.body.rotation_degrees.y = float(a[4])
 			if a.size() > 5:
 				p.pose = a[5]
+		"tops":
+			# what a stone dropped from the sky would land on, counting the scenery that is only there to be looked at: tops=x0,x1,z0,z1
+			var tris: Array = []
+			for mi in game.world.find_children("*", "MeshInstance3D", true, false):
+				var bb: AABB = mi.global_transform * mi.get_aabb()
+				if mi.mesh is ArrayMesh and bb.position.x < float(a[1]) and bb.end.x > float(a[0]) and bb.position.z < float(a[3]) and bb.end.z > float(a[2]) and bb.size.y > 0.4 and bb.size.x > 4.0:
+					var tm: TriangleMesh = mi.mesh.generate_triangle_mesh()
+					if tm:
+						tris.append([mi.global_transform.affine_inverse(), tm, mi.global_transform])
+			for z in range(int(float(a[2]) * 2), int(float(a[3]) * 2) + 1):
+				var line := "%6.1f |" % (z * 0.5)
+				for x in range(int(float(a[0]) * 2), int(float(a[1]) * 2) + 1):
+					var top := -9.0
+					for q in tris:
+						var hit: Dictionary = q[1].intersect_ray(q[0] * Vector3(x * 0.5, 30.0, z * 0.5), (q[0].basis * Vector3.DOWN).normalized())
+						if not hit.is_empty():
+							top = maxf(top, (q[2] * hit.position).y)
+					line += "%6.2f" % top if top > -8.0 else "     ."
+				print(line)
 		"heights":
 			for z in range(int(float(a[2]) * 2), int(float(a[3]) * 2) + 1):
 				var row := "%6.1f |" % (z * 0.5)
@@ -381,6 +400,24 @@ func _step(key: String, val: String) -> void:
 			Trader.st().deco = Array(a)
 			game.trader.dress()
 			game.world.set_daylight(game.world.night, game.world.dusk)
+		"away":
+			# these stay out of the picture: away=navigator,pim,keeper
+			for n in a:
+				if game.get(n) is Node3D:
+					(game.get(n) as Node3D).position.y = -50.0
+		"pads":
+			# no rings where a defence could go: pads=off
+			for pd in game.world.pads:
+				game.world.pad_state(int(pd.index), 0.0, 0.0)
+		"catch":
+			# so many kinds of fish are in the book: catch=9
+			for k in Catch.FISH.keys().slice(0, int(val)):
+				Catch.book()[k] = [1 + k.length() % 7, roundi(lerpf(float(Catch.FISH[k].size[0]), float(Catch.FISH[k].size[1]), 0.62))]
+		"land":
+			# this one has just been caught: land=dory
+			var lv := game.hud.dialog("A Bite!", 520)
+			Catch.show(lv, {"id": val, "cm": int(Catch.FISH[val].size[1]) - 3, "brass": 46, "glass": 1, "fresh": true, "best": false, "prize": Catch.PRIZES[6]})
+			game.hud.button_row(lv, [UI.button("Good", func(): game.hud.close(lv), true)])
 		"folk":
 			var fb := Folk.book()
 			for id in Folk.ORDER:

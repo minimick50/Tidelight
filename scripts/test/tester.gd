@@ -105,6 +105,14 @@ func run(m, mode: String) -> void:
 		var fk = load("res://scripts/test/folktest.gd").new()
 		add_child(fk)
 		await fk.run(main, mode.get_slice("=", 1) if "=" in mode else "")
+	elif mode.begins_with("--test-asks"):
+		var ak = load("res://scripts/test/asktest.gd").new()
+		add_child(ak)
+		await ak.run(main)
+	elif mode.begins_with("--test-catch"):
+		var ct = load("res://scripts/test/catchtest.gd").new()
+		add_child(ct)
+		ct.run()
 	elif mode.begins_with("--test-play"):
 		var pl = load("res://scripts/test/playtest.gd").new()
 		add_child(pl)

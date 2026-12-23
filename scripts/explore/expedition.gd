@@ -1359,6 +1359,7 @@ func _fish(it: Dictionary) -> void:
 	while res[0] == 0:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.4).timeout
+	var mg_clean := mg.hits_list == [true, true]
 	hud.close(v)
 	girl.set_sprite("girl")
 	var at := girl.position + Vector3(0, 1.4, 0)
@@ -1366,16 +1367,18 @@ func _fish(it: Dictionary) -> void:
 		ui.say("It got away.")
 		return
 	game.requests.note("fish")
-	var r := rng.randf()
-	if r < 0.25:
+	if rng.randf() < 0.18:
 		_loot({"glass": 1}, at)
-		ui.say("A strange glowing fish, with sea glass in its belly.")
-	elif r < 0.4:
-		_loot({"brass": 34}, at)
-		ui.say("A huge silver fish. The trader will pay well.")
+		ui.say("Nothing on the hook but weed, and in the weed, a piece of sea glass.")
 	else:
-		_loot({"brass": rng.randi_range(14, 24)}, at)
-		ui.say("A fine fish for the trader.")
+		var c := Catch.land(rng, mg_clean)
+		_loot({"brass": c.brass, "glass": c.glass}, at)
+		ui.say(Catch.line(c), 4.0)
+		if c.fresh:
+			ui.add_find("A new fish: " + str(Catch.FISH[c.id].name), UI.TEAL)
+			Audio.sfx("fanfare", 0.6)
+		if c.prize != "":
+			ui.add_find("%d kinds of fish. %s" % [Catch.kinds(), c.prize], UI.GOLD)
 	Audio.sfx("gather")
 
 func _befriend(it: Dictionary) -> void:

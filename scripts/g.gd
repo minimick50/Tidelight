@@ -146,7 +146,7 @@ const ENEMIES := {
 	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
 	"liondeck": {"name": "The Lion, Grounded", "hp": 34000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
 	"steamer": {"name": "The Magnet Steamer", "hp": 69000.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
-	"falselight": {"name": "The False Light", "hp": 120000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
+	"falselight": {"name": "The False Light", "hp": 132000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
 }
 
 const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,
@@ -332,7 +332,7 @@ func explored(lid: String) -> bool:
 	return lid in state.get("explored", [])
 
 func casts_per_day() -> int:
-	return 3 + (1 if has_pet("heron") else 0) + (2 if moored("tackleshop") else 0)
+	return 3 + (1 if has_pet("heron") else 0) + (2 if moored("tackleshop") else 0) + Catch.casts()
 
 func zone_open(z: int) -> bool:
 	return z in state.get("zones", [])
@@ -392,7 +392,7 @@ func save_name(s: Dictionary) -> String:
 
 # how much Light there is each morning
 func light_full() -> int:
-	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5)) + 6 * LongWatch.have("light") + Folk.light()
+	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5)) + 6 * LongWatch.have("light") + Folk.light() + Catch.light()
 
 const HP_LATE := 0.10
 const LENS_K := 0.08             # what each grinding at the Lens Works adds to everything that burns

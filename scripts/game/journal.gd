@@ -1581,7 +1581,7 @@ func _pets() -> Array:
 	var rest: Array = land.slice(4)
 	if rest.size() <= 3:
 		out.append(_pet_page.bind(rest, "", pool))
-		return out
+		return out + _catch()
 	# as many pages as leave none empty at the end
 	var deep := ceili(pool.size() / 5.0)
 	var n := ceili(rest.size() / 6.0)
@@ -1591,7 +1591,47 @@ func _pets() -> Array:
 		out.append(_pet_page.bind(rest.slice(i, i + per), "", []))
 	for i in deep:
 		out.append(_pet_page.bind([], "", pool.slice(i * 5, i * 5 + 5)))
+	return out + _catch()
+
+# what has come up on the line, always an even number of pages
+func _catch() -> Array:
+	var ids := Catch.known()
+	var n := 2 * ceili(ids.size() / 12.0)
+	var per := ceili(ids.size() / float(n))
+	var out: Array = []
+	for i in n:
+		out.append(_catch_page.bind(ids.slice(i * per, i * per + per), i == 0))
 	return out
+
+func _catch_page(page: Control, ids: Array, head: bool) -> void:
+	var y := 0.0
+	if head:
+		var got := Catch.kinds()
+		y = put_title(page, "The Catch", ("%s kinds of fish so far." % _count(got, true) if got != 1 else "One kind of fish so far.") if got > 0 else "Nothing yet. They can hear the seal coming.") + 6.0
+	var step := minf(118.0, (TEXT.y - y) / ids.size())
+	for id in ids:
+		_put_fish(page, id, y, step)
+		y += step
+
+func _put_fish(page: Control, id: String, y: float, high: float) -> void:
+	var f: Dictionary = Catch.FISH[id]
+	var had: Array = Catch.book().get(id, [0, 0])
+	var own := int(had[0]) > 0
+	var wide := minf(170.0, (high - 8.0) * Catch.BOX.x / Catch.BOX.y)
+	var r := Rect2(4 + (170.0 - wide) * 0.5, y + 2, wide, wide * Catch.BOX.y / Catch.BOX.x)
+	put_wash(page, Rect2(0, y + 2, 178, high - 12.0), Color(0.36, 0.62, 0.62, 0.42) if own else Color(0.45, 0.38, 0.30, 0.24), 1.0 + float(absi(id.hash()) % 60))
+	put_pic(page, Catch.drawing(id, 170.0), r, {} if own else {"mat": _mat("shape", SHAPE), "col": Color(0.24, 0.16, 0.10, 0.50)})
+	var x := 194.0
+	var w := TEXT.x - x
+	if not own:
+		var yn := put_text(page, "Not caught yet", Vector2(x, y + 4), w, 20, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 1.0
+		var hint := {"low": "At low water, I think", "high": "At high water, I think", "": "It will bite when it likes"}[str(f.get("tide", ""))] as String
+		put_hand(page, hint + ("." if int(f.from) <= int(G.state.day) else ", from day %d." % int(f.from)), Vector2(x, yn), w, 24.0, {"lead": 1.15})
+		return
+	var count := "%d, best %s" % [int(had[0]), Catch.size_word(int(had[1]))]
+	put_text(page, count, Vector2(TEXT.x - 118.0, y + 7), 118.0, one_line(count, "Alegreya", 16, 116.0), {"col": BROWN, "align": HORIZONTAL_ALIGNMENT_RIGHT})
+	var yy := put_text(page, str(f.name), Vector2(x, y + 2), w - 120.0, one_line(str(f.name), "Cinzel", 21, w - 124.0), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) - 1.0
+	put_hand(page, str(f.says), Vector2(x, yy), w, _fit(str(f.says), "keeper", w, y + high - 6.0 - yy, 23.0), {"lead": 1.12})
 
 func _pet_page(page: Control, ids: Array, title: String, pool: Array) -> void:
 	var y := 0.0
@@ -2215,13 +2255,13 @@ func _island_page(page: Control, lid: String) -> void:
 	else:
 		var line := "Nobody has walked this one yet. The fog keeps the rest to itself." if open else "Still lost in the fog."
 		put_hand(page, line, Vector2(70, r.position.y + r.size.y * 0.40), TEXT.x - 140, 31.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(UI.INK, 0.85)})
-	y = r.end.y + 6.0
+	y = r.end.y + 1.0
 	# how much of it has been found
 	var all := finds(lid).size()
 	var got := found_on(lid)
 	put_text(page, "%d of %d found" % [got, all], Vector2(0, y), 176, one_line("%d of %d found" % [got, all], "Cinzel", 23, 172.0), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
 	_put_gauge(page, Rect2(182, y + 8, TEXT.x - 184, 18), float(got) / maxf(1.0, all))
-	y += 38.0
+	y += 33.0
 	var sorts := {}
 	for it in finds(lid):
 		var s: Array = sorts.get(it.t, [0, 0])
@@ -2233,15 +2273,17 @@ func _island_page(page: Control, lid: String) -> void:
 	for t in ["note", "lantern", "chest", "pet", "chart", "key", "look"]:
 		if not sorts.has(t):
 			continue
-		var at := Vector2((TEXT.x / 3.0) * (i % 3), y + 36.0 * (i / 3))
-		put_pic(page, art("m_f_" + t, 30.0), Rect2(at, Vector2(30, 30)), {"col": Color(1, 1, 1, 1.0 if sorts[t][0] > 0 else 0.45)})
+		var at := Vector2((TEXT.x / 3.0) * (i % 3), y + 33.0 * (i / 3))
+		put_pic(page, art("m_f_" + t, 30.0), Rect2(at, Vector2(29, 29)), {"col": Color(1, 1, 1, 1.0 if sorts[t][0] > 0 else 0.45)})
 		put_text(page, "%s %d/%d" % [FOUND_MARKS[t], sorts[t][0], sorts[t][1]], at + Vector2(38, 2), TEXT.x / 3.0 - 40, 19, {"col": UI.INK if sorts[t][0] > 0 else Color(BROWN, 0.8)})
 		i += 1
-	y += 36.0 * ceilf(i / 3.0) + 4.0
-	if def.get("danger", false):
-		put_text(page, ("Raiders walk about here by day. Q raises the lantern, and they do not like it." if lid == "cove" else "Corrupted creatures walk here even by day. Q raises the lantern."), Vector2(0, y), TEXT.x, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": RUST})
+	y = minf(y + 33.0 * ceilf(i / 3.0) + 2.0, TEXT.y - 27.0)
+	if on and Folk.word(lid) != "":
+		put_text(page, Folk.word(lid), Vector2(0, y), TEXT.x, 18, {"font": "AlegreyaSans-Bold", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.12, 0.36, 0.35)})
+	elif def.get("danger", false):
+		put_text(page, ("Raiders walk about here by day. Q raises the lantern, and they do not like it." if lid == "cove" else "Corrupted creatures walk here even by day. Q raises the lantern."), Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": RUST})
 	elif on and got < all:
-		put_text(page, "Salvage, sea glass and buried things come back every day.", Vector2(0, y), TEXT.x, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
+		put_text(page, "Salvage, sea glass and buried things come back every day.", Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
 
 static func _put_mark(page: Control, name: String, p: Vector2) -> void:
 	var c := Control.new()

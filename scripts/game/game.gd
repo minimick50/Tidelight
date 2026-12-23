@@ -38,6 +38,7 @@ var requests: Requests          # the Keeper's daily request
 var trader: Trader              # Old Wen's barge
 var flotsam: Flotsam            # what the tide washed up this morning
 var navigator: Puppet           # the chart-maker, from day 30
+var pim: Puppet                 # the assistant keeper, from day 121
 var hut: Node3D                 # ...and her hut, once it is built
 var moorings := {}              # the buildings that stand in the water (see Harbour)
 var nav_t := 0.0
@@ -180,6 +181,7 @@ func _refresh_buildings() -> void:
 	_refresh_navigator()
 	_refresh_engineer()
 	_refresh_diver()
+	_refresh_pim()
 	Harbour.refresh(self)
 	_refresh_lying()
 	station_node.visible = bool(G.state.station)
@@ -290,6 +292,22 @@ func _navigator_idles(delta: float) -> void:
 	if nav_t <= 0.0:
 		nav_t = randf_range(5.0, 11.0)
 		navigator.pose = "" if navigator.pose == "read" else "read"
+
+# ---------- Pim, who lives in the top room once it is all over ----------
+const PIM_AT := Vector3(1.9, MapData.PLATEAU, 2.2)
+
+func _refresh_pim() -> void:
+	var here := int(G.state.day) >= int(Folk.PEOPLE.pim.from) and dir.phase == "day"
+	if here and pim == null:
+		pim = _prop("folk_pim", PIM_AT, G.SPRITE_H.navigator * 0.76, 0.6)
+	if pim:
+		pim.visible = here
+
+func _pim_talks() -> void:
+	pim.pose = "talk"
+	Folk.page(hud, "pim", func(loot):
+		for k in loot:
+			G.add(k, int(loot[k])), func(): pim.pose = "")
 
 # ---------- the Engineer ----------
 const ROOK_SAYS := {
@@ -547,6 +565,7 @@ func start_day(fresh: bool) -> void:
 	_refresh_navigator()
 	_refresh_engineer()
 	_refresh_diver()
+	_refresh_pim()
 	trader.dawn()
 	flotsam.dawn()
 	_update_actions()
@@ -556,6 +575,8 @@ func start_day(fresh: bool) -> void:
 	_update_pads()
 	if fresh:
 		await _day_events()
+		if Folk.news(d) != "":
+			hud.toast(Folk.news(d))
 	dir.lantern_epoch += 1
 	if G.is_boss(d):
 		hud.set_hint(str(Nights.boss(d).hint))
@@ -985,6 +1006,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			if navigator and navigator.visible and _sprite_rect(navigator.global_position, navigator.metres(), 0.34).has_point(e.position):
 				_navigator_talks()
 				return
+			if pim and pim.visible and _sprite_rect(pim.global_position, pim.metres(), 0.34).has_point(e.position):
+				_pim_talks()
+				return
 			if engineer and engineer.visible and _sprite_rect(engineer.global_position, engineer.metres(), 0.34).has_point(e.position):
 				_rook_talks()
 				return
@@ -1224,10 +1248,10 @@ func _ctx_tune(box: VBoxContainer, tw: Tower, pad: int) -> void:
 		what = "speed for its neighbours"
 		by = roundi(G.TUNE * 50.0)
 	if tw.tune > 0:
-		box.add_child(UI.label("Tuned %d of %d: +%d%% %s" % [tw.tune, G.TUNE_COST.size(), by * tw.tune, what], 17, UI.GOLD, "AlegreyaSans-Bold"))
-	if tw.tune >= G.TUNE_COST.size():
+		box.add_child(UI.label("Tuned %d%s: +%d%% %s" % [tw.tune, " of %d" % G.tune_most() if G.tune_most() < 99 else (" times" if tw.tune > 1 else " time"), by * tw.tune, what], 17, UI.GOLD, "AlegreyaSans-Bold"))
+	if tw.tune >= G.tune_most():
 		return
-	var cost := {"brass": G.TUNE_COST[tw.tune]}
+	var cost := {"brass": G.tune_cost(tw.tune)}
 	var l := UI.label("Rook can tune it: %d%% more %s." % [by, what] if tw.tune == 0 else "Rook can tune it again: %d%% more." % by, 16, Color(0.8, 0.95, 0.85))
 	box.add_child(l)
 	var h := HBoxContainer.new()
@@ -1249,7 +1273,7 @@ func next_aim(i: int) -> void:
 
 func order_tune(i: int) -> void:
 	var tw: Tower = world.pads[i].tower
-	if tw == null or tw.master == "" or tw.tune >= G.TUNE_COST.size() or not G.spend({"brass": G.TUNE_COST[tw.tune]}):
+	if tw == null or tw.master == "" or tw.tune >= G.tune_most() or not G.spend({"brass": G.tune_cost(tw.tune)}):
 		return
 	tw.set_tune(tw.tune + 1)
 	Audio.sfx("build")
@@ -1301,7 +1325,7 @@ func _refund(tw: Tower) -> int:
 	if tw.master != "":
 		spent += int(G.MASTER_COST.brass)
 	for i in tw.tune:
-		spent += int(G.TUNE_COST[i])
+		spent += G.tune_cost(i)
 	return int(spent * (0.9 if dir.phase == "day" else 0.6))
 
 func order_build(i: int, k: String) -> void:
@@ -1944,7 +1968,7 @@ func _on_night_won() -> void:
 	G.state.brass = int(G.state.brass) + income
 	gifts.append(["brass", income, "The tide left salvage on the beach" if G.is_calm(d) else "Salvage from the night's wreckage"])
 	if not G.is_calm(d) and int(st.get("leaked", 0)) == 0:
-		var bonus := 10 + d
+		var bonus := (10 + d) * Folk.clean_k()
 		G.state.brass = int(G.state.brass) + bonus
 		gifts.append(["brass", bonus, "Not one got through: the Keeper is proud of you"])
 	G.state.day = d + 1
@@ -1958,6 +1982,9 @@ func _on_night_won() -> void:
 	if G.has_pet("wavecrab") and nd % 2 == 0:
 		G.state.glass = int(G.state.glass) + 1
 		gifts.append(["glass", 1, "The Wave Crab found sea glass in the surf"])
+	if Folk.post() > 0:
+		G.state.glass = int(G.state.glass) + Folk.post()
+		gifts.append(["glass", Folk.post(), "Ilse came by with the post before the kettle was on"])
 	if G.has_pet("pearpuffer"):
 		G.state.brass = int(G.state.brass) + 25
 		gifts.append(["brass", 25, "The Pear Puffer left a golden pear on the step"])
@@ -2006,7 +2033,7 @@ func _on_night_won() -> void:
 func _go_on() -> bool:
 	var v := hud.dialog("The Light Is Lit", 700)
 	v.add_child(hud.scene_image("home_lights", 230))
-	v.add_child(UI.ink("That is the whole of the story: a hundred and twenty nights, and the lamp has not gone out on one of them.\n\nBut it still gets dark in the evening. If you like, you can stay, and keep the light for as long as you can. That is called the Long Watch, and it has no last night. Everything you have built stays built.", 20))
+	v.add_child(UI.ink("That is the whole of the story: a hundred and twenty nights, and the lamp has not gone out on one of them.\n\nBut it still gets dark in the evening. If you like, you can stay, and keep the light for as long as you can. That is called the Long Watch, and it has no last night. Everything you have built stays built, and Rook will go on tuning it for as long as there is brass.", 20))
 	var pick := [0]
 	hud.button_row(v, [UI.button("Rest a while", func(): hud.close(v); pick[0] = 1, false, 180), UI.button("Keep the light", func(): hud.close(v); pick[0] = 2, true, 200)])
 	while pick[0] == 0:
@@ -2313,6 +2340,17 @@ func open_boat() -> void:
 		if not known:
 			img.modulate = Color(0.5, 0.55, 0.62) if open else Color(0.22, 0.24, 0.28)
 		c.add_child(img)
+		var home: String = Folk.word(lid) if known else ""
+		if home != "":
+			var who := UI.sprite_rect("folk_" + Folk.at_home(lid), Vector2(62, 86))
+			who.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			who.offset_left = -72.0
+			who.offset_top = -92.0
+			who.offset_right = -8.0
+			who.offset_bottom = -4.0
+			if not Folk.met(Folk.at_home(lid)):
+				who.modulate = Color(0.10, 0.08, 0.12, 0.85)
+			img.add_child(who)
 		var nm := UI.ink(str(info.name) if open or known else "???", 19, "Cinzel")
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		c.add_child(nm)
@@ -2329,6 +2367,12 @@ func open_boat() -> void:
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dl.custom_minimum_size.y = 66 if many <= 7 else 58
 		c.add_child(dl)
+		if home != "":
+			c.add_child(UI.ink(home, 16, "AlegreyaSans-Bold"))
+		# the buttons of a row stand in a line, whatever is written over them
+		var push := Control.new()
+		push.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.add_child(push)
 		var b: Button
 		var id2: String = lid
 		if known:

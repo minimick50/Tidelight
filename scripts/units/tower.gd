@@ -150,7 +150,7 @@ func stat(n: String) -> float:
 
 # reach tonight: fog cuts it, a storm carries the bells, a lit road lantern beside it helps
 func range_now() -> float:
-	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * (1.33 if master == "choir" else 1.0) * (0.6 if inked > 0.0 else 1.0) * (1.1 if kind in ["lamp", "prism"] and G.built("bellows") else 1.0)
+	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * (1.33 if master == "choir" else 1.0) * (0.6 if inked > 0.0 else 1.0) * (1.1 if kind in ["lamp", "prism"] and G.built("bellows") else 1.0) * Folk.reach_k()
 
 var _lan_epoch := -1
 var _lan_near := false
@@ -435,7 +435,7 @@ func _ring_out(k: float) -> void:
 	Audio.sfx("bell", 0.4 + 0.6 * k)
 	for e in dir.enemies.duplicate():
 		if is_instance_valid(e) and _can_hit(e):
-			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0) + 0.1 * LongWatch.have("bell")) * k)
+			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0) + 0.1 * LongWatch.have("bell") + Folk.stun()) * k)
 			e.hurt(dmg_now() * k, "bell")
 
 # ---------- chapter 4 ----------

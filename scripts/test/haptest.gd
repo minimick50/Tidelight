@@ -1,6 +1,6 @@
 extends Node
 # Plays every happening on every island through the real trip: a bot walks to what it is shown and presses E.
-#   godot --headless --path . -- "--test-happen"      or --test-happen=<island>
+#   godot --headless --path . -- "--test-happen"      or --test-happen=<island>[:<kind>]
 var main
 var bad := 0
 
@@ -25,8 +25,12 @@ func _walk(ex, p: Vector3, near := 1.6) -> bool:
 
 func run(m, only: String) -> void:
 	main = m
+	var just := only.get_slice(":", 1) if ":" in only else ""
+	only = only.get_slice(":", 0)
 	for lid in Levels.LIST if only == "" else [only]:
 		for k in Happening.kinds_for(lid) + (["osk"] if lid == "gulls" else []):
+			if just != "" and k != just:
+				continue
 			var sh = load("res://scripts/test/shooter.gd").new()
 			sh.main = main
 			add_child(sh)
@@ -54,7 +58,9 @@ func run(m, only: String) -> void:
 					c.queue_free()
 			var h: Happening = ex.happening
 			var name := "%s %s" % [lid, k]
-			ok(name + " starts", h != null and h.kind == k, "%d spots" % h.spots.size())
+			# a place may have no room for one of them: then there is a scent to follow instead
+			ok(name + " starts", h != null and h.kind in [k, "trail"], "%d spots" % h.spots.size() + ("" if h.kind == k else " NO ROOM, " + h.kind))
+			k = h.kind
 			var most := int(G.state.light_max)
 			match k:
 				"thief":
@@ -82,13 +88,47 @@ func run(m, only: String) -> void:
 						n += 1
 					Input.action_release("ui_down")
 					await get_tree().create_timer(2.5).timeout
+				"choir":
+					n = 0
+					while not h.over and n < 60 and h.kind == "choir":
+						n += 1
+						await _walk(ex, h.singers[1][0].node.position + Vector3(0, 0, 1.2), 1.2)
+						var w := 0
+						while not is_equal_approx(h.singing, -0.4) and w < 900:
+							await get_tree().process_frame
+							w += 1
+						# one mistake, to see that they forgive it
+						var wrong := n == 2
+						var it = h.singers[h.tune[h.said] if not wrong else (h.tune[h.said] + 1) % 3][0]
+						ok("  can sing to it", await _walk(ex, it.node.position, 1.4))
+						ex.interact(it)
+						await get_tree().process_frame
+				"dash":
+					n = 0
+					while not h.over and n < 9000:
+						if n % 8 == 0 and not h.line.is_empty():
+							var near = h.line[0]
+							for q in h.line:
+								if q[0].position.distance_to(ex.girl.position) < near[0].position.distance_to(ex.girl.position):
+									near = q
+							ex.go_to(near[0].position)
+						await get_tree().process_frame
+						n += 1
+					ok("  got them all", h.line.is_empty() and int(ex.bag.glass) >= 3, "%.1f of %.1f seconds left, %d pieces" % [h.left, h.hold, h.laid])
+				"parade":
+					n = 0
+					while not h.over and n < 12000:
+						if n % 10 == 0:
+							ex.go_to(h.gull.position if h.gull else h.crabs[0].position)
+						await get_tree().process_frame
+						n += 1
 				_:
 					n = 0
 					while not h.over and n < 40:
 						n += 1
 						var it = null
 						for q in ex.items:
-							if q.t == "event":
+							if q.t == "event" and not q.has("folk"):
 								it = q
 								break
 						if it == null:

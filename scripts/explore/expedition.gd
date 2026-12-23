@@ -145,6 +145,7 @@ func start(g, level_id: String) -> void:
 	home_cell = cell_of(Vector3(def.start.x, 0, def.start.z))
 	ui.say(def.name, 3.5)
 	live = true
+	Folk.settle(self, id)
 	var hk := Happening.choose(id, st)
 	if hk != "":
 		happening = Happening.new()
@@ -331,6 +332,7 @@ var room_was: Array = []
 
 func _props() -> void:
 	var today := int(G.state.day)
+	blocks.append_array(Folk.stands(id))
 	for q in def.get("props", []):
 		if today < int(q.get("from", 0)) or today >= int(q.get("until", 9999)):
 			continue
@@ -717,6 +719,8 @@ func _hazards() -> void:
 	if statue_lit:
 		return
 	for hz in def.get("hazards", []):
+		if Folk.keeps_off(id, hz.pts):
+			continue
 		var h := ExpHazard.new()
 		add_child(h)
 		h.setup(self, str(hz.k), hz.pts)

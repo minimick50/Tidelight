@@ -58,7 +58,7 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 - `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does
 
 Frame cost to stay near, at 1600x900 on Balanced: day 1 0.63M triangles and 650 draws, night 18 0.78M and 650, night 40 with the whole fleet 0.92M and 750.
-On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 166 MB; the game on disk: 215 MB, a third of it Godot itself.
+On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 247 MB; the game on disk: 281 MB, a quarter of it Godot itself.
 
 ## Releasing
 `tools/release.sh "<what changed>"` exports the game, packs the models, plays the packed game for 45 seconds, copies everything to the clone and calls `tools/push.sh`.
@@ -86,8 +86,8 @@ Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fet
 Nights.NAMED: one comes last in the last wave of six nights, in place of ordinary creatures worth the same. `--test-named` plays each one.
 
 ## Happenings
-scripts/explore/happening.gd (class Happening): one thing going on ashore on each visit after the first, and Osk on Gull Rocks from day 17 once his
-last letter is read. `--test-happen[=island]` plays them all. New sounds are made by tools/sounds.py.
+scripts/explore/happening.gd (class Happening): one thing going on ashore on each visit after the first (KINDS: eight of them, five on the sea bed), and Osk on Gull Rocks from day 17 once his
+last letter is read. Where there is no room for one, `_instead` starts another. `--test-happen[=island[:kind]]` plays them all; the shooter shows one with `happen=choir`. New sounds are made by tools/sounds.py.
 
 ## How hard the nights are
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
@@ -160,6 +160,12 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
   COATS are the pieces a boss loses, POSTS where the ones that stay in the water lie. What needs the whole field is at the end of director.gd (seals, scrap, gusts, false calls,
   the balloon that becomes a ship, the farewells). Tower has `ink`, `seal` and `break_seal`; the Keeper's hammer is a job in game.gd.
 - The harbour: scripts/game/harbour.gd (YARDS, FLOWERS, GRINDS). State: harbour, flower, dived, lenses. One Harbour button for all four; Hud.fit_row keeps the bottom row inside the screen.
+- The people of the islands: scripts/explore/folk.gd. From a day in chapters 5 and 6 seven of the letter writers stand by the path on their own island (PEOPLE: when, where, everything they say,
+  two favours each, a chat and something small on other visits); Pim is on the plaza from day 121 (game.gd `_refresh_pim`). A favour costs brass or sea glass and does one thing for good
+  (`light`, `reach_k`, `clean_k`, `stun`, `beam_k`, `price_k`, `post`). State: G.state.folk. Creatures whose path comes within 5.5 m of somebody at home stay away. The chart shows who is home
+  (`word`), the Journal has them under People (`WHO`, together with Wen, Osk, the Navigator, Rook and Pell). Models: blender/folk.py; portraits: `wares.tscn -- --folk`. Test: `--test-folk[=ids]`.
+- "The story so far" (Menu, by day) tells any scene again that has been told: Cutscene.TOLD and told_by(day). chaptertest.gd checks that every scene can really be SEEN (size, picture, Skip on
+  the screen): for four releases they ran at zero size, because the test only asked whether they had run.
 - The Long Watch: from day 121 there is no end. scripts/game/long_watch.gd makes every night from its number (THEMES, SHAPES), Nights.info, named and boss hand over to it. Bosses are pale
   "shapes" of the old ones (Enemy._only_a_shape). After each boss one of three presents (GIFTS, `gifts` in the state); they add up. `--test-watch=60` lists the nights to come.
 - The serpent as a friend: `ally` in the state, Director.call_ally, key C.

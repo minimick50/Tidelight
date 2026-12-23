@@ -859,7 +859,7 @@ func _beam(delta: float) -> void:
 		reach += 6.0 if G.woken("lens") else 3.0
 	if G.built("battery"):
 		dps *= 2.0
-	dps *= (1.0 + G.LENS_K * int(G.state.get("lenses", 0))) * LongWatch.dmg_k("beam")
+	dps *= (1.0 + G.LENS_K * int(G.state.get("lenses", 0))) * LongWatch.dmg_k("beam") * Folk.beam_k()
 	if holding:
 		dps *= HELD_K
 		reach += 14.0

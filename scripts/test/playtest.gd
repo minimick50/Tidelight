@@ -6,7 +6,9 @@ var main
 var ck
 var rng := RandomNumberGenerator.new()
 var bad := 0
-const WANT := ["Leave them", "Not today", "Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
+var favours := 0               # done for the people of the islands
+var met: Array = []
+const WANT := ["Leave them", "Thank you", "Good day", "Not today", "Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
 
 func problem(t: String) -> void:
 	bad += 1
@@ -75,6 +77,12 @@ func settle(limit := 90.0) -> bool:
 			var top: Node = g.hud.dialog_layer.get_child(-1)
 			var l := buttons(top)
 			var done := false
+			# a favour for somebody, when there is brass to spare
+			for b in l:
+				if not done and b.text.begins_with("Give ") and int(G.state.brass) >= 2500:
+					done = true
+					favours += 1
+					await hit(b)
 			for w in WANT:
 				for b in l:
 					if not done and is_instance_valid(b) and b.text == w:
@@ -118,7 +126,7 @@ func build(d: int) -> void:
 			var up: bool = pad.tower != null
 			var top_level: bool = up and pad.tower.level >= mini(g.MAX_LEVEL(), G.TOWERS[pad.tower.kind].cost.size() - 1)
 			var gild: bool = top_level and d >= G.MASTER_DAY and pad.tower.master == "" and G.can_afford(G.MASTER_COST)
-			var tuning: bool = up and pad.tower.master != "" and d >= G.TUNE_DAY and pad.tower.tune < G.TUNE_COST.size() and int(G.state.brass) >= int(G.TUNE_COST[pad.tower.tune]) + 200
+			var tuning: bool = up and pad.tower.master != "" and d >= G.TUNE_DAY and pad.tower.tune < G.tune_most() and int(G.state.brass) >= G.tune_cost(pad.tower.tune) + 200
 			if up and (rounds == 0 or (top_level and not gild and not tuning)):
 				continue
 			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
@@ -364,10 +372,12 @@ func trip(diving := false) -> String:
 		var at: Vector3 = it.node.position
 		var tries := 0
 		var before: int = ex.items.size()
-		while is_instance_valid(ex) and not ex.ended and ex.items.has(it) and not it.get("lit", false) and tries < 26:
+		var talked := false
+		while is_instance_valid(ex) and not ex.ended and ex.items.has(it) and not it.get("lit", false) and tries < 26 and not talked:
 			tries += 1
 			if g.hud.has_dialog():
 				await settle()
+				talked = it.has("folk")
 				continue
 			if not ex.action.is_empty() or not ex.path.is_empty():
 				await wait(0.1)
@@ -378,12 +388,18 @@ func trip(diving := false) -> String:
 			await wait(0.12)
 		if is_instance_valid(ex) and ex.items.has(it) and not it.get("lit", false):
 			skip.append(it)
+			if talked:
+				did += 1
+				met.append(str(it.folk))
 		else:
 			did += 1
 	if not is_instance_valid(ex):
 		return "home"
 	var place: String = ex.def.name
-	var r := "%s: used %d things, gave up on %s" % [place, did, str(skip.map(func(q): return q.get("id", q.t)))]
+	var r := "%s: used %d things, gave up on %s" % [place, did, str(skip.filter(func(q): return not q.get("folk", "") in met).map(func(q): return q.get("id", q.get("folk", q.t))))]
+	if not met.is_empty():
+		r += " (talked to %s, favours so far %d)" % [", ".join(met), favours]
+		met.clear()
 	if did < 3:
 		problem("hardly anything worked on " + place)
 	n = 0

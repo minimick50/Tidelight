@@ -93,7 +93,8 @@ func play_music(n: String) -> void:
 	var tw2 := create_tween()
 	tw2.tween_property(nxt, "volume_db", linear_to_db(maxf(0.0001, music_vol)), 2.0)
 
-func sfx(n: String, v: float = 1.0) -> void:
+# pitch: how high, for things that play a tune; left out, every sound is a little different each time
+func sfx(n: String, v: float = 1.0, pitch := 0.0) -> void:
 	var now := Time.get_ticks_msec()
 	if now - int(last_play.get(n, 0)) < 45:
 		return
@@ -117,7 +118,7 @@ func sfx(n: String, v: float = 1.0) -> void:
 	if free:
 		free.stream = s
 		free.volume_db = linear_to_db(maxf(0.0001, v * sfx_vol))
-		free.pitch_scale = randf_range(0.95, 1.05)
+		free.pitch_scale = randf_range(0.95, 1.05) if pitch <= 0.0 else pitch
 		free.play()
 
 # ---------- ambient loops (rain, wind) ----------

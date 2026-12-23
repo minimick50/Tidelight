@@ -101,6 +101,10 @@ func run(m, mode: String) -> void:
 		var hp = load("res://scripts/test/haptest.gd").new()
 		add_child(hp)
 		await hp.run(main, mode.substr("--test-happen=".length()))
+	elif mode.begins_with("--test-folk"):
+		var fk = load("res://scripts/test/folktest.gd").new()
+		add_child(fk)
+		await fk.run(main, mode.get_slice("=", 1) if "=" in mode else "")
 	elif mode.begins_with("--test-play"):
 		var pl = load("res://scripts/test/playtest.gd").new()
 		add_child(pl)
@@ -140,6 +144,7 @@ func _press_dialogs(game) -> bool:
 	var prefer := ["Light the lamps", "Rest", "Light them", "A new day", "Understood", "Good", "Go ashore", "Sail home", "Keep the light", "Take this one", "Try again from this morning"]
 	var btns: Array = []
 	_collect(game.hud.dialog_layer, btns)
+	prefer.append_array(["Thank you", "Good day", "Not today"])
 	for want in prefer:
 		for b in btns:
 			if b.text == want and not b.disabled:

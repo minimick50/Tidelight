@@ -31,6 +31,13 @@ New in chapters 5 and 6
   - Snow at home, two tides in one night, four new pets, eight new relics, ten more inventions, sixteen more letters,
     fifteen more creatures with names, thirteen more visits from Old Wen, and three new pieces of music.
 
+The people of the islands
+  - Late in the story the people who wrote you letters come home: Harald at the Winter Station, Bertram up at the
+    Lookout, Mr Pym, Miss Quill, Ilse, the Astronomer and Barnaby Finch. The Chart shows who is in.
+  - Talk to them. Each has a present for you, then two favours to ask, and every favour makes the lighthouse better
+    for good: more Light, longer reach, cheaper upgrades and so on. Good for all that brass late in the game.
+  - They are in the Journal too, under People, with what the Keeper thinks of them.
+
 After the story: the Long Watch
 -------------------------------
   - Day 120 is the end of the story, but not of the game. Choose "Keep the light" and it goes on for as long as you can keep it going.
@@ -38,6 +45,7 @@ After the story: the Long Watch
   - Every fourth night the sea sends up the shape of somebody who has been here before. The morning after, the post boat brings
     three parcels and you can keep one: stronger harpoons, more Light, another flare, the serpent twice a night, and so on. They add up.
   - Eight more letters. If you finished the story in an older copy, your last save goes on into it.
+  - Rook can tune a masterwork as many times as you like now. "Do the rounds" at her bench (from day 45) tunes them all in one go.
 
 Fixed
 -----
@@ -47,7 +55,8 @@ Fixed
 Improved in chapters 1 to 3
 ---------------------------
   - Eight of the first islands have been dressed again: camps under striped awnings, giant clams, old jars in the sand, signposts,
-    flowers, better docks, four great stone faces asleep in the ground, and a proper raiders' camp in Raiders' Cove.
+    flowers, better docks, stone faces asleep in the ground, and a proper raiders' camp in Raiders' Cove. Stormhead has
+    what is left of its yard, its bell green and its garden path.
 
 New in chapter 4
 ----------------
@@ -114,7 +123,9 @@ Day:
     Reef, the Wreck Shallows, Gull Rocks, the Sunken Garden and the Drowned Light. New ones cost a Chart.
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
     while you are there, and you need to sail home before dark. Go back to an island you know and something
-    new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind.
+    new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind,
+    three crabs who want their song sung back, a scrap of chart ("8 paces NORTH of the signpost"), a race with the sea for its glass,
+    and a procession that wants seeing past the gulls.
   - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, and about every third day after that. Click her barge, or press Old Wen.
     She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
     lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.

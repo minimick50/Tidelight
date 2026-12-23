@@ -52,7 +52,48 @@ static func open(g: Game) -> void:
 			d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(d)
 			grid.add_child(h)
-	g.hud.button_row(v, [UI.button("Close", func(): g.hud.close(v), true, 160)])
+	var btns: Array = [UI.button("Close", func(): g.hud.close(v), true, 160)]
+	var round_: Array = rounds(g)
+	if not round_.is_empty():
+		v.add_child(UI.ink("She can go round with her spanner, too: one tuning for %s, the cheapest first." % ("a masterwork" if round_[0] == 1 else "%d masterworks" % round_[0]), 19))
+		var rb := UI.button("Do the rounds (%d brass)" % round_[1], func():
+			g.hud.close(v)
+			do_rounds(g), false, 240)
+		btns.push_front(rb)
+	g.hud.button_row(v, btns)
+
+# ---------- the rounds: every masterwork tuned once, as far as the brass goes ----------
+static func _to_tune(g: Game) -> Array:
+	var l: Array = []
+	if int(G.state.day) < G.TUNE_DAY:
+		return l
+	for p in g.world.pads:
+		if p.tower and p.tower.master != "" and p.tower.tune < G.tune_most():
+			l.append(p.tower)
+	l.sort_custom(func(a, b): return a.tune < b.tune)
+	var left := int(G.state.brass)
+	var out: Array = []
+	for tw in l:
+		if G.tune_cost(tw.tune) > left:
+			break
+		left -= G.tune_cost(tw.tune)
+		out.append(tw)
+	return out
+
+# how many that is, and what it comes to; nothing when there is nothing to do
+static func rounds(g: Game) -> Array:
+	var l := _to_tune(g)
+	return [] if l.is_empty() else [l.size(), l.reduce(func(a, tw): return a + G.tune_cost(tw.tune), 0)]
+
+static func do_rounds(g: Game) -> void:
+	var l := _to_tune(g)
+	for tw in l:
+		if G.spend({"brass": G.tune_cost(tw.tune)}):
+			tw.set_tune(tw.tune + 1)
+	Audio.sfx("build")
+	g._sync_towers()
+	g._update_actions()
+	g.hud.toast("Rook has been round %s." % ("one defence" if l.size() == 1 else "%d defences" % l.size()))
 
 static func _choice(g: Game, v: VBoxContainer, step: Dictionary) -> void:
 	var row := HBoxContainer.new()

@@ -36,6 +36,7 @@ static func sections() -> Array:
 		{"id": "relics", "title": "Relics", "icon": "relics", "col": Color(0.16, 0.47, 0.46), "build": func(b: Journal): return b._relics()},
 		{"id": "creatures", "title": "Creatures", "icon": "beasts", "col": Color(0.35, 0.28, 0.40), "build": func(b: Journal): return b._creatures()},
 		{"id": "pets", "title": "Pets & Fish", "icon": "pets", "col": Color(0.69, 0.35, 0.27), "build": func(b: Journal): return b._pets()},
+		{"id": "people", "title": "People", "icon": "people", "col": Color(0.60, 0.42, 0.24), "build": func(b: Journal): return b._people()},
 		{"id": "islands", "title": "Islands", "icon": "isles", "col": Color(0.25, 0.47, 0.33), "build": func(b: Journal): return b._islands()},
 		{"id": "nights", "title": "Nights", "icon": "nights", "col": Color(0.21, 0.32, 0.47), "build": func(b: Journal): return b._nights()},
 		{"id": "asks", "title": "Requests", "icon": "asks", "col": Color(0.52, 0.22, 0.19), "build": func(b: Journal): return b._asks()},
@@ -1635,6 +1636,65 @@ static func pet_hint(id: String) -> String:
 		where += ", from day %d" % from
 	return where + "."
 
+# ---------- People ----------
+# everybody who has come to the lighthouse, and then the ones who wrote the letters (Folk)
+const WHO := {
+	"wen": {"name": "Old Wen", "of": "the oil barge", "pic": "trader", "from": 6, "says": "Oil for sea glass, on the days that suit her. She has overcharged me for rope for thirty years. I would not know what to do with a fair price."},
+	"osk": {"name": "Osk", "of": "Heron Point", "pic": "osk", "says": "He burned the last of his oil pointing my way. There is a chair for him by the stove. He says that it is too comfortable, and sits in it."},
+	"navigator": {"name": "The Navigator", "of": "the hut on the ledge", "pic": "navigator", "from": 30, "says": "Came ashore with a wet chart and dry opinions. She has drawn this rock eleven times, and it is never quite where she left it."},
+	"rook": {"name": "Rook", "of": "the bench under the tree", "pic": "engineer", "from": 41, "says": "Landed in the cabbages. Everything that I own now has a handle on it. So do the cabbages."},
+	"pell": {"name": "Pell", "of": "the deep water", "pic": "diver", "from": 61, "says": "Goes down in the morning and comes up with other people's teapots. I ask him how deep it is, and he holds his arm up."},
+	"harald": {"says": "Eleven winters with the yellow flag up, and all that time I thought it was only me out here."},
+	"bertram": {"says": "He writes down everything he sees. He sent me the page with me on it. It says KEEPER, ONE. I have pinned it up."},
+	"pym": {"says": "He took his hat off to me, and there was another hat under it."},
+	"quill": {"says": "She wrote to correct the way I spell WHALE. I had spelled it right. She only wanted somebody to write to."},
+	"ilse": {"says": "She has polished my old lantern, and she never asked whose initials those are, next to mine."},
+	"astronomer": {"says": "He asked me what day it was. When I told him, he thanked me as if I had made it myself."},
+	"finch": {"says": "He sold me my own hinge. I let him."},
+	"pim": {"says": "She says good evening to the lamp before she lights it. I have done that for forty years, and I never told anybody."},
+}
+
+func _people() -> Array:
+	var ids: Array = ["wen", "osk", "navigator", "rook", "pell"].filter(func(k): return int(G.state.day) >= int(WHO[k].from) if WHO[k].has("from") else bool(G.state.get("osk", false)))
+	ids.append_array(Folk.known())
+	var out: Array = [_people_page.bind(ids.slice(0, 3), true)]
+	for i in range(3, ids.size(), 4):
+		out.append(_people_page.bind(ids.slice(i, i + 4), false))
+	if out.size() % 2 == 1:
+		out.append(func(page: Control):
+			put_hand(page, "I have left this side empty, in case somebody comes.", Vector2(40, TEXT.y * 0.42), TEXT.x - 80.0, 29.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN}))
+	return out
+
+func _people_page(page: Control, ids: Array, head: bool) -> void:
+	var y := 0.0
+	if head:
+		y = put_title(page, "People", "There are more of us than I thought." if G.state.day > 30 else ("Only one so far, and she charges for it." if not ids.is_empty() else "Only us, so far. Somebody will come. There is a light on.")) + 8.0
+	var step := (TEXT.y - y) / (3.0 if head else 4.0)
+	for id in ids:
+		_put_person(page, id, y, step)
+		y += step
+
+func _put_person(page: Control, id: String, y: float, high: float) -> void:
+	var q: Dictionary = Folk.PEOPLE.get(id, WHO[id])
+	var own: bool = not Folk.PEOPLE.has(id) or Folk.met(id)
+	var x := 146.0
+	var w := TEXT.x - x
+	put_wash(page, Rect2(0, y, 128, high - 12.0), Color(0.74, 0.58, 0.34, 0.46) if own else Color(0.45, 0.38, 0.30, 0.30), 1.0 + float(absi(id.hash()) % 60))
+	put_beast(page, str(WHO[id].get("pic", "folk_" + id)), Rect2(8, y + 2, 112, high - 14.0), "clean" if own else "dark", {"col": Color(1, 1, 1, 1.0 if own else 0.62)})
+	if not own:
+		put_text(page, "?", Vector2(12, y + high * 0.24), 104, 48, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.95, 0.90, 0.78, 0.92)})
+		var yn := put_text(page, "Not met yet", Vector2(x, y + 4), w, 21, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 2.0
+		put_hand(page, "Somebody has come home to %s. There is smoke." % q.of, Vector2(x, yn), w, 25.0, {"lead": 1.2})
+		return
+	var yy := put_text(page, str(q.name), Vector2(x, y + 2), w, 23, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) - 2.0
+	yy = put_text(page, "of " + str(q.of), Vector2(x, yy), w, 17, {"col": BROWN}) + 2.0
+	var gave: Array = q.get("favours", []).slice(0, Folk.done(id)).map(func(f): return str(f.name))
+	var room := y + high - 14.0 - yy - (22.0 if not gave.is_empty() else 0.0)
+	put_hand(page, str(WHO[id].says), Vector2(x, yy), w, _fit(str(WHO[id].says), "keeper", w, room, 24.0), {"lead": 1.15})
+	if not gave.is_empty():
+		var line := "Gave us: " + ", ".join(gave)
+		put_text(page, line, Vector2(x, y + high - 34.0), w, one_line(line, "Alegreya", 17, w), {"col": Color(0.12, 0.36, 0.35)})
+
 # ---------- Creatures ----------
 # What the Keeper has worked out. Numbers that can change are read from G when the page is drawn.
 # In "works" each defence is good, poor or none, with a few words why.
@@ -2712,6 +2772,7 @@ const ART := {
 	"relics": [Vector2(48, 48), '<path d="M24 4 L28.5 19.5 L44 24 L28.5 28.5 L24 44 L19.5 28.5 L4 24 L19.5 19.5 Z" fill="#fff" fill-opacity=".28"/><circle cx="24" cy="24" r="4"/><path d="M11 11 l3 3 M37 11 l-3 3 M11 37 l3 -3 M37 37 l-3 -3"/>', 3.0],
 	"beasts": [Vector2(48, 48), '<path d="M12 28 C12 19 18 16 24 16 C30 16 36 19 36 28 C36 34 30 37 24 37 C18 37 12 34 12 28 Z" fill="#fff" fill-opacity=".28"/><path d="M13 23 C6 21 4 15 7 8 C9 12 12 11 13 7 C17 12 16 18 15 21 M35 23 C42 21 44 15 41 8 C39 12 36 11 35 7 C31 12 32 18 33 21"/><path d="M12 31 L5 33 M13 34 L7 39 M36 31 L43 33 M35 34 L41 39"/><path d="M20 24 v2 M28 24 v2"/>', 3.0],
 	"pets": [Vector2(48, 48), '<ellipse cx="17" cy="33" rx="9" ry="7.5" fill="#fff" fill-opacity=".28"/><ellipse cx="6.5" cy="23" rx="3" ry="4.3"/><ellipse cx="14" cy="17" rx="3.2" ry="4.6"/><ellipse cx="23" cy="19" rx="3.2" ry="4.5"/><path d="M27 12 C31 5 38 5 42 10 L46 6 L46 17 L42 13.5 C38 18 31 18 27 12 Z" fill="#fff" fill-opacity=".28"/><path d="M33 11 v.1"/>', 3.0],
+	"people": [Vector2(48, 48), '<circle cx="17" cy="16" r="7" fill="#fff" fill-opacity=".28"/><path d="M4 41 C4 30 10 26 17 26 C24 26 30 30 30 41 Z" fill="#fff" fill-opacity=".28"/><circle cx="34" cy="20" r="5.5"/><path d="M34 29 C40 29 44 33 44 41"/>', 3.0],
 	"isles": [Vector2(48, 48), '<path d="M5 36 C10 34 12 27 18 26 C24 22 32 24 35 29 C38 34 41 34 44 36" fill="#fff" fill-opacity=".28"/><path d="M27 25 C26 18 26 14 28 9 M28 9 C22 6 18 8 16 12 M28 9 C32 4 38 5 41 9 M28 9 C33 9 36 12 36 16 M28 9 C24 10 22 13 22 17"/><path d="M4 42 q5 -4 10 0 t10 0 t10 0 t10 0"/>', 3.0],
 	"nights": [Vector2(48, 48), '<path d="M31 6 C20 8 13 16 14 26 C15 36 24 42 35 40 C28 36 24 30 24 22 C24 15 27 10 31 6 Z" fill="#fff" fill-opacity=".28"/><path d="M38 12 v6 M35 15 h6 M42 26 v4 M40 28 h4"/>', 3.0],
 	"asks": [Vector2(48, 48), '<path d="M9 10 L36 7 L39 38 L12 41 Z" fill="#fff" fill-opacity=".28"/><circle cx="23" cy="9" r="3" fill="#fff"/><path d="M17 26 L22 31 L32 18"/>', 3.0],

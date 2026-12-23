@@ -26,6 +26,7 @@ extends Node
 #   enemies=n            wait until n creatures are out
 #   spawn=kind,lane,metres_along
 #   flare=x,z  strike=x,z  snuff=n
+#   folk=n               everybody on the islands met, with n favours done for each
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
 #   door=1               everything before a door on the island is done, and she goes through it
 #   scene=<id>,<page>    a cutscene, held at a page     parcel=<day>   the presents of the Long Watch
@@ -211,9 +212,9 @@ func _step(key: String, val: String) -> void:
 				"girl": c.follow = _ex().girl if _ex() else game.girl
 				"event":
 					var hh: Happening = _ex().happening
-					var at: Vector3 = hh.crab.position if hh.crab else Vector3.ZERO
+					var at: Vector3 = hh.crab.position if hh.crab else (hh.crabs[0].position if not hh.crabs.is_empty() else (hh.line[0][0].position if not hh.line.is_empty() else Vector3.ZERO))
 					for q in _ex().items:
-						if q.t == "event":
+						if q.t == "event" and not q.has("folk"):
 							at = q.node.position
 							break
 					_ex().girl.position = at + Vector3(-1.3, 0, 0.9)
@@ -380,6 +381,10 @@ func _step(key: String, val: String) -> void:
 			Trader.st().deco = Array(a)
 			game.trader.dress()
 			game.world.set_daylight(game.world.night, game.world.dusk)
+		"folk":
+			var fb := Folk.book()
+			for id in Folk.ORDER:
+				fb[id] = {"met": 90, "done": mini(int(val), Folk.PEOPLE[id].favours.size()), "n": 0}
 		"press":
 			_press(val)
 			await _frames(6)

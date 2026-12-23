@@ -75,6 +75,13 @@ const MASTER := {
 const TUNE_DAY := 45
 const TUNE_COST := [400, 700, 1000]
 const TUNE := 0.08
+
+# three times over is as good as it gets, until the Long Watch: then she never stops, and it never gets cheaper
+func tune_most() -> int:
+	return TUNE_COST.size() if not LongWatch.on(int(state.day)) else 99
+
+func tune_cost(n: int) -> int:
+	return int(TUNE_COST[n]) if n < TUNE_COST.size() else 1500 + 700 * (n - TUNE_COST.size())
 const MAX_LEVEL_CH1 := 2
 
 const ENEMIES := {
@@ -356,7 +363,7 @@ func tower_unlocked(kind: String) -> bool:
 # what raising a defence to a level costs, with the Golden Pear on the shelf
 func raise_cost(kind: String, level: int) -> int:
 	var c := int(TOWERS[kind].cost[level])
-	return c if not has_relic("goldpear") else int(round(c * (0.88 if woken("goldpear") else 0.94)))
+	return int(round(c * (1.0 if not has_relic("goldpear") else (0.88 if woken("goldpear") else 0.94)) * Folk.price_k()))
 
 func add(res: String, n: int) -> void:
 	state[res] = int(state.get(res, 0)) + n
@@ -385,7 +392,7 @@ func save_name(s: Dictionary) -> String:
 
 # how much Light there is each morning
 func light_full() -> int:
-	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5)) + 6 * LongWatch.have("light")
+	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5)) + 6 * LongWatch.have("light") + Folk.light()
 
 const HP_LATE := 0.10
 const LENS_K := 0.08             # what each grinding at the Lens Works adds to everything that burns

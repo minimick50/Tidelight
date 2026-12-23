@@ -608,6 +608,27 @@ func run5(m) -> void:
 			await get_tree().process_frame
 	g.select_pad(-1)
 	print("page pads beside the harbour: ", "ok" if deaf.is_empty() else "PROBLEM %s" % str(deaf))
+	# Rook goes round with her spanner: every masterwork once, and no further than the brass goes
+	g.look_home()
+	var masters: Array = g.world.pads.filter(func(p): return p.tower and p.tower.master != "").map(func(p): return p.tower)
+	for tw in masters:
+		tw.tune = 0
+	for brass in [1000, 90000]:
+		G.state.brass = brass
+		var was: int = masters.reduce(func(t, tw): return t + tw.tune, 0)
+		g.open_bench()
+		await _wait(0.4)
+		var rb: Array = []
+		_buttons(g.hud.dialog_layer, rb)
+		rb = rb.filter(func(b): return b.text.begins_with("Do the rounds"))
+		if not rb.is_empty():
+			await click(rb[0].get_global_rect().get_center())
+		await _wait(0.4)
+		var by: int = masters.reduce(func(t, tw): return t + tw.tune, 0) - was
+		var paid: int = brass - int(G.state.brass)
+		var good: bool = by == (2 if brass == 1000 else masters.size()) and paid >= by * 400 and int(G.state.brass) >= 0 and not g.hud.has_dialog()
+		print("page the rounds with %d brass: " % brass, "ok" if good else "PROBLEM", ", %d of %d tuned for %d" % [by, masters.size(), paid])
+		g.hud.close_dialogs()
 	# the buttons at the bottom, with the mouse: the first and the last
 	G.state.boat_used = false
 	g._update_actions()

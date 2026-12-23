@@ -182,14 +182,17 @@ static func budget_day(d: int) -> int:
 	return mini(d, 126)
 
 static func tough(d: int) -> float:
-	return 1.0 if not on(d) else pow(1.017, kept(d) + 1)
+	return 1.0 if not on(d) else _grown(d) * (1.0 if G.is_boss(d) else 1.06)
+
+static func _grown(d: int) -> float:
+	return pow(1.019, kept(d) + 1)
 
 # the shapes are all about as strong as each other, whatever they were in life
 static func boss_hp(k: String, d: int) -> float:
 	if not on(d):
 		return float(G.ENEMIES[k].hp)
 	var easy := {"walkingtree": 0.74, "boss": 0.7, "moonammonite": 0.9, "puppeteer": 0.34, "hollow": 0.62, "galebird": 0.66, "lionship": 0.5, "liondeck": 0.4, "organfish": 0.85, "whale": 0.8, "steamer": 0.85}
-	return 90000.0 * float(easy.get(k, 1.0)) * tough(d)
+	return 90000.0 * float(easy.get(k, 1.0)) * _grown(d)
 
 # ---------- presents ----------
 # What comes on the morning after a boss: one of three. They add up.

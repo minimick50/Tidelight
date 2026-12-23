@@ -255,6 +255,7 @@ func _bottom() -> void:
 
 func set_actions(list: Array) -> void:
 	for c in actions.get_children():
+		c.visible = false
 		c.queue_free()
 	for a in list:
 		var b := UI.button(a.text, a.cb)
@@ -267,6 +268,33 @@ func set_actions(list: Array) -> void:
 		if a.has("look"):
 			a.look.call(b)
 		actions.add_child(b)
+	fit_row()
+
+# The bottom row is never wider than the screen: first everything in it is drawn a little closer together, then the plainest buttons
+# keep only their picture. What they are called is still there when the mouse is on them.
+const PLAIN := ["Pets", "Journal", "Stones"]
+func fit_row() -> void:
+	var room := root.size.x - 16.0
+	var row: Control = actions.get_parent().get_parent()
+	for step in 4:
+		actions.add_theme_constant_override("separation", 8 if step == 0 else 4)
+		main_btn.custom_minimum_size.x = 230 if step < 2 else 200
+		main_btn.add_theme_font_size_override("font_size", 24 if step < 2 else 21)
+		for b in actions.get_children() + night_box.get_children():
+			if not b is Button or not b.visible:
+				continue
+			if step > 0:
+				b.add_theme_font_size_override("font_size", 18 if step < 3 else 17)
+				b.add_theme_constant_override("icon_max_width", 24)
+			else:
+				b.remove_theme_font_size_override("font_size")
+			if step > 1 and b.text in PLAIN:
+				b.tooltip_text = b.text + "\n" + b.tooltip_text
+				b.text = ""
+		if step > 0:
+			mods_lbl.add_theme_font_size_override("font_size", 17 - step)
+		if row.get_combined_minimum_size().x <= room:
+			return
 
 # out on a trip: only the top bar, banners, toasts and dialogs stay
 func set_explore(on: bool) -> void:

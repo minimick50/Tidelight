@@ -471,6 +471,117 @@ def boss2():
         b+=d
     write('music_boss2',reverb(T.buf,3.0,0.32),loud=-18.0,q='4')
 
-ALL={'title':title,'day':day,'night':night,'boss':lambda:night('music_boss',124,True),'victory':victory,'isle':isle,'dark':dark,'under':under,'night2':night2,'boss2':boss2}
+# ================= CHAPTERS 5 AND 6: PIPES, AND A MUSIC BOX =================
+def organ(f,dur,stops=(0.5,1.0,0.55,0.7,0.32,0.28,0.14),soft=1.0):
+    """a rank of pipes: the note, the octave below, the fifth above that, and the thin ones on top"""
+    L=int((dur+0.45)*SR); t=np.arange(L)/SR
+    y=np.zeros(L)
+    for r,a in zip((0.5,1,1.5,2,3,4,6),stops):
+        if f*r<7000: y+=a*np.sin(2*np.pi*f*r*(1+0.0009*np.sin(r*7))*t+r)
+    chiff=rng.standard_normal(L)*np.exp(-t*38)*0.35
+    bb,aa=signal.butter(2,[min(0.9,f*1.5/(SR/2)),min(0.95,f*5/(SR/2))],'band')
+    y=y+signal.lfilter(bb,aa,chiff)
+    y*=1+0.02*np.sin(2*np.pi*5.6*t)
+    return y*env_adsr(L,0.035,0.08,0.88,0.32,int(dur*SR))*0.10*soft
+
+def box(f,dur=0.3):
+    """one tooth of a music box"""
+    L=int((dur+1.7)*SR); t=np.arange(L)/SR
+    y=np.sin(2*np.pi*f*t)*np.exp(-t*3.0)+0.38*np.sin(2*np.pi*f*3.01*t)*np.exp(-t*6.5)+0.16*np.sin(2*np.pi*f*6.2*t)*np.exp(-t*14)
+    return y*np.minimum(1,t/0.0015)*0.22
+
+def night3():
+    T=Track(126,48,3)
+    prog=[('D2','m'),('A1','M'),('D2','m'),('Bb1','M'),('G2','m'),('D2','m'),('E2','m'),('A1','M'),
+          ('D2','m'),('F2','M'),('C2','M'),('G2','m'),('Bb1','M'),('G2','m'),('A1','M'),('D2','m')]
+    mel=parse_mel("D4:1 E4:1 F4:1 | E4:2 C#4:1 | D4:1 F4:1 A4:1 | Bb4:2 A4:1 | G4:1 Bb4:1 D5:1 | A4:2 F4:1 | G4:1 F4:1 E4:1 | C#4:3 |"
+                  " F4:1 A4:1 D5:1 | C5:2 A4:1 | G4:1 E4:1 C5:1 | Bb4:2 G4:1 | D5:1 Bb4:1 F4:1 | G4:1 A4:1 Bb4:1 | A4:1 G4:1 E4:1 | D4:3")
+    for rep in range(3):
+        alone=rep==1
+        for i,(r,k) in enumerate(prog):
+            root=n(r); notes=chord_notes(root,k); b=rep*48+i*3
+            if not alone:
+                # the left hand: one low, two high, like a roundabout that has gone wrong
+                T.add(organ(mtof(root+12),0.8*T.beat,soft=1.25),b,-0.1,1.0)
+                for j in (1,2):
+                    for x in notes: T.add(organ(mtof(x+24),0.35*T.beat,(0.1,1.0,0.1,0.5,0.1,0.2,0.05)),b+j,0.25,0.5)
+                T.add(bass(mtof(root),0.8*T.beat,True),b,0,0.8)
+                T.add(timp(60,0.9),b,0,0.7)
+                for j in (1,2): T.add(shaker(0.7),b+j,0.4,0.8)
+                if rep==2:
+                    T.add(strings(mtof(root+24),3*T.beat,1100),b,-0.35,0.7)
+                    for j in range(6): T.add(strings(mtof(notes[(0,1,2,1,2,1)[j]]+24),0.38*T.beat,1500),b+j*0.5,0.4,0.42)
+                    T.add(kick(0.55),b,0)
+            else:
+                T.add(pad([mtof(x+24) for x in notes],3*T.beat,cut=800,att=0.7),b,0,0.7)
+                T.add(bass(mtof(root),2.6*T.beat),b,0,0.45)
+                if i%4==3: T.add(bell(mtof(n('A3')),2.0),b,0.3,0.3)
+        b=rep*48
+        for m,d in mel:
+            if alone:
+                # nobody at the organ: only the box, running down
+                T.add(box(mtof(m+24)),b,0.2,1.0); T.add(box(mtof(m+12)),b+0.5*d,-0.3,0.35)
+            else:
+                T.add(organ(mtof(m+12),d*T.beat*0.9,(0.35,1.0,0.3,0.8,0.4,0.4,0.2)),b,0.05,1.5)
+                T.add(box(mtof(m+24)),b,0.35,0.5)
+                if rep==2: T.add(horn(mtof(m),d*T.beat*0.93),b,-0.1,1.0)
+            b+=d
+    write('music_night3',reverb(T.buf,3.0,0.30),loud=-17.5,q='4')
+
+def boss3():
+    T=Track(132,32,4)
+    prog=[('D2','m'),('D2','m'),('Eb2','M'),('D2','m'),('G2','m'),('Bb1','M'),('A1','M'),('A1','M'),
+          ('D2','m'),('F2','M'),('Eb2','M'),('Bb1','M'),('G2','m'),('E2','m'),('A1','M'),('D2','m')]*2
+    mel=parse_mel("D4:3 Eb4:1 | D4:2 A3:2 | G4:3 F4:1 | F4:4 | Bb4:3 A4:1 | F4:2 D4:2 | E4:2 G4:2 | C#5:4 |"
+                  " D5:3 A4:1 | C5:2 A4:2 | Bb4:3 G4:1 | F4:4 | G4:2 Bb4:2 | G4:2 E4:2 | C#4:2 E4:2 | D4:4")
+    for i,(r,k) in enumerate(prog):
+        root=n(r); notes=chord_notes(root,k); b=i*4; full=i>=16
+        for x in [root+12]+[q+24 for q in notes]: T.add(organ(mtof(x),3.8*T.beat,soft=0.9),b,0.0,0.75 if not full else 1.0)
+        T.add(strings(mtof(root+12),4*T.beat,900),b,-0.3,1.0)
+        # three, three and two
+        for at in (0,1.5,3.0):
+            T.add(timp(58 if at==0 else 66,1.1),b+at,0,1.0); T.add(kick(0.8),b+at,0)
+        for j in range(8):
+            T.add(bass(mtof(root),0.42*T.beat,True),b+j*0.5,0,0.8 if j in (0,3,6) else 0.45)
+            T.add(hat(0.55 if j%2 else 0.3),b+j*0.5,0.45)
+            T.add(strings(mtof(notes[(0,1,2,0,1,2,0,2)[j]]+24),0.4*T.beat,1600),b+j*0.5,0.4,0.5)
+        if full:
+            for j in range(16): T.add(box(mtof(notes[(0,2,1,2)[j%4]]+48),0.1),b+j*0.25,-0.5+j/16,0.22)
+        if i%4==3: T.add(bell(mtof(n('D3')),3.0),b+2,0.2,0.8)
+    for rep in range(2):
+        b=rep*64
+        for m,d in mel:
+            T.add(horn(mtof(m),d*T.beat*0.95),b,0.0,1.5)
+            T.add(organ(mtof(m+12),d*T.beat*0.95,(0.3,1.0,0.3,0.8,0.5,0.5,0.3)),b,0.15,1.2 if rep else 0.8)
+            if rep: T.add(strings(mtof(m+12),d*T.beat*0.95,2000),b,-0.2,0.9)
+            b+=d
+    write('music_boss3',reverb(T.buf,3.4,0.32),loud=-17.5,q='4')
+
+def serpent():
+    """the first lighthouse there ever was: slow, and very big, and sorry"""
+    T=Track(72,32,3)
+    prog=[('D2','m'),('Bb1','M'),('F2','M'),('C2','M'),('G2','m'),('D2','m'),('Bb1','M'),('A1','M')]
+    mel=parse_mel("A3:2 D4:1 | F4:3 | C4:2 F4:1 | E4:3 | D4:2 G4:1 | F4:2 E4:1 | D4:3 | C#4:3 |"
+                  " A4:2 D5:1 | F5:3 | C5:2 A4:1 | G4:3 | Bb4:2 G4:1 | A4:2 F4:1 | G4:1 F4:1 E4:1 | A4:3")
+    for rep in range(2):
+        for i in range(16):
+            r,k=prog[i%8]; root=n(r); notes=chord_notes(root,k); b=rep*48+i*3
+            T.add(strings(mtof(root+12),3*T.beat,700),b,-0.25,1.0); T.add(strings(mtof(root+19),3*T.beat,800),b,0.25,0.7)
+            T.add(pad([mtof(x+24) for x in notes]+[mtof(notes[0]+36)],3*T.beat,cut=1100+500*rep,att=1.0,rel=1.8),b,0,0.95)
+            T.add(timp(55,1.0),b,0,0.9)
+            if rep or i>=8:
+                T.add(timp(62,0.6),b+2,0,0.6); T.add(kick(0.5),b,0)
+                for j in range(6): T.add(pluck(mtof(notes[(0,1,2,1,2,1)[j]]+24),0.4*T.beat,0.5,1.3),b+j*0.5,-0.4+0.16*j,0.42)
+            if rep: T.add(bass(mtof(root),2.7*T.beat),b,0,0.6)
+        b=rep*48
+        for m,d in mel:
+            T.add(horn(mtof(m),d*T.beat*0.96),b,0.0,1.5)
+            if rep: T.add(strings(mtof(m+12),d*T.beat*0.97,1900),b,-0.15,1.0)
+            b+=d
+    for at,pts,p in ((22,(147,220,196,165),-0.5),(46,(220,349,294,262),0.5),(70,(165,196,147,110),-0.3),(93,(196,294,392,349),0.4)):
+        T.add(whale(pts,3.6),at,p,0.95)
+    write('music_serpent',reverb(T.buf,4.2,0.42),loud=-18.0,q='4')
+
+ALL={'title':title,'day':day,'night':night,'boss':lambda:night('music_boss',124,True),'victory':victory,'isle':isle,'dark':dark,'under':under,'night2':night2,'boss2':boss2,'night3':night3,'boss3':boss3,'serpent':serpent}
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k]()

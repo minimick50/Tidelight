@@ -40,16 +40,16 @@ high lie exactly at high water and turn into a sheet of white foam: keep them un
 ## Tests
 `godot --headless --path . -- <test>`, each with its own XDG_DATA_HOME so saves never mix:
 - `--test-flows` trip, fishing, saving, losing and retrying
-- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2`, `=3` and `=4` the pages of chapters 2 to 4 and the panels at the pads
+- `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2`, `=3` and `=4` the pages of chapters 2 to 4 (`=5` those of chapters 5 and 6) and the panels at the pads
 - `--test-monkey=<seed>,<day>,<seconds>` random input; look for STUCK, DEAD BUTTON, SCRIPT ERROR
 - `--test-play=<days>[,<seed>[,gentle|normal|fierce[,<first day>[,<brass>]]]]` plays from New Game with only mouse and keys and reports whatever does not answer (about 1 minute a day)
-- `--test-tide=<1|11|21|31|41|51|61|71>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
-- `--test-trader=<first visit>,<last visit>` (0 to 24; nothing = all) the trader's shop, every offer and effect, with the real mouse too
-- `--test-chapter=<1|2|3|4>` the end of a chapter: what is shown, what is saved, where it goes next
-- `--test-daybreak[=1|3|4|rows]` the mornings on which something new opens, reached from the night before, and the new things used at once (rows = the panels of every day)
+- `--test-tide=<1|11|21|...|111>` ten days of the morning's washed-up things and letters; `--test-book` turning the Journal's pages with real clicks
+- `--test-trader=<first visit>,<last visit>` (0 to 41; nothing = all) the trader's shop, every offer and effect, with the real mouse too
+- `--test-chapter=<1 to 6>` the end of a chapter: what is shown, what is saved, where it goes next
+- `--test-daybreak[=1|3|4|5|6|rows]` the mornings on which something new opens, reached from the night before, and the new things used at once (rows = the panels of every day)
 - `--test-named=<from day>,<to day>` the creatures with names
-- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove|kites|stormhead|town|stair>` a bot walks the island
-- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapters 2 to 4 played by a simple player from any day on; run four side by side (23,5  28,5  33,4  37,4; then 41 to 80)
+- `--test-explore=<reef|wreck|gulls|garden|drowned|heron|cove|kites|stormhead|town|stair|winter|theatre|mangrove|bones|pear|moonwell|abbey|yard>` a bot walks the island
+- `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapters 2 to 6 played by a simple player from any day on; run four side by side
 - `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-sound=<steps>` how loud everything together gets; nothing may be cut off "as it leaves the game" (scripts/audio.gd has the channels and the limiter)
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
@@ -95,7 +95,7 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 
 ## Still to do
 1. Nobody has listened to the new sounds yet.
-2. Chapters 5 and 6 (days 81 on) are only designed, in DESIGN_120_DAYS.md.
+2. Nobody has listened to the music of chapters 5 and 6 (night3, boss3, serpent) either: only its loudness and length are measured.
 
 ## Chapter 2 (days 21 to 40)
 - Nights: scripts/game/nights.gd. From day 21 each night names its own mixture (`mix`) and what must be in it (`must`). Four waves (Director.waves_of).
@@ -148,3 +148,25 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 - Models: blender/north.py (creatures), north2.py (defences, Pell, pets, arch, crystals), pieces4.py (the town, the stair, the diving bell, the girl's helmet), isle_town.py,
   isle_stair.py. Portraits: wares.tscn `-- --chapter4`. The pictures north_arch, north_night, drowned_town, keepers_stair, first_keeper and first_keeper_lit were taken in
   the game with the shooter's `eye`, `who` and `kneel` steps.
+
+## Chapters 5 and 6, Four Tides and The False Light (days 81 to 120)
+- Story: the light out at sea that does not flicker is the False Light, a very old crab that learned to hold up a lamp because then they come to you. Everything that ever
+  loved a lamp is on its way west to it, and passes us. Most of what comes is under its spell and not wicked; it says back to people whatever they miss most. Day 100:
+  the sea serpent, who used to bring ships home and once brought the Keeper home, is freed from its net and stays. Day 120: it comes itself, and there is nobody in it.
+  A true lamp flickers, because somebody is looking after it. Told in the notes of the eight islands, letters 33 to 48, says.gd and the cutscenes chapter5 to chapter_end6.
+- The designs are the 47 pictures the owner sent for these chapters (not kept in the repository; the models are made from them, never from cut-outs of them).
+- Nights: nights.gd, days 81 to 120. A boss every fourth night (Nights.BOSS: button, title, line; G.is_boss). Night rules `snow` (81 to 84) and `twin` (two tides).
+- Creatures: scripts/units/ways.gd (class Ways) has the tricks of all 29, called from enemy.gd through `of, begin, act, takes, hurt_now, netted, staggered, dies, leaks, hover, sail`.
+  COATS are the pieces a boss loses, POSTS where the ones that stay in the water lie. What needs the whole field is at the end of director.gd (seals, scrap, gusts, false calls,
+  the balloon that becomes a ship, the farewells). Tower has `ink`, `seal` and `break_seal`; the Keeper's hammer is a job in game.gd.
+- The harbour: scripts/game/harbour.gd (YARDS, FLOWERS, GRINDS). State: harbour, flower, dived, lenses. One Harbour button for all four; Hud.fit_row keeps the bottom row inside the screen.
+- The Long Watch: from day 121 there is no end. scripts/game/long_watch.gd makes every night from its number (THEMES, SHAPES), Nights.info, named and boss hand over to it. Bosses are pale
+  "shapes" of the old ones (Enemy._only_a_shape). After each boss one of three presents (GIFTS, `gifts` in the state); they add up. `--test-watch=60` lists the nights to come.
+- The serpent as a friend: `ally` in the state, Director.call_ally, key C.
+- Islands with rooms (`door` items; the moon library, the whale house, the pear cave): the shooter goes in with `door=1`.
+- Models: ice, theatre, mangrove, bones, moonside, gale, raiders2, strays, last (creatures), pieces5 and pieces6 (set pieces), harbour (the four buildings, the diving bell), skin.py
+  (what they share). data/palette.json is full: 200 materials is all the shader's table holds. slim.py uses the nearest one it has; a new one has to replace something.
+- The islands of chapters 1 to 3 were dressed again with blender/pieces7.py (camp, clam, jars, signpost, sleeping stone face) and the docks and flowers of the later ones.
+  `python pieces7.py -- stone_face` makes models/try_stone_face to look at by itself; delete it afterwards.
+- Portraits: wares.tscn `-- --chapter5`. Story pictures were taken in the game with the shooter's `eye`, `put`, `parts`, `glow` and `who` steps.
+- Music: night3 (nights 81 on), boss3, serpent (day 100): tools/music.py; which plays when is Game.night_music.

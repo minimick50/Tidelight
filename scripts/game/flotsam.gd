@@ -14,7 +14,7 @@ const SPOTS := [
 ]
 const KINDS := ["crate", "barrel", "net", "crate", "lantern", "net", "barrel"]
 const NAMES := {"crate": "a crate", "barrel": "a cask", "net": "glass floats in a net", "lantern": "a lost lantern", "bottle": "a bottle with a letter in it", "tin": "a map tin"}
-const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19, 22, 24, 27, 30, 33, 37, 41, 43, 46, 49, 52, 54, 57, 62, 64, 67, 69, 72, 75, 78]
+const LETTER_DAYS := [2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19, 22, 24, 27, 30, 33, 37, 41, 43, 46, 49, 52, 54, 57, 62, 64, 67, 69, 72, 75, 78, 81, 83, 86, 88, 89, 92, 96, 98, 101, 103, 106, 108, 111, 114, 117, 119, 121, 123, 125, 128, 131, 135, 140, 150]
 const SIZE := 1.4
 
 # in the order they come ashore
@@ -83,6 +83,54 @@ const LETTERS := {
 		"To all lights still burning: we are thirty-one. In the spring we were nine. We do not know what you did, small one, but people keep going up their own stairs with a can of oil. Something very tall was seen walking away from Saint Orrin's. Nobody would blame you for shutting the door."},
 	"tide_32": {"title": "To K., in the Same Hand as Before", "paper": "torn", "hand": "captain", "text":
 		"K. I have heard who is coming down to you. We used to ask each other that, do you remember, who taught the first one? He is only a keeper that somebody took a lamp from. I know what that does. When you have stopped him, do not put him out. Give him a light. - C."},
+	"tide_33": {"title": "Osk Has Snow", "paper": "letter", "hand": "keeper", "text":
+		"I have not seen snow since I was as tall as my own table. I went out in it in my nightshirt. There is a row of very big fish going past my point, one behind another, all looking the same way. I waved. The last one looked round, and I went back in and put the lamp up. - Osk"},
+	"tide_34": {"title": "Pim, on Her Way", "paper": "copy", "hand": "girl", "text":
+		"WE HAVE SET OFF. It is Thursday. Gran is steering and I am the crew and also the cook. We had to stop because the sea was hard. I have made a snow seal on the front of the boat for luck. It looks a bit like Gran but I have not said."},
+	"tide_35": {"title": "From H., Somewhere on the Ice", "paper": "log", "hand": "keeper", "text":
+		"To the light that answered the yellow flag: I came home and there were footprints in my station and someone had fed my seal. I sat down on the step. Eleven winters. You are welcome to all the jam there is. I will bring it myself when I have finished being rude to whoever makes those chains."},
+	"tide_36": {"title": "Pearl Players, Second Notice", "paper": "letter", "hand": "emm", "text":
+		"The management regrets that THE LAMP AT THE END OF THE WORLD is closed until further notice, as the company has come to its senses and is very embarrassed. Mr Pym would like it known that the tentacles were his own idea. He would also like a word with Mr Pell about a shilling."},
+	"tide_37": {"title": "Bertram, from the Lookout", "paper": "log", "hand": "diary", "text":
+		"Saturday. I have remembered Friday. I had my boots on and I was walking down the ladder, and I was going to look at it, just to look. The heron bit me on the ear. I have written the heron a thank-you letter and I do not know where to send it. Can you do it? She is probably in your tree."},
+	"tide_38": {"title": "The Cook Has Company", "paper": "damp", "hand": "captain", "text":
+		"We have a stowaway. It is an old lady and a girl of eight, in a row boat, tied on behind, and neither of them will say when they tied it. The girl has been through my dumplings and says they would be better as soap. She has some soap. She has shown me. We are coming your way as far as the ice lets us."},
+	"tide_39": {"title": "Miss Quill Regrets", "paper": "letter", "hand": "emm", "text":
+		"I have the third pipe back. It is in Margaret, between the seventh rib and the eighth, and when the wind is in the south she hums. I do not think that I have ever been so happy. I must also report that every compass in the building is now pointing west, including two that are painted on."},
+	"tide_40": {"title": "Aunt Pell, Concerning Socks", "paper": "log", "hand": "emm", "text":
+		"He has written. Forty-one years, and it is two sides of paper, and one of them is a drawing of a crab. I have read it eleven times. Tell him I am not coming down to fetch him. Tell him the ferry leaves on the first of the month and that I have the good hat out for no particular reason."},
+	"tide_41": {"title": "From Ilse, at the Pear Tree", "paper": "letter", "hand": "emm", "text":
+		"She came! In the small hours, with her lamp lit, as long as the street and as quiet as a cat. She ate nine pears and slept under the tree. In the morning there was a lantern hanging from the lowest branch with your Keeper's initials on it. It must be thirty years old. It was still warm."},
+	"tide_42": {"title": "The One Who Left the Fire, Rowing Again", "paper": "burnt", "hand": "diary", "text":
+		"The old Captain cannot sleep. He says there is a light out there that knows his name, and that it said the same thing to him once before, in the winter when he was burning his chairs. He has asked me to tie him to the mast. I have done a proper knot. I am the one who is good at not answering."},
+	"tide_43": {"title": "Osk Asks a Question", "paper": "letter", "hand": "keeper", "text":
+		"Which one is yours? I looked out at supper and there were two small yellow lights on two small rocks, side by side. I looked for a long time. I got it in the end. One of them went dim for a second, and I thought, that is somebody opening a door. - Osk"},
+	"tide_44": {"title": "Pim Is Being Sensible", "paper": "copy", "hand": "girl", "text":
+		"The ship's compass has gone silly so I am doing the steering with my birthday one. It points at you. Everybody else on the boat keeps saying go left. I said no and I threw the soap at the bosun. He said thank you afterwards. He had soap in his eye and he was crying a bit."},
+	"tide_45": {"title": "From Barnaby Finch, on the Back of an Invoice", "paper": "damp", "hand": "captain", "text":
+		"They cleaned me out. I have one plank, one anchor and my father's kettle, and the kettle is only here because I sat on it. So put me down for a kettle. I mean it: if you are building something against that thing, I would like there to be a bit of my yard in it."},
+	"tide_46": {"title": "From the Coast Watch, All Lights", "paper": "letter", "hand": "keeper", "text":
+		"Sixty-eight. We have never had to use this page of the book before. All of us can see the new light in the west, and it has made no signal, not one. We have sent it the question that every light on this coast has to answer: WHO IS THERE? It sent back: WHO IS THERE. Leave yours burning."},
+	"tide_47": {"title": "C., for the Last Time", "paper": "torn", "hand": "captain", "text":
+		"K. That is what spoke to me. I would have followed it off the edge of the world. It has nobody in it, that is the whole of the secret; it only says back whatever you miss most. I have a boat and a net and forty years to make up, and I am coming to stand on your rock. Keep the kettle on. - C."},
+	"tide_48": {"title": "From Pim, Very Close", "paper": "copy", "hand": "girl", "text":
+		"I can SEE you. You are much smaller than in my drawing. You are flickering. Gran says that is how you know. She is crying and there are not any onions on this boat, I looked. We will wait behind the rocks until it is over and then I am going to knock on your door. I have the button."},
+	"tide_49": {"title": "Osk Does the Count", "paper": "letter", "hand": "keeper", "text":
+		"I counted them last night, up the coast and down. A hundred and two. I had to do it twice, because I lost my place at sixty, and because of my eyes. Every one of them was going up and down a little bit. I have had two breakfasts to celebrate. - Osk"},
+	"tide_50": {"title": "Notice to All Staff, by Pim", "paper": "copy", "hand": "girl", "text":
+		"I AM ASSISTANT KEEPER. I live in the top room and I have my own hook for my coat. Gran has the room with the bath in it. I am putting this in a bottle even though I live here now because I like getting letters. If you find it, it is from upstairs."},
+	"tide_51": {"title": "Aunt Pell, Having Seen It", "paper": "log", "hand": "emm", "text":
+		"I came for a fortnight and I have been a month. The girl has made me a chair that goes up and down by itself. I have not asked it to. He goes off down the ladder in the mornings with his sandwiches and I wave at the bubbles. The thick socks are holding up."},
+	"tide_52": {"title": "The Pearl Players, Autumn Season", "paper": "letter", "hand": "emm", "text":
+		"THE LAMP AT THE END OF THE WORLD will reopen with a new third act. The lamp goes out. The stage is quite dark. PYM: Who is there? And then, all round the theatre, everybody holds up whatever they have got. Bring a candle. Bring a second candle for the person next to you."},
+	"tide_53": {"title": "H., with Jam", "paper": "log", "hand": "keeper", "text":
+		"I went to see who made the chains. There was nobody there. There was only a very big heap of chain, and it had gone to rust, and there were puffins in it. I have taken the yellow flag down to wash it. If you see it up again, it means I have made more jam."},
+	"tide_54": {"title": "An Invoice, Returned", "paper": "damp", "hand": "captain", "text":
+		"To one kettle, lent. To one plank, ditto. PAID IN FULL, it says here, and somebody has put a hinge in with it. I have had that hinge down as missing for thirty-one years. I am not going to ask. B. Finch, Salvage, open every day, magnets considered."},
+	"tide_55": {"title": "From a Net Shed", "paper": "torn", "hand": "captain", "text":
+		"K. I have the shed at the end of your beach, if anybody wants a net done. I sleep all through the night. I did not know that you could. Yesterday a boy asked me what I used to be, and I said a keeper. He said what of. I said, of the light, and he said, oh, like her. - C."},
+	"tide_56": {"title": "The Last Letter in the Book", "paper": "letter", "hand": "keeper", "text":
+		"To whoever has the lamp after us. It sticks a bit at the top of the turn. Say something to it. It does not matter what. Fill it before you are tired, not after. You will think, one night, that nobody is looking. Somebody is always looking. Keep going. It is only ever tonight. - The Keeper, and his Mark, and a paw."},
 }
 
 var game

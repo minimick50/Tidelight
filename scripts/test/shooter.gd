@@ -10,6 +10,8 @@ extends Node
 #   met   all   every creature met; everything found, befriended and woken
 #   eye=x,y,z,tx,ty,tz[,fov]   a camera of its own, standing at one point and looking at another (for story pictures)
 #   put=model,x,y,z,size,yaw   stand a model somewhere, with a warm light in it if its name starts with lighthouse
+#   parts=-a,+b          hide or show named parts of the thing put down last (or of the boss)     pose=name,seconds   hold it in a pose
+#   glow=x,y,z,range,colour,energy   a light of its own
 #   who=model,x,z,size,yaw[,pose]   stand somebody on the ground, alive (on a trip too)
 #   kneel=1              the First Keeper, wherever he has been put with spawn, goes down on one knee with his lamp lit
 #   heights=x0,x1,z0,z1   write the heights of the ground there, every half metre
@@ -26,6 +28,7 @@ extends Node
 #   flare=x,z  strike=x,z  snuff=n
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
 #   door=1               everything before a door on the island is done, and she goes through it
+#   harbour=all          everything in the harbour is built
 #   set=key,value        change the saved state (numbers, true/false or text)
 #   press=Text           press a button in the open page   close   close every page
 #   hide=<class or name>   take something out of the picture
@@ -35,6 +38,7 @@ extends Node
 var main
 var shots_dir := "/tmp/claude-0/s/398655380597/scratchpad/shots/"
 var fast := 1.0
+var last_put: Node3D
 var save_scale := 1.0
 
 const BUILD_ORDER := [[0, "harpoon"], [3, "bell"], [5, "harpoon"], [9, "harpoon"], [11, "bell"], [2, "harpoon"], [10, "harpoon"],
@@ -125,7 +129,8 @@ func _step(key: String, val: String) -> void:
 				e.bar.scale = Vector3.ZERO
 		"put":
 			var m := ModelLib.make(a[0])
-			game.world.add_child(m)
+			(_ex() if _ex() else game.world).add_child(m)
+			last_put = m
 			m.position = Vector3(float(a[1]), float(a[2]), float(a[3]))
 			m.scale = Vector3.ONE * float(a[4])
 			m.rotation_degrees.y = float(a[5])
@@ -136,6 +141,25 @@ func _step(key: String, val: String) -> void:
 				l.light_energy = 6.0
 				l.position = m.position + Vector3(0.0, 7.4 * float(a[4]), 0.0)
 				game.world.add_child(l)
+		"parts":
+			# take pieces off the thing put down last (or the boss, if nothing was), or show them again
+			var on = last_put if is_instance_valid(last_put) else game.dir.boss_ref.pup.model
+			for q in a:
+				var pc: Node = on.find_child(q.substr(1), true, false)
+				if pc:
+					(pc as Node3D).visible = q.begins_with("+")
+		"pose":
+			for ap in last_put.find_children("*", "AnimationPlayer", true, false):
+				ap.play(a[0])
+				ap.seek(float(a[1]) if a.size() > 1 else 0.0, true)
+				ap.speed_scale = 0.0
+		"glow":
+			var gl := OmniLight3D.new()
+			gl.light_color = Color(a[4])
+			gl.omni_range = float(a[3])
+			gl.light_energy = float(a[5]) if a.size() > 5 else 4.0
+			gl.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
+			(_ex() if _ex() else game.world).add_child(gl)
 		"who":
 			var there = _ex() if _ex() else game.world
 			var p := Puppet.new()
@@ -279,6 +303,13 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"parcel":
+			# the page with the three presents of the Long Watch
+			LongWatch.offer(game, int(val))
+		"harbour":
+			# everything moored: harbour=all
+			for k in Harbour.YARDS:
+				Harbour._raise(game, k)
 		"net":
 			# throw a net over everything out there
 			for e in game.dir.enemies:

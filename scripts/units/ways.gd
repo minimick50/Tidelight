@@ -12,7 +12,7 @@ const HEAVY_SHOTS := ["harpoon", "mortar", "watch", "wave", "net", "burst"]
 const COATS := {"whale": ["ice1", "ice2", "ice3"], "serpent": ["net1", "net2", "net3"], "moonammonite": ["lamp0", "lamp1", "lamp2", "ring_c"], "falselight": ["coat1", "coat2", "coat3"],
 	"treelobster": ["jar0", "jar1", "jar2", "jar3"]}
 # where the ones that stay in the water stop
-const POSTS := {"whale": [Vector3(-16.4, 0, 12.6)], "serpent": [Vector3(-17.6, 0, 12.4), Vector3(16.6, 0, 16.1)], "steamer": [Vector3(18.4, 0, 16.0)]}
+const POSTS := {"whale": [Vector3(-20.0, 0, 12.0)], "serpent": [Vector3(-21.0, 0, 12.0), Vector3(19.0, 0, 16.0)], "steamer": [Vector3(18.4, 0, 16.0)]}
 
 var e: Enemy
 var d: Director
@@ -25,6 +25,7 @@ var coats := 0
 var all_coats := 0
 var full := 0                # brass a Purse Beast has swallowed
 var stolen: Array = []       # lanterns a Wick Thief has the wicks of
+var pace := 1.0               # how much of its own speed it is going at
 var dancers: Array = []      # the crabs on the puppeteer's strings
 var dances := 0
 var under := 0.0             # a Drill Mole below the ground
@@ -43,6 +44,8 @@ static func of(k: String, en: Enemy, dr: Director) -> Ways:
 	w.d = dr
 	w.cd = {"whale": 6.0, "puppeteer": 0.4, "walkingtree": 7.0, "organfish": 3.0, "serpent": 6.0, "moonammonite": 6.0, "galebird": 7.0, "lionship": 2.0, "liondeck": 3.0, "steamer": 5.0, "falselight": 8.0}.get(k, randf_range(1.5, 3.5))
 	w.cd2 = {"whale": 13.0, "serpent": 11.0, "falselight": 14.0, "lionship": 9.0, "liondeck": 12.0, "steamer": 16.0, "walkingtree": 0.0}.get(k, 4.0)
+	en.over_lane = en.over_lane or k in ["bellowfish", "galebird", "lionship"]
+	en.high = {"lionship": 5.0, "bellowfish": 3.2, "galebird": 4.6}.get(k, en.high)
 	w.coats = COATS.get(k, []).size()
 	w.all_coats = w.coats
 	return w
@@ -52,16 +55,6 @@ func begin() -> void:
 	match e.kind:
 		"whale", "serpent", "steamer":
 			e.anchor_d = near_on_lane(POSTS[e.kind][0])
-		"lionship":
-			e.over_lane = true
-			e.high = 5.0
-			e.anchor_d = -1.0
-		"bellowfish":
-			e.over_lane = true
-			e.high = 3.2
-		"galebird":
-			e.over_lane = true
-			e.high = 5.4
 		"walkingtree":
 			e.heavy = true
 			e.tall = true
@@ -259,7 +252,11 @@ func act(delta: float) -> bool:
 
 func _face(at: Vector3) -> void:
 	var v := at - e.position
-	e.pup.yaw_target = atan2(v.x, v.z)
+	var way := atan2(v.x, v.z)
+	if e.kind in Enemy.AFLOAT or e.kind == "lionship":
+		# side on at the least: they are too good to be looked at from behind
+		way = clampf(wrapf(way, -PI, PI), -1.45, 1.45)
+	e.pup.yaw_target = way
 	e.pup.still_t = 0.0
 
 # ---------- before it is hurt ----------
@@ -525,7 +522,10 @@ func _dancing() -> bool:
 	return not dancers.is_empty()
 
 func _puppets() -> bool:
-	if _dancing():
+	# he has both hands full while they dance, and hardly moves
+	var free := not _dancing()
+	pace = 1.0 if free else 0.4
+	if not free:
 		if Engine.get_physics_frames() % 40 == 0:
 			for c in dancers:
 				d.fx.ray(e.hit_point() + Vector3(0, 0.8, 0), c.hit_point(), Color(0.95, 0.90, 0.80, 0.45), 0.7)
@@ -541,7 +541,7 @@ func _dance() -> void:
 	for i in 3 + (1 if dances == 3 else 0):
 		var c := d.spawn("jestercrab", e.lane, clampf(e.dist + 1.6 + 0.9 * i, 0.0, e.lane_len() - 3.0))
 		c.lateral = [-0.9, 0.9, 0.0, 0.5][i]
-		c.maxhp *= 2.4
+		c.maxhp *= 1.8
 		c.hp = c.maxhp
 		c.speed = e.speed * 1.02
 		c.strung = true
@@ -620,9 +620,10 @@ func hover(delta: float) -> bool:
 				_stand("gust", 2.6, 1.1, func(): d.great_gust(e))
 			return busy > 0.0
 		"lionship":
-			var stop := e.lane_len() * 0.86
+			var stop := e.lane_len() * 0.80
 			if e.dist < stop:
 				return false
+			_face(MapData.DOOR)
 			if cd <= 0.0:
 				cd = 6.0
 				dives += 1
@@ -636,7 +637,7 @@ func hover(delta: float) -> bool:
 
 # ---------- the bosses of the water ----------
 func sail(sp: float, delta: float) -> void:
-	e.pup.alt = sin(e.t * 1.1) * 0.07
+	e.pup.alt = sin(e.t * 1.1) * 0.07 - (0.95 if e.kind == "whale" else 0.0)
 	if e.kind in ["steamer", "liondeck"]:
 		e.pup.rotation.z = sin(e.t * 0.9) * 0.02
 	if moving > 0.0:

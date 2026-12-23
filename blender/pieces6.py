@@ -393,7 +393,7 @@ def pc_rose_window(pc):
 	kit.R.seed(8)
 	cz, R_ = g + 3.55, 1.62
 	c = V(0, 0, cz)
-	rows, h = 19, 0.36
+	rows, h = 21, 0.36
 	for j in range(rows):
 		z = g + h * (j + 0.5)
 		wide = 2.75 if j < 12 else 2.75
@@ -402,7 +402,8 @@ def pc_rose_window(pc):
 			x = -wide + (i + (0.5 if j % 2 else 0.0)) * 0.56
 			if abs(x) > wide:
 				continue
-			edge = g + 6.9 - abs(x) * 1.55 + 0.35 * noise.noise(V(x * 1.4, 3, 1)) if abs(x) < 1.9 else g + 4.1 - (abs(x) - 1.9) * 0.6 + 0.6 * noise.noise(V(x * 2, 7, 1))
+			# filled right up to the great moulding, but for a bite the weather has had out of one shoulder
+			edge = g + 3.62 + math.sqrt(max(0.0, 3.90 ** 2 - (abs(x) + 1.78) ** 2)) - 0.10 - (0.75 * max(0.0, 1.0 - abs(x - 1.15) / 0.55)) if abs(x) < 2.12 else g + 4.1 - (abs(x) - 1.9) * 0.6 + 0.6 * noise.noise(V(x * 2, 7, 1))
 			if z > edge or (V(x, 0, z) - c).length < R_ + 0.30:
 				continue
 			if g + 0.95 < z < g + 1.95 and abs(x) < 1.75:

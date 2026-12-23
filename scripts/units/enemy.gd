@@ -159,7 +159,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	data = G.ENEMIES[k]
 	maxhp = float(data.hp) * G.hp_scale(day)
 	if k in BOSSES:
-		maxhp = float(data.hp)
+		maxhp = LongWatch.boss_hp(k, day)
 	maxhp *= G.boss_tough() if k in BOSSES else director.tough
 	hp = maxhp
 	speed = float(data.speed)
@@ -202,11 +202,16 @@ func setup(k: String, director: Director, day: int) -> void:
 	pup = Puppet.new()
 	add_child(pup)
 	pup.setup(world, k, h, 0.0 if ship or k == "squid" or k in AFLOAT else (0.9 if not fly else 0.6))
-	pup.set_param("corrupt", 0.0 if human else 1.0)
+	# the creatures of the last chapters are painted with their own darkness: they need only a little of the common kind
+	pup.set_param("corrupt", 0.0 if human or kind == "falselight" else (0.22 if ways else 1.0))
+	if ways:
+		paint(BRIGHT)
 	if k == "firstkeeper":
 		# not until somebody lights his lamp for him
 		_lose_part("flame")
 		_lose_part("eyelight")
+	if LongWatch.on(day) and k in BOSSES:
+		_only_a_shape()
 	if ways:
 		_late_lights()
 	elif ship:
@@ -242,9 +247,22 @@ func paint(c: Color) -> void:
 	tint = c
 	pup.set_param("tint", c)
 
+# in the Long Watch what comes on the fourth nights is a memory of somebody: pale, cold and lit from inside, with nobody in it
+func _only_a_shape() -> void:
+	paint(Color(0.62, 0.86, 1.12))
+	pup.set_param("corrupt", 0.0)
+	pup.set_param("rim", 1.6)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.50, 0.85, 1.0)
+	l.omni_range = 11.0
+	l.light_energy = 4.5
+	l.shadow_enabled = false
+	l.position = Vector3(0, 2.4, 1.6)
+	pup.body.add_child(l)
+
 # the lights on the bosses of the last two chapters
 func _late_lights() -> void:
-	for q in {"whale": [[Color(0.55, 0.80, 1.0), 0.0, 3.2, 1.5, 9.0, 1.6]], "serpent": [[Color(0.60, 0.35, 1.0), 0.0, 4.0, 3.0, 11.0, 2.6]], "lionship": [[Color(1.0, 0.42, 0.12), 0.0, 1.2, 2.0, 11.0, 4.0]], "liondeck": [[Color(1.0, 0.42, 0.12), 0.0, 3.0, 0.8, 10.0, 4.2]],
+	for q in {"whale": [[Color(0.55, 0.80, 1.0), 0.0, 3.2, 1.5, 9.0, 1.6]], "serpent": [[Color(0.55, 0.88, 1.0), 0.0, 4.6, 3.2, 13.0, 4.2], [Color(0.55, 0.40, 1.0), 0.0, 3.0, -4.4, 9.0, 2.4]], "walkingtree": [[Color(0.80, 0.86, 0.62), 0.0, 3.6, 3.0, 9.0, 2.0]], "galebird": [[Color(0.86, 0.93, 1.0), 0.0, -1.0, 1.0, 9.0, 2.2]], "puppeteer": [[Color(1.0, 0.84, 0.66), 0.0, 3.2, 2.4, 8.0, 2.2]], "lionship": [[Color(1.0, 0.50, 0.20), 0.0, 2.6, 2.6, 13.0, 5.0]], "liondeck": [[Color(1.0, 0.42, 0.12), 0.0, 3.0, 0.8, 10.0, 4.2]],
 			"steamer": [[Color(1.0, 0.42, 0.12), 0.0, 2.6, 1.2, 10.0, 4.2]], "cook": [[Color(1.0, 0.45, 0.14), 0.0, 1.6, -0.3, 4.5, 2.0]], "raiddiver": [[Color(1.0, 0.45, 0.14), 0.0, 1.9, -0.2, 4.0, 1.6]],
 			"falselight": [[Color(1.0, 0.72, 0.38), 0.0, 5.4, 1.4, 13.0, 4.0]], "organfish": [[Color(0.60, 0.35, 1.0), 0.0, 2.4, 2.0, 8.0, 1.8]], "moonammonite": [[Color(0.70, 0.78, 1.0), 0.0, 2.8, 1.6, 8.0, 2.4]]}.get(kind, []):
 		var l := OmniLight3D.new()
@@ -468,7 +486,7 @@ func hurt(amount: float, src: String = "") -> void:
 		lace -= amount * (4.0 if src in LIGHT or src == "flare" else 1.0)
 		if lace <= 0.0:
 			lace = 0.0
-			paint(Color.WHITE)
+			paint(BRIGHT if ways else Color.WHITE)
 			dir.fx.puff(hit_point(), Color(0.95, 0.93, 1.0, 0.8), 8, 0.6)
 		return
 	if soaked > 0.0 and riptide:
@@ -547,6 +565,8 @@ func _show_part(n: String) -> void:
 	if m:
 		(m as Node3D).visible = true
 
+const BRIGHT := Color(1.16, 1.16, 1.18, 1.0)      # the same creatures by night: dark shells, a little lifted off the dark road
+
 func paint_lace() -> void:
 	pup.set_param("tint", Color(1.35, 1.32, 1.45, 1.0))
 
@@ -588,7 +608,7 @@ func _physics_process(delta: float) -> void:
 		lit = maxf(0.0, lit - delta)
 		glowing = maxf(0.0, glowing - delta)
 		barbed = maxf(0.0, barbed - delta)
-	pup.set_param("flash", hit_flash * (4.0 if girth < 1.2 else 1.2))
+	pup.set_param("flash", hit_flash * (4.0 if girth < 1.2 else (1.2 if not ways else 0.10)))
 	if bar.visible:
 		bar_t -= delta
 		bar.set_alpha(clampf(bar_t / 0.6, 0.0, 1.0))
@@ -667,7 +687,7 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		return
-	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self) * (0.68 if soaked > 0.0 and not heavy else 1.0) * (0.75 if barbed > 0.0 and not heavy else 1.0)
+	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self) * (0.68 if soaked > 0.0 and not heavy else 1.0) * (0.75 if barbed > 0.0 and not heavy else 1.0) * (ways.pace if ways else 1.0)
 	slow = maxf(0.0, slow - delta * 0.5)
 	if rolling > 0.0:
 		rolling -= delta

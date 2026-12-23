@@ -1,0 +1,276 @@
+"""Things for the first islands to have more to look at: a beachcomber's camp, a giant clam, old jars half buried in the sand, a signpost, and a great stone
+face asleep in the ground. Front = -Y, towards the camera."""
+from kit import *
+import kit
+from critter import *
+from skin import *
+from towers import beam, around
+from people import lantern_big
+from buildings import crate_on, coil
+from pieces5 import *
+from pieces6 import ivy, leaves, IVY
+from harbour import awning, TEAL, CREAM
+from north import cluster
+from pieces4 import CLEAR
+X = None
+
+RUST_RED = (0.46, 0.085, 0.050)
+STRIPES = [(TEAL, CREAM), (RUST_RED, CREAM), ((0.60, 0.36, 0.07), CREAM)]
+
+
+def seed_of(pc, k=0):
+	return int(abs(pc.x * 37 + pc.z * 19)) + 11 + k
+
+
+def pc_beach_camp(pc):
+	"""somebody has been living here, and rather well: a striped awning on four poles, a stool, a crate for a table, a lamp and two rods"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	col = STRIPES[seed_of(pc) % 3]
+	W, D = 1.35, 0.95
+	g = pc.ground(0, 0)
+	tops = {}
+	for sx in (-1, 1):
+		for sy, h in ((1, 2.25), (-1, 1.72)):
+			gg = pc.ground(sx * W, sy * D)
+			a, b = V(sx * W * 1.06, sy * D * 1.06, gg - 0.3), V(sx * W, sy * D, g + h)
+			tube(p, "timber", [a, a.lerp(b, 0.5) + V(0.02 * sx, 0.02, 0), b + (b - a).normalized() * 0.10], [0.062, 0.052, 0.044], n=8, tint=rnd(0.85, 1.1))
+			for k in range(3):
+				torus(p, "rope", 0.062, 0.014, b - (b - a).normalized() * (0.02 + 0.032 * k), seg=10, segr=4)
+			sphere(p, "brass_old", 0.065, b + (b - a).normalized() * 0.12, seg=9, rings=6)
+			tops[(sx, sy)] = b
+	awning(p, tops[(-1, 1)] - V(0.12, 0, 0), tops[(1, 1)] + V(0.12, 0, 0), (0, -2 * D - 0.18, 0), 0.52, 8, col, 0.22)
+	# lines to pegs in the ground
+	for sx in (-1, 1):
+		e = V(sx * (W + 0.75), D + 0.55, 0)
+		e.z = pc.ground(e.x, e.y) + 0.06
+		rope(p, [tops[(sx, 1)], tops[(sx, 1)].lerp(e, 0.5) - V(0, 0, 0.05), e], 0.016)
+		tube(p, "timber_dark", [e + V(0, 0, 0.12), e - V(0, 0, 0.2)], 0.032, n=6)
+	# a mat, the crate with the lamp on it, the stool
+	def mat_(u, v):
+		q = V((u - 0.5) * 1.9, (v - 0.5) * 1.25 - 0.10, 0)
+		q.z = pc.ground(q.x, q.y) + 0.035 + 0.012 * math.sin(u * 17) * math.sin(v * 11)
+		return q
+	hanging(p, "cloth_skin", mat_, 18, 12, lambda u, v, q: (0.52, 0.36, 0.16) if min(u, 1 - u) < 0.06 or min(v, 1 - v) < 0.08 else (col[0] if (int(u * 9) + int(v * 5)) % 2 else (0.50, 0.40, 0.25)), out=lambda q: V(0, 0, 1))
+	crate_on(p, V(0.55, 0.32, g + 0.02), 0.52, 12)
+	lamp = V(0.55, 0.30, g + 0.90)
+	lantern_big(p, lamp, 0.9)
+	lathe(p, "wood", [(0.0, 0.40), (0.20, 0.40), (0.21, 0.35), (0.0, 0.34)], (-0.45, 0.10, g + 0.02), n=14)
+	for k in range(3):
+		a = k * math.tau / 3 + 0.4
+		tube(p, "timber", [V(-0.45 + math.cos(a) * 0.10, 0.10 + math.sin(a) * 0.10, g + 0.37), V(-0.45 + math.cos(a) * 0.19, 0.10 + math.sin(a) * 0.19, g - 0.02)], 0.024, n=6)
+	# rods against a pole, and a line of washing nobody has come back for
+	for k in range(2):
+		a = V(W + 0.18 + 0.16 * k, -D + 0.10, 0)
+		a.z = pc.ground(a.x, a.y)
+		b = V(W + 0.04 + 0.10 * k, -D + 0.22, g + 2.15 + 0.12 * k)
+		tube(p, ("timber_red", "teal_enamel")[k], [a, a.lerp(b, 0.5) + V(0.03, -0.03, 0), b], [0.022, 0.016, 0.006], n=6)
+		c = a.lerp(b, 0.22) + V(0, -0.06, 0)
+		cyl(p, "brass", 0.052, 0.06, c - V(0.03, 0, 0), n=12, rot=(0, 90, 0))
+	coil(p, V(-W - 0.10, -D - 0.15, pc.ground(-W, -D) + 0.05), 0.24, 3, 0.04)
+	sphere(p, "float_red", 0.15, V(-W - 0.42, -D + 0.25, pc.ground(-W - 0.4, -D) + 0.14), seg=12, rings=8)
+	sphere(p, "bottle_sea", 0.12, V(-W - 0.62, -D + 0.02, pc.ground(-W - 0.6, -D) + 0.10), seg=12, rings=8)
+
+
+def pc_giant_clam(pc):
+	"""a clam as big as an armchair, a little way open, with its frill out and something shining inside"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	R_ = 1.05
+	N, M = 44, 12
+	def valve(up):
+		def f(i, j, inner=False):
+			v = (i / N - 0.5) * 2 * 1.42
+			u = j / M
+			rib = math.cos(v * 9.0)
+			r = R_ * u * (1.0 + 0.055 * rib * u ** 2)
+			depth = 0.40 * math.sin(min(1, u * 1.02) * math.pi * 0.62) ** 0.8 * (1.0 + 0.10 * rib * u)
+			lip = 0.085 * rib * u ** 4
+			k = 0.86 if inner else 1.0
+			return V(math.sin(v) * r * 1.18, -math.cos(v) * r, (depth * k * (1 - 0.92 * u ** 3) + 0.0) * 1 + lip)
+		return f
+	def shell_out(i, j):
+		u = j / M
+		q = noise.noise(V(i * 0.35, j * 0.6, 3)) * 0.5 + 0.5
+		a = shade((0.44, 0.36, 0.33), 0.75 + 0.35 * u, 1.0) if False else tuple(x * (0.70 + 0.40 * u + 0.20 * q) for x in (0.44, 0.36, 0.34))
+		return a if (j % 3) else tuple(x * 0.72 for x in a)
+	def shell_in(i, j):
+		u = j / M
+		return mix((0.86, 0.70, 0.62), (0.80, 0.46, 0.46), min(1, u * 1.1)) if u < 0.92 else (0.90, 0.80, 0.68)
+	def place(ang, flip):
+		return Matrix.Translation(V(0, 0.52, g + 0.44)) @ Matrix.Rotation(math.radians(ang), 4, "X") @ Matrix.Diagonal((1, 1, -1 if flip else 1, 1))
+	for ang, flip in ((-78, False), (6, True)):
+		T = place(ang, flip)
+		F = valve(1)
+		mid = T @ V(0, -0.45, 0.0)
+		away = (T.to_3x3() @ V(0, 0, 1)).normalized()
+		lay(p, "shell_skin", [[T @ F(i, j) for i in range(N + 1)] for j in range(M + 1)], [[shell_out(i, j) for i in range(N + 1)] for j in range(M + 1)], out=lambda c, a=away: a)
+		lay(p, "tile_pearl", [[T @ (F(i, j, True) - V(0, 0, 0.03)) for i in range(N + 1)] for j in range(M + 1)], [[shell_in(i, j) for i in range(N + 1)] for j in range(M + 1)], out=lambda c, a=away: -a)
+	# the frill along the lower lip, blue with paler spots
+	T = place(6, True)
+	F = valve(1)
+	rows = []
+	cols = []
+	for j in range(5):
+		t = j / 4
+		row, cr = [], []
+		for i in range(N * 2 + 1):
+			q = T @ F(i / 2, M * (0.93 - 0.10 * t))
+			row.append(q + V(0, -0.05 + 0.10 * t, 0.05 + 0.10 * math.sin(t * math.pi) + 0.030 * math.sin(i * 1.05) * t))
+			cr.append(mix((0.030, 0.30, 0.42), (0.16, 0.62, 0.62), t) if (i // 2 + j) % 3 else (0.62, 0.80, 0.55))
+		rows.append(row)
+		cols.append(cr)
+	lay(p, "flesh_skin", rows, cols, out=lambda c: V(0, -0.4, 1))
+	lay(p, "flesh_skin", [[q - V(0, 0, 0.02) for q in r] for r in rows], [[tuple(x * 0.4 for x in c) for c in r] for r in cols], out=lambda c: V(0, 0.4, -1))
+	sphere(p, "tile_pearl", 0.21, V(0, -0.06, g + 0.54), seg=20, rings=14, tint=1.35)
+	for k in range(16):
+		a = rnd(-1.3, 1.3)
+		barn(p, T @ F(N * (0.5 + a / 2.84), M * rnd(0.35, 0.8)), (math.sin(a), -math.cos(a), -0.5), rnd(0.035, 0.07), n=7)
+	leaves(p, (0.75, 0.35, g + 0.05), 0.35, 0.25, 0.12, 12, 0.18, IVY, "leaf_mangrove", 0.5, 5)
+
+
+def jar(p, c, s, lean, turn, broken=False):
+	"""one old jar with two handles and a wave round its shoulder"""
+	def f():
+		prof = [(0.0, 0.0), (0.10, 0.02), (0.24, 0.24), (0.33, 0.52), (0.34, 0.68), (0.27, 0.86), (0.13, 0.96), (0.115, 1.10), (0.175, 1.16), (0.175, 1.20), (0.11, 1.20), (0.095, 1.05), (0.0, 1.0)]
+		if broken:
+			prof = [(0.0, 0.0), (0.10, 0.02), (0.24, 0.24), (0.33, 0.52), (0.34, 0.68), (0.31, 0.70), (0.30, 0.52), (0.21, 0.26), (0.0, 0.10)]
+		lathe(p, "terracotta", [(r * s, z * s) for r, z in prof], (0, 0, 0), n=20, tint=rnd(0.80, 1.12))
+		for z in (0.60, 0.645):
+			torus(p, "paint_cream", 0.343 * s, 0.010 * s, (0, 0, z * s), seg=24, segr=4)
+		if not broken:
+			for sx in (-1, 1):
+				tube(p, "terracotta", [V(sx * 0.12, 0, 1.07) * s, V(sx * 0.31, 0, 1.08) * s, V(sx * 0.35, 0, 0.94) * s, V(sx * 0.29, 0, 0.80) * s], 0.032 * s, n=7)
+		for k in range(5):
+			a = rnd(0, 6.28)
+			barn(p, V(math.cos(a) * 0.33, math.sin(a) * 0.33, rnd(0.45, 0.68)) * s, (math.cos(a), math.sin(a), 0), rnd(0.03, 0.05), n=6)
+	turned(p, Matrix.Translation(V(c)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Rotation(math.radians(lean), 4, "X"), f)
+
+
+def pc_old_jars(pc):
+	"""a cargo of jars that never got where it was going, half under the sand"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	at = lambda x, y, d: V(x, y, pc.ground(x, y) - d)
+	jar(p, at(-0.35, 0.25, 0.30), 1.05, 16, 10)
+	jar(p, at(0.42, 0.42, 0.42), 0.95, -22, -30)
+	jar(p, at(0.95, -0.05, -0.16), 0.90, 82, 62)
+	jar(p, at(-1.00, -0.10, 0.12), 0.85, 74, 128, True)
+	# what was in the broken one
+	for k in range(9):
+		q = at(-0.62 + rnd(-0.30, 0.42), -0.62 + rnd(-0.22, 0.22), -0.05)
+		sphere(p, ("bottle_sea", "bottle_sea", "tile_pearl")[k % 3], rnd(0.045, 0.080), q, scale=(1, 0.8, 0.6), seg=8, rings=5)
+	for k in range(5):
+		q = at(-0.90 + rnd(-0.35, 0.35), -0.45 + rnd(-0.15, 0.25), -0.03)
+		box(p, "terracotta", (rnd(0.10, 0.20), rnd(0.08, 0.15), 0.03), q, (rnd(-30, 30), rnd(-30, 30), rnd(0, 90)), bevel=0.008, tint=rnd(0.8, 1.1))
+	leaves(p, at(0.05, 0.62, -0.06), 0.55, 0.20, 0.13, 16, 0.20, IVY, "leaf_mangrove", 0.4, 5)
+
+
+def pc_signpost(pc):
+	"""a leaning post with a lamp on it, and three boards that disagree"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	a, b = V(0, 0, g - 0.35), V(0.10, 0.03, g + 2.35)
+	tube(p, "timber", [a, a.lerp(b, 0.5) + V(0.03, 0, 0), b], [0.095, 0.085, 0.075], n=9)
+	sphere(p, "brass_old", 0.10, b + V(0, 0, 0.02), seg=10, rings=7)
+	for k in range(4):
+		torus(p, "rope", 0.100, 0.020, a.lerp(b, 0.47) + V(0, 0, 0.036 * k), seg=12, segr=5)
+	for z, way, yaw, mat, L in ((1.98, 1, -14, "teal_enamel", 1.02), (1.66, -1, 12, "paint_cream", 0.92), (1.36, 1, 9, "timber_red", 0.80)):
+		c = a.lerp(b, (z + 0.35) / 2.70) + V(0, -0.10, 0)
+		def f(way=way, mat=mat, L=L):
+			pts = [(-0.24, -0.115), (L - 0.20, -0.115), (L, 0.0), (L - 0.20, 0.115), (-0.24, 0.115)]
+			poly_prism(p, mat, [(x * way, y) for x, y in (pts if way > 0 else pts[::-1])], 0.045, (0, 0, 0), bevel=0.010, tint=rnd(0.85, 1.05))
+			for x in (-0.10, 0.10):
+				sphere(p, "brass", 0.020, (x * way, 0.05, 0.05), seg=6, rings=4)
+			# a wavy line, for a word nobody can read from here
+			ink = "timber_dark" if mat == "paint_cream" else "paint_cream"
+			tube(p, ink, [V((0.10 + 0.05 * i) * way, 0.028 * math.sin(i * 1.9), 0.050) for i in range(int((L - 0.36) / 0.05))], 0.012, n=4)
+		turned(p, Matrix.Translation(c) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X"), f)
+	arm = b - V(0, 0, 0.10)
+	tube(p, "brass_old", [arm, arm + V(-0.30, -0.10, 0.10), arm + V(-0.52, -0.16, 0.0)], 0.022, n=6)
+	lantern_big(p, arm + V(-0.52, -0.16, -0.01), 0.95)
+	for k in range(7):
+		an = k * math.tau / 7 + rnd(-0.2, 0.2)
+		q = V(math.cos(an) * 0.30, math.sin(an) * 0.28, 0)
+		q.z = pc.ground(q.x, q.y) + 0.05
+		rock_ = rnd(0.11, 0.18)
+		box(p, ("wall", "ruin", "ruin_pale")[k % 3], (rock_ * 1.4, rock_ * 1.2, rock_), q, (rnd(-12, 12), rnd(-12, 12), rnd(0, 90)), bevel=0.035, tint=rnd(0.85, 1.1))
+	leaves(p, (0.10, 0.25, g + 0.05), 0.38, 0.22, 0.14, 12, 0.19, IVY, "leaf_mangrove", 0.4, 5)
+
+
+def pc_stone_face(pc):
+	"""one of the First Keepers, very large, up to the chin in the ground, with his eyes shut and a lamp dish on his head"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	s = 1.0
+	g = pc.ground(0, 0)
+	H = 3.1
+	G = lambda x, c, w: math.exp(-((x - c) / w) ** 2)
+	def skin_(u, th):
+		body = 0.98 * (1.0 - 0.22 * G(u, 0.02, 0.16)) * (1.0 if u < 0.72 else math.sqrt(max(0.0, 1.0 - ((u - 0.72) / 0.30) ** 2)))
+		c = max(0.0, math.cos(th))
+		a = abs(th)
+		d = 0.0
+		nose = max(0.0, min(1.0, (0.70 - u) / 0.28)) if 0.42 < u < 0.70 else (max(0.0, (u - 0.385) / 0.035) if 0.385 < u <= 0.42 else 0.0)
+		d += (0.14 + 0.30 * nose) * nose ** 0.5 * G(a, 0, 0.13 + 0.09 * nose) if nose > 0 else 0.0
+		d += 0.19 * G(u, 0.715, 0.034) * G(a, 0.18, 0.62)
+		d -= 0.20 * G(u, 0.635, 0.050) * G(a, 0.42, 0.20)
+		d += 0.175 * G(u, 0.622, 0.032) * G(a, 0.42, 0.155)
+		d -= 0.075 * G(u, 0.596, 0.009) * G(a, 0.42, 0.18)
+		d += 0.060 * G(u, 0.47, 0.07) * G(a, 0.62, 0.20)
+		d += 0.115 * G(a, 0, 0.27) * (G(u, 0.322, 0.017) + 1.15 * G(u, 0.278, 0.020))
+		d -= 0.090 * G(u, 0.300, 0.009) * G(a, 0, 0.30)
+		d += 0.16 * G(u, 0.195, 0.045) * G(a, 0, 0.26)
+		d -= 0.030 * G(u, 0.36, 0.03) * G(a, 0.05, 0.05)
+		d += 0.10 * G(a, 1.52, 0.10) * G(u, 0.55, 0.10)      # ears
+		rough_ = 0.030 * noise.noise(V(math.sin(th) * 3.2, math.cos(th) * 3.2, u * 7)) + 0.014 * noise.noise(V(math.sin(th) * 9, math.cos(th) * 9, u * 20))
+		r = body + d + rough_
+		return V(math.sin(th) * r * 0.90, -math.cos(th) * r * 1.02, u * H)
+	NU, NV = 66, 72
+	def f():
+		grid = [[skin_(i / NU, (j / NV) * math.tau - math.pi) for j in range(NV)] for i in range(NU + 1)]
+		lay(p, "ruin_pale", grid, wrap=True, caps=True, out=lambda c: V(c.x, c.y, 0.25 * (c.z - H * 0.5)))
+		# a band of cut stones round the brow, with a wave on the front one
+		for k in range(15):
+			a = (k / 15) * math.tau
+			q = V(math.sin(a) * 0.90, -math.cos(a) * 1.02, H * 0.805)
+			box(p, ("wall", "ruin", "ruin_pale")[k % 3], (0.40, 0.22, 0.26), q, (0, 0, math.degrees(a)), bevel=0.035, tint=rnd(0.88, 1.12))
+		disc(p, V(0, -1.165, H * 0.805), (0, -1, 0), 0.15, lambda r, a: (0.62, 0.42, 0.12) if r > 0.75 else (0.060, 0.30, 0.30), "shell_skin")
+		# the dish, and what still glows in it
+		lathe(p, "brass_old", [(0.0, 0.0), (0.14, 0.0), (0.16, 0.10), (0.46, 0.24), (0.50, 0.32), (0.45, 0.33), (0.40, 0.27), (0.0, 0.20)], (0, 0, H * 0.985), n=20, smooth=False)
+		cluster(p, (0, 0, H * 0.985 + 0.12), (0.02, -0.03, 1), 0.95, 5, 0.30, CLEAR, 0.16)
+	turned(p, Matrix.Translation(V(0, -0.55, g - 0.35)) @ Matrix.Rotation(math.radians(8), 4, "Y") @ Matrix.Rotation(math.radians(-40), 4, "X"), f)
+	for a, L, w in ((V(1.02, 0.75, g + 1.30), 1.0, 0.40), (V(-0.92, 0.95, g + 1.45), 1.1, 0.36)):
+		ivy(p, a, L, w, 18, 0.16, (a.x, -0.4, 0.15))
+	for k in range(9):
+		an = rnd(0, 6.28)
+		q = V(math.cos(an) * rnd(1.15, 1.6), 0.5 + math.sin(an) * rnd(1.5, 1.9), 0)
+		q.z = pc.ground(q.x, q.y) + 0.06
+		rr = rnd(0.16, 0.34)
+		box(p, ("wall", "ruin", "ruin_pale")[k % 3], (rr * 1.4, rr * 1.1, rr), q, (rnd(-18, 18), rnd(-18, 18), rnd(0, 90)), bevel=0.045, tint=rnd(0.85, 1.1))
+	leaves(p, (0, -1.15, g + 0.06), 1.1, 0.30, 0.18, 34, 0.21, IVY, "leaf_mangrove", 0.4, 5)
+
+
+TABLE = {"beach_camp": pc_beach_camp, "giant_clam": pc_giant_clam, "old_jars": pc_old_jars, "signpost": pc_signpost, "stone_face": pc_stone_face}
+
+
+class Bench:
+	"""flat ground for looking at a piece by itself:  python pieces7.py -- giant_clam   makes models/try_giant_clam (not part of the game)"""
+	def __init__(self, name):
+		self.name, self.x, self.z, self.y, self.s, self.len = name, 3.0, 5.0, 0.0, 1.0, 3.0
+
+	def ground(self, lx, ly):
+		return 0.0
+
+
+if __name__ == "__main__":
+	kit.PAL.update({"wall": ((0.62, 0.53, 0.43), 0.94, 0.0, None, 0, 0.5), "kerb": ((0.84, 0.71, 0.55), 0.92, 0.0, None, 0, 0.35)})
+	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+	for k in which:
+		reset(5)
+		part("try")
+		TABLE[k](Bench("try"))
+		build_objects()
+		export("try_" + k, ao_dist=0.5)

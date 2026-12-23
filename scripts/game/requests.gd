@@ -52,6 +52,14 @@ const LIST := {
 		"says": "Nobody has set foot on {place} since my knees were good. Go and see if it's still there.",
 		"says_town": "There's a whole town down there, and nobody has called on it in a very long time. It seems rude not to.",
 		"says_stair": "My teacher's teacher sat on those steps and was told to pay attention. Go and sit on one for me.",
+		"says_winter": "Eleven winters that station's been putting out a yellow flag, and I've seen it every time, and thought somebody ought to answer that. Go and answer that.",
+		"says_theatre": "I had a ticket for that theatre once, and I gave it to my brother. Go and see if they've kept my seat.",
+		"says_mangrove": "Bertram's stopped writing. He once wrote me four pages about a duck. Go up his ladder and see what's wrong.",
+		"says_bones": "You must meet Margaret. She's forty feet long and she's been dead for sixty years, and she's the best company on the coast.",
+		"says_pear": "There's a tree a day's row from here with letters in it. I'd go myself. I would. You go.",
+		"says_moonwell": "My tables say one tide and the sea says another, and I bought the tables from a very honest man. There's a well out there that might know.",
+		"says_abbey": "They'd no lamp at that abbey. They had a window. Go in the morning, and stand where the colours fall.",
+		"says_yard": "Barnaby Finch owes me a hinge. Row over. Don't mention the hinge. Look at him as if you know about the hinge.",
 		"thanks": "Still there, then. Good."},
 	"daymark": {"when": "trip", "goal": "Light the day-mark on Gull Rocks",
 		"says": "There's a day-mark on Gull Rocks. I kept it lit for forty years. I would like to see it again.",
@@ -170,6 +178,40 @@ const LIST := {
 	"steer": {"when": "night", "goal": "Hold the lighthouse beam yourself",
 		"says": "You've not had your hands on the lamp yet tonight. Go on. Everybody ought to, once. Mind, it's heavier than it looks.",
 		"thanks": "You held it steady. I watched it on the water. My first go looked like a drunk moth."},
+	# chapters 5 and 6
+	"harbour": {"when": "home", "goal": "Moor something new in the harbour",
+		"says": "There's an awful lot of water round this rock doing nothing. Have a look at the Buildings. I'd like something out there with a roof.",
+		"thanks": "I can see it from the gallery. I've told it good morning already."},
+	"flowers": {"when": "home", "goal": "Cut the day's flowers",
+		"says": "Marigolds, in this weather. My wife used to say that a house with flowers on the door can't be entirely lost. Go and cut some.",
+		"thanks": "There's one in my buttonhole. If anybody asks, it blew there."},
+	"grind": {"when": "home", "goal": "Have the lenses ground",
+		"says": "She's looking at our lamp glass and tutting. I'd give a good deal for her to stop. Have a word, and take some crystal.",
+		"thanks": "She said 'better'. From her that's a brass band."},
+	"dive": {"when": "trip", "goal": "Go down in the diving bell",
+		"says": "Pell's polished that bell so often that there's less of it. Go down in it, would you? He's too proud to ask.",
+		"thanks": "He's telling everybody it was perfectly dry. The seal is wringing itself out."},
+	"jesters": {"when": "night", "goal": "Bring down {n} Jester Crabs",
+		"says": "I've been hopped at. I leaned over the rail and one of them HOPPED at me. I'd like fewer of them.",
+		"thanks": "Better. I may be able to look at a chequered tablecloth again."},
+	"purse": {"when": "night", "goal": "Stop a Purse Beast",
+		"says": "It'll have half the brass on the beach inside it by midnight. Stop one, and turn it upside down.",
+		"thanks": "You'd not believe what was in there. There was a cat. The cat's fine. The cat's moved in."},
+	"thief": {"when": "night", "goal": "Catch a Wick Rat",
+		"says": "Something with a long tail and a paper bag has been at the lanterns. Get it before it gets round the corner.",
+		"thanks": "Every wick back where it was. It does fold them very neatly, I'll say that."},
+	"whistlers": {"when": "night", "goal": "Bring down {n} Whistlebirds",
+		"says": "Every time that bird whistles I get up out of my chair. My knees have asked me to have a word with you.",
+		"thanks": "I sat down for a whole hour. I'd forgotten what it's like."},
+	"knock": {"when": "night", "goal": "Knock the wax off {n} defences",
+		"says": "If one of those things with a handle gets at a defence, click it. I've a small hammer and I've been waiting for a reason.",
+		"thanks": "I've kept the wax. That's a year's candles."},
+	"cooks": {"when": "night", "goal": "Stop {n} Raider Cooks",
+		"says": "I can smell onions burning, and I'll not have it. It isn't the fire, it's the onions. Stop a few of them.",
+		"thanks": "I got a spoon off one. It's a very good spoon."},
+	"drills": {"when": "night", "goal": "Stop {n} Drill Moles",
+		"says": "There's something under the floor. It knocks, and I knock back, and I don't think that's helping.",
+		"thanks": "Quiet as a cupboard. I do rather miss the knocking."},
 }
 
 const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster", "prism": "Prism Tower", "wave": "Tide Engine", "sing": "Singing Stone"}
@@ -256,7 +298,7 @@ func new_day() -> void:
 	past_bend = 0
 	sent = {}
 	night = false
-	morning = {"aims": {}, "buds": _buds(), "built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
+	morning = {"aims": {}, "harbour": G.state.harbour.size(), "lenses": int(G.state.lenses), "buds": _buds(), "built": G.state.built.size(), "woken": G.state.woken.size(), "towers": {}, "wild": _wild_left(), "lit": _lit_on(str(G.state.request.get("what", ""))), "notes": _notes_on(str(G.state.request.get("what", "")))}
 	for tw in G.state.towers:
 		morning.towers[int(tw.pad)] = [str(tw.kind), int(tw.level)]
 		morning.aims[int(tw.pad)] = str(tw.get("aims", "front"))
@@ -472,6 +514,34 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 			return {"pay": {"glass": 1}, "w": 2.2} if int(coming.get("suit", 0)) >= 2 and lit else {}
 		"steer":
 			return {"pay": {"brass": 35}, "w": 1.4} if int(G.state.lighthouse) >= 4 and not Nights.has(d, "blackout") else {}
+		"harbour":
+			var ready := Harbour.YARDS.keys().any(func(k): return d >= int(Harbour.YARDS[k].day) and not G.moored(k) and G.can_afford(Harbour.YARDS[k].cost))
+			return {"pay": {"glass": 3}, "w": 5.0} if ready else {}
+		"flowers":
+			return {"pay": {"brass": 20}, "w": 1.0} if G.moored("greenhouse") else {}
+		"grind":
+			var n := int(G.state.lenses)
+			return {"pay": {"glass": 3}, "w": 3.5} if G.moored("lensworks") and n < Harbour.GRINDS.size() and G.can_afford(Harbour.GRINDS[n]) else {}
+		"dive":
+			return {"pay": {"brass": 40}, "w": 1.4} if G.moored("divingrig") and G.explored("town") else {}
+		"jesters":
+			var n := int(int(coming.get("jestercrab", 0)) * 0.6)
+			return {"n": mini(n, 10), "pay": {"brass": 40}, "w": 1.8} if n >= 3 else {}
+		"purse":
+			return {"pay": {"glass": 2}, "w": 2.4} if coming.has("pursebeast") else {}
+		"thief":
+			return {"pay": {"glass": 2}, "w": 2.4} if coming.has("wickrat") else {}
+		"whistlers":
+			var n := int(int(coming.get("whistlebird", 0)) * 0.6)
+			return {"n": mini(n, 6), "pay": {"brass": 45}, "w": 2.0} if n >= 2 else {}
+		"knock":
+			return {"n": 2, "pay": {"brass": 45}, "w": 2.2} if int(coming.get("waxseal", 0)) >= 3 else {}
+		"cooks":
+			var n := int(int(coming.get("cook", 0)) * 0.6)
+			return {"n": mini(n, 8), "pay": {"brass": 40}, "w": 1.8} if n >= 3 else {}
+		"drills":
+			var n := int(int(coming.get("drillmole", 0)) * 0.6)
+			return {"n": mini(n, 6), "pay": {"brass": 40}, "w": 1.8} if n >= 2 else {}
 	return {}
 
 # the defence that would help most tonight, out of the ones that can be paid for
@@ -654,6 +724,28 @@ func _count(q: Dictionary) -> int:
 			return int(st.get("finished", 0))
 		"steer":
 			return int(st.get("held_beam", 0))
+		"harbour":
+			return G.state.harbour.size() - int(morning.harbour)
+		"flowers":
+			return int(str(G.state.flower) != "")
+		"grind":
+			return int(G.state.lenses) - int(morning.lenses)
+		"dive":
+			return int(bool(G.state.dived))
+		"jesters":
+			return int(sent.get("jestercrab", 0)) if night else 0
+		"purse":
+			return int(sent.get("pursebeast", 0)) if night else 0
+		"thief":
+			return int(sent.get("wickrat", 0)) if night else 0
+		"whistlers":
+			return int(sent.get("whistlebird", 0)) if night else 0
+		"knock":
+			return int(st.get("unsealed", 0))
+		"cooks":
+			return int(sent.get("cook", 0)) if night else 0
+		"drills":
+			return int(sent.get("drillmole", 0)) if night else 0
 	return 0
 
 # defences that were not there this morning, or are a different kind now

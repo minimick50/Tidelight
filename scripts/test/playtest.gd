@@ -6,7 +6,7 @@ var main
 var ck
 var rng := RandomNumberGenerator.new()
 var bad := 0
-const WANT := ["Understood", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
+const WANT := ["Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
 
 func problem(t: String) -> void:
 	bad += 1
@@ -139,7 +139,7 @@ func adapt() -> void:
 	if heed == "":
 		return
 	var g = main.game
-	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"], "ramhead": ["bell", "wave"], "glassback": ["harpoon", "mortar"], "splinter": ["mortar", "net"], "suit": ["lamp", "prism"], "kelpwife": ["mortar", "wave"], "strider": ["lamp", "prism"]}.get(heed, ["mortar", "lamp"])
+	var want: Array = ["watch", "lamp", "prism"] if G.ENEMIES[heed].fly else {"saltback": ["lamp", "prism"], "mistbuoy": ["lamp", "prism"], "graveeel": ["prism", "lamp"], "skipper": ["net", "bell"], "stalker": ["bell", "lamp"], "ramhead": ["bell", "wave"], "glassback": ["harpoon", "mortar"], "splinter": ["mortar", "net"], "suit": ["lamp", "prism"], "kelpwife": ["mortar", "wave"], "strider": ["lamp", "prism"], "jestercrab": ["bell", "lamp"], "bellowfish": ["watch", "lamp"], "brollybat": ["lamp", "prism"], "cloudram": ["lamp", "prism"], "cook": ["net", "bell"], "raiddiver": ["bell", "lamp"], "wickrat": ["net", "bell"], "drillmole": ["bell", "wave"], "sealserpent": ["lamp", "prism"]}.get(heed, ["mortar", "lamp"])
 	want = want.filter(func(k): return G.tower_unlocked(k))
 	var done := 0
 	for i in [0, 9, 2, 14, 15, 4, 24, 11, 6]:
@@ -221,6 +221,38 @@ func buildings() -> void:
 	await wait(0.2)
 	await settle()
 
+# the harbour: flowers for the door or the market, the lenses, and now and then down in the bell
+func harbour() -> void:
+	if G.state.harbour.is_empty():
+		return
+	if G.moored("greenhouse"):
+		if not await press("Harbour*"):
+			problem("no Harbour button")
+			return
+		await wait(0.2)
+		await press("Flowers")
+		await wait(0.3)
+		var l := buttons(main.game.hud.dialog_layer).filter(func(b): return b.text == "Cut them")
+		if l.is_empty():
+			problem("no flowers to cut")
+		else:
+			await hit(l[rng.randi() % l.size()])
+			await wait(0.2)
+			if str(G.state.flower) == "":
+				problem("cutting the flowers did nothing")
+		await settle()
+	if G.moored("lensworks") and int(G.state.lenses) < Harbour.GRINDS.size() and G.can_afford(Harbour.GRINDS[int(G.state.lenses)]):
+		var had := int(G.state.lenses)
+		await press("Harbour*")
+		await wait(0.2)
+		await press("Lenses")
+		await wait(0.3)
+		await press("Grind the lenses")
+		await wait(0.3)
+		if int(G.state.lenses) != had + 1:
+			problem("the lenses were not ground")
+		await settle()
+
 # Rook's bench, and a relic to wake
 func invent() -> void:
 	if not G.zone_open(10):
@@ -254,21 +286,29 @@ func under(txt: String) -> String:
 			out += "%s at %s size %s, over %s in %s; " % [b.text, at, b.size, h, h.get_parent() if h else null]
 	return out
 
-func trip() -> String:
+func trip(diving := false) -> String:
 	var g = main.game
-	if not await press("Boat Trip"):
+	if diving:
+		await press("Harbour*")
+		await wait(0.2)
+		if not await press("Dive"):
+			problem("the bell cannot be used")
+			await settle()
+			return "no bell"
+	elif not await press("Boat Trip"):
 		return "no boat"
 	await wait(0.2)
 	var l := buttons(g.hud.dialog_layer)
 	var go: Array = l.filter(func(b): return b.text.begins_with("Explore"))
 	if go.is_empty():
 		go = l.filter(func(b): return b.text == "Visit")
-	if go.is_empty():
+	if go.is_empty() and not diving:
 		problem("the boat's page offers nothing: %s, busy %s, boat used %s, trips %s" % [str(l.map(func(b): return b.text)), g.busy, G.state.boat_used, G.state.get("trips", 0)])
 		print("   ", await under("Boat Trip"), " dialogs ", g.hud.dialog_layer.get_children(), " row ", g.hud.actions.get_children().map(func(c): return c.text))
 		await press("Not today")
 		return "nowhere to go"
-	await hit(go[rng.randi() % go.size()])
+	if not diving:
+		await hit(go[rng.randi() % go.size()])
 	var ex = null
 	var n := 0
 	while ex == null and n < 1200:
@@ -394,7 +434,7 @@ var beam_at = null
 func night() -> void:
 	var g = main.game
 	var d := int(G.state.day)
-	if not await press({true: "Rest until Morning", false: {20: "Face the Deep", 40: "Face the Queen", 60: "Bring It Down"}.get(d, "Light the Way") if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
+	if not await press({true: "Rest until Morning", false: Nights.boss(d).button if G.is_boss(d) else "Light the Lamps"}[G.is_calm(d)]):
 		problem("no button to start the night")
 	await wait(0.3)
 	var boss := ""
@@ -441,6 +481,23 @@ func night() -> void:
 				var hp: Vector2 = g.rig.unproject_position((sh.pos as Vector3) + Vector3(0, 0.6, 0))
 				if Rect2(320, 160, 1200, 600).has_point(hp) and not (g.keeper_busy and g.jobs.size() > 2):
 					await ck.click(hp)
+		for tw in g.dir.towers.values():
+			if tw.sealed > 2.0 and not g.jobs.any(func(j): return j.type == "unseal" and int(j.pad) == int(tw.pad.index)):
+				var wp: Vector2 = g.rig.unproject_position(tw.position + Vector3(0, 0.6, 0))
+				if Rect2(320, 160, 1200, 600).has_point(wp) and not (g.keeper_busy and g.jobs.size() > 2):
+					await ck.click(wp)
+		if bool(G.state.get("ally", false)) and g.dir.ally_left > 0 and g.dir.wave >= g.dir.waves.size() - 1 and g.dir.enemies.size() > 7 and not g.flare_aim:
+			await _key(KEY_C)
+			var by = g.dir.boss_ref if is_instance_valid(g.dir.boss_ref) else g.dir.enemies[0]
+			if g.ally_aim and is_instance_valid(by):
+				var ap: Vector2 = g.rig.unproject_position(by.global_position)
+				if Rect2(320, 160, 1200, 600).has_point(ap):
+					var left: int = g.dir.ally_left
+					await ck.click(ap)
+					if g.dir.ally_left == left:
+						problem("the serpent did not come")
+			if g.ally_aim:
+				await _key(KEY_ESCAPE)
 		if g.dir.can_hold() and g.dir.enemies.size() > 9:
 			await _key(KEY_B)
 			var foes: Array = g.dir.enemies.filter(func(e): return is_instance_valid(e) and not e.dead and e.visible)
@@ -518,6 +575,7 @@ func run(m, arg: String) -> void:
 		await settle()
 		await shop()
 		await buildings()
+		await harbour()
 		await invent()
 		await fish()
 		Engine.time_scale = 4.0
@@ -525,6 +583,9 @@ func run(m, arg: String) -> void:
 		await settle()
 		if d > 1 and not bool(G.state.boat_used):
 			r += " + " + await trip()
+			await settle()
+		if G.moored("divingrig") and G.explored("town") and d % 5 == 0:
+			r += " + bell: " + await trip(true)
 			await settle()
 		await adapt()
 		await build(d)

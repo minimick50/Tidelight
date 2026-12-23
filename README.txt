@@ -1,6 +1,8 @@
-TIDELIGHT - Chapter 1: The Lone Light (days 1-20), Chapter 2: Sails in the Dark (days 21-40),
-            Chapter 3: West Winds (days 41-60) and Chapter 4: The Drowned North (days 61-80)
+TIDELIGHT - The whole story, days 1 to 120, and the Long Watch after it
 ============================================================================================
+Chapter 1: The Lone Light (days 1-20)          Chapter 2: Sails in the Dark (days 21-40)
+Chapter 3: West Winds (days 41-60)             Chapter 4: The Drowned North (days 61-80)
+Chapter 5: Four Tides (days 81-100)            Chapter 6: The False Light (days 101-120)
 
 How to run
 ----------
@@ -11,6 +13,36 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
+
+New in chapters 5 and 6
+-----------------------
+  - Forty new nights, and an ending. Something out at sea is showing a light that does not flicker, and everything that ever
+    loved a lamp has turned round to look at it.
+  - A boss every fourth night: the Chained Whale (84), the Puppeteer (88), the Tree That Walked (92), the Pipe Organ (96),
+    the Lighthouse Serpent (100), the Moon Shell (104), the Weather Bird (108), the Lion of the Air (112), the Magnet
+    Steamer (116) and the False Light (120). Most of them are not wicked, and each has a trick to it: the Keeper will say what.
+  - Eighteen new enemies: seal serpents that freeze your defences, crabs that hop out of the way of a bolt, a beast that eats
+    the brass that falls, a crocodile with pan pipes, a clockwork kingfisher, a thief who steals the lantern wicks, and more.
+  - Eight new islands: the Winter Station (81), the Pearl Theatre (85), the Mangrove Lookout (89), the Whale House (93),
+    the Pear Tree (97), the Moon Well (101), the Round Window (105) and the Salvage Yard (113). Some have rooms to go into.
+  - Four buildings for the water round Lantern Rock: the Glasshouse (82), the Tackle Shop (86), the Diving Platform (90) and
+    the Lens Works (94). Put them up under Buildings; use them from the Harbour button, or click them.
+  - Free the serpent and she stays: once every night she will come and burn whatever you point at (press C).
+  - Snow at home, two tides in one night, four new pets, eight new relics, ten more inventions, sixteen more letters,
+    fifteen more creatures with names, thirteen more visits from Old Wen, and three new pieces of music.
+
+After the story: the Long Watch
+-------------------------------
+  - Day 120 is the end of the story, but not of the game. Choose "Keep the light" and it goes on for as long as you can keep it going.
+  - Every night is different: thirteen kinds of night, all the weather, all the creatures, and tougher as it goes on.
+  - Every fourth night the sea sends up the shape of somebody who has been here before. The morning after, the post boat brings
+    three parcels and you can keep one: stronger harpoons, more Light, another flare, the serpent twice a night, and so on. They add up.
+  - Eight more letters. If you finished the story in an older copy, your last save goes on into it.
+
+Improved in chapters 1 to 3
+---------------------------
+  - Seven of the first islands have been dressed again: camps under striped awnings, giant clams, old jars in the sand, signposts,
+    flowers, better docks, and three great stone faces asleep in the ground.
 
 New in chapter 4
 ----------------
@@ -78,7 +110,7 @@ Day:
     Search, dig, light old lanterns, read notes, open chests and befriend creatures. The tide turns
     while you are there, and you need to sail home before dark. Go back to an island you know and something
     new is going on: a buried trail, a crab running off with sea glass, a lost seal pup, lanterns in the wind.
-  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, seven more in chapter 2 and six in each chapter after that. Click her barge, or press Old Wen.
+  - Old Wen the trader ties up at the dock on days 6, 9, 12, 15, 17 and 19, and about every third day after that. Click her barge, or press Old Wen.
     She sells for sea glass and brass: things that last (a bigger oil tank, a flare rack, flags, flowers and
     lights for the island), helps for one night, and charts, bait and rumours. She also swaps glass and brass.
   - The Keeper asks for something each day. Do it for a reward.
@@ -88,7 +120,7 @@ Day:
     bottles with letters in them. Click one and the girl runs to fetch it. The letters are kept in the Journal.
   - Click the wildlife with a gold sparkle on the rocks to gather brass and sea glass. It comes back every day.
   - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15),
-    Storm Gallery (day 28), Cartographer's Hut (day 30), the Keepers' Lamp (day 66).
+    Storm Gallery (day 28), Cartographer's Hut (day 30), the Keepers' Lamp (day 66), and the harbour (from day 82).
   - Rook's Bench and the Stones have buttons of their own from day 42, or click them on the island.
   - Check "The Tide" and "Tonight" panels on the left, then press Light the Lamps.
 
@@ -103,12 +135,12 @@ Night:
   - The lighthouse beam sweeps the island and burns what it passes over.
   - Lantern Moths (from day 14) fly in over the sea. Only the Beacon Lamp, the Storm Watchtower
     and later the Prism Tower can hit what flies. A Net Caster pulls it down to where everything can.
-  - Every night is different: fog, storms, crab runs, moths that put out lanterns, and a boss on the last night of each chapter.
+  - Every night is different: fog, storms, crab runs, moths that put out lanterns, and a boss on the last night of each chapter (every fourth night from day 84).
     If the boss reaches the lighthouse, the night is lost.
   - On nights 6, 10, 13, 15, 17 and 19 a creature with a name comes last of all. It is big and tough and drops sea glass.
   - Too easy or too hard? Menu, Settings, Nights: Gentle, Normal or Fierce.
   - Signal flare: press F, then click where it should land.
-  - Click a dark lantern to send the girl to relight it. Click a burning defence to send the Keeper to put it out.
+  - Click a dark lantern to send the girl to relight it. Click a burning defence, or one that is sealed shut, to send the Keeper.
   - You can still build and upgrade at night. Space changes the game speed.
 
 Saving:
@@ -125,6 +157,7 @@ Controls
   Space             night speed (x1, x2, x3)
   F                 aim a signal flare (night)
   B                 hold the lighthouse beam yourself (night, from the fourth lighthouse)
+  C                 call the serpent (night, once she is free)
   J                 journal
   On an island      WASD or click to walk, E to use things, hold Q or right mouse to raise the lantern
   Esc               menu

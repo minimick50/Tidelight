@@ -7,7 +7,7 @@ extends RefCounted
 const YARDS := {
 	"greenhouse": {"name": "The Glasshouse", "day": 82, "cost": {"brass": 1300, "glass": 14}, "at": Vector3(-12.8, 0, 19.6), "yaw": 14.0, "tall": 4.2,
 		"desc": "Marigolds, all the year round. One bunch can be cut every day: for the door, for the road, or for market.",
-		"ready": "The Glasshouse is moored. Click it, or press Flowers, to cut a bunch every day.",
+		"ready": "The Glasshouse is moored. Click it, or open Harbour, to cut a bunch every day.",
 		"card": "The snow has gone everywhere but one place. An old glasshouse on a barge has drifted in with its stove still warm, and Rook has got a line on it.\n\nMoor it (Buildings) and the girl can cut one bunch of marigolds every day. A wreath on the door gives more Light for the night. Garlands on the road lanterns help every defence beside one to reach further. Or they can be sold.",
 		"glow": [Vector3(0.0, 2.6, 1.2), 6.5, 3.0]},
 	"tackleshop": {"name": "The Tackle Shop", "day": 86, "cost": {"brass": 1000, "glass": 8}, "at": Vector3(12.8, 0, 11.0), "yaw": -12.0, "tall": 4.6,
@@ -22,7 +22,7 @@ const YARDS := {
 		"glow": [Vector3(-1.4, 2.8, 0.2), 5.0, 2.6]},
 	"lensworks": {"name": "The Lens Works", "day": 94, "cost": {"brass": 2000, "glass": 22}, "at": Vector3(25.4, 0, -12.6), "yaw": -14.0, "tall": 5.0,
 		"desc": "Grinds the crystal from the North into better lenses, three times over, for everything that burns.",
-		"ready": "The Lens Works is ready. Click it, or press Lens Works, to have the lenses ground.",
+		"ready": "The Lens Works is ready. Click it, or open Harbour, to have the lenses ground.",
 		"card": "The crystals on the northern ledge have been growing. The Keeper says there is enough there now to do the job properly, and he knows a woman who can: she ground the lens for Stormhead, forty years ago, and she never got to see it lit.\n\nBuild her a workshop (Buildings). She can grind the lenses three times over, and each time every Beacon Lamp, every Prism Tower and the lighthouse beam burn 8% hotter.",
 		"glow": [Vector3(0.4, 2.7, 1.2), 6.0, 3.0]},
 }
@@ -79,13 +79,60 @@ static func _raise(g: Game, k: String) -> void:
 # the buttons that go with them
 static func actions(g: Game) -> Array:
 	var out: Array = []
-	if G.moored("greenhouse"):
-		out.append({"text": "Flowers", "icon": "sun", "cb": open_glass.bind(g), "disabled": str(G.state.flower) != "", "tip": "The Glasshouse: one bunch of marigolds a day, for the door, the road or the market."})
-	if G.moored("divingrig") and G.explored("town"):
-		out.append({"text": "Dive", "icon": "tide", "cb": dive.bind(g), "disabled": bool(G.state.dived), "tip": "Down to the Drowned Town in Pell's new bell. Once a day, and the boat stays free."})
-	if G.moored("lensworks") and int(G.state.lenses) < GRINDS.size():
-		out.append({"text": "Lens Works", "icon": "glass", "cb": open_lens.bind(g), "tip": "Have the lenses ground: everything that burns, burns hotter."})
+	if not G.state.harbour.is_empty():
+		var n := waiting()
+		out.append({"text": "Harbour" + (" (%d)" % n if n > 0 else ""), "icon": "tide", "cb": open_harbour.bind(g), "tip": "What the buildings in the water can do for you today."})
 	return out
+
+# how many of them have something to offer that has not been taken today
+static func waiting() -> int:
+	return things(null).filter(func(t): return not t.off).size()
+
+static func things(g: Game) -> Array:
+	var out: Array = []
+	for k in ["greenhouse", "tackleshop", "divingrig", "lensworks"]:
+		if not G.moored(k):
+			continue
+		match k:
+			"greenhouse":
+				var cut_today := str(G.state.flower) != ""
+				out.append({"k": k, "off": cut_today, "do": "Flowers", "cb": open_glass.bind(g), "says": "Today's bunch is cut: %s." % str(FLOWERS[G.state.flower].name).to_lower() if cut_today else "One bunch of marigolds is in bloom."})
+			"tackleshop":
+				var left := int(G.state.casts)
+				out.append({"k": k, "off": left <= 0, "do": "Fish", "cb": g.open_fishing if g else Callable(), "says": "Nothing left to cast today." if left <= 0 else ("One cast left today." if left == 1 else "%d casts left today." % left)})
+			"divingrig":
+				var found := G.explored("town")
+				out.append({"k": k, "off": bool(G.state.dived) or not found, "do": "Dive", "cb": dive.bind(g), "says": "Pell wants the Drowned Town found by boat first." if not found else ("The bell has been down once today." if bool(G.state.dived) else "Down to the Drowned Town, and the boat stays free.")})
+			"lensworks":
+				var n := int(G.state.lenses)
+				var full := n >= GRINDS.size()
+				out.append({"k": k, "off": full or not G.can_afford(GRINDS[mini(n, GRINDS.size() - 1)]), "do": "Lenses", "cb": open_lens.bind(g),
+					"says": "That is as good as glass gets. Everything that burns, burns %d%% hotter." % roundi(G.LENS_K * n * 100.0) if full else "%d of %d grindings done. The next costs %d brass and %d sea glass." % [n, GRINDS.size(), GRINDS[n].brass, GRINDS[n].glass]})
+	return out
+
+static func open_harbour(g: Game) -> void:
+	if g.busy or g.dir.phase != "day" or g.hud.has_dialog():
+		return
+	var v := g.hud.dialog("The Harbour", 760)
+	for t in things(g):
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 16)
+		h.add_child(UI.sprite_rect(t.k, Vector2(112, 92)))
+		var c := VBoxContainer.new()
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		c.add_theme_constant_override("separation", 0)
+		c.add_child(UI.ink(YARDS[t.k].name, 22, "AlegreyaSans-Bold"))
+		c.add_child(UI.ink(t.says, 18))
+		h.add_child(c)
+		var go: Callable = t.cb
+		# the next page only opens once this one has gone
+		var b := UI.button(t.do, func(): g.hud.close(v); g.get_tree().process_frame.connect(go, CONNECT_ONE_SHOT), not t.off, 140)
+		b.disabled = t.off and t.k != "lensworks"
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(b)
+		v.add_child(h)
+	g.hud.button_row(v, [UI.button("Close", func(): g.hud.close(v))])
 
 # a click on one of them
 static func pick(g: Game, screen: Vector2) -> bool:

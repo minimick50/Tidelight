@@ -618,7 +618,7 @@ static func put_icon(page: Control, name: String, at: Vector2, s := 28.0, col :=
 
 # the head of a page: a title, a line in the Keeper's hand, and a flourish underneath
 static func put_title(page: Control, title: String, sub := "", fs := 34) -> float:
-	var y := put_text(page, title, Vector2(0, -4), TEXT.x, fs, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)})
+	var y := put_text(page, title, Vector2(0, -4), TEXT.x, maxi(one_line(title, "Cinzel", fs, TEXT.x - 4.0), 22), {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.30, 0.17, 0.06)})
 	if sub != "":
 		y = put_hand(page, sub, Vector2(0, y + 1), TEXT.x, 25.0, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
 	put_pic(page, art("flourish", 300.0), Rect2(TEXT.x * 0.5 - 150, y + 2, 300, 18), {"col": Color(BROWN, 0.8)})
@@ -1179,6 +1179,39 @@ const NOTE_LOOK := {
 	"stair_2": {"paper": "stone", "hand": "carved", "pic": "turnglass"},
 	"stair_3": {"paper": "log", "hand": "keeper"},
 	"stair_4": {"paper": "stone", "hand": "carved", "pic": "dousedlamp"},
+	"winter_1": {"paper": "log", "hand": "keeper"},
+	"winter_2": {"paper": "log", "hand": "keeper"},
+	"winter_3": {"paper": "log", "hand": "keeper", "pic": "dousedlamp"},
+	"winter_4": {"paper": "copy", "hand": "girl", "pic": "brand"},
+	"theatre_1": {"paper": "letter", "hand": "carved"},
+	"theatre_2": {"paper": "log", "hand": "emm"},
+	"theatre_3": {"paper": "letter", "hand": "emm", "pic": "lady"},
+	"theatre_4": {"paper": "copy", "hand": "girl", "pic": "brand"},
+	"mangrove_1": {"paper": "stone", "hand": "carved"},
+	"mangrove_2": {"paper": "log", "hand": "diary", "pic": "dousedlamp"},
+	"mangrove_3": {"paper": "damp", "hand": "emm", "pic": "bottle"},
+	"mangrove_4": {"paper": "copy", "hand": "girl", "pic": "plume"},
+	"bones_1": {"paper": "stone", "hand": "carved"},
+	"bones_2": {"paper": "log", "hand": "emm"},
+	"bones_3": {"paper": "letter", "hand": "emm"},
+	"bones_4": {"paper": "torn", "hand": "carved", "pic": "brand"},
+	"pear_1": {"paper": "letter", "hand": "emm", "pic": "bottle"},
+	"pear_2": {"paper": "letter", "hand": "girl"},
+	"pear_3": {"paper": "damp", "hand": "captain", "pic": "bottle"},
+	"pear_4": {"paper": "letter", "hand": "emm", "pic": "dousedlamp"},
+	"pear_5": {"paper": "letter", "hand": "keeper", "pic": "bottle"},
+	"moon_1": {"paper": "stone", "hand": "carved"},
+	"moon_2": {"paper": "log", "hand": "keeper"},
+	"moon_3": {"paper": "torn", "hand": "keeper", "pic": "dousedlamp"},
+	"moon_4": {"paper": "log", "hand": "keeper"},
+	"abbey_1": {"paper": "stone", "hand": "carved"},
+	"abbey_2": {"paper": "letter", "hand": "captain"},
+	"abbey_3": {"paper": "torn", "hand": "keeper", "pic": "plume"},
+	"abbey_4": {"paper": "copy", "hand": "girl", "pic": "townbell"},
+	"yard_1": {"paper": "copy", "hand": "girl"},
+	"yard_2": {"paper": "log", "hand": "captain"},
+	"yard_3": {"paper": "burnt", "hand": "captain", "pic": "dousedlamp"},
+	"yard_4": {"paper": "copy", "hand": "girl", "pic": "brand"},
 }
 
 # tint, ruled lines, how ragged each side is (left, top, right, bottom), burnt, damp, stone
@@ -1446,6 +1479,30 @@ const RELIC_PAGE := {
 	"keystone": {"does": "The lamp holds 5 more Light.",
 		"from": "From the first lamp room there ever was, at the top of the Keepers' Stair.",
 		"hint": "At the top of the Keepers' Stair. Both of the great crystals have to be awake, and the light has to be sent to them."},
+	"flags": {"does": "Every defence reaches a twentieth further.",
+		"from": "From the locker behind the Winter Station. The yellow one has been answered.",
+		"hint": "At the Winter Station, in a locker that has frozen shut. It wants every lamp there lit before it will think about it."},
+	"pearl": {"does": "Creatures and raiders pay 8% more brass.",
+		"from": "From the prompter's box at the Pearl Theatre.",
+		"hint": "At the Pearl Theatre, in the little box under the stage where the words are kept. It opens when the house lights are up."},
+	"spyglass": {"does": "Storm Watchtowers reach 12% further.",
+		"from": "From under a heron's egg, at the Lookout. We asked first.",
+		"hint": "At the Lookout, under an egg. The heron will not get up for a stranger in the dark."},
+	"songbone": {"does": "Whatever the lighthouse beam is on takes 8% more damage from everything.",
+		"from": "From the case in the Whale House, once the other three were back in it.",
+		"hint": "At the Whale House, in a case with three gaps in it. The three small bones are somewhere about the island."},
+	"goldpear": {"does": "Raising a defence a level costs 6% less brass.",
+		"from": "From the shelf in the cave under the Pear Tree. There is a bite out of it.",
+		"hint": "Under the Pear Tree, in the cave with somebody breathing in it. It feels better about visitors when there are lamps lit."},
+	"moonbook": {"does": "Two Light come back at every midnight.",
+		"from": "From the library under the Moon Well. It took both of them to carry it.",
+		"hint": "Under the Moon Well there is a library. Light the four moons round the rim and see what the water does."},
+	"roseglass": {"does": "Prism Towers burn 15% hotter.",
+		"from": "From the stone chest under the round window. They were the spares.",
+		"hint": "At the Abbey, under the window. Four lamps, and four coloured stars on the lid."},
+	"magnet": {"does": "Anchor Mortars and Net Casters are ready a tenth sooner.",
+		"from": "From the strongbox in Finch's yard. It has not let go of the seal since.",
+		"hint": "At the Salvage Yard, in a strongbox marked AFTER DARK. All the lamps, or not at all."},
 	"lens": {"does": "The lighthouse beam hits half as hard again and reaches 3 metres further.",
 		"from": "From the top of the Drowned Light, wrapped in oilcloth.",
 		"hint": "At the top of the Drowned Light. The door is stuck and the stairs are dark, so light the three lanterns on the path first."},
@@ -1457,7 +1514,25 @@ func _relics() -> Array:
 		out.append(_relic_page.bind(["mirror", "signals"] + (["windrose"] if Levels.relics_known().size() > 7 else []), false))
 	if Levels.relics_known().size() > 7:
 		out.append(_relic_page.bind(["firstlamp"] + (["tongue", "keystone"] if Levels.relics_known().size() > 9 else []), false))
+	var late: Array = Levels.relics_known().filter(func(r): return r in ["flags", "pearl", "spyglass", "songbone", "goldpear", "moonbook", "roseglass", "magnet"])
+	for i in range(0, late.size(), 3):
+		out.append(_relic_page.bind(late.slice(i, i + 3), false))
+	if not G.state.get("gifts", {}).is_empty():
+		out.append(_post_page)
 	return out
+
+# the presents of the Long Watch, and how many of each
+func _post_page(page: Control) -> void:
+	var y := put_title(page, "In the Post", "People do not forget. It turns out they were only shy.") + 6.0
+	var got: Array = LongWatch.GIFTS.keys().filter(func(k): return LongWatch.have(k) > 0)
+	var step := minf(62.0, (TEXT.y - y) / got.size())
+	for k in got:
+		var q: Dictionary = LongWatch.GIFTS[k]
+		put_beast(page, str(q.pic), Rect2(6, y, 74, step - 8.0), "clean")
+		put_text(page, str(q.name), Vector2(96, y), TEXT.x - 170, one_line(str(q.name), "Cinzel", 20, TEXT.x - 176.0), {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)})
+		put_text(page, str(q.desc), Vector2(96, y + 24), TEXT.x - 170, one_line(str(q.desc), "Alegreya", 17, TEXT.x - 176.0), {"col": BROWN})
+		put_text(page, "x%d" % LongWatch.have(k), Vector2(TEXT.x - 64, y + 6), 60, 28, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.30, 0.17, 0.06)})
+		y += step
 
 func _relic_page(page: Control, ids: Array, head: bool) -> void:
 	var y := 0.0
@@ -1483,9 +1558,9 @@ func _put_relic(page: Control, id: String, y: float) -> void:
 	var pic := "r_" + id if ART.has("r_" + id) else "relics"
 	put_wash(page, Rect2(-6, y - 6, 184, 192), Color(0.42, 0.63, 0.60, 0.55) if own else Color(0.45, 0.38, 0.30, 0.34), 1.0 + float(absi(id.hash()) % 40))
 	if own:
-		put_pic(page, art(pic, 150.0), Rect2(12, y + 14, 150, 150))
+		put_pic(page, art(pic, 150.0) if id != "lens" else Art.sprite("lenslamp"), Rect2(12, y + 14, 150, 150))
 	else:
-		put_pic(page, art(pic, 150.0), Rect2(12, y + 14, 150, 150), {"mat": _mat("shape", SHAPE), "col": Color(0.24, 0.16, 0.10, 0.62)})
+		put_pic(page, art(pic, 150.0) if id != "lens" else Art.sprite("lenslamp"), Rect2(12, y + 14, 150, 150), {"mat": _mat("shape", SHAPE), "col": Color(0.24, 0.16, 0.10, 0.62)})
 		put_text(page, "?", Vector2(12, y + 46), 150, 64, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.93, 0.87, 0.74, 0.92)})
 	var x := 194.0
 	var w := TEXT.x - x
@@ -1506,13 +1581,15 @@ func _pets() -> Array:
 	if rest.size() <= 3:
 		out.append(_pet_page.bind(rest, "", pool))
 		return out
-	# an even number of pages, so that none is left empty
+	# as many pages as leave none empty at the end
+	var deep := ceili(pool.size() / 5.0)
 	var n := ceili(rest.size() / 6.0)
-	n += n % 2
+	n += (1 + n + deep) % 2
 	var per := ceili(rest.size() / float(n))
 	for i in range(0, rest.size(), per):
 		out.append(_pet_page.bind(rest.slice(i, i + per), "", []))
-	out.append(_pet_page.bind([], "", pool))
+	for i in deep:
+		out.append(_pet_page.bind([], "", pool.slice(i * 5, i * 5 + 5)))
 	return out
 
 func _pet_page(page: Control, ids: Array, title: String, pool: Array) -> void:
@@ -1531,7 +1608,7 @@ func _pet_page(page: Control, ids: Array, title: String, pool: Array) -> void:
 		y += 22.0
 		for id in pool:
 			_put_pet(page, id, y)
-			y += minf(110.0, (TEXT.y - 62.0) / pool.size())
+			y += minf(126.0, (TEXT.y - 62.0) / pool.size())
 
 func _put_pet(page: Control, id: String, y: float) -> void:
 	var p: Dictionary = G.PETS[id]
@@ -1543,7 +1620,7 @@ func _put_pet(page: Control, id: String, y: float) -> void:
 	var w := TEXT.x - x
 	if own:
 		var yy := put_text(page, str(p.name), Vector2(x, y + 4), w, 23, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) + 2.0
-		put_text(page, str(p.desc), Vector2(x, yy), w, 20)
+		put_text(page, str(p.desc), Vector2(x, yy), w, 20 if str(p.desc).length() < 92 else 18)
 	else:
 		put_text(page, "?", Vector2(16, y + 18), 106, 48, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.95, 0.90, 0.78, 0.92)})
 		var yy := put_text(page, "Not met yet", Vector2(x, y + 8), w, 21, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 2.0
@@ -1649,6 +1726,93 @@ const BEASTS := {
 	"firstkeeper": {"pic": "firstkeeper_main", "says": "He was a keeper. He only wants to know which light is his.",
 		"does": "Comes up out of the deep in the last wave of day 80. His fist knocks out every defence within eight metres. When he lifts his lamp the lanterns go out and the bell rings. Three crusts of dark crystal turn light away, until they break.",
 		"works": {"harpoon": ["good", "Loses a fifth"], "bell": ["poor", "Hurts him, no stun"], "lamp": ["poor", "Better with each crust off"], "watch": ["poor", "Half, less a fifth"], "mortar": ["good", "Too big to miss"], "net": ["none", "Only slows him"], "prism": ["poor", "Better with each crust off"], "wave": ["poor", "Does not budge"], "beam": ["poor", "Better with each crust off"], "flare": ["poor", "Burns him, no stun"]}},
+	"sealserpent": {"pic": "sealserpent_main", "says": "It breathed on my tea. From the beach.",
+		"does": "Swims in under the water, where a bell or a lamp will not wait for it but a harpoon must. On land it stops beside a defence and breathes on it, and that defence is frozen for nearly four seconds. Anything that burns hurts it almost half as much again.",
+		"works": {"harpoon": ["poor", "Loses a fifth"], "bell": ["good", "Stops the breath"], "lamp": ["good", "Hurts it more"], "watch": ["poor", "Half, less a fifth"], "mortar": ["poor", "Loses a fifth"], "net": ["good", "Holds it"], "prism": ["good", "Hurts it more"], "wave": ["good", "Sends it back out"], "beam": ["good", "Hurts it more"], "flare": ["good", "Hurts it more"]}},
+	"spikemine": {"pic": "spikemine_main", "says": "They were ours. Everybody has forgotten who from.",
+		"does": "Drifts in by sea and rolls up the road. Beside a defence it lights its fuse, bursts, and throws spikes at the three nearest: four seconds each, and nothing they can do about it. Hit from far off it bursts all the same, among whoever it came with.",
+		"works": {"harpoon": ["good", "Do it from far off"], "bell": ["good", "Holds it in the crowd"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less a third"], "mortar": ["good", "Sets off the lot"], "net": ["good", "Holds it in the crowd"], "prism": ["good", "Halves the armour"], "wave": ["good", "Takes it elsewhere"], "beam": ["good", "Burns through armour"], "flare": ["good", "Burns and stuns it"]}},
+	"jestercrab": {"pic": "jestercrab_main", "says": "I laughed. I am not proud of it.",
+		"does": "Sees one thing coming and hops out of its way: a bolt, a shell, an anchor. It cannot do it twice in two seconds, and it cannot hop a thing that is everywhere, like a bell, or that never stops, like a lamp.",
+		"works": {"harpoon": ["poor", "Hops the first"], "bell": ["good", "Cannot hop a bell"], "lamp": ["good", "Cannot hop a lamp"], "watch": ["poor", "Hops the first"], "mortar": ["poor", "Hops the first"], "net": ["good", "Holds it"], "prism": ["good", "Cannot hop it"], "wave": ["good", "Sends it back"], "beam": ["good", "Cannot hop it"], "flare": ["good", "Burns and stuns it"]}},
+	"pursebeast": {"pic": "pursebeast_main", "says": "It has had my mantelpiece. Not the things on it. The mantelpiece.",
+		"does": "Anything that falls within six metres of it falls into it, brass and all. Stop it and it gives back every penny and a good deal over. If it gets to the door it takes sixty of yours with it. Slow, heavy and plated in small change.",
+		"works": {"harpoon": ["poor", "Loses a third"], "bell": ["good", "Stuns it"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less a third"], "mortar": ["poor", "Loses a third"], "net": ["good", "Holds it"], "prism": ["good", "Halves the armour"], "wave": ["good", "Sends it back"], "beam": ["good", "Burns through armour"], "flare": ["poor", "Loses a third"]}},
+	"pipecroc": {"pic": "pipecroc_main", "says": "Bertram fed it. That is what started this.",
+		"does": "Every nine seconds it stops, and plays, and everything within seven metres hurries for five. Catch it while it is playing with a bell or a wave and it loses its place, and the tune with it.",
+		"works": {"harpoon": ["poor", "Loses a quarter"], "bell": ["good", "Stops the tune"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less a quarter"], "mortar": ["poor", "Loses a quarter"], "net": ["good", "Holds it"], "prism": ["good", "Halves the armour"], "wave": ["good", "Stops the tune"], "beam": ["good", "Burns through armour"], "flare": ["good", "Burns and stuns it"]}},
+	"kingfisher": {"pic": "kingfisher_main", "says": "Rook wants the key. She has been told no.",
+		"does": "As quick as anything we have seen, and it dives at defences: two and a half seconds each. It has three dives in it. Then it has run down, and it flutters along slowly at the height of a chair, where everything can reach it.",
+		"works": {"harpoon": ["poor", "Once it runs down"], "bell": ["poor", "Once it runs down"], "lamp": ["good", "Burns it"], "watch": ["good", "Aims at flyers first"], "mortar": ["poor", "Once it runs down"], "net": ["good", "Down, and held"], "prism": ["good", "Several at once"], "wave": ["none", "Flies over it"], "beam": ["good", "Burns it"], "flare": ["poor", "Burns it, no stun"]}},
+	"bellowfish": {"pic": "bellowfish_main", "says": "It is not even alive. It just has not noticed.",
+		"does": "Follows a road from above, wheezing. Every few seconds it blows out a lantern. Anything we throw that lands near it, an anchor or a net, is blown aside. What flies straight, or burns, is not.",
+		"works": {"harpoon": ["none", "Not unless netted"], "bell": ["none", "Not unless netted"], "lamp": ["good", "Burns it"], "watch": ["good", "Straight at it"], "mortar": ["none", "Blown aside"], "net": ["poor", "Often blown aside"], "prism": ["good", "Burns it"], "wave": ["none", "Flies over it"], "beam": ["good", "Burns it"], "flare": ["poor", "Burns it, no stun"]}},
+	"treelobster": {"pic": "treelobster_main", "says": "There is a pear tree in Kent that looks just like that.",
+		"does": "Very slow and very hard to stop, with four storms in bottles hung in its tree. As it is beaten the bottles break, one after another, and each time lightning comes down on whatever defence is within seven metres. So beat it where there is nothing within seven metres.",
+		"works": {"harpoon": ["poor", "Loses a third"], "bell": ["good", "Stuns it"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less a third"], "mortar": ["good", "From a long way off"], "net": ["poor", "Slow already"], "prism": ["good", "Halves the armour"], "wave": ["poor", "Goes half as far"], "beam": ["good", "Burns through armour"], "flare": ["poor", "Loses a third"]}},
+	"drillmole": {"pic": "drillmole_main", "says": "I heard it under the kitchen. I put the kettle on for something to do.",
+		"does": "Goes along the road a little way, and then under it. Nothing can aim at it there. Where it comes up, every defence within three metres is knocked over. A bell or a flare brings it up early and in a temper.",
+		"works": {"harpoon": ["poor", "When it is up"], "bell": ["good", "Brings it up"], "lamp": ["poor", "When it is up"], "watch": ["poor", "When it is up"], "mortar": ["poor", "When it is up"], "net": ["poor", "When it is up"], "prism": ["poor", "When it is up"], "wave": ["good", "Reaches underneath"], "beam": ["good", "Burns through armour"], "flare": ["good", "Brings it up"]}},
+	"waxseal": {"pic": "waxseal_main", "says": "It is only doing its job. I just wish somebody would give it another one.",
+		"does": "Stops beside a defence and stamps it, and the defence is sealed shut for fourteen seconds. It has three stamps in it. Click a sealed defence and I will come with the hammer.",
+		"works": {"harpoon": ["poor", "Loses a third"], "bell": ["good", "Spoils the stamp"], "lamp": ["good", "Burns through armour"], "watch": ["poor", "Half, less a third"], "mortar": ["poor", "Loses a third"], "net": ["good", "Holds it"], "prism": ["good", "Halves the armour"], "wave": ["good", "Sends it back"], "beam": ["good", "Burns through armour"], "flare": ["good", "Burns and stuns it"]}},
+	"whale": {"pic": "whale_main", "says": "I knew her when she had a calf.",
+		"does": "Comes up the Swell in the last wave of day 84 and beats on the rock, three Light at a time. When she sings, the nearest three defences freeze. She has three great blocks of ice on her back and they turn two thirds of any light. Iron breaks them. She was not stopped. She was let go.",
+		"works": {"harpoon": ["good", "Breaks the ice"], "bell": ["poor", "Hurts her, no stun"], "lamp": ["poor", "Once the ice is off"], "watch": ["good", "Breaks the ice"], "mortar": ["good", "Breaks the ice"], "net": ["none", "Not for a whale"], "prism": ["poor", "Once the ice is off"], "wave": ["good", "Breaks the ice"], "beam": ["poor", "Once the ice is off"], "flare": ["poor", "Burns her, no stun"]}},
+	"puppeteer": {"pic": "puppeteer_main", "says": "Mr Pym. He still owes Pell a shilling.",
+		"does": "Walks in by the West Causeway in the last wave of day 88. Three times he stops and lets his crabs down, and while even one of them is dancing nothing touches him at all. Take the crabs. Then take your bow.",
+		"works": {"harpoon": ["good", "For him"], "bell": ["good", "For the crabs"], "lamp": ["good", "For the crabs, then him"], "watch": ["poor", "Half damage"], "mortar": ["good", "For him"], "net": ["good", "For the crabs"], "prism": ["good", "Several at once"], "wave": ["good", "For the crabs"], "beam": ["good", "For him"], "flare": ["good", "For the crabs"]}},
+	"walkingtree": {"pic": "walkingtree_main", "says": "Older than the lighthouse. Older than the rock, I sometimes think.",
+		"does": "Comes down the North Road in the last wave of day 92. Nothing slows it and nothing stuns it. Its boat knocks out everything within eight metres. It will not step over a net, and waits in front of one. When it is half beaten the heron leaves, and then it walks faster.",
+		"works": {"harpoon": ["poor", "Loses a quarter"], "bell": ["none", "Does not hear it"], "lamp": ["good", "Burns through bark"], "watch": ["poor", "Half, less a quarter"], "mortar": ["good", "Too big to miss"], "net": ["good", "Makes it wait"], "prism": ["good", "Halves the bark"], "wave": ["poor", "Does not budge"], "beam": ["good", "Burns through bark"], "flare": ["poor", "Burns it, no stun"]}},
+	"organfish": {"pic": "organfish_main", "says": "Miss Quill would like the third pipe back.",
+		"does": "Comes up the Landing in the last wave of day 96. While it plays, three aimed shots in four go wide, at anything at all. Then it has to breathe, for more than four seconds, and while it does everything hurts it more than half as much again.",
+		"works": {"harpoon": ["poor", "Between tunes"], "bell": ["good", "Out of tune with it"], "lamp": ["good", "Does not mind music"], "watch": ["poor", "Between tunes"], "mortar": ["poor", "Between tunes"], "net": ["none", "Only slows it"], "prism": ["good", "Does not mind music"], "wave": ["poor", "Does not budge"], "beam": ["good", "Save it for a breath"], "flare": ["good", "Save it for a breath"]}},
+	"serpent": {"pic": "serpent_main", "says": "She brought me home. That is all I am going to put.",
+		"does": "In the last wave of day 100 she rose on the west side, and then on the east, and put our lanterns out, and wept. The net came off in three pieces. She is not in this list because she was an enemy. She is in it because I want there to be a page about her.",
+		"works": {"harpoon": ["good", "Breaks the net"], "bell": ["poor", "Hurts her, no stun"], "lamp": ["good", "Burns the net"], "watch": ["good", "Breaks the net"], "mortar": ["good", "Breaks the net"], "net": ["none", "She has had enough of nets"], "prism": ["good", "Burns the net"], "wave": ["poor", "Does not budge"], "beam": ["good", "She turned to look"], "flare": ["good", "Burns the net"]}},
+	"inkwell": {"pic": "inkwell_main", "says": "Its handwriting is better than mine.",
+		"does": "Stands off seven metres from a defence and spits on its sights. For nine seconds that defence reaches not much more than half as far. A Tide Engine washes the ink off anything beside it.",
+		"works": {"harpoon": ["good", "Hits nearly in full"], "bell": ["good", "Spoils its aim"], "lamp": ["good", "Burns and slows it"], "watch": ["poor", "Half damage"], "mortar": ["good", "Hits nearly in full"], "net": ["good", "Holds it"], "prism": ["good", "Burns it"], "wave": ["good", "Washes the ink off"], "beam": ["good", "Burns it"], "flare": ["good", "Burns and stuns it"]}},
+	"lacemoth": {"pic": "lacemoth_main", "says": "I asked it, very politely, for a pair of curtains.",
+		"does": "Finds two friends at a time and wraps them. The lace is worth a quarter of their health again, and has to come off first. Fire goes through it four times as fast as iron does.",
+		"works": {"harpoon": ["none", "Not unless netted"], "bell": ["none", "Not unless netted"], "lamp": ["good", "Burns lace and moth"], "watch": ["good", "Aims at flyers first"], "mortar": ["none", "Cannot reach it"], "net": ["good", "Pulls it to the ground"], "prism": ["good", "Burns lace and moth"], "wave": ["none", "Flies over it"], "beam": ["good", "Burns lace and moth"], "flare": ["good", "Burns off the lace"]}},
+	"wickrat": {"pic": "wickrat_main", "says": "It left me a receipt. I have had it framed.",
+		"does": "Runs. Every road lantern it passes, it stops for half a second and has the wick out, up to five of them. Stop it and they all light again at once. If it gets to the door they stay dark until somebody goes round.",
+		"works": {"harpoon": ["good", "If it gets the time"], "bell": ["good", "Stops it dead"], "lamp": ["good", "Burns and slows it"], "watch": ["poor", "Half damage"], "mortar": ["poor", "Often lands behind"], "net": ["good", "Made for it"], "prism": ["good", "Cannot be outrun"], "wave": ["good", "All that way again"], "beam": ["good", "Burns it"], "flare": ["good", "Burns and stuns it"]}},
+	"brollybat": {"pic": "brollybat_main", "says": "I left mine on a train in 1904. I have often wondered.",
+		"does": "Three seconds up, two seconds down. While the umbrella is up, four fifths of anything we shoot runs off it. Light does not run off an umbrella, and nor does a flare.",
+		"works": {"harpoon": ["none", "Not unless netted"], "bell": ["none", "Not unless netted"], "lamp": ["good", "Up or down"], "watch": ["poor", "While it is down"], "mortar": ["none", "Cannot reach it"], "net": ["good", "Pulls it to the ground"], "prism": ["good", "Up or down"], "wave": ["none", "Flies over it"], "beam": ["good", "Up or down"], "flare": ["good", "Up or down"]}},
+	"whistlebird": {"pic": "whistlebird_main", "says": "It does the one my father used to call the dog with.",
+		"does": "Small, and it does no harm by itself. But when it whistles everything on the island runs for nearly three seconds, and it whistles every eight. Bring it down before you look at anything else.",
+		"works": {"harpoon": ["none", "Not unless netted"], "bell": ["none", "Not unless netted"], "lamp": ["good", "Burns and slows it"], "watch": ["good", "Aims at flyers first"], "mortar": ["none", "Cannot reach it"], "net": ["good", "Pulls it to the ground"], "prism": ["good", "Burns it"], "wave": ["none", "Flies over it"], "beam": ["good", "Burns it"], "flare": ["good", "Burns it"]}},
+	"cloudram": {"pic": "cloudram_main", "says": "I do not mind sheep. I mind that one.",
+		"does": "Hit it with anything that is wound, sprung or roped and the shock comes back up the line: that defence is stunned for nearly two seconds. Lamps and flares are on no line. Lightning makes it stronger.",
+		"works": {"harpoon": ["poor", "Shocks you"], "bell": ["poor", "Shocks you"], "lamp": ["good", "No shock"], "watch": ["poor", "Shocks you"], "mortar": ["poor", "Shocks you"], "net": ["poor", "Shocks you"], "prism": ["good", "No shock"], "wave": ["poor", "Shocks you"], "beam": ["good", "No shock"], "flare": ["good", "No shock"]}},
+	"cook": {"pic": "cook_main", "says": "I would have him in my kitchen. On a lead.",
+		"does": "Runs, with the stove on his back, and ladles fire on to every defence he passes, as many as there are. Never stops for anything. Put out what you can and stop him with a net.",
+		"works": {"harpoon": ["good", "If it gets the time"], "bell": ["good", "Stops him dead"], "lamp": ["good", "Burns and slows him"], "watch": ["poor", "Half damage"], "mortar": ["poor", "Often lands behind"], "net": ["good", "Made for him"], "prism": ["good", "Cannot be outrun"], "wave": ["good", "And puts his fires out"], "beam": ["good", "Burns him"], "flare": ["good", "Burns and stuns him"]}},
+	"raiddiver": {"pic": "raiddiver_main", "says": "Pell taught half of them. It has hurt him.",
+		"does": "Walks in along the bottom, where only a bell can find him. On the beach he gets a hook round the nearest defence and hauls on it for nine seconds, and it is no use to anybody while he does. Then he looks for another. A bell shakes him off.",
+		"works": {"harpoon": ["poor", "Loses a fifth"], "bell": ["good", "Shakes him off"], "lamp": ["good", "Burns through copper"], "watch": ["poor", "Half, less a fifth"], "mortar": ["good", "While he is hauling"], "net": ["good", "Holds him"], "prism": ["good", "Halves the armour"], "wave": ["good", "Shakes him off"], "beam": ["good", "Burns through copper"], "flare": ["good", "Finds him, stuns him"]}},
+	"moonammonite": {"pic": "moonammonite_main", "says": "It has kept time in that bay since there was any.",
+		"does": "Comes over the golden tree in the last wave of day 104. While any of its four moons is lit it can turn the tide when it likes, and the low defences near it are flooded. Each moon takes a ninth off whatever hits it. They go out as it is beaten, one by one.",
+		"works": {"harpoon": ["poor", "Better with each moon"], "bell": ["poor", "Hurts it, no stun"], "lamp": ["good", "Burns through shell"], "watch": ["poor", "Half, and less"], "mortar": ["good", "Too big to miss"], "net": ["none", "Only slows it"], "prism": ["good", "Halves the shell"], "wave": ["poor", "Does not budge"], "beam": ["good", "Burns through shell"], "flare": ["poor", "Burns it, no stun"]}},
+	"galebird": {"pic": "galebird_main", "says": "All those years I blamed the weather.",
+		"does": "Flies in along the Gale Road in the last wave of day 108. When its fans turn, four defences are blown about and two lanterns go out. Ring a bell where it can hear and it drops, for six seconds, to where everything can reach it, and cannot blow at all.",
+		"works": {"harpoon": ["poor", "Once it is low"], "bell": ["good", "It cannot bear it"], "lamp": ["good", "All the way in"], "watch": ["good", "All the way in"], "mortar": ["poor", "Once it is low"], "net": ["none", "Only slows it"], "prism": ["good", "All the way in"], "wave": ["poor", "Does not budge"], "beam": ["good", "All the way in"], "flare": ["poor", "Burns it, no stun"]}},
+	"lionship": {"pic": "lionship_main", "says": "A ship should be wet on one side.",
+		"does": "Floats in over the Skerries in the last wave of day 112, out of reach of everything that cannot look up. It drops anchor in the air, if you please, and opens fire. When the bag bursts she comes straight down in the channel.",
+		"works": {"harpoon": ["none", "Cannot reach it"], "bell": ["none", "Cannot reach it"], "lamp": ["good", "Burns the bag"], "watch": ["good", "Made for it"], "mortar": ["none", "Cannot reach it"], "net": ["none", "Only slows it"], "prism": ["good", "Burns the bag"], "wave": ["none", "Flies over it"], "beam": ["good", "If you can reach"], "flare": ["poor", "Burns it"]}},
+	"liondeck": {"pic": "liondeck_main", "says": "She stood on the front of it, still pointing, up to her knees.",
+		"does": "What is left of the Lion once the balloon has gone: all her guns, run right out, and boats over the side. But she is a ship like any other now, and anchors were made for ships.",
+		"works": {"harpoon": ["poor", "Loses a quarter"], "bell": ["poor", "Hurts it, no more"], "lamp": ["good", "Burns through the oak"], "watch": ["poor", "Half, less a quarter"], "mortar": ["good", "Double damage"], "net": ["none", "Not for ships"], "prism": ["good", "Halves the oak"], "wave": ["poor", "Rocks her, no more"], "beam": ["good", "If you can reach"], "flare": ["good", "Fire on canvas"]}},
+	"steamer": {"pic": "steamer_main", "says": "I got my kettle back. It has a dent in it. I like it better.",
+		"does": "Comes up the Landing in the last wave of day 116. The magnet lifts a defence off its feet for five seconds, and then lets go of everything at once: scrap on two defences, and every other time on the lighthouse. Iron shot sticks to it. But for six seconds after a drop, every man aboard is looking up.",
+		"works": {"harpoon": ["poor", "Sticks to the magnet"], "bell": ["good", "It is not iron"], "lamp": ["good", "It is not iron"], "watch": ["poor", "Half, less a quarter"], "mortar": ["poor", "Sticks to the magnet"], "net": ["none", "Sticks to the magnet"], "prism": ["good", "It is not iron"], "wave": ["poor", "Rocks her, no more"], "beam": ["good", "It is not iron"], "flare": ["good", "Just after a drop"]}},
+	"falselight": {"pic": "falselight_main", "says": "There was nobody in it.",
+		"does": "In the last wave of day 120. First its lamp, that drinks light: only iron will take that off. Then the tower, and nothing but light gets into the cracks. Then the shell. And then there is only a crab, and it has never seen a flame move before.",
+		"works": {"harpoon": ["good", "For the lamp"], "bell": ["good", "For the lamp"], "lamp": ["good", "For the tower"], "watch": ["good", "For the lamp"], "mortar": ["good", "Too big to miss"], "net": ["none", "Only slows it"], "prism": ["good", "For the tower"], "wave": ["poor", "Does not budge"], "beam": ["good", "For the tower"], "flare": ["poor", "Burns it, no stun"]}},
 }
 # what the Prism Tower does to the creatures that were here before it
 const PRISM := {"crab": ["good", "Several at once"], "urchin": ["good", "Rolling or not"], "bellcrab": ["good", "Halves the armour"], "moth": ["good", "Several at once"], "boss": ["good", "Halves the armour"],
@@ -1678,7 +1842,7 @@ func _creatures() -> Array:
 	for ch in range(2, now + 1):
 		var these: Array = kinds.filter(func(k): return kind_chapter(k) == ch)
 		for i in range(0, these.size(), 5):
-			out.append(_beast_list.bind(these.slice(i, i + 5), ch * 2 - 3 + mini(i, 1)))
+			out.append(_beast_list.bind(these.slice(i, i + 5), ch * 2 - 3 + mini(i, 1) if ch < 5 else 7 + (ch - 5) * 3 + i / 5))
 	for k in kinds:
 		out.append(_beast_page.bind(k))
 	for ch in range(1, now + 1):
@@ -1690,15 +1854,16 @@ func _creatures() -> Array:
 
 # the chapter in which a creature, or a raider, first comes
 static func kind_chapter(k: String) -> int:
-	return {"raider": 2, "flagship": 2, "captain": 2, "hollow": 3, "splinter": 4, "firstkeeper": 4}.get(k, G.chapter(int(G.ENEMY_UNLOCK.get(k, 1))))
+	return {"raider": 2, "flagship": 2, "captain": 2, "hollow": 3, "splinter": 4, "firstkeeper": 4, "whale": 5, "puppeteer": 5, "walkingtree": 5, "organfish": 5, "serpent": 5,
+		"moonammonite": 6, "galebird": 6, "lionship": 6, "liondeck": 6, "steamer": 6, "falselight": 6}.get(k, G.chapter(int(G.ENEMY_UNLOCK.get(k, 1))))
 
 static func _look(k: String) -> String:
 	return "clean" if G.ENEMIES[k].has("human") else "corrupt"
 
 # the creatures the Keeper knows by name, and which of them have been sent home
 func _names_page(page: Control, chapter: int, days: Array, more: bool) -> void:
-	var y := put_title(page, ["Creatures with Names", "More of Them", "And Still More", "From Under the Water"][chapter - 1] if not more else "And Their Neighbours",
-		["The Keeper has met them before.", "The Keeper wishes he had not.", "The Keeper has stopped being surprised.", "Pell knew most of them by sight."][chapter - 1] if not more else "The Keeper would rather have written.") + 2.0
+	var y := put_title(page, ["Creatures with Names", "More of Them", "And Still More", "From Under the Water", "From All Four Quarters", "On Their Way West"][chapter - 1] if not more else "And Their Neighbours",
+		["The Keeper has met them before.", "The Keeper wishes he had not.", "The Keeper has stopped being surprised.", "Pell knew most of them by sight.", "Everybody here knew one of these.", "None of them could say where they were going."][chapter - 1] if not more else "The Keeper would rather have written.") + 2.0
 	var step := minf(84.0, (TEXT.y - y) / maxi(days.size(), 1))
 	var tall := minf(step - 1.0, 78.0)
 	var got: Array = G.state.get("named", [])
@@ -1723,7 +1888,9 @@ func _beast_list(page: Control, kinds: Array, which: int) -> void:
 	var first := which == 0
 	var head: Array = [["Creatures", "What the dark tide sends up the beach."], ["Sails and Shells", "What came with the burning sails."], ["The Big Ones", "Hard to stop, and harder to forget."],
 		["On the West Wind", "What the weather brought."], ["Out of the Deep", "Things that should have stayed there."],
-		["From the Town", "It used to be a nice town."], ["What Walks Behind", "The tall, the patient and the sorry."]][which]
+		["From the Town", "It used to be a nice town."], ["What Walks Behind", "The tall, the patient and the sorry."],
+		["Off the Ice and the Stage", "Some of them were only acting."], ["Out of the Mud", "And the bones, and the ground."], ["Somebody's Friends", "Not one of these is to be spoken ill of."],
+		["After Dark", "Things that like a lamp too much."], ["Weather, and Thieves", "It is getting hard to tell them apart."], ["Going West", "And what was waiting there."]][which]
 	var y := put_title(page, head[0], head[1]) + 4.0
 	var all := int(G.state.get("kills", 0))
 	var known := 0
@@ -1738,10 +1905,12 @@ func _beast_list(page: Control, kinds: Array, which: int) -> void:
 			put_text(page, str(sent_back(k)), Vector2(TEXT.x - 120, y + 2), 108, 36, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.30, 0.17, 0.06)})
 			put_text(page, "sent back", Vector2(TEXT.x - 120, y + 46), 108, 18, {"align": HORIZONTAL_ALIGNMENT_RIGHT, "col": BROWN})
 			if G.ENEMIES[k].fly:
-				put_text(page, "Flies. Takes %d Light at the door" % int(G.ENEMIES[k].dmg) if not k in Enemy.BOSSES else "Flies. Puts out the light", Vector2(136, y + 42), 270, 19, {"col": BROWN})
+				put_text(page, "Flies. Takes %d Light at the door" % int(G.ENEMIES[k].dmg) if not k in Enemy.BOSSES else ("Flies. Puts out the light" if k != "lionship" else "Fires from over the channel"), Vector2(136, y + 42), 270, 19, {"col": BROWN})
 			else:
 				var harm := "Takes %d Light if it gets to the door" % int(G.ENEMIES[k].dmg)
-				if G.ENEMIES[k].has("ship"):
+				if k in ["whale", "serpent", "steamer"]:
+					harm = "Beats on the rock" if k != "steamer" else "Drops scrap on the lighthouse"
+				elif G.ENEMIES[k].has("ship"):
 					harm = "Puts raiders ashore" if k == "rowboat" else "Fires from the channel"
 				elif k in Enemy.BOSSES:
 					harm = "Puts out the light at the door"
@@ -1849,15 +2018,24 @@ const BEARINGS_4 := {"stormhead": Vector2(0.125, 0.090), "stair": Vector2(0.375,
 	"town": Vector2(0.375, 0.335), "kites": Vector2(0.625, 0.335), "wreck": Vector2(0.875, 0.335), "heron": Vector2(0.625, 0.580), "reef": Vector2(0.875, 0.580),
 	"gulls": Vector2(0.625, 0.825), "cove": Vector2(0.875, 0.825)}
 
+# and smaller again, for everything out past the edge of the old charts
+const BEARINGS_5 := {"winter": Vector2(0.100, 0.075), "stormhead": Vector2(0.300, 0.075), "stair": Vector2(0.500, 0.075), "drowned": Vector2(0.700, 0.075), "garden": Vector2(0.900, 0.075),
+	"theatre": Vector2(0.100, 0.270), "town": Vector2(0.300, 0.270), "bones": Vector2(0.500, 0.270), "kites": Vector2(0.700, 0.270), "wreck": Vector2(0.900, 0.270),
+	"mangrove": Vector2(0.300, 0.465), "heron": Vector2(0.500, 0.465), "reef": Vector2(0.700, 0.465), "moonwell": Vector2(0.900, 0.465),
+	"pear": Vector2(0.300, 0.660), "gulls": Vector2(0.500, 0.660), "cove": Vector2(0.700, 0.660), "abbey": Vector2(0.900, 0.660), "yard": Vector2(0.700, 0.855)}
+const HOME_FAR := Vector2(0.105, 0.560)
+
 static func _bearing(lid: String) -> Vector2:
 	var n := Levels.known().size()
-	return BEARINGS_4[lid] if n > 9 else BEARINGS_3[lid] if n > 7 else (BEARINGS_2[lid] if n > 5 else BEARINGS[lid])
+	return BEARINGS_5[lid] if n > 11 else BEARINGS_4[lid] if n > 9 else BEARINGS_3[lid] if n > 7 else (BEARINGS_2[lid] if n > 5 else BEARINGS[lid])
 # what is drawn on a chart, for each kind of set piece in Levels
 const SEA_PALE := Color(0.60, 0.72, 0.66)        # the sea on the chart of the bay, for behind the names
 const LANDMARKS := {"arch": 25.0, "hull": 44.0, "mast": 34.0, "nest": 22.0, "column": 22.0, "statue": 36.0, "broken_light": 46.0,
 	"buoy_light": 34.0, "tree": 26.0, "pier": 26.0, "claw_shell": 30.0, "burnt_boat": 32.0, "heron_light": 46.0, "upturned": 28.0, "tent": 26.0, "fire_pit": 26.0, "skull_gate": 28.0,
-	"mill": 42.0, "kite_shed": 32.0, "wind_harp": 32.0, "stump": 44.0, "lost_house": 32.0, "bell_frame": 28.0, "town_house": 24.0, "town_tower": 40.0, "well": 20.0, "crystals": 22.0, "obelisk": 20.0}
-const FOUND_MARKS := {"note": "Notes", "chest": "Chests", "lantern": "Old lanterns", "pet": "Friends", "chart": "Charts", "key": "Keys"}
+	"mill": 42.0, "kite_shed": 32.0, "wind_harp": 32.0, "stump": 44.0, "lost_house": 32.0, "bell_frame": 28.0, "town_house": 24.0, "town_tower": 40.0, "well": 20.0, "crystals": 22.0, "obelisk": 20.0,
+	"winter_cabin": 32.0, "ice_cave": 32.0, "shell_stage": 36.0, "lookout": 34.0, "whale_house": 36.0, "whale_ribs": 30.0, "moon_well": 34.0, "pear_tree": 44.0, "rose_window": 38.0, "ship_bow": 34.0, "yard_shed": 32.0, "yard_crane": 32.0,
+	"beach_camp": 26.0, "stone_face": 28.0}
+const FOUND_MARKS := {"note": "Notes", "chest": "Chests", "lantern": "Old lanterns", "pet": "Friends", "chart": "Charts", "key": "Keys", "look": "Views"}
 
 static var _lands := {}
 
@@ -1910,7 +2088,8 @@ func _bay_page(page: Control) -> void:
 	c.material = _mat("sea", SEA, {"size": sea.size})
 	page.add_child(c)
 	var at := func(p: Vector2) -> Vector2: return sea.position + p * sea.size
-	var home: Vector2 = at.call(HOME_AT)
+	var many: bool = Levels.known().size() > 11
+	var home: Vector2 = at.call(HOME_FAR if many else HOME_AT)
 	# the way the boat goes
 	var lines := Control.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1927,7 +2106,7 @@ func _bay_page(page: Control) -> void:
 					var b := home.lerp(bend, j).lerp(bend.lerp(to, j), j)
 					lines.draw_line(a, b, Color(0.55, 0.18, 0.10, 0.85) if on else Color(0.24, 0.16, 0.10, 0.35), 2.0, true))
 	page.add_child(lines)
-	put_pic(page, art("serpent", 122.0), Rect2(at.call(Vector2(0.35, 0.335) if Levels.known().size() < 10 else Vector2(0.275, 0.790)), Vector2(122, 49)))
+	put_pic(page, art("serpent", 122.0), Rect2(at.call(Vector2(0.35, 0.335) if Levels.known().size() < 10 else (Vector2(0.275, 0.790) if not many else Vector2(0.290, 0.850))), Vector2(122, 49)))
 	put_pic(page, art("rose", 96.0), Rect2(at.call(Vector2(0.045, 0.795)), Vector2(96, 96)))
 	put_pic(page, art("m_home", 64.0), Rect2(home - Vector2(32, 44), Vector2(64, 64)))
 	put_text(page, "Home", home + Vector2(-60, 20), 120, 20, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER})
@@ -1936,15 +2115,17 @@ func _bay_page(page: Control) -> void:
 		var on := G.explored(lid)
 		var from := int(Levels.DEFS[lid].from_day)
 		var open := int(G.state.day) >= from
-		var s := Vector2(136, 104) if Levels.known().size() < 8 else (Vector2(118, 90) if Levels.known().size() < 10 else Vector2(108, 82))
+		var s := Vector2(136, 104) if Levels.known().size() < 8 else (Vector2(118, 90) if Levels.known().size() < 10 else (Vector2(108, 82) if not many else Vector2(90, 68)))
 		_put_chart(page, lid, Rect2(p - s * 0.5, s), 1.0 if on else 0.0, true)
-		var w := 190.0 if s.x > 120.0 else (170.0 if s.x > 110.0 else 130.0)
-		var called := str(Levels.DEFS[lid].name) if s.x > 110.0 else str(Levels.DEFS[lid].name).trim_prefix("The ")
-		var yy := put_text(page, called, p + Vector2(-w * 0.5, s.y * 0.5 - (9.0 if s.x > 120.0 else 4.0)), w, 19 if s.x > 120.0 else one_line(called, "Cinzel", 17, w - 6.0), {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
+		var w := 190.0 if s.x > 120.0 else (170.0 if s.x > 110.0 else (130.0 if not many else 108.0))
+		var called := str(Levels.DEFS[lid].name) if s.x > 110.0 else str(Levels.DEFS[lid].name).trim_prefix("The ").replace("Abbey of the Round Window", "Round Window")
+		if many:
+			called = called.trim_prefix("Mangrove ")
+		var yy := put_text(page, called, p + Vector2(-w * 0.5, s.y * 0.5 - (9.0 if s.x > 120.0 else 4.0)), w, 19 if s.x > 120.0 else one_line(called, "Cinzel", 17 if not many else 15, w - 4.0), {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
 		var note := "%d of %d found" % [found_on(lid), finds(lid).size()]
 		if not on:
-			note = "Not explored yet" if open else "Fog, until day %d" % from
-		put_text(page, note, Vector2(p.x - w * 0.5, yy - 4), w, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": BROWN if on or open else Color(BROWN, 0.75)})
+			note = ("Not explored yet" if not many else "Not yet") if open else "Fog, until day %d" % from
+		put_text(page, note, Vector2(p.x - w * 0.5, yy - 4), w, 18 if not many else 15, {"align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": BROWN if on or open else Color(BROWN, 0.75)})
 
 func _island_page(page: Control, lid: String) -> void:
 	var def: Dictionary = Levels.DEFS[lid]
@@ -1989,7 +2170,7 @@ func _island_page(page: Control, lid: String) -> void:
 			s[0] += 1
 		sorts[it.t] = s
 	var i := 0
-	for t in ["note", "lantern", "chest", "pet", "chart", "key"]:
+	for t in ["note", "lantern", "chest", "pet", "chart", "key", "look"]:
 		if not sorts.has(t):
 			continue
 		var at := Vector2((TEXT.x / 3.0) * (i % 3), y + 36.0 * (i / 3))
@@ -2036,7 +2217,8 @@ static func _put_gauge(page: Control, r: Rect2, k: float) -> void:
 # ---------- Nights ----------
 const ROWS := 10
 const WEATHER := {"fog": "fog", "storm": "storm", "swarm": "swarm", "spring": "spring", "snuffers": "snuffers", "ironshell": "ironshell",
-	"raiders": "raiders", "calm": "calm", "boss": "boss", "fires": "flames", "blackout": "dark", "queen": "raiders", "gale": "gale", "hollow": "boss", "toll": "bell", "shards": "shards", "keeper": "boss"}
+	"raiders": "raiders", "calm": "calm", "boss": "boss", "fires": "flames", "blackout": "dark", "queen": "raiders", "gale": "gale", "hollow": "boss", "toll": "bell", "shards": "shards", "keeper": "boss", "snow": "snow", "twin": "twin",
+	"whale": "boss", "puppeteer": "boss", "walkingtree": "boss", "organfish": "boss", "serpent": "boss", "moonammonite": "boss", "galebird": "boss", "lionship": "boss", "steamer": "boss", "falselight": "boss"}
 
 static func night_entry(d: int) -> Dictionary:
 	for e in G.state.get("night_log", []):
@@ -2536,6 +2718,8 @@ const ART := {
 	"letters": [Vector2(48, 48), '<path d="M5 12 h38 v26 h-38 Z" fill="#fff" fill-opacity=".28"/><path d="M5 13 L24 28 L43 13"/>', 3.0],
 	"clear": [Vector2(48, 48), '<path d="M31 6 C20 8 13 16 14 26 C15 36 24 42 35 40 C28 36 24 30 24 22 C24 15 27 10 31 6 Z" fill="#fff" fill-opacity=".28"/><path d="M38 12 v6 M35 15 h6 M42 26 v4 M40 28 h4"/>', 3.0],
 	"fog": [Vector2(48, 48), '<path d="M6 14 q6 -5 12 0 t12 0 t12 0 M4 24 q6 -5 12 0 t12 0 t14 0 M8 34 q6 -5 12 0 t12 0 t10 0"/>', 3.0],
+	"snow": [Vector2(48, 48), '<g stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"><path d="M24 5 V43 M7.5 14.5 L40.5 33.5 M40.5 14.5 L7.5 33.5"/><path d="M18 9 L24 15 L30 9 M18 39 L24 33 L30 39 M7 22 L15 19 L13 11 M41 26 L33 29 L35 37 M35 11 L33 19 L41 22 M13 37 L15 29 L7 26" stroke-width="2.6"/></g>'],
+	"twin": [Vector2(48, 48), '<g fill="#fff"><path d="M22 6 A15 15 0 1 0 28 32 A12 12 0 0 1 22 6 Z"/><path d="M39 24 A10 10 0 1 0 43 41 A8 8 0 0 1 39 24 Z"/></g>'],
 	"storm": [Vector2(48, 48), '<path d="M13 27 C5 27 5 16 13 16 C14 7 28 6 30 14 C38 12 43 18 40 24 C39 27 37 27 35 27" fill="#fff" fill-opacity=".28"/><path d="M26 20 L19 32 L26 32 L21 44"/><path d="M12 33 l-2 6 M34 33 l-2 6"/>', 3.0],
 	"swarm": [Vector2(48, 48), '<path d="M7 18 a6 4.5 0 0 1 12 0 Z M29 14 a6 4.5 0 0 1 12 0 Z M18 36 a7 5.5 0 0 1 14 0 Z" fill="#fff" fill-opacity=".28"/><path d="M7 18 l-3 4 M19 18 l3 4 M29 14 l-3 4 M41 14 l3 4 M18 36 l-4 5 M32 36 l4 5 M22 37 v4 M28 37 v4 M8 12 l-3 -3 M18 12 l3 -3 M30 8 l-3 -3 M40 8 l3 -3 M19 30 l-4 -4 M31 30 l4 -4"/>', 3.0],
 	"spring": [Vector2(48, 48), '<path d="M4 36 C10 36 11 30 13 24 C16 13 28 9 34 17 C38 23 34 29 29 27 C26 26 26 22 29 21 M4 42 q5 -4 10 0 t10 0 t10 0 t10 0 M29 27 C31 33 37 36 44 36" fill="none"/><path d="M42 18 v-12 M38 10 l4 -5 l4 5"/>', 3.0],
@@ -2613,6 +2797,28 @@ const ART := {
 	"m_lost_house": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M6 42 V22 L12 26 L16 18 L22 27 L28 22 V10 H36 V24 L42 20 V42 Z"/><path d="M14 42 V33 H21 V42" fill="#6b5546"/></g>'],
 	"m_bell_frame": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#7fb09a"><path d="M10 44 L15 8 M38 44 L33 8 M9 9 H39" fill="none" stroke-width="3.4"/><path d="M16 34 Q19 30 19 22 Q19 15 24 15 Q29 15 29 22 Q29 30 32 34 Z"/><path d="M24 34 L23 27" fill="none"/></g>'],
 	"r_windrose": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a4"/><stop offset=".45" stop-color="#d09f48"/><stop offset="1" stop-color="#6d4415"/></linearGradient><linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a1e"/><stop offset="1" stop-color="#4c2d0c"/></linearGradient></defs><ellipse cx="82" cy="150" rx="46" ry="5" fill="#3a2410" opacity=".18"/><g stroke="#2a180a" stroke-linejoin="round" stroke-width="3"><path fill-rule="evenodd" d="M80 22 a56 56 0 1 1 -.1 0 Z M80 33 a45 45 0 1 0 .1 0 Z" fill="url(#b)"/><path d="M80 4 L91 67 L154 78 L91 89 L80 152 L69 89 L6 78 L69 67 Z" fill="url(#b)"/><path d="M80 4 L80 78 L91 67 Z M154 78 L80 78 L91 89 Z M80 152 L80 78 L69 89 Z M6 78 L80 78 L69 67 Z" fill="url(#d)"/><path d="M112 46 L88 70 M112 110 L88 86 M48 110 L72 86 M48 46 L72 70" fill="none" stroke-width="5"/><circle cx="80" cy="78" r="10" fill="#5fa39c"/></g><path d="M44 46 Q60 30 80 30" fill="none" stroke="#fff4d0" stroke-width="3" stroke-linecap="round" opacity=".8"/>'],
+	"r_flags": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74491a"/><stop offset=".3" stop-color="#f6d48b"/><stop offset=".62" stop-color="#c8923d"/><stop offset="1" stop-color="#5f3a11"/></linearGradient></defs><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M40 146 V16" stroke-width="7" stroke="#5a3a14"/><circle cx="40" cy="14" r="6" fill="url(#b)"/><path d="M42 24 L122 40 L42 58 Z" fill="#efe3c6"/><path d="M42 66 L112 80 L42 96 Z" fill="#2f5f86"/><path d="M42 104 L126 118 L42 134 Z" fill="#e2a93a"/><path d="M60 34 L74 41 L60 48 L52 41 Z" fill="#b53a2b"/><circle cx="62" cy="81" r="7" fill="#efe3c6"/><path d="M58 112 L74 119 L58 126 Z" fill="#5a3a14"/></g>'],
+	"r_pearl": [Vector2(160, 160), '<defs><radialGradient id="p" cx=".36" cy=".30" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#f3dfe6"/><stop offset=".78" stop-color="#b9a5c4"/><stop offset="1" stop-color="#7d6f96"/></radialGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4c9c0"/><stop offset="1" stop-color="#a8656a"/></linearGradient></defs><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M18 96 Q80 60 142 96 Q132 146 80 146 Q28 146 18 96 Z" fill="url(#s)"/><path d="M80 146 V88 M52 142 L58 88 M108 142 L102 88 M32 128 L40 90 M128 128 L120 90" fill="none" stroke-width="2.2" opacity=".55"/><circle cx="80" cy="66" r="44" fill="url(#p)"/><path d="M54 54 Q62 34 82 32" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/></g>'],
+	"r_spyglass": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74491a"/><stop offset=".3" stop-color="#f6d48b"/><stop offset=".62" stop-color="#c8923d"/><stop offset="1" stop-color="#5f3a11"/></linearGradient></defs><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g transform="rotate(-28 80 80)"><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 62 H60 V98 H8 Z" fill="#2f6f69"/><path d="M60 58 H106 V102 H60 Z" fill="url(#b)"/><path d="M106 52 H146 V108 H106 Z" fill="url(#b)"/><path d="M4 58 H14 V102 H4 Z M56 54 H66 V106 H56 Z M140 48 H152 V112 H140 Z" fill="#e9c477"/><path d="M20 66 H52" stroke="#9fd0bd" stroke-width="4" opacity=".8"/><path d="M112 60 H136" stroke="#fff0c0" stroke-width="4" opacity=".8"/></g></g>'],
+	"r_songbone": [Vector2(160, 160), '<defs><linearGradient id="i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaea"/><stop offset=".5" stop-color="#e4d3a8"/><stop offset="1" stop-color="#9b8252"/></linearGradient></defs><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M34 108 C10 74 34 22 82 22 C132 22 150 70 124 106 C106 132 82 116 84 94 C86 76 106 78 106 66 C106 50 74 48 66 72 C60 92 74 112 66 128 C58 142 44 128 34 108 Z" fill="url(#i)"/><path d="M48 92 C36 68 54 38 84 38" fill="none" stroke="#fff" stroke-width="5" opacity=".85"/></g><g fill="none" stroke="#3d7f8c" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M130 42 Q148 28 146 10"/><path d="M118 32 Q130 20 128 6"/></g>'],
+	"r_goldpear": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74491a"/><stop offset=".3" stop-color="#f6d48b"/><stop offset=".62" stop-color="#c8923d"/><stop offset="1" stop-color="#5f3a11"/></linearGradient><radialGradient id="y" cx=".36" cy=".34" r=".8"><stop offset="0" stop-color="#fff3b8"/><stop offset=".4" stop-color="#f0bf45"/><stop offset="1" stop-color="#8a5510"/></radialGradient></defs><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M80 30 Q82 14 94 6" fill="none" stroke-width="6" stroke="#5a3a14"/><path d="M92 14 Q120 2 128 26 Q104 36 92 14 Z" fill="#6f9440"/><path d="M80 28 C102 28 100 58 112 78 C132 112 114 146 80 146 C46 146 28 112 48 78 C60 58 58 28 80 28 Z" fill="url(#y)"/><path d="M124 92 q-12 2 -10 12 q-11 2 -7 13 q-6 8 6 14 Q134 118 124 92 Z" fill="#fff6d2"/><path d="M60 82 Q64 62 70 48" fill="none" stroke="#fffbe0" stroke-width="6" opacity=".85"/></g>'],
+	"r_moonbook": [Vector2(160, 160), '<defs><linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34467f"/><stop offset="1" stop-color="#121a3a"/></linearGradient></defs><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M26 26 H124 Q134 26 134 36 V140 H36 Q26 140 26 130 Z" fill="url(#n)"/><path d="M36 140 Q26 140 26 131 Q26 123 36 123 H134" fill="#ead9ac"/><path d="M96 42 A32 32 0 1 0 108 92 A26 26 0 0 1 96 42 Z" fill="#f0e2b4"/><circle cx="112" cy="48" r="3.4" fill="#f0e2b4" stroke="none"/><circle cx="120" cy="66" r="2.6" fill="#f0e2b4" stroke="none"/><circle cx="46" cy="104" r="2.6" fill="#f0e2b4" stroke="none"/></g><g fill="none" stroke="#d9b45c" stroke-width="3"><path d="M34 34 H126 V116 H34 Z"/></g>'],
+	"r_roseglass": [Vector2(160, 160), '<ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="80" cy="76" r="66" fill="#5b5046"/><g stroke-width="2.6"><path d="M80 76 C66 54 68 34 80 22 C92 34 94 54 80 76 Z" fill="#2f63d6"/><path d="M80 76 C102 62 122 64 134 76 C122 88 102 90 80 76 Z" fill="#c8323c"/><path d="M80 76 C94 98 92 118 80 130 C68 118 66 98 80 76 Z" fill="#2c9a62"/><path d="M80 76 C58 90 38 88 26 76 C38 64 58 62 80 76 Z" fill="#e8ac32"/><circle cx="112" cy="44" r="13" fill="#2c9a62"/><circle cx="112" cy="108" r="13" fill="#2f63d6"/><circle cx="48" cy="108" r="13" fill="#c8323c"/><circle cx="48" cy="44" r="13" fill="#e8ac32"/><circle cx="80" cy="76" r="9" fill="#f2d48a"/></g></g>'],
+	"r_magnet": [Vector2(160, 160), '<ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M26 104 V64 A54 54 0 0 1 134 64 V104 H100 V66 A20 20 0 0 0 60 66 V104 Z" fill="#c3392f"/><path d="M26 104 H60 V130 H26 Z M100 104 H134 V130 H100 Z" fill="#cfd3d6"/><path d="M40 70 A40 40 0 0 1 72 26" fill="none" stroke="#f6a99c" stroke-width="6" opacity=".9"/></g><g fill="none" stroke="#b9822f" stroke-width="3.4" stroke-linecap="round"><path d="M70 118 l6 -9 M80 128 v-11 M90 118 l-6 -9 M66 138 l8 -5 M94 138 l-8 -5"/></g>'],
+	"m_beach_camp": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 22 L14 10 H42 L36 22 Z" fill="#efe0bb"/><path d="M13 22 L20 10 M22 22 L28 10 M30 22 L35 10" stroke="#c3392f" stroke-width="4"/><path d="M8 22 V42 M34 22 V42 M42 10 V34"/></g>'],
+	"m_stone_face": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 40 Q8 14 24 8 Q40 14 36 40 Z" fill="#c9bda2"/><path d="M12 18 H36" stroke-width="4"/><path d="M16 26 Q19 28 21 26 M27 26 Q30 28 32 26 M24 25 L22 32 H25 M20 37 H28"/></g>'],
+	"m_winter_cabin": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 24 L24 9 L40 24 Z" fill="#f4f4ee"/><path d="M12 24 H36 V42 H12 Z" fill="#b5483a"/><path d="M20 42 V31 H28 V42" fill="#6b3f1c"/></g>'],
+	"m_ice_cave": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M5 42 Q6 12 24 10 Q42 12 43 42 Z" fill="#bfe2ec"/><path d="M14 42 Q15 24 24 23 Q33 24 34 42 Z" fill="#2f5566"/></g>'],
+	"m_shell_stage": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 40 C4 38 4 14 24 8 C44 14 44 38 24 40 Z" fill="#eebcb4"/><path d="M24 39 V12 M24 39 L12 17 M24 39 L36 17" fill="none"/><path d="M12 40 H36" /></g>'],
+	"m_lookout": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 22 L24 8 L40 22 Z" fill="#d8a94a"/><path d="M13 22 V42 M35 22 V42 M13 32 H35" fill="none"/></g>'],
+	"m_whale_house": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 24 L16 14 H40 L43 24 Z" fill="#4c7a6e"/><path d="M8 24 H41 V42 H8 Z" fill="#b98a52"/><path d="M20 42 V32 A4 4 0 0 1 28 32 V42" fill="#5a3516"/><circle cx="24" cy="10" r="4" fill="#e9c477"/></g>'],
+	"m_whale_ribs": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 42 Q8 12 24 10 M40 42 Q40 12 24 10 M15 42 Q15 20 24 18 M33 42 Q33 20 24 18" fill="none" stroke="#6b5a34" stroke-width="3.4"/></g>'],
+	"m_moon_well": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="15" r="9" fill="none"/><circle cx="24" cy="15" r="4" fill="#f0e2b4"/><ellipse cx="24" cy="36" rx="16" ry="7" fill="#26356b"/></g>'],
+	"m_pear_tree": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 42 Q20 30 25 24" stroke-width="5"/><path d="M6 20 Q8 6 24 7 Q42 5 43 20 Q36 27 24 24 Q12 27 6 20 Z" fill="#6f9440"/><circle cx="14" cy="25" r="3" fill="#f0bf45"/><circle cx="34" cy="25" r="3" fill="#f0bf45"/><circle cx="25" cy="18" r="3" fill="#f0bf45"/></g>'],
+	"m_rose_window": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 42 V20 Q24 -2 40 20 V42 Z" fill="#b8a88c"/><circle cx="24" cy="24" r="10" fill="#2f63d6"/><path d="M24 14 V34 M14 24 H34 M17 17 L31 31 M31 17 L17 31" stroke-width="1.8"/></g>'],
+	"m_ship_bow": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 40 Q10 20 24 24 Q36 27 38 10 Q44 10 41 17 Q40 36 26 42 Z" fill="#4f8080"/><circle cx="20" cy="32" r="2.4" fill="#2a180a"/></g>'],
+	"m_yard_shed": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 20 L14 11 H42 L40 20 Z" fill="#5d6670"/><path d="M9 20 V41 M38 20 V41 M9 41 H38" fill="none"/><circle cx="24" cy="33" r="6" fill="none"/></g>'],
+	"m_yard_crane": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 42 V16 M16 42 L24 22 L32 42" fill="none" stroke-width="3"/><path d="M6 15 H40" stroke-width="4.5"/><path d="M10 16 V28 q0 4 4 3" fill="none"/></g>'],
 	"r_firstlamp": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74491a"/><stop offset=".3" stop-color="#f6d48b"/><stop offset=".62" stop-color="#c8923d"/><stop offset="1" stop-color="#5f3a11"/></linearGradient><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffdf8e" stop-opacity=".95"/><stop offset=".5" stop-color="#ffc55e" stop-opacity=".35"/><stop offset="1" stop-color="#ffc55e" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="86" r="70" fill="url(#g)"/><ellipse cx="80" cy="150" rx="40" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M56 44 Q80 -10 104 44" fill="none" stroke-width="4"/><path d="M58 60 L66 42 H94 L102 60 Z" fill="url(#b)"/><path d="M62 60 H98 L104 122 H56 Z" fill="#fff0c0" fill-opacity=".75"/><path d="M80 74 C94 92 92 112 80 116 C68 112 66 92 80 74 Z" fill="#ffb545"/><path d="M80 90 C87 99 86 110 80 112 C74 110 73 99 80 90 Z" fill="#fff6d6" stroke-width="1.6" stroke="#e09a30"/><path d="M50 122 H110 L114 146 H46 Z" fill="url(#b)"/><path d="M68 60 L62 122 M92 60 L98 122" fill="none"/><path d="M94 130 q8 3 6 10" fill="none"/></g><path d="M60 134 l5 6 l-5 0 M70 132 v9 M70 137 l6 -5 M70 137 l6 4" fill="none" stroke="#5f3a11" stroke-width="2"/>'],
 	"r_tongue": [Vector2(160, 160), '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b3b16"/><stop offset=".32" stop-color="#e3bd74"/><stop offset=".66" stop-color="#a87632"/><stop offset="1" stop-color="#4a2d0d"/></linearGradient><linearGradient id="v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd0bd"/><stop offset="1" stop-color="#3d766a"/></linearGradient></defs><ellipse cx="80" cy="152" rx="34" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#2a180a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M80 6 a11 11 0 1 1 -.1 0 Z M80 13 a4.5 4.5 0 1 0 .1 0 Z" fill="url(#b)" fill-rule="evenodd"/><path d="M73 27 H87 L90 48 L106 62 Q96 66 90 62 L88 62 C108 78 112 112 80 146 C48 112 52 78 72 62 L70 62 Q64 66 54 62 L70 48 Z" fill="url(#b)"/><path d="M80 146 C70 134 74 122 80 118 C86 122 90 134 80 146 Z" fill="url(#v)"/><path d="M66 82 q7 6 14 0 q7 6 14 0 M63 95 q8 6 17 0 q9 6 17 0 M64 108 q8 6 16 0 q8 6 16 0" fill="none" stroke-width="2.4"/><circle cx="73" cy="126" r="2.6" fill="#2a180a"/><circle cx="87" cy="126" r="2.6" fill="#2a180a"/></g><path d="M66 74 C58 90 60 108 68 122" fill="none" stroke="#fff0c4" stroke-width="3" stroke-linecap="round" opacity=".6"/>'],
 	"r_keystone": [Vector2(160, 160), '<defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3feff"/><stop offset=".45" stop-color="#93dcea"/><stop offset="1" stop-color="#2b7f9c"/></linearGradient><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff4ff" stop-opacity=".85"/><stop offset="1" stop-color="#9be6f5" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="78" r="74" fill="url(#g)"/><ellipse cx="80" cy="150" rx="36" ry="5" fill="#3a2410" opacity=".2"/><g stroke="#163a49" stroke-width="3.2" stroke-linejoin="round"><path d="M38 20 H122 L104 142 H56 Z" fill="url(#c)"/><path d="M38 20 L58 38 H102 L122 20 Z" fill="#e9fcff"/><path d="M58 38 L68 142 M102 38 L92 142" fill="none" stroke-width="2.2"/><path d="M58 38 H102 L92 142 H68 Z" fill="#c9f3fb" fill-opacity=".75"/></g><g stroke="#a8742a" stroke-width="3" stroke-linejoin="round" fill="#ffe7a8"><path d="M73 108 L76 76 H84 L87 108 Z"/><path d="M74 76 Q80 62 86 76 Z"/><path d="M80 58 v-8 M66 66 l-8 -5 M94 66 l8 -5" fill="none" stroke-linecap="round"/></g><path d="M48 32 L60 122" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".7"/>'],
@@ -2635,6 +2841,7 @@ const ART := {
 	"m_f_chest": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M7 22 H41 V40 H7 Z M7 22 Q8 10 24 10 Q40 10 41 22 Z" fill="#c98f4a"/><path d="M20 20 H28 V29 H20 Z" fill="#ffd98a"/></g>'],
 	"m_f_lantern": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 16 H33 L36 40 H12 Z" fill="#ffdc84"/><path d="M17 16 Q24 4 31 16 M10 41 H38" fill="none"/><path d="M24 22 C29 29 28 35 24 36 C20 35 19 29 24 22 Z" fill="#fffbe6" stroke="#c98f2e" stroke-width="1.6"/></g>'],
 	"m_f_pet": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><ellipse cx="24" cy="31" rx="10" ry="8.5" fill="#8a5c34"/><ellipse cx="11" cy="21" rx="3.6" ry="5" fill="#8a5c34"/><ellipse cx="19" cy="13" rx="3.8" ry="5.3" fill="#8a5c34"/><ellipse cx="29" cy="13" rx="3.8" ry="5.3" fill="#8a5c34"/><ellipse cx="37" cy="21" rx="3.6" ry="5" fill="#8a5c34"/></g>'],
+	"m_f_look": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-30 24 24)"><path d="M5 19 H20 V29 H5 Z" fill="#4c7a6e"/><path d="M20 17 H32 V31 H20 Z" fill="#d8a94a"/><path d="M32 14 H43 V34 H32 Z" fill="#e9c477"/></g><path d="M24 30 L16 44 M24 30 L32 44"/></g>'],
 	"m_f_chart": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M8 10 L19 14 L30 9 L40 13 V38 L30 34 L19 39 L8 35 Z"/><path d="M19 14 V39 M30 9 V34" fill="none" stroke-width="1.7"/><path d="M24 20 l5 5 M29 20 l-5 5" fill="none" stroke="#b03a26" stroke-width="2.4"/></g>'],
 	"m_f_key": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><circle cx="16" cy="16" r="8" fill="#e2b45a"/><path d="M22 22 L39 39 M33 33 L38 28 M37 37 L41 33" fill="none" stroke-width="4"/></g>'],
 	"rose": [Vector2(120, 120), '<g stroke="#3a2410" stroke-linejoin="round"><circle cx="60" cy="60" r="42" fill="none" stroke-width="1.6"/><circle cx="60" cy="60" r="37" fill="none" stroke-width="1"/><path d="M60 60 L68 52 L60 12 Z M60 60 L68 68 L108 60 Z M60 60 L52 68 L60 108 Z M60 60 L52 52 L12 60 Z" fill="#3a2410" stroke-width="1.4"/><path d="M60 60 L52 52 L60 12 Z M60 60 L68 52 L108 60 Z M60 60 L68 68 L60 108 Z M60 60 L52 68 L12 60 Z" fill="#efe0bb" stroke-width="1.4"/><path d="M60 60 L82 38 M60 60 L82 82 M60 60 L38 82 M60 60 L38 38" stroke-width="2.4"/></g><path d="M52 8 L60 0 L68 8" fill="none" stroke="#a03a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'],

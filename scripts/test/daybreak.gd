@@ -1,13 +1,13 @@
 extends Node
 # The morning something new opens, played from the night before, with everything that is new used at once.
-#   godot --headless --path . -- "--test-daybreak"          all of it, or a part: =1 chapters 1 and 2, =3, =4, =rows the panels of every day
+#   godot --headless --path . -- "--test-daybreak"          all of it, or a part: =1 chapters 1 and 2, =3 to =6, =rows the panels of every day
 var main
 var bad := 0
 
-func ok(what: String, yes: bool) -> void:
+func ok(what: String, yes: bool, extra := "") -> void:
 	if not yes:
 		bad += 1
-	print("   ok   " if yes else "   FAIL ", what)
+	print("   ok   " if yes else "   FAIL ", what, "  ", extra)
 
 # is the fourth lighthouse on the Buildings page?
 func game_buildings(g) -> Array:
@@ -22,15 +22,15 @@ func run(m, part := "") -> void:
 	var ck = load("res://scripts/test/clicker.gd").new()
 	ck.main = main
 	add_child(ck)
-	var parts := {"1": [2, 4, 9, 21, 22], "3": [41, 44, 45, 47], "4": [60, 61, 62, 65, 67, 70, 74]}
-	var days: Array = parts["1"] + parts["3"] + parts["4"] if part == "" else parts.get(part, [2])
+	var parts := {"1": [2, 4, 9, 21, 22], "3": [41, 44, 45, 47], "4": [60, 61, 62, 65, 67, 70, 74], "5": [80, 81, 82, 85, 89, 93], "6": [99, 100, 104, 112, 119]}
+	var days: Array = parts["1"] + parts["3"] + parts["4"] + parts["5"] + parts["6"] if part == "" else parts.get(part, [2])
 	for d in days:
 		G.delete_all_saves()
 		var sh = load("res://scripts/test/shooter.gd").new()
 		sh.main = main
 		add_child(sh)
 		sh._state(d, true)
-		for k in ["golden", "swell", "engineer", "skerries", "west", "dock", "flats", "prism", "station", "diver", "north", "lh4", "deepway", "wave", "sing"]:
+		for k in ["golden", "swell", "engineer", "skerries", "west", "dock", "flats", "prism", "station", "diver", "north", "lh4", "deepway", "wave", "sing", "greenhouse", "tackleshop", "divingrig", "lensworks"]:
 			G.state.unlock_seen.erase(k)
 		await sh._begin()
 		var g = main.game
@@ -49,6 +49,33 @@ func run(m, part := "") -> void:
 			ok("  Pell is on the dock", g.diver != null and g.diver.visible)
 		if d + 1 == 62:
 			ok("  the north road is open", g.world.lane_open("north", true) and g.world.lane_open("north", false))
+		if d + 1 > 80:
+			ok("  snow lies only while the ice is about", (g.snowfall != null) == (d + 1 <= 84))
+			G.state.brass = 9000
+			G.state.glass = 90
+			for k in Harbour.YARDS:
+				if d + 1 >= int(Harbour.YARDS[k].day) and not G.moored(k):
+					Harbour._raise(g, k)
+					ok("  %s stands in the harbour" % Harbour.YARDS[k].name, G.moored(k) and g.moorings.has(k) and g.moorings[k].is_inside_tree())
+			g._update_actions()
+			for i in 3:
+				await get_tree().process_frame
+		if d + 1 >= 82:
+			var there: Array = []
+			ck._buttons(g.hud.actions, there)
+			ok("  a button for the harbour", there.any(func(b): return b.text.begins_with("Harbour")))
+			ok("  the whole row is on the screen", g.hud.main_btn.get_global_rect().end.x <= 1600.0 and there[0].global_position.x >= 0.0, "%.0f to %.0f" % [there[0].global_position.x, g.hud.main_btn.get_global_rect().end.x])
+			await ck.press(there.filter(func(b): return b.text.begins_with("Harbour"))[0].text)
+			await get_tree().create_timer(0.4, true, false, true).timeout
+			ok("  one line for each of them", g.hud.has_dialog() and Harbour.things(g).size() == G.state.harbour.size())
+			G.state.flower = ""
+			await ck.press("Flowers")
+			await get_tree().create_timer(0.4, true, false, true).timeout
+			await ck.press("Cut them")
+			await get_tree().create_timer(0.4, true, false, true).timeout
+			ok("  flowers are cut from there", str(G.state.flower) != "", str(G.state.flower))
+			g.hud.close_dialogs()
+			await get_tree().create_timer(0.3, true, false, true).timeout
 		if d + 1 == 66:
 			ok("  the lamp room can go higher", int(G.state.lighthouse) == 4 or not game_buildings(g).is_empty())
 		if d + 1 >= 42:

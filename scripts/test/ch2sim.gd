@@ -85,6 +85,10 @@ func run(m, arg: String) -> void:
 				G.state.lenses = clampi((first - 92) / 4, 0, 3)
 				G.state.ally = first > 100
 				G.state.wen.fits = 6
+				# a present for every boss of the Long Watch
+				for i in range(LongWatch.FROM, first):
+					if G.is_boss(i):
+						LongWatch.take(LongWatch.three(i)[0])
 		for i in G.INVENT.size():
 			if int(G.INVENT[i].day) < first:
 				G.state.built.append(G.INVENT[i].two[randi() % 2].id)

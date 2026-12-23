@@ -181,6 +181,7 @@ func _refresh_buildings() -> void:
 	_refresh_engineer()
 	_refresh_diver()
 	Harbour.refresh(self)
+	_refresh_lying()
 	station_node.visible = bool(G.state.station)
 	pool_node.visible = bool(G.state.pool)
 	if G.state.station:
@@ -340,7 +341,7 @@ func _rook_talks() -> void:
 	h.add_theme_constant_override("separation", 20)
 	v.add_child(h)
 	h.add_child(UI.sprite_rect("engineer", Vector2(130, 190)))
-	var l := UI.ink("\"%s\"" % Says.ROOK.get(int(G.state.day), ROOK_SAYS.get(int(G.state.day), ROOK_SAYS[58])), 21)
+	var l := UI.ink("\"%s\"" % (Says.ROOK.get(int(G.state.day), ROOK_SAYS.get(int(G.state.day), ROOK_SAYS[58])) if not LongWatch.on(int(G.state.day)) else LongWatch.says(LongWatch.ROOK, int(G.state.day))), 21)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	var btns: Array = [UI.button("Good day", func(): hud.close(v), true, 160)]
@@ -417,7 +418,7 @@ func _pell_talks() -> void:
 	h.add_theme_constant_override("separation", 20)
 	v.add_child(h)
 	h.add_child(UI.sprite_rect("diver", Vector2(130, 190)))
-	var l := UI.ink("\"%s\"" % Says.PELL.get(int(G.state.day), PELL_SAYS.get(int(G.state.day), PELL_SAYS[71])), 21)
+	var l := UI.ink("\"%s\"" % (Says.PELL.get(int(G.state.day), PELL_SAYS.get(int(G.state.day), PELL_SAYS[71])) if not LongWatch.on(int(G.state.day)) else LongWatch.says(LongWatch.PELL, int(G.state.day))), 21)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	hud.button_row(v, [UI.button("Good day", func(): hud.close(v), true, 160)])
@@ -435,7 +436,7 @@ func _navigator_talks() -> void:
 	h.add_theme_constant_override("separation", 20)
 	v.add_child(h)
 	h.add_child(UI.sprite_rect("navigator", Vector2(130, 190)))
-	var says: String = Says.NAVIGATOR.get(d, NAV_SAYS.get(d, NAV_SAYS[35]))
+	var says: String = Says.NAVIGATOR.get(d, NAV_SAYS.get(d, NAV_SAYS[35])) if not LongWatch.on(d) else LongWatch.says(LongWatch.NAVIGATOR, d)
 	if not bool(G.state.get("hut", false)):
 		says += "\n\nBuild me four walls and a roof on that ledge behind the dock, and I'll draw you a way through the Skerries that a boat can sail twice in a day."
 	var l := UI.ink("\"%s\"" % says, 21)
@@ -540,6 +541,7 @@ func start_day(fresh: bool) -> void:
 	var d := int(G.state.day)
 	world.set_tide(World.LOW_TIDE if Director.dusk_low(d) else World.HIGH_TIDE, true)
 	_snow(home_snow())
+	_refresh_lying()
 	G.state.light = int(G.state.light_max) + (Harbour.WREATH if str(G.state.get("flower", "")) == "door" else 0)
 	_spawn_wild()
 	_refresh_navigator()
@@ -565,7 +567,17 @@ func start_day(fresh: bool) -> void:
 # the first days of chapter 5: it snows on the lighthouse, for the first time anybody can remember
 var snowfall: CPUParticles3D
 static func home_snow() -> float:
+	if LongWatch.on(int(G.state.day)):
+		return 0.58 if Nights.has(int(G.state.day), "snow") else 0.0
 	return {81: 0.50, 82: 0.62, 83: 0.62, 84: 0.55}.get(int(G.state.day), 0.0)
+
+# every two chapters have their own music for the night, and the serpent has one of her own
+static func night_music(d: int) -> String:
+	if d == 100:
+		return "serpent"
+	if LongWatch.on(d):
+		return ("boss" if G.is_boss(d) else "night") + ["3", "2", ""][(d / 4) % 3]
+	return ("boss" if G.is_boss(d) else "night") + ("3" if d > 80 else "2" if d > 40 else "")
 
 func _snow(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("g_snow", k)
@@ -580,8 +592,8 @@ func _snow(k: float) -> void:
 func _day_events() -> void:
 	var d := int(G.state.day)
 	busy = true
-	var opening := "chapter%d" % G.chapter(d)
-	if d > 1 and d % G.CHAPTER_DAYS == 1 and not G.state.unlock_seen.has(opening):
+	var opening := "chapter%d" % G.chapter(d) if not LongWatch.on(d) else "watch"
+	if d > 1 and (d % G.CHAPTER_DAYS == 1 or d == LongWatch.FROM) and not G.state.unlock_seen.has(opening):
 		G.state.unlock_seen[opening] = true
 		var told := [false]
 		play_cutscene.emit(opening, func(): told[0] = true)
@@ -1525,6 +1537,54 @@ func _on_left(e: Enemy) -> void:
 	if e.kind in ["serpent", "falselight"]:
 		rig.focus(e.position + Vector3(0, 1.5, 0), 30.0)
 
+# ---------- who lies off the island ----------
+# From day 101 the serpent rests in the open water east of the dock until the lamps are lit. On the last two days the False Light
+# sits off the south islet, and it stays there until it comes ashore.
+const LYING := {
+	"serpent": {"at": Vector3(33.0, -0.25, -3.0), "yaw": -82.0, "size": 0.92, "off": ["net1", "net2", "net3", "muzzle", "night_n", "night_h", "night_k", "lampdark"],
+		"lights": [[Vector3(-4.4, 4.6, 1.2), 6.5, 3.4], [Vector3(1.0, 3.0, 2.0), 7.0, 2.2]]},
+	"falselight": {"at": Vector3(-13.5, -1.0, 30.6), "yaw": 25.0, "size": 0.78, "off": [], "lights": [[Vector3(0.4, 6.2, 1.8), 7.0, 2.4]]},
+}
+var lying := {}
+var lie_t := 0.0
+func _refresh_lying() -> void:
+	var d := int(G.state.day)
+	var by_day: bool = dir.phase != "night"
+	var here := {"serpent": by_day and bool(G.state.get("ally", false)), "falselight": d in [119, 120] and not is_instance_valid(dir.boss_ref)}
+	for k in LYING:
+		if here[k] == lying.has(k):
+			continue
+		var y: Dictionary = LYING[k]
+		if not here[k]:
+			lying[k].queue_free()
+			lying.erase(k)
+			for i in y.lights.size():
+				world.clear_light("%s_%d" % [k, i])
+			continue
+		var n := ModelLib.make(k)
+		n.scale = Vector3.ONE * float(y.size)
+		n.rotation_degrees.y = y.yaw
+		n.position = y.at
+		world.units.add_child(n)
+		for off in y.off:
+			var part := n.find_child(off, true, false)
+			if part:
+				(part as Node3D).visible = false
+		ModelLib.set_all(n, "rim", 0.85)
+		_keep_playing(n)
+		lying[k] = n
+		for i in y.lights.size():
+			var l: Array = y.lights[i]
+			world.set_light("%s_%d" % [k, i], y.at + l[0], l[1], l[2], Color(1.0, 0.78, 0.44))
+
+func _lie(delta: float) -> void:
+	lie_t += delta
+	for k in lying:
+		(lying[k] as Node3D).position.y = world.tide + float(LYING[k].at.y) + sin(lie_t * 0.9 + float(k.length())) * 0.07
+	if lying.has("falselight") and is_instance_valid(dir.boss_ref):
+		fx.splash(lying.falselight.position)
+		_refresh_lying()
+
 # ---------- the serpent, when she is called ----------
 var ally_aim := false
 func toggle_ally() -> void:
@@ -1775,7 +1835,7 @@ func begin_night() -> void:
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 2.0)
 	# the west and the north have a night of their own
-	Audio.play_music(("boss" if G.is_boss(int(G.state.day)) else "night") + ("2" if int(G.state.day) > 40 else ""))
+	Audio.play_music(night_music(int(G.state.day)))
 	girl.walk(road_route(girl.position, GIRL_HOME))
 	seal.set_pose("seal_sleep")
 	if not keeper_busy:
@@ -1783,6 +1843,7 @@ func begin_night() -> void:
 	await tw.finished
 	keeper.set_pose("keeper_point", 2.5)
 	dir.start_night(int(G.state.day))
+	_refresh_lying()
 	hud.wave_lbl.text = "Wave 1 / %d" % dir.waves.size()
 	ships_seen = 0
 	hud.set_night(true)
@@ -1877,12 +1938,6 @@ func _on_night_won() -> void:
 		play_cutscene.emit("chapter_end" + _boss_no(), func(): done[0] = true)
 		while not done[0]:
 			await get_tree().process_frame
-		if d >= G.LAST_DAY:
-			G.state.day = d + 1
-			G.state.chapter_done = true
-			G.save_point("chapter")
-			quit_to_title.emit()
-			return
 	# morning report
 	var gifts: Array = []
 	G.state.brass = int(G.state.brass) + income
@@ -1918,6 +1973,9 @@ func _on_night_won() -> void:
 	Trader.morning()
 	_update_actions()
 	G.save_point("chapter" if d % G.CHAPTER_DAYS == 0 else "dawn")
+	if d == G.LAST_DAY and not await _go_on():
+		quit_to_title.emit()
+		return
 	var v := hud.dialog("Morning, Day %d" % nd, 640)
 	if not G.is_calm(d):
 		_night_report(v, d, st)
@@ -1936,8 +1994,23 @@ func _on_night_won() -> void:
 	hud.button_row(v, [UI.button("A new day", func(): hud.close(v); done2[0] = true, true, 200)])
 	while not done2[0]:
 		await get_tree().process_frame
+	if LongWatch.on(d) and G.is_boss(d):
+		await LongWatch.offer(self, d)
+		G.state.light = int(G.state.light_max)
+		G.save_point("dawn")
 	Audio.play_music("day")
 	start_day(true)
+
+# the story is over, and the light is still there to be kept
+func _go_on() -> bool:
+	var v := hud.dialog("The Light Is Lit", 700)
+	v.add_child(hud.scene_image("home_lights", 230))
+	v.add_child(UI.ink("That is the whole of the story: a hundred and twenty nights, and the lamp has not gone out on one of them.\n\nBut it still gets dark in the evening. If you like, you can stay, and keep the light for as long as you can. That is called the Long Watch, and it has no last night. Everything you have built stays built.", 20))
+	var pick := [0]
+	hud.button_row(v, [UI.button("Rest a while", func(): hud.close(v); pick[0] = 1, false, 180), UI.button("Keep the light", func(): hud.close(v); pick[0] = 2, true, 200)])
+	while pick[0] == 0:
+		await get_tree().process_frame
+	return pick[0] == 2
 
 func _on_night_lost() -> void:
 	busy = true
@@ -2435,6 +2508,7 @@ func _process(delta: float) -> void:
 				sp.modulate.a = 0.35 + 0.5 * k
 				sp.position.y = w.node.metres() + 0.35 + k * 0.15
 	_navigator_idles(delta)
+	_lie(delta)
 	if snowfall:
 		snowfall.position = rig.target + Vector3(-1.5, 15.0, 2.0)
 	_hold_beam_there()

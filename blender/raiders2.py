@@ -698,7 +698,7 @@ def steamer():
 		nm = "smoke%d" % k
 		part(nm, p, (x, y + 0.04, z1 + h))
 		for m in range(6):
-			puff(nm, (x - 0.05 * m * m * 0.4, y + 0.12 + 0.22 * m, z1 + h + 0.10 + 0.17 * m), 0.13 + 0.045 * m, (0.10, 0.095, 0.10), (0.30, 0.285, 0.285), lumpy=0.2, seg=9, rings=6)
+			puff(nm, (x - 0.05 * m * m * 0.4, y + 0.12 + 0.22 * m, z1 + h + 0.10 + 0.17 * m), 0.13 + 0.045 * m, (0.30, 0.29, 0.30), (0.62, 0.60, 0.60), lumpy=0.2, seg=9, rings=6)
 		smokes.append(nm)
 	# mast and flags
 	mx = V(0.05, 1.30, z1 + 0.7)

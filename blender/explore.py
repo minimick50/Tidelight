@@ -839,6 +839,9 @@ PIECES.update(pieces5.TABLE)
 import pieces6
 pieces6.X = sys.modules[__name__]
 PIECES.update(pieces6.TABLE)
+import pieces7
+pieces7.X = sys.modules[__name__]
+PIECES.update(pieces7.TABLE)
 pc_hull, pc_mast, pc_column, pc_ruin_wall = pieces.pc_hull, pieces.pc_mast, pieces.pc_column, pieces.pc_ruin_wall
 
 

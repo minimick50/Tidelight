@@ -412,6 +412,13 @@ class Palette:
 		em = m.get("emissiveFactor", [0, 0, 0])
 		row = {"name": self.look(m["name"], any(em)), "rough": round(pb.get("roughnessFactor", 1.0), 3), "metal": round(pb.get("metallicFactor", 1.0), 3),
 			"glow": [round(x, 4) for x in em], "glow_k": round(es, 3) if any(em) else 0.0}
+		if row not in self.rows and len(self.rows) >= 190:
+			# the shader has room for 200: near the end, whatever is as good as the same shares a line
+			for r in self.rows:
+				if r["name"] == row["name"] and abs(r["rough"] - row["rough"]) <= 0.05 and abs(r["metal"] - row["metal"]) <= 0.08 and all(abs(a * r["glow_k"] - b * row["glow_k"]) <= 0.06 for a, b in zip(r["glow"], row["glow"])):
+					return self.rows.index(r)
+			if len(self.rows) >= 200:
+				raise SystemExit("no room for another material in data/palette.json: %s %s" % (m["name"], row))
 		if row not in self.rows:
 			with open(os.path.join(tempfile.gettempdir(), "tidelight_palette.lock"), "w") as lk:
 				fcntl.flock(lk, fcntl.LOCK_EX)

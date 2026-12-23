@@ -9,7 +9,7 @@ extends Node3D
 #   today       a chart, bait, a rumour
 # G.state.wen holds it all. Like everything else it is saved at dawn, so going back to dawn undoes the day's shopping.
 
-const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38, 41, 44, 48, 51, 55, 58, 62, 65, 68, 72, 75, 79]
+const DAYS := [6, 9, 12, 15, 17, 19, 23, 26, 29, 32, 34, 36, 38, 41, 44, 48, 51, 55, 58, 62, 65, 68, 72, 75, 79, 82, 85, 87, 90, 93, 95, 99, 102, 106, 109, 113, 115, 118]
 const BERTH := Vector3(14.9, 0.0, 4.15)
 const WAY_IN := [Vector3(52.0, 0.0, 4.0), Vector3(27.0, 0.0, 2.4), Vector3(20.6, 0.0, 2.3), BERTH]
 const WAY_OUT := [Vector3(18.4, 0.0, 2.6), Vector3(26.0, 0.0, 2.2), Vector3(54.0, 0.0, 3.0)]
@@ -33,7 +33,7 @@ const GOODS := {
 	"shutters": {"name": "Storm Shutters", "pic": "ware_shutters", "sort": "night", "desc": "The first 3 creatures to reach the lighthouse tonight do no harm.", "cost": {"glass": 4, "brass": 50}},
 	"buckets": {"name": "Fire Buckets", "pic": "ware_buckets", "sort": "night", "desc": "Fires on your defences burn out in half the time tonight.", "cost": {"glass": 3, "brass": 60}, "from": 22},
 	"anchors": {"name": "Spare Anchors", "pic": "ware_anchors", "sort": "night", "desc": "Anchor Mortars do 20% more damage tonight.", "cost": {"glass": 3, "brass": 70}, "from": 23},
-	"polish": {"name": "Lens Polish", "pic": "ware_polish", "sort": "night", "desc": "Beacon Lamps and Prism Towers burn 15% hotter tonight.", "cost": {"glass": 4, "brass": 90}, "from": 41},
+	"polish": {"name": "Lens Polish", "pic": "lenskit", "sort": "night", "desc": "Beacon Lamps and Prism Towers burn 15% hotter tonight.", "cost": {"glass": 4, "brass": 90}, "from": 41},
 	"grease": {"name": "Pump Grease", "pic": "ware_grease", "sort": "night", "desc": "Tide Engines throw 20% more often tonight.", "cost": {"glass": 4, "brass": 90}, "from": 62},
 	"muffle": {"name": "Bell Muffler", "pic": "ware_muffle", "sort": "night", "desc": "Lowered on a long rope. Nothing hurries for the drowned bell tonight.", "cost": {"glass": 5, "brass": 120}, "from": 65},
 	"chart": {"name": "A Sea Chart", "pic": "ware_chart", "sort": "day", "desc": "+1 chart, for sailing to new waters.", "cost": {"glass": 2, "brass": 70}},
@@ -41,9 +41,11 @@ const GOODS := {
 	"cullet": {"name": "Crate of Sea Glass", "pic": "ware_cullet", "sort": "day", "desc": "+6 sea glass, washed and sorted. Wen swears she picked it up herself.", "cost": {"brass": 420}, "from": 41},
 	"rumour": {"name": "A Rumour", "pic": "ware_rumour", "sort": "day", "desc": "Where to find something you have missed. Wen is never wrong.", "cost": {"glass": 2}},
 }
-const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}, {"brass": 1700, "glass": 7}, {"brass": 2000, "glass": 8}]
+const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}, {"brass": 1700, "glass": 7}, {"brass": 2000, "glass": 8},
+	{"brass": 2400, "glass": 9}, {"brass": 2800, "glass": 10}, {"brass": 3200, "glass": 12}]
 const FIT := 0.06              # what each set of brass fittings adds to every defence's damage
-const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}, {"glass": 14, "brass": 160}, {"glass": 16, "brass": 200}, {"glass": 18, "brass": 260}, {"glass": 20, "brass": 320}]
+const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}, {"glass": 14, "brass": 160}, {"glass": 16, "brass": 200}, {"glass": 18, "brass": 260}, {"glass": 20, "brass": 320},
+	{"glass": 22, "brass": 400}, {"glass": 24, "brass": 500}, {"glass": 26, "brass": 600}]
 # she buys low and sells high, once each a visit, so trading back and forth only ever loses
 const SWAPS := {
 	"sell": {"give": {"glass": 3}, "get": {"brass": 60}},
@@ -75,6 +77,19 @@ const HELLO := {
 	72: "An old lady waved me in to a beach this morning. Lovely smile. My grandmother told me about that smile. I've not been so rude to anybody in years.",
 	75: "I sailed between its legs, love. I thought it was a bridge. I said to myself, that's new, and then it took a step.",
 	79: "There's thirty-one lamps lit from here to the point, and every one of them is watching yours. I've told them it'll be there in the morning. I've never told a lie to thirty-one people at once, so don't you start me now.",
+	82: "I've ice on my anchor, love. ICE. I had to go at it with the good ladle. I've brought you oil, rope and a hot potato. The potato's not for sale, I'm holding it.",
+	85: "I had front row seats last night and I hadn't bought a ticket. Six crabs and a very big gentleman in a curtain. The bit with the ladder was good. Then I noticed they were all watching ME.",
+	87: "There's somebody sits out there in the dark of an evening, all on his own. I held up a kettle, to be friendly. You know when you wish you hadn't held up a kettle?",
+	90: "A little brass bird's had the clasp off my purse. Didn't touch the purse. Just the clasp. I'd like to know what it's for, and then I think about it, and I'd rather not.",
+	93: "I sold Miss Quill a drum of whale oil once and she made me apologise to Margaret. I did, too. It's a very hard skeleton to look in the eye.",
+	95: "It's on a loop, that tune. Four bars, and a rest, and four bars. I've caught my kettles doing it. I've had to separate the kettles.",
+	99: "I went by the tree with the bottles and I hung one up. No, I'm not telling you what's in it, love. She'll read it herself, if you do this right.",
+	102: "I came in alongside her and she moved over. A hundred foot of serpent, and she MOVED OVER for me, and lit me in. I've had harbour masters with worse manners. I've had husbands.",
+	106: "I've umbrellas! I bought four gross for the wet season and something came down in the night and took the lot. If you see a bat with my label on, that's two brass a go.",
+	109: "I can smell frying. That's never a good sign at sea. The last time I smelled frying at sea, it was my boat.",
+	113: "Mr Finch has shut the yard. BARNABY FINCH has shut the yard. He's sat on the gate with a plank, and he says over his dead body, and I said that's just what they'll do with it.",
+	115: "I've brought it in tins, wood and string, love, everything that's brass is wrapped in three blankets at the bottom of the hold. I can hear it knocking to get out.",
+	118: "There's a very nice light out west. I've known it since I was a girl, I could walk to it with my eyes shut. And then I thought, Wen, you daft old woman, you have never been west in your life. I'm mooring here tonight. If that's all right.",
 }
 
 var game
@@ -143,7 +158,7 @@ func setup(g) -> void:
 	dress()
 
 func dawn() -> void:
-	here = int(G.state.day) in DAYS
+	here = int(G.state.day) in DAYS or LongWatch.trader_comes(int(G.state.day))
 	visible = here
 	if not here:
 		route = []
@@ -264,7 +279,7 @@ func offers() -> Array:
 	var s := st()
 	var d := int(G.state.day)
 	var out: Array = []
-	var visit := maxi(0, DAYS.find(d))
+	var visit := maxi(0, DAYS.find(d)) if not LongWatch.on(d) else DAYS.size() + LongWatch.kept(d) / 4
 	if visit > 5:
 		visit -= 6
 	var keep: Array = []
@@ -463,7 +478,7 @@ func _fill() -> void:
 	if pic == null:
 		pic = _portrait(Vector2(280, 300))
 	left.add_child(pic)
-	var said := UI.ink("\"%s\"" % HELLO.get(int(G.state.day), HELLO[6]), 17)
+	var said := UI.ink("\"%s\"" % (HELLO.get(int(G.state.day), HELLO[6]) if not LongWatch.on(int(G.state.day)) else LongWatch.says(LongWatch.WEN, 121 + LongWatch.kept(int(G.state.day)) / 4)), 17)
 	said.custom_minimum_size.x = 280
 	left.add_child(said)
 	var right := VBoxContainer.new()

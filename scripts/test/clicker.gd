@@ -35,6 +35,11 @@ func press(txt: String) -> bool:
 			var hit := [false]
 			var cb := func(): hit[0] = true
 			b.pressed.connect(cb, CONNECT_ONE_SHOT)
+			var sc := _scroller(b)
+			if sc:
+				sc.ensure_control_visible(b)
+				await get_tree().process_frame
+				await get_tree().process_frame
 			var r: Rect2 = b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
 			if not get_viewport().get_visible_rect().encloses(r):
 				print("PROBLEM: '", txt, "' is off the screen at ", r)
@@ -129,11 +134,22 @@ func check(name: String) -> void:
 	g.hud.close_dialogs()
 	await _wait(0.1)
 
+func _scroller(c: Node) -> ScrollContainer:
+	var up := c.get_parent()
+	while up and not up is ScrollContainer:
+		up = up.get_parent()
+	return up
+
 func _look(n: Node, name: String) -> int:
 	var bad := 0
 	for c in n.get_children():
 		if c is Control and c.is_visible_in_tree():
 			var r: Rect2 = c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
+			var sc := _scroller(c)
+			if sc:
+				# further down a page that scrolls: the page itself has to be on the screen, and the button inside its sides
+				var pr: Rect2 = sc.get_global_transform() * Rect2(Vector2.ZERO, sc.size)
+				r = Rect2(r.position.x, pr.position.y, r.size.x, pr.size.y)
 			if c is Button and not get_viewport().get_visible_rect().encloses(r):
 				bad += 1
 				print("PROBLEM ", name, ": button '", c.text, "' off the screen ", r)
@@ -167,8 +183,6 @@ func _pages() -> void:
 	await check("settings")
 	main._title_saves()
 	await check("title saves")
-	main._chapter_done_note()
-	await check("chapter done")
 	for k in G.TOWERS:
 		g._unlock_card(k, true)
 		await check("card " + k)
@@ -227,8 +241,6 @@ func run2(m) -> void:
 		print("page click the Navigator: ", "ok" if g.hud.has_dialog() else "PROBLEMS nothing opened")
 		g.hud.close_dialogs()
 		await _wait(0.2)
-	main._chapter_done_note()
-	await check("chapter done")
 	# the panel at a pad: something to build, something to upgrade, and the two masterworks
 	var seen := {}
 	for p in g.world.pads:
@@ -356,8 +368,6 @@ func run3(m) -> void:
 	await _wait(0.3)
 	var row: Rect2 = g.hud.main_btn.get_parent().get_global_rect()
 	print("page the buttons at the bottom: ", "ok" if get_viewport().get_visible_rect().encloses(row) else "PROBLEMS off the screen %s" % row)
-	main._chapter_done_note()
-	await check("chapter done")
 	for p in g.world.pads:
 		if int(p.index) < 22:
 			continue
@@ -462,8 +472,6 @@ func run4(m) -> void:
 	await _wait(0.3)
 	var row: Rect2 = g.hud.main_btn.get_parent().get_global_rect()
 	print("page the buttons at the bottom: ", "ok" if get_viewport().get_visible_rect().encloses(row) else "PROBLEMS off the screen %s" % row)
-	main._chapter_done_note()
-	await check("chapter done")
 	for d in [65, 73, 79]:
 		G.state.day = d
 		g.dir.phase = "won"
@@ -508,3 +516,80 @@ func run4(m) -> void:
 	await _wait(0.4)
 	print("page the beam is held: ", "ok" if int(g.dir.stats.get("held_beam", 0)) == 1 else "PROBLEMS it is not")
 	print("PAGES 4 DONE")
+
+# the pages of chapters 5 and 6:  --test-clicks=5
+func run5(m) -> void:
+	main = m
+	get_window().size = Vector2i(1600, 900)
+	var sh = load("res://scripts/test/shooter.gd").new()
+	sh.main = main
+	add_child(sh)
+	sh._state(113, true)
+	G.state.glass = 90
+	G.state.brass = 9000
+	G.state.ally = true
+	G.state.relics = Levels.RELICS.keys()
+	G.state.pets = G.PETS.keys()
+	G.state.explored = Levels.LIST.duplicate()
+	await sh._begin()
+	var g = main.game
+	g.dir.phase = "day"
+	for k in Harbour.YARDS:
+		Harbour._raise(g, k)
+	for d in range(81, G.LAST_DAY + 1):
+		G.state.day = d
+		g._briefing()
+		await check("evening %d" % d)
+	G.state.day = 113
+	for f in ["open_boat", "open_pets", "open_buildings", "_navigator_talks", "_rook_talks", "_pell_talks", "open_bench", "open_stones", "open_menu"]:
+		g.busy = false
+		G.state.boat_used = false
+		if not g.has_method(f):
+			print("page ", f, ": PROBLEMS no such page")
+			continue
+		g.call(f)
+		await _wait(0.6)
+		await check(f)
+	g.busy = false
+	for n in 4:
+		G.state.lenses = n
+		Harbour.open_lens(g)
+		await _wait(0.4)
+		await check("lenses %d" % n)
+	for f in ["", "door"]:
+		G.state.flower = f
+		G.state.dived = f != ""
+		Harbour.open_harbour(g)
+		await _wait(0.4)
+		await check("harbour " + f)
+	G.state.flower = ""
+	Harbour.open_glass(g)
+	await _wait(0.4)
+	await check("glasshouse")
+	# the buttons at the bottom, with the mouse: the first and the last
+	G.state.boat_used = false
+	g._update_actions()
+	await _wait(0.4)
+	await press("Boat Trip")
+	await _wait(0.5)
+	await check("the boat, by its button")
+	g._update_actions()
+	for d in [83, 88, 100, 115]:
+		G.state.day = d
+		g.dir.phase = "won"
+		G.state.light = 12
+		g.dir.stats = {"spawned": 90, "kills": 70, "leaked": 6, "light_lost": 9, "flares": 2, "snuffed": 3, "relit": 2, "fires": 24, "doused": 9, "landed": 5, "shelled": 6, "netted": 44, "frozen": 9, "sealed": 4, "unsealed": 3, "coats": 3, "ally": 1, "robbed": 5,
+			"dmg": {"harpoon": 20000.0, "mortar": 15000.0, "net": 900.0, "bell": 2000.0, "lamp": 3000.0, "watch": 4000.0, "serpent": 2500.0, "flare": 2000.0}, "named": {"name": "The Lion's Share", "glass": 11}}
+		g._on_night_won()
+		await _wait(6.0)
+		for i in 200:
+			var on := false
+			for c in main.ui_layer.get_children():
+				if c is Cutscene and not c.finished:
+					c._end()
+					on = true
+			if not on and g.hud.has_dialog():
+				break
+			await _wait(0.1)
+		await check("morning after %d" % d)
+	print("PAGES 5 DONE")

@@ -82,7 +82,7 @@ const SCRIPTS := {
 		{"scene": "serpent_netted", "text": "And somebody who used to bring ships home in the fog has not been seen for a very long time.", "sub": "Chapter 5: Four Tides", "from": [1.05, 0.04, 0.0], "to": [1.18, -0.03, 0.02]},
 	],
 	"boss5": [
-		{"scene": "serpent_netted", "text": "She was the first lighthouse. Before there were towers there was only her, going up and down in the dark, with a lamp on her head.", "from": [1.30, 0.03, 0.04], "to": [1.08, 0.0, 0.0], "music": "boss2"},
+		{"scene": "serpent_netted", "text": "She was the first lighthouse. Before there were towers there was only her, going up and down in the dark, with a lamp on her head.", "from": [1.30, 0.03, 0.04], "to": [1.08, 0.0, 0.0], "music": "serpent"},
 		{"scene": "serpent_netted", "text": "Something caught her, and tied her up in every wrong turning anybody ever took.", "sub": "Break the net. Bring her home.", "from": [1.60, 0.10, -0.06], "to": [1.42, 0.02, 0.0]},
 	],
 	"chapter_end5": [
@@ -96,14 +96,20 @@ const SCRIPTS := {
 		{"scene": "false_far", "text": "Something out there is building a lighthouse. It has never seen one up close. It is only going by what it has been told.", "sub": "Chapter 6: The False Light", "from": [1.05, -0.03, 0.0], "to": [1.20, 0.03, 0.02]},
 	],
 	"boss6": [
-		{"scene": "false_light", "text": "On the longest night of the year, a very long time ago, something small and hungry learned that if you hold up a lamp, they come to you.", "from": [1.30, 0.0, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss2"},
+		{"scene": "false_light", "text": "On the longest night of the year, a very long time ago, something small and hungry learned that if you hold up a lamp, they come to you.", "from": [1.30, 0.0, 0.05], "to": [1.08, 0.0, 0.0], "music": "boss3"},
 		{"scene": "false_light", "text": "It has been copying us ever since. It has got everything right but one thing.", "sub": "Put it out. Keep ours lit.", "from": [1.60, 0.0, -0.14], "to": [1.42, 0.0, -0.08]},
+	],
+	"watch": [
+		{"scene": "home_lights", "text": "In the morning there was a crab on the step. It was only a crab. It looked at the door for a bit, and then it went and stood in the sun.", "from": [1.20, 0.0, -0.02], "to": [1.05, 0.0, 0.0], "music": "title"},
+		{"scene": "serpent_free", "text": "The dark still comes in with the tide. It always did. It was here before the False Light, and nobody had ever thought to ask it why.", "from": [1.05, 0.02, 0.0], "to": [1.18, -0.02, 0.02]},
+		{"scene": "first_keeper_lit", "text": "And some nights the sea remembers somebody, and sends up the shape of them, with nobody inside.", "from": [1.20, 0.0, 0.02], "to": [1.06, 0.0, 0.0]},
+		{"scene": "home_lights", "text": "The Keeper filled the kettle. \"Well,\" he said. \"It won't light itself.\"", "sub": "The Long Watch", "from": [1.05, 0.0, 0.0], "to": [1.30, 0.0, -0.05]},
 	],
 	"chapter_end6": [
 		{"scene": "false_broken", "text": "Underneath it all there was a crab. It was not even a very big one. It looked at the lamp in the tower, the real one, and it saw it flicker.", "from": [1.16, 0.0, 0.03], "to": [1.05, 0.0, 0.0], "music": "victory"},
 		{"scene": "false_broken", "text": "\"That's all it is,\" said the girl. \"There's somebody in there.\" And it went away, sideways, quite slowly, to think about it.", "from": [1.36, 0.04, 0.08], "to": [1.24, 0.0, 0.04]},
 		{"scene": "home_lights", "text": "The First Keeper in the north. Stormhead in the west. The serpent, going up and down. And on a very small rock at the edge of the chart, one more.", "from": [1.05, 0.0, 0.0], "to": [1.18, 0.02, 0.0]},
-		{"scene": "home_lights", "text": "Every one of them flickers.", "sub": "The end. Thank you for keeping the light.", "from": [1.40, 0.0, -0.04], "to": [1.10, 0.0, 0.0]},
+		{"scene": "home_lights", "text": "Every one of them flickers.", "sub": "Thank you for keeping the light.", "from": [1.40, 0.0, -0.04], "to": [1.10, 0.0, 0.0]},
 	],
 }
 

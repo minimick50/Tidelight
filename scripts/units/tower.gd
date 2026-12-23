@@ -166,7 +166,7 @@ func near_lantern() -> bool:
 	return _lan_near
 
 func dmg_now() -> float:
-	var d := stat("dmg") * Trader.dmg_k() * (1.0 + G.TUNE * tune)
+	var d := stat("dmg") * Trader.dmg_k() * (1.0 + G.TUNE * tune) * LongWatch.dmg_k(kind)
 	if kind == "harpoon" and G.has_pet("spearcrab"):
 		d *= 1.1
 	if kind == "harpoon" and Trader.on("heads"):
@@ -201,7 +201,7 @@ func dmg_now() -> float:
 
 func reload() -> float:
 	return (stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
-		* (0.75 if kind == "wave" and G.built("valves") else 1.0) * ((0.8 if G.woken("magnet") else 0.9) if kind in ["mortar", "net"] and G.has_relic("magnet") else 1.0) * (0.92 if G.built("mainspring") else 1.0) / (1.0 + sung))
+		* (0.75 if kind == "wave" and G.built("valves") else 1.0) * (pow(0.9, LongWatch.have("wave")) if kind == "wave" else 1.0) * ((0.8 if G.woken("magnet") else 0.9) if kind in ["mortar", "net"] and G.has_relic("magnet") else 1.0) * (0.92 if G.built("mainspring") else 1.0) / (1.0 + sung))
 
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
@@ -435,7 +435,7 @@ func _ring_out(k: float) -> void:
 	Audio.sfx("bell", 0.4 + 0.6 * k)
 	for e in dir.enemies.duplicate():
 		if is_instance_valid(e) and _can_hit(e):
-			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0)) * k)
+			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0) + 0.1 * LongWatch.have("bell")) * k)
 			e.hurt(dmg_now() * k, "bell")
 
 # ---------- chapter 4 ----------

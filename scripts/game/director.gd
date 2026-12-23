@@ -128,7 +128,7 @@ func road_length() -> float:
 
 # ---------- waves ----------
 static func budget(d: int) -> float:
-	var b := 8.0 + 3.2 * d
+	var b := 8.0 + 3.2 * (d if not LongWatch.on(d) else LongWatch.budget_day(d))
 	if G.is_spring(d):
 		b *= 1.25
 	if d == 10:
@@ -265,7 +265,7 @@ func start_night(d: int) -> void:
 	rush = 0.0
 	wedges = 2 if G.built("wedges") else 0
 	reserve = G.built("reserve")
-	ally_left = 1 if bool(G.state.get("ally", false)) else 0
+	ally_left = 1 + LongWatch.have("serpent") if bool(G.state.get("ally", false)) else 0
 	_sings()
 	flare_zones.clear()
 	dark.clear()
@@ -295,7 +295,7 @@ func end_night() -> void:
 
 static func flares_max(d: int) -> int:
 	return (1 + (1 if int(G.state.lighthouse) >= 2 else 0) + (1 if Nights.has(d, "swarm") else 0) + Trader.flares() + (1 if G.has_relic("mirror") else 0)
-		+ (1 if G.woken("mirror") else 0) + (1 if G.built("rocket") else 0) + (1 if G.has_pet("angler") else 0))
+		+ (1 if G.woken("mirror") else 0) + (1 if G.built("rocket") else 0) + (1 if G.has_pet("angler") else 0) + LongWatch.have("flare"))
 
 static func flare_r() -> float:
 	return FLARE_R * (1.5 if G.built("rocket") else 1.0)
@@ -538,6 +538,8 @@ func _on_died(e: Enemy) -> void:
 		r = 3
 	if G.has_pet("puffer"):
 		r = int(round(r * 1.1))
+	if LongWatch.have("brass") > 0:
+		r = int(round(r * (1.0 + 0.06 * LongWatch.have("brass"))))
 	if G.has_relic("pearl"):
 		r = int(round(r * (1.16 if G.woken("pearl") else 1.08)))
 	var purse := _purse_near(e)
@@ -857,7 +859,7 @@ func _beam(delta: float) -> void:
 		reach += 6.0 if G.woken("lens") else 3.0
 	if G.built("battery"):
 		dps *= 2.0
-	dps *= 1.0 + G.LENS_K * int(G.state.get("lenses", 0))
+	dps *= (1.0 + G.LENS_K * int(G.state.get("lenses", 0))) * LongWatch.dmg_k("beam")
 	if holding:
 		dps *= HELD_K
 		reach += 14.0

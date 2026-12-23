@@ -123,7 +123,7 @@ def serpent():
 		kit.R.seed(12)
 		spines("amber_" + nm, sk, us, s0, s1, AMB)
 		kit.R.seed(12)
-		spines("night_" + nm, sk, us, s0, s1, DRK, 1.12)
+		spines("night_" + nm, sk, us, s0, s1, DRK, 1.05)
 	# wrecks she has swum through: masts, yards and what is left of the sails
 	def mast(p, a, d, L, sail, lamp=None, seed=1):
 		a, d = V(a), V(d).normalized()
@@ -172,11 +172,11 @@ def serpent():
 				d = (n + V(rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.3, 0.6))).normalized()
 				tusk(p, [q, q + d * 0.18, q + d * rnd(0.28, 0.42)], 0.075, "crys_dark", "crys_violet", 0.55, 5)
 	part("net3", b, neck.at(0.35, 0)[0])
-	net("net3", neck, 0.22, 0.46, 3, 6, 0.032)
+	net("net3", neck, 0.22, 0.46, 2, 5, 0.030)
 	part("net2", b, neck.at(0.7, 0)[0])
-	net("net2", neck, 0.56, 0.84, 3, 5, 0.030)
+	net("net2", neck, 0.56, 0.84, 2, 4, 0.028)
 	part("net1", "hump1", hump.at(0.5, 0)[0])
-	net("net1", hump, 0.28, 0.70, 4, 6, 0.032)
+	net("net1", hump, 0.28, 0.70, 3, 5, 0.030)
 	part("muzzle", h, (0, -2.9, 3.4))
 	for y, r, z in ((-2.80, 0.42, 3.55), (-3.15, 0.30, 3.40)):
 		tube("muzzle", "net_dark", [V(math.cos(k * math.tau / 18) * r, y - 0.10 * math.sin(k * math.tau / 18), z + math.sin(k * math.tau / 18) * r * 0.78) for k in range(19)], 0.032, n=5)
@@ -396,9 +396,9 @@ def falselight():
 kit.PAL.update({
 	"serp_skin": ((0.05, 0.24, 0.25), 0.42, 0.0, None, 0, 0.0), "fin_skin": ((0.25, 0.55, 0.58), 0.45, 0.0, None, 0, 0.0),
 	"shell_sea": ((0.045, 0.235, 0.250), 0.60, 0.0, None, 0, 0.0), "shell_goldtip": ((0.62, 0.42, 0.14), 0.55, 0.0, None, 0, 0.0), "eye_sea": ((0.35, 0.95, 0.90), 0.30, 0.0, (0.30, 0.95, 0.88), 1.3, 0.0),
-	"crys_amber": ((0.92, 0.48, 0.09), 0.15, 0.0, (1.0, 0.42, 0.05), 0.55, 0.0), "crys_night": ((0.22, 0.10, 0.34), 0.15, 0.10, (0.20, 0.06, 0.42), 0.30, 0.0),
+	"crys_amber": ((0.92, 0.48, 0.09), 0.15, 0.0, (1.0, 0.42, 0.05), 0.55, 0.0), "crys_night": ((0.22, 0.10, 0.34), 0.15, 0.10, None, 0, 0.0),
 	"crys_dark": ((0.095, 0.040, 0.150), 0.20, 0.10, None, 0, 0.0), "crys_violet": ((0.42, 0.18, 0.70), 0.18, 0.0, (0.45, 0.15, 0.95), 0.8, 0.0),
-	"net_dark": ((0.34, 0.13, 0.60), 0.40, 0.0, (0.48, 0.16, 0.98), 1.1, 0.0),
+	"net_dark": ((0.13, 0.05, 0.24), 0.45, 0.0, None, 0, 0.0),
 	"ink": ((0.035, 0.022, 0.045), 0.60, 0.0, None, 0, 0.0), "vein_dim": ((0.30, 0.11, 0.52), 0.40, 0.0, (0.48, 0.16, 0.98), 0.95, 0.0),
 	"shell_reef": ((0.075, 0.185, 0.200), 0.65, 0.0, None, 0, 0.0), "shell_reef2": ((0.135, 0.285, 0.285), 0.65, 0.0, None, 0, 0.0),
 	"coral_skin": ((0.6, 0.25, 0.1), 0.85, 0.0, None, 0, 0.0), "tile_skin": ((0.5, 0.4, 0.3), 0.92, 0.0, None, 0, 0.0), "glass_false": ((0.95, 0.62, 0.26), 0.20, 0.0, (1.0, 0.56, 0.18), 1.5, 0.0), "roof_verdigris": ((0.115, 0.285, 0.250), 0.62, 0.20, None, 0, 0.0),

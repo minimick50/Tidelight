@@ -5,7 +5,7 @@ signal toast(text)
 
 const VERSION := "1.0-chapter6"
 const CHAPTER_DAYS := 20
-const LAST_DAY := 120              # the last day there is so far
+const LAST_DAY := 120              # the last night of the story: after it comes the Long Watch (scripts/game/long_watch.gd), which has no end
 
 const SPRITE_H := {
 	"keeper": 2.3, "girl": 2.1, "seal": 1.15,
@@ -27,7 +27,7 @@ const SPRITE_H := {
 	"ramhead": 3.3, "glassback": 2.7, "splinter": 1.35, "suit": 2.5, "tern": 1.1, "kelpwife": 3.1, "strider": 7.0, "firstkeeper": 9.4,
 	"wave_1": 2.4, "wave_2": 2.7, "wave_3": 3.0, "sing_1": 2.6, "sing_2": 2.9, "sing_3": 3.3, "diver": 2.35, "bellguard": 1.05, "wild_ray": 0.7, "wild_angler": 0.75,
 	"engineer": 2.25, "bench": 2.4, "helmcrab": 0.95, "wild_jelly": 1.0,
-	"sealserpent": 1.5, "spikemine": 1.9, "jestercrab": 0.98, "pursebeast": 1.6, "pipecroc": 2.0, "kingfisher": 1.05, "bellowfish": 1.65, "treelobster": 2.0, "drillmole": 1.55, "waxseal": 1.6, "inkwell": 2.2, "lacemoth": 1.0, "wickrat": 1.9, "brollybat": 1.3, "whistlebird": 0.85, "cloudram": 2.1, "cook": 2.2, "raiddiver": 2.35, "whale": 5.25, "puppeteer": 4.7, "walkingtree": 6.7, "organfish": 4.5, "serpent": 8.0, "moonammonite": 5.0, "galebird": 2.75, "lionship": 9.5, "liondeck": 4.7, "steamer": 7.3, "falselight": 7.7,
+	"sealserpent": 1.5, "spikemine": 1.9, "jestercrab": 0.98, "pursebeast": 1.6, "pipecroc": 2.0, "kingfisher": 1.05, "bellowfish": 1.65, "treelobster": 2.0, "drillmole": 1.55, "waxseal": 1.6, "inkwell": 2.2, "lacemoth": 1.0, "wickrat": 1.9, "brollybat": 1.3, "whistlebird": 0.85, "cloudram": 2.1, "cook": 2.2, "raiddiver": 2.35, "whale": 5.25, "puppeteer": 4.7, "walkingtree": 6.7, "organfish": 4.5, "serpent": 9.4, "moonammonite": 5.0, "galebird": 2.75, "lionship": 9.5, "liondeck": 4.7, "steamer": 7.3, "falselight": 7.7,
 }
 
 const TOWERS := {
@@ -130,16 +130,16 @@ const ENEMIES := {
 	"cook": {"name": "Fire-Pot Cook", "hp": 430.0, "speed": 2.0, "armor": 0.0, "reward": 20, "dmg": 3, "pts": 5.4, "fly": false, "h": "cook", "human": true},
 	"raiddiver": {"name": "Raider Diver", "hp": 570.0, "speed": 1.25, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 7.0, "fly": false, "h": "raiddiver", "human": true},
 	"whale": {"name": "The Chained Whale", "hp": 30000.0, "speed": 1.5, "armor": 0.2, "reward": 600, "dmg": 0, "pts": 0.0, "fly": false, "h": "whale"},
-	"puppeteer": {"name": "The Puppeteer", "hp": 30000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
-	"walkingtree": {"name": "The Tree That Walked", "hp": 46000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
-	"organfish": {"name": "The Pipe Organ", "hp": 40000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
+	"puppeteer": {"name": "The Puppeteer", "hp": 21000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
+	"walkingtree": {"name": "The Tree That Walked", "hp": 60000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
+	"organfish": {"name": "The Pipe Organ", "hp": 52000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
 	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
-	"moonammonite": {"name": "The Moon Shell", "hp": 50000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
-	"galebird": {"name": "The Weather Bird", "hp": 36000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
+	"moonammonite": {"name": "The Moon Shell", "hp": 70000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
+	"galebird": {"name": "The Weather Bird", "hp": 47000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
 	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
 	"liondeck": {"name": "The Lion, Grounded", "hp": 34000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
-	"steamer": {"name": "The Magnet Steamer", "hp": 60000.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
-	"falselight": {"name": "The False Light", "hp": 96000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
+	"steamer": {"name": "The Magnet Steamer", "hp": 69000.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
+	"falselight": {"name": "The False Light", "hp": 120000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
 }
 
 const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,
@@ -269,7 +269,7 @@ func new_state() -> Dictionary:
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
 		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "built": [], "woken": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
-		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false,
+		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {},
 	}
 
 func start_new() -> void:
@@ -335,14 +335,14 @@ func is_boss(day: int) -> bool:
 	return chapter_ends(day) or (day > 4 * CHAPTER_DAYS and day % 4 == 0)
 
 func chapter_ends(day: int) -> bool:
-	return day % CHAPTER_DAYS == 0
+	return day % CHAPTER_DAYS == 0 and day <= LAST_DAY
 
 # one of the buildings that stand in the water round the island
 func moored(id: String) -> bool:
 	return id in state.get("harbour", [])
 
 func chapter(day: int) -> int:
-	return 1 + (day - 1) / CHAPTER_DAYS
+	return mini(1 + (day - 1) / CHAPTER_DAYS, LAST_DAY / CHAPTER_DAYS)
 
 func tower_unlocked(kind: String) -> bool:
 	return state.day >= TOWERS[kind].unlock
@@ -374,16 +374,12 @@ func can_afford(cost: Dictionary) -> bool:
 # what a save point is called in the lists
 func save_name(s: Dictionary) -> String:
 	if s.kind == "chapter":
-		return "Chapter %d complete" % chapter(LAST_DAY) if int(s.day) > LAST_DAY else "Chapter %d, Day %d" % [chapter(int(s.day)), s.day]
+		return "The Long Watch, Day %d" % s.day if int(s.day) > LAST_DAY else "Chapter %d, Day %d" % [chapter(int(s.day)), s.day]
 	return "Dawn, Day %d" % s.day
 
 # how much Light there is each morning
 func light_full() -> int:
-	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5))
-
-# the chapter just finished is the last there is so far
-func finished() -> bool:
-	return int(state.get("day", 1)) > LAST_DAY
+	return 20 + (2 if has_pet("hermit") else 0) + [0, 0, 10, 20, 30][clampi(int(state.lighthouse), 1, 4)] + Trader.light_max() + Happening.osk_light() + (0 if not has_relic("keystone") else (10 if woken("keystone") else 5)) + 6 * LongWatch.have("light")
 
 const HP_LATE := 0.10
 const LENS_K := 0.08             # what each grinding at the Lens Works adds to everything that burns
@@ -393,7 +389,10 @@ func hp_scale(day: int) -> float:
 	# again as every defence becomes a masterwork
 	# from chapter 3 it goes up by the same amount each day: by then there are many more of them as well
 	var later := float(clampi(day - 20, 0, 20))
-	return HP_LATE * float(maxi(day - 40, 0)) + 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later
+	if day > LAST_DAY:
+		return hp_scale(LAST_DAY) * LongWatch.tough(day)
+	var late := 1.15 if day > 4 * CHAPTER_DAYS else 1.0      # chapters 5 and 6: by now every defence has been tuned as well
+	return late * (HP_LATE * float(maxi(day - 40, 0)) + 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later)
 
 # ---------- saving ----------
 const SAVE_DIR := "user://saves/"
@@ -476,8 +475,8 @@ func load_save(file: String) -> bool:
 				nz.append(z)
 		data.zones = nz
 		data.map = 3
-	# chapter 1 used to be the end of the game: its last save goes on into chapter 2 now
-	if bool(data.get("chapter_done", false)) and int(data.day) <= LAST_DAY:
+	# the end of a chapter used to be the end of the game: its last save goes on into the next now, or into the Long Watch
+	if bool(data.get("chapter_done", false)):
 		data.chapter_done = false
 	state = data
 	return true

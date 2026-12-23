@@ -993,6 +993,10 @@ func _through(it: Dictionary) -> void:
 		env.ambient_light_source = room_was[1]
 	var to: Vector2 = it.to
 	girl.position = Vector3(to.x, height_at(to.x, to.y), to.y)
+	if not can_stand(girl.position):
+		var free = _nearest_open(cell_of(girl.position))
+		if free != null:
+			girl.position = cell_pos(free)
 	seal.position = Vector3(to.x + 0.9, height_at(to.x + 0.9, to.y + 0.7), to.y + 0.7)
 	for l in room_lights:
 		l.visible = in_room
@@ -1043,6 +1047,8 @@ func _look_through(it: Dictionary) -> void:
 			s.position = Vector3(0, 1.1, 0)
 			(e.node as Node3D).add_child(s)
 			n += 1
+	if it.has("id") and not str(it.id) in st.done:
+		st.done.append(str(it.id))
 	Audio.sfx("page")
 	fx.sparks((it.node as Node3D).position + Vector3(0, 1.4, 0), Color(1.0, 0.86, 0.5))
 	if n > 0:
@@ -1202,15 +1208,17 @@ func _take_once(it: Dictionary) -> void:
 			_remove(it)
 			_note_dialog("A Key", str(it.text))
 		"note":
-			var nid: String = it.note
-			if not G.state.has("journal"):
-				G.state.journal = []
-			if not nid in G.state.journal:
-				G.state.journal.append(nid)
-			var info: Dictionary = Levels.NOTES[nid]
-			ui.add_find("Note: " + str(info.title), Color(0.85, 0.9, 1.0))
+			_keep_note(str(it.note))
+			var info: Dictionary = Levels.NOTES[it.note]
 			_remove(it)
 			_note_dialog(str(info.title), str(info.text) + "\n\n(Kept in the Journal.)")
+
+func _keep_note(nid: String) -> void:
+	if not G.state.has("journal"):
+		G.state.journal = []
+	if not nid in G.state.journal:
+		G.state.journal.append(nid)
+	ui.add_find("Note: " + str(Levels.NOTES[nid].title), Color(0.85, 0.9, 1.0))
 
 func _light(it: Dictionary) -> void:
 	_mark(it)
@@ -1271,6 +1279,8 @@ func _open(it: Dictionary) -> void:
 		lines.append("+%d %s" % [int(loot[k]), {"brass": "brass", "glass": "sea glass", "charts": "chart"}.get(k, k)])
 	var title := "Found!"
 	var txt: String = it.get("open_text", "Inside:")
+	if it.has("note"):
+		_keep_note(str(it.note))
 	if it.has("relic"):
 		var rid: String = it.relic
 		if not G.has_relic(rid):

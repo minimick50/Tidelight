@@ -67,6 +67,8 @@ func run(m, mode: String) -> void:
 			await ck.run3(main)
 		elif mode.ends_with("=4"):
 			await ck.run4(main)
+		elif mode.ends_with("=5"):
+			await ck.run5(main)
 		else:
 			await ck.run(main)
 	elif mode.begins_with("--test-daybreak"):
@@ -86,6 +88,10 @@ func run(m, mode: String) -> void:
 		var ch = load("res://scripts/test/chaptertest.gd").new()
 		add_child(ch)
 		await ch.run(main, int(mode.get_slice("=", 1)))
+	elif mode.begins_with("--test-watch"):
+		var wl = load("res://scripts/test/watchlist.gd").new()
+		add_child(wl)
+		await wl.run(main, int(mode.get_slice("=", 1)) if "=" in mode else 40)
 	elif mode.begins_with("--test-named"):
 		var nm = load("res://scripts/test/namedtest.gd").new()
 		add_child(nm)
@@ -131,7 +137,7 @@ func _press_dialogs(game) -> bool:
 			c._end()
 	if game == null or game.hud == null:
 		return false
-	var prefer := ["Light the lamps", "Rest", "Light them", "A new day", "Understood", "Good", "Go ashore", "Sail home", "Try again from this morning"]
+	var prefer := ["Light the lamps", "Rest", "Light them", "A new day", "Understood", "Good", "Go ashore", "Sail home", "Keep the light", "Take this one", "Try again from this morning"]
 	var btns: Array = []
 	_collect(game.hud.dialog_layer, btns)
 	for want in prefer:
@@ -308,6 +314,8 @@ func _shots(mode: String) -> void:
 		G.state.unlock_seen["e_" + k] = true
 	main.start_game(false)
 	await _wait(2.5)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
 	var game: Game = main.game
 	while game.hud.has_dialog() or game.busy:
 		_press_dialogs(game)
@@ -374,6 +382,8 @@ func _boss_shot() -> void:
 		G.state.unlock_seen["e_" + k] = true
 	main.start_game(false)
 	await _wait(2.5)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
 	var game: Game = main.game
 	while game.hud.has_dialog() or game.busy:
 		_press_dialogs(game)
@@ -393,6 +403,8 @@ func _boss_shot() -> void:
 func _fresh_day1() -> void:
 	main.start_game(false)
 	await _wait(2.5)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
 	var game: Game = main.game
 	await _snap("d1_welcome")
 	while game.hud.has_dialog() or game.busy:
@@ -459,6 +471,8 @@ func _flows(shots: bool) -> void:
 	G.state.charts = 3
 	main.start_game(false)
 	await _wait(2.0)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
 	var game: Game = main.game
 	await _settle(game, shots, "f_unlock")
 	print("day ", G.state.day, " zones ", G.state.zones)
@@ -589,6 +603,7 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 	var tried := {}
 	var shot_n := 0
 	var waited := false
+	var doors := 0
 	if ex.beams != null:
 		await _solve_beams(game, ex)
 	while ex.live and not ex.ended and (Time.get_ticks_msec() - t0) * 0.001 < budget_s:
@@ -603,10 +618,32 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 				continue
 			if it.t == "lantern" and (it.get("lit", false) or it.get("receiver", false)) or it.t == "turn":
 				continue
+			# what is behind a door waits until she has gone through it
+			if it.t == "door" or bool(it.get("room", false)) != ex.in_room:
+				continue
 			var d: float = (it.node as Node3D).position.distance_to(ex.girl.position)
 			if d < bd:
 				bd = d
 				best = it
+		if best == null and doors < 2:
+			# everything on this side is done: through the door, and out again when that side is done too
+			var through: Array = ex.items.filter(func(q): return q.t == "door" and bool(q.get("room", false)) == ex.in_room)
+			if not through.is_empty():
+				doors += 1
+				var was: bool = ex.in_room
+				ex.go_to((through[0].node as Node3D).position, through[0])
+				var gd := 0
+				while ex.in_room == was and gd < 1800 and ex.live and not ex.ended:
+					if game.hud.has_dialog():
+						_press_dialogs(game)
+					elif ex.path.is_empty() and ex.action.is_empty() and not ex.busy and gd % 60 == 59:
+						ex.interact(through[0])
+					await _frames(1)
+					gd += 1
+				while ex.busy:
+					await _frames(1)
+				print("bot: through the door, " + ("inside" if ex.in_room else "outside") if ex.in_room != was else "PROBLEM: could not get through the door")
+				continue
 		if best == null:
 			# what is left may be across the tide: skip ahead to the afternoon once and try again
 			if not waited and ex.tday < 0.6:
@@ -728,6 +765,8 @@ func _explore_test(mode: String) -> void:
 		G.state.unlock_seen["e_" + k] = true
 	main.start_game(false)
 	await _wait(2.0)
+	while main.game == null or main.game.life == null:
+		await _frames(2)
 	var game: Game = main.game
 	await _settle(game, false)
 	var before := [int(G.state.brass), int(G.state.glass), int(G.state.charts)]
@@ -772,6 +811,8 @@ func _explore_test(mode: String) -> void:
 		await _frames(1)
 		g += 1
 	print("explore %s: brass %d->%d glass %d->%d charts %d->%d relics %s pets %s journal %d done %s" % [lid, before[0], G.state.brass, before[1], G.state.glass, before[2], G.state.charts, G.state.relics, G.state.pets, G.state.journal.size(), G.state.levels.get(lid, {}).get("done", [])])
+	var notes := Journal.notes_on(lid)
+	print("found on %s: %d of %d, notes %d of %d" % [lid, Journal.found_on(lid), Journal.finds(lid).size(), notes.filter(func(n): return Journal.has_note(n)).size(), notes.size()])
 	print("world back in tree ", game.world.is_inside_tree(), " busy ", game.busy)
 
 # night 20 again from the newest saved morning, with the boss at a chosen health

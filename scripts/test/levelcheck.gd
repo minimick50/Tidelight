@@ -63,6 +63,9 @@ func _ready() -> void:
 				print("   UNREACHABLE ", tag, " at ", p, " ground ", snappedf(ex.height_at(p.x, p.y), 0.01))
 			else:
 				print("   ok ", tag.rpad(16), reach)
+			if it.t == "door" and not ex.can_stand(Vector3(it.to.x, 0, it.to.y)):
+				all_ok = false
+				print("   A DOOR PUTS HER INSIDE SOMETHING at ", it.to)
 			var ci := ex.cell_of(Vector3(p.x, 0, p.y))
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):

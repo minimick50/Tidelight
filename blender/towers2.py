@@ -411,24 +411,6 @@ def ware_anchors():
 	export("ware_anchors")
 
 
-def ware_polish():
-	"""tins of lens polish, a chamois, and a lens to try it on"""
-	reset(77)
-	p = "base"
-	part(p)
-	for x, y, z, r in ((-0.26, 0.10, 0.0, 0.17), (-0.24, 0.12, 0.17, 0.17), (-0.38, -0.20, 0.0, 0.14)):
-		cyl(p, "canvas_teal", r, 0.13, (x, y, z), n=22, smooth=False)
-		cyl(p, "brass", r * 1.04, 0.045, (x, y, z + 0.115), n=22, smooth=False)
-		torus(p, "brass", r * 1.02, 0.012, (x, y, z + 0.012), seg=22, segr=4)
-	torus(p, "brass", 0.27, 0.035, (0.22, 0.10, 0.32), rot=(74, 0, 14), seg=30, segr=7)
-	for k, r in enumerate((0.25, 0.19, 0.13, 0.07)):
-		cyl(p, "glass_pale", r, 0.02 + 0.016 * k, (0.22 + 0.004 * k, 0.09 - 0.014 * k, 0.32 - 0.002 * k), rot=(74, 0, 14), n=26)
-	box(p, "timber", (0.34, 0.16, 0.06), (0.22, 0.12, 0.03), (0, 0, 14), bevel=0.012)
-	pts = [(-0.10 + 0.10 * i, -0.34 + 0.04 * math.sin(i * 2.0), 0.03 + 0.03 * math.sin(i * 1.4) ** 2) for i in range(7)]
-	slab(p, "cloth_pale", pts, (0, 0, 1), 0.26, 0.022)
-	export("ware_polish")
-
-
 def ware_cullet():
 	"""a crate of sea glass, picked over and washed"""
 	reset(78)
@@ -453,7 +435,7 @@ def ware_cullet():
 
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
-	for fn in (anchor_shot, net_ball, net_drape, master_flag, ware_buckets, ware_anchors, ware_polish, ware_cullet):
+	for fn in (anchor_shot, net_ball, net_drape, master_flag, ware_buckets, ware_anchors, ware_cullet):
 		if "all" in which or fn.__name__ in which:
 			fn()
 	for name, fn in (("mortar", mortar), ("net", net)):

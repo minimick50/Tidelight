@@ -116,7 +116,7 @@ func show_title() -> void:
 		mk.call("Save Points", func(): _title_saves())
 	mk.call("Settings", func(): open_settings(null))
 	mk.call("Quit", func(): get_tree().quit())
-	var ver := UI.label("Chapters 1 to %d  (days 1-%d)" % [G.chapter(G.LAST_DAY), G.LAST_DAY], 16, Color(0.8, 0.8, 0.8))
+	var ver := UI.label("Six chapters, %d days, and the Long Watch" % G.LAST_DAY, 16, Color(0.8, 0.8, 0.8))
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -137,25 +137,10 @@ func _process(_delta: float) -> void:
 func _continue() -> void:
 	var f := G.latest_save()
 	if f != "" and G.load_save(f):
-		if G.state.get("chapter_done", false):
-			_chapter_done_note()
-			return
 		start_game(false)
 
 func _start_loaded() -> void:
-	if G.state.get("chapter_done", false):
-		_chapter_done_note()
-	else:
-		start_game(false)
-
-func _chapter_done_note() -> void:
-	var ch := G.chapter(G.LAST_DAY)
-	var v := _title_dialog("Chapter %d Complete" % ch, 560)
-	v.add_child(UI.ink("You have kept the light through all %s nights so far. Chapter %d is still to come. You can go back to any save point, or start fresh." % [["twenty", "forty", "sixty", "eighty", "a hundred", "a hundred and twenty"][ch - 1], ch + 1], 20))
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(UI.button("Close", func(): v.get_meta("holder").queue_free(), true))
-	v.add_child(h)
+	start_game(false)
 
 func _new_game(confirm: bool) -> void:
 	if confirm:

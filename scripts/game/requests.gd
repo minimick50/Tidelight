@@ -229,8 +229,14 @@ const LIST := {
 		"thanks": "Quiet as a cupboard. I do rather miss the knocking."},
 }
 
-const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster", "prism": "Prism Tower", "wave": "Tide Engine", "sing": "Singing Stone"}
-const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers", "wave": "Tide Engines", "sing": "Singing Stones"}
+const ONE := {"harpoon": "harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "watchtower", "mortar": "Anchor Mortar", "net": "Net Caster", "prism": "Prism Tower", "wave": "Tide Engine", "sing": "Singing Stone",
+	"sling": "Pebble Sling", "kelp": "Kelp Slinger", "kettle": "Big Kettle", "crane": "Salvage Crane", "pots": "set of Lobster Pots", "barrel": "Barrel Run", "fixer": "Fixing Post", "rod": "Storm Rod", "kites": "set of Fighting Kites", "horn": "Foghorn",
+	"ice": "Ice House", "lance": "Crystal Lance", "tin": "Tin Crab Works", "firefly": "Firefly House", "burnglass": "Burning Glass", "clock": "Slow Clock", "thunder": "great gun"}
+const MANY := {"harpoon": "harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "watchtowers", "mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers", "wave": "Tide Engines", "sing": "Singing Stones",
+	"sling": "Pebble Slings", "kelp": "Kelp Slingers", "kettle": "Big Kettles", "crane": "Salvage Cranes", "pots": "Lobster Pots", "barrel": "Barrel Runs", "fixer": "Fixing Posts", "rod": "Storm Rods", "kites": "Fighting Kites", "horn": "Foghorns",
+	"ice": "Ice Houses", "lance": "Crystal Lances", "tin": "Tin Crab Works", "firefly": "Firefly Houses", "burnglass": "Burning Glasses", "clock": "Slow Clocks", "thunder": "great guns"}
+# how many a night is fair to ask of each. What is not here does too little by itself to be asked
+const FAIR := {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1, "prism": 6, "wave": 2, "sling": 5, "kettle": 3, "pots": 2, "barrel": 5, "rod": 6, "kites": 4, "ice": 4, "lance": 6, "tin": 4, "firefly": 5, "burnglass": 4, "thunder": 6}
 
 const NEAR_LANTERN := 3.6       # as in Tower.near_lantern
 const BEND := 18.7              # how far the bend at the foot of the ridge is from the door, along the road
@@ -268,6 +274,8 @@ static func fill(text: String, q: Dictionary) -> String:
 		text = text.replace("on {place}", ("at " if place == "drowned" else "in ") + "{place}")
 	elif place == "":
 		text = text.replace("on {place}", "ashore")
+	if str(ONE.get(what, " "))[0] in "AEIOU":
+		text = text.replace(" a {what}", " an {what}")
 	return text.replace("{n}", _word(int(q.get("n", 1)))) \
 		.replace("{what}", ONE.get(what, str(G.PETS[what].name) if G.PETS.has(what) else (str(Folk.PEOPLE[what].name).replace("The ", "the ") if Folk.PEOPLE.has(what) else what))) \
 		.replace("{many}", MANY.get(what, what)) \
@@ -484,12 +492,12 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 		"with":
 			var kinds: Array = []
 			for tw in G.state.towers:
-				if not str(tw.kind) in kinds and str(tw.kind) != "sing":
+				if not str(tw.kind) in kinds and FAIR.has(str(tw.kind)):
 					kinds.append(str(tw.kind))
 			if kinds.is_empty():
 				return {}
 			var kind: String = kinds[rng.randi() % kinds.size()]
-			return {"what": kind, "n": {"harpoon": 8, "bell": 2, "lamp": 4, "watch": 3, "mortar": 5, "net": 1, "prism": 6, "wave": 2}[kind], "pay": {"brass": 40}, "w": 0.9}
+			return {"what": kind, "n": FAIR[kind], "pay": {"brass": 40}, "w": 0.9}
 		"skerries":
 			var out := _free_pads().filter(func(p): return int(p.zone) == 8)
 			return {"pay": {"brass": 40}, "w": 3.0} if G.zone_open(8) and not out.is_empty() and brass >= 70 else {}
@@ -537,13 +545,13 @@ func _offer(id: String, d: int, rng: RandomNumberGenerator) -> Dictionary:
 		"shards":
 			return {"n": 3, "pay": {"brass": 45}, "w": 2.6} if Nights.has(d, "shards") and not G.built("hammer") else {}
 		"trip":
-			var loud: bool = G.state.towers.any(func(t): return str(t.kind) in ["bell", "wave"])
+			var loud: bool = G.state.towers.any(func(t): return str(t.kind) in ["bell", "wave", "horn"])
 			return {"pay": {"glass": 1}, "w": 2.0} if int(coming.get("ramhead", 0)) >= 2 and loud else {}
 		"terns":
 			var n := int(int(coming.get("tern", 0)) * 0.5)
 			return {"n": mini(n, 10), "pay": {"brass": 45}, "w": 1.8} if n >= 4 else {}
 		"suits":
-			var lit: bool = G.state.towers.any(func(t): return str(t.kind) in ["lamp", "prism"])
+			var lit: bool = G.state.towers.any(func(t): return str(t.kind) in ["lamp", "prism", "lance", "firefly", "burnglass"])
 			return {"pay": {"glass": 1}, "w": 2.2} if int(coming.get("suit", 0)) >= 2 and lit else {}
 		"steer":
 			return {"pay": {"brass": 35}, "w": 1.4} if int(G.state.lighthouse) >= 4 and not Nights.has(d, "blackout") else {}
@@ -592,7 +600,7 @@ func _wanted(kinds: Array, d: int, coming: Dictionary, rng: RandomNumberGenerato
 	return kinds[rng.randi() % kinds.size()]
 
 func _can_buy(brass: int) -> Array:
-	return G.TOWERS.keys().filter(func(k): return G.tower_unlocked(k) and brass >= int(G.TOWERS[k].cost[0]))
+	return G.TOWERS.keys().filter(func(k): return G.tower_unlocked(k) and not BuildPanel.taken(game, k) and brass >= int(G.TOWERS[k].cost[0]))
 
 func _free_pads() -> Array:
 	var used: Array = G.state.towers.map(func(t): return int(t.pad))

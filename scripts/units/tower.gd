@@ -20,6 +20,9 @@ var tune := 0                    # how many times Rook has tuned it
 var aims := "front"              # what it goes for first (G.AIMS)
 var sung := 0.0                  # how much faster a Singing Stone is making it
 var hum_t := 0.0
+var arms: Arms                   # the later kinds: what they do is in Arms
+var oiled := 0.0                 # how much more damage a Fixing Post is making it do
+var beam_w := 1.0                # how thick its beam is, for the kind that grows
 var burning := 0.0               # set alight by raiders: does nothing until it is put out or burns out
 var wet := 0.0                   # too wet to catch fire: a good while after a bucket, a moment after burning out
 var flames: Node3D
@@ -59,10 +62,11 @@ func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
 	dir = d
 	world = d.world
 	position = p.pos
+	arms = Arms.of(self)
 	pup = Puppet.new()
 	add_child(pup)
 	pup.setup(world, sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE, 0.0)
-	if kind == "lamp":
+	if kind in ["lamp", "burnglass"]:
 		_add_beam()
 	elif kind == "prism":
 		_prism_beams()
@@ -132,6 +136,8 @@ func _exit_tree() -> void:
 	# the whole island leaves the tree during a boat trip and comes back: only clean up when really removed
 	if not is_queued_for_deletion():
 		return
+	if arms:
+		arms.gone()
 	if ring:
 		ring.queue_free()
 	for b in beams:
@@ -150,7 +156,7 @@ func stat(n: String) -> float:
 
 # reach tonight: fog cuts it, a storm carries the bells, a lit road lantern beside it helps
 func range_now() -> float:
-	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * (1.33 if master == "choir" else 1.0) * (0.6 if inked > 0.0 else 1.0) * (1.1 if kind in ["lamp", "prism"] and G.built("bellows") else 1.0) * Folk.reach_k()
+	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * {"choir": 1.33, "jib": 1.3, "spouts": 1.3, "twin": 1.25}.get(master, 1.0) * (0.6 if inked > 0.0 else 1.0) * (1.1 if kind in ["lamp", "prism"] and G.built("bellows") else 1.0) * Folk.reach_k()
 
 var _lan_epoch := -1
 var _lan_near := false
@@ -187,8 +193,9 @@ func dmg_now() -> float:
 		d *= 1.0 + G.LENS_K * int(G.state.get("lenses", 0))
 	if kind == "prism" and G.has_relic("roseglass"):
 		d *= 1.3 if G.woken("roseglass") else 1.15
-	if kind in ["lamp", "prism"]:
+	if kind in ["lamp", "prism", "burnglass"]:
 		d *= 1.0 + sung
+	d *= 1.0 + oiled
 	if master == "breaker":
 		d *= 3.0
 	if kind == "bell" and G.has_relic("tongue"):
@@ -197,15 +204,19 @@ func dmg_now() -> float:
 		d *= 1.15
 	elif master == "white":
 		d *= 1.35
+	elif master == "full":
+		d *= 1.7
+	elif master == "fuse":
+		d *= 1.5
 	return d
 
 func reload() -> float:
-	return (stat("rate") * dir.rate_k(self) * (0.7 if master == "rapid" else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
+	return (stat("rate") * dir.rate_k(self) * {"rapid": 0.7, "full": 1.2, "hands": 0.6}.get(master, 1.0) * (0.8 if kind == "lance" and G.built("facets") else 1.0) * (0.85 if kind == "harpoon" and G.built("springs") else 1.0)
 		* (0.75 if kind == "wave" and G.built("valves") else 1.0) * (pow(0.9, LongWatch.have("wave")) if kind == "wave" else 1.0) * ((0.8 if G.woken("magnet") else 0.9) if kind in ["mortar", "net"] and G.has_relic("magnet") else 1.0) * (0.92 if G.built("mainspring") else 1.0) / (1.0 + sung))
 
 func _refresh_look() -> void:
 	pup.set_sprite(sprite_name(), G.SPRITE_H.get(sprite_name(), 2.5) * TOWER_SCALE)
-	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8, "prism": 5.6, "wave": 4.8, "sing": 5.4}[kind]
+	var lr = {"harpoon": 4.0, "bell": 4.5, "lamp": 6.5, "watch": 5.0, "mortar": 4.5, "net": 4.8, "prism": 5.6, "wave": 4.8, "sing": 5.4, "rod": 6.0, "firefly": 6.4, "burnglass": 5.6, "lance": 5.4, "kettle": 5.2, "tin": 5.4, "thunder": 5.6}.get(kind, 4.6)
 	# the glow of its lanterns, held a little towards the camera so the side we see is lit
 	world.set_light("tw%d" % int(pad.index), position + Vector3(0.25, pup.metres() * 0.55 + 0.55, 1.35), lr, 2.6 if not kind in ["lamp", "prism"] else 3.6, Color(1.0, 0.76, 0.47))
 	if master != "" and pennant == null:
@@ -250,14 +261,17 @@ func top() -> Vector3:
 static func flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
+# what does not have to see a thing to hit it, or carries a light of its own
+const SEES_MIST := ["lamp", "prism", "bell", "wave", "kettle", "horn", "clock", "firefly", "burnglass", "lance", "barrel"]
+
 func _can_hit(e: Enemy) -> bool:
-	if e.dead or not e.visible or e.fuse > 0.0:
+	if e.dead or not e.visible or e.fuse > 0.0 or e.hoist > 0.0:
 		return false
-	if e.fallen > 0.0 and not kind in ["lamp", "prism"]:
+	if e.fallen > 0.0 and not kind in ["lamp", "prism", "lance", "burnglass", "firefly"]:
 		return false
-	if e.sunk and not kind in ["bell", "wave"] and not (e.kind == "graveeel" and kind in ["lamp", "prism"]):
+	if e.sunk and not kind in ["bell", "wave", "horn", "rod", "clock"] and not (e.kind == "graveeel" and kind in ["lamp", "prism"]):
 		return false
-	if e.misted and not kind in ["lamp", "prism", "bell", "wave"]:
+	if e.misted and not kind in SEES_MIST:
 		return false
 	if not e.low_down() and not G.TOWERS[kind].air and not (kind == "bell" and (e.kind == "galebird" or G.built("belfry"))):
 		return false
@@ -380,6 +394,9 @@ func _physics_process(delta: float) -> void:
 	if kind == "sing":
 		_hum(delta)
 		return
+	if arms:
+		arms.tick(delta)
+		return
 	if echo_t > 0.0:
 		echo_t -= delta
 		if echo_t <= 0.0:
@@ -470,7 +487,9 @@ func _throw_anchor(e: Enemy, off: float) -> void:
 	dir.fx.puff(from, Color(0.9, 0.86, 0.78, 0.8), 10, 0.8)
 	world.flash_light(from, 5.0, 3.5, Color(1.0, 0.75, 0.4), 0.2)
 	Audio.sfx("mortar")
-	dir.fx.lob(from, to, FLIGHT, "anchor_shot", 2.2 + flat_dist(from, to) * 0.18, func(at: Vector3): dir.anchor_lands(at, r, dmg, stuns), 1.0, 8.0)
+	# (not through self: this defence may have been sold by the time it lands)
+	var d := dir
+	dir.fx.lob(from, to, FLIGHT, "anchor_shot", 2.2 + flat_dist(from, to) * 0.18, func(at: Vector3): d.anchor_lands(at, r, dmg, stuns), 1.0, 8.0)
 
 func _throw_net(e: Enemy) -> void:
 	var from := _muzzle()
@@ -484,7 +503,8 @@ func _throw_net(e: Enemy) -> void:
 	Audio.sfx("net")
 	# it may well be gone before the net comes down
 	var who: WeakRef = weakref(e)
-	dir.fx.lob(from, to, 0.42, "net_ball", 0.7, func(at: Vector3): dir.net_lands(at, n, secs, dmg, tar, who.get_ref()), 1.3, 9.0)
+	var d := dir
+	dir.fx.lob(from, to, 0.42, "net_ball", 0.7, func(at: Vector3): d.net_lands(at, n, secs, dmg, tar, who.get_ref()), 1.3, 9.0)
 
 func _lamp(delta: float) -> void:
 	if aim == null or not is_instance_valid(aim) or not _can_hit(aim):
@@ -533,12 +553,12 @@ func _burn(i: int, e, delta: float, tick: bool) -> void:
 		m.position = (a + b) * 0.5
 		var dvec := b - a
 		var up := dvec.normalized()
-		var wk := (1.0 + sin(t * 30.0 + i) * 0.15) * (1.35 if master == "white" else 1.0)
+		var wk := (1.0 + sin(t * 30.0 + i) * 0.15) * (1.35 if master == "white" else 1.0) * beam_w
 		var basis_x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 		var basis_z := basis_x.cross(up).normalized()
 		m.basis = Basis(basis_x * wk, up * dvec.length(), basis_z * wk)
 	if i < 2:
-		world.set_light("lampbeam%d_%d" % [int(pad.index), i], b, 3.5, 2.5, Color(1.0, 0.75, 0.4) if kind == "lamp" else Color(0.95, 0.92, 0.72))
+		world.set_light("lampbeam%d_%d" % [int(pad.index), i], b, 3.5, 2.5, Color(1.0, 0.75, 0.4) if kind != "prism" else Color(0.95, 0.92, 0.72))
 	e.hurt(dmg_now() * delta, kind)
 	if kind == "lamp":
 		e.slow = maxf(e.slow, 0.25)
@@ -552,5 +572,7 @@ func _one_beam_off(i: int) -> void:
 		world.clear_light("lampbeam%d_%d" % [int(pad.index), i])
 
 func _beam_off() -> void:
+	if arms:
+		arms.rest()
 	for i in beams.size():
 		_one_beam_off(i)

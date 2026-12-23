@@ -116,13 +116,39 @@ var glowing := 0.0           # burnt by a lamp just now
 var barbed := 0.0
 var cargo_n := 3
 
+# what the later defences do to it (Arms)
+var fight := 0.0             # a tin crab is in its way
+var steady := 0.0            # it has just been stunned, and has its feet well apart: the next ring does less
+var hoist := 0.0             # the crane has it in the air
+var hoist_all := 1.0
+var hoist_dmg := 0.0
+var scalded := 0.0           # steam has softened its armour
+var scald_k := 0.5           # ...to this much of what it was
+var scared := 0.0            # running from a foghorn
+var scare_rest := 0.0        # ...and not to be frightened again for a while
+var rattled := 0.0           # ...and hurt more
+var chill := 0.0             # how much northern ice it has had, 0 to 1
+var iced := 0.0              # frozen solid
+var ice_burst := 0.0         # what it does to the others if it breaks while it is
+var thaw := 0.0
+var ice_node: Node3D
+var bugs := {}               # the fireflies on it: {t, dps, last, tw, tick, node}
+var trail := PackedFloat32Array()      # where it was every half second, while there is a Slow Clock about
+var trail_t := 0.0
+var rewind := 0.0            # how much further back time is carrying it
+var rewind_v := 0.0
+var rewind_rest := 0.0       # and it does not work on it again for a while
+
+const THROUGH_WATER := ["bell", "flare", "storm", "tide", "burst", "horn", "rod", "clock"]
+const BRACE := 5.5           # how long it leans into the next wave after the last one
+const STEADY := 0.9          # how long it stands with its feet apart after being stunned
 const FLY_ALT := 3.6
 const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, "saltback": 0.8, "ragwing": 1.4, "graveeel": 0.7, "squid": 0.8, "hollow": 3.2, "ramhead": 0.8, "strider": 1.8, "firstkeeper": 2.2,
 	"sealserpent": 0.8, "pipecroc": 0.8, "treelobster": 0.9, "cloudram": 0.5, "pursebeast": 0.5, "drillmole": 0.5, "whale": 2.6, "puppeteer": 1.4, "walkingtree": 1.7, "organfish": 1.6,
 	"moonammonite": 1.4, "galebird": 2.4, "lionship": 2.4, "liondeck": 2.6, "steamer": 2.4, "serpent": 2.8, "falselight": 2.2}
 const BOSSES := ["boss", "flagship", "captain", "hollow", "firstkeeper", "whale", "puppeteer", "walkingtree", "organfish", "serpent", "moonammonite", "galebird", "lionship", "liondeck", "steamer", "falselight"]
 const AFLOAT := ["whale", "serpent", "steamer", "liondeck"]      # bosses that stay in the water
-const LIGHT := ["lamp", "prism", "beam", "serpent"]      # what light does it
+const LIGHT := ["lamp", "prism", "beam", "serpent", "lance", "firefly", "burnglass"]      # what light does it
 const DIVE := 1.5            # seconds from a Stormwing's stoop to its strike, and as long again to climb away
 const HOLD := 14.0           # an Anchor Squid lets go after this long and tries another
 const MIST := 3.4            # how long lamps have to burn on a Mist Buoy to be rid of its mist
@@ -159,7 +185,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	data = G.ENEMIES[k]
 	maxhp = float(data.hp) * G.hp_scale(day)
 	if k in BOSSES:
-		maxhp = LongWatch.boss_hp(k, day)
+		maxhp = LongWatch.boss_hp(k, day) * G.kit_k(day)
 	maxhp *= G.boss_tough() if k in BOSSES else director.tough
 	hp = maxhp
 	speed = float(data.speed)
@@ -310,6 +336,7 @@ func start_on_lane(l: String, d0 := 0.0) -> void:
 var blocked_ms := 0
 
 func start_flying(from: Vector3, to: Vector3) -> void:
+	trail.clear()
 	fly_t = 0.0
 	fly_from = from
 	fly_to = to
@@ -334,9 +361,9 @@ func ahead(secs: float) -> Vector3:
 
 # a flyer brought down in a net is within reach of everything
 func low_down() -> bool:
-	return not fly or held > 0.0 or diving > 0.0 or low
+	return not fly or held > 0.0 or diving > 0.0 or low or iced > 0.0
 
-func net(secs: float, tar: bool) -> void:
+func net(secs: float, tar: bool, with := "net_drape") -> void:
 	if dead:
 		return
 	if ways and ways.netted(secs):
@@ -345,11 +372,11 @@ func net(secs: float, tar: bool) -> void:
 		slow = maxf(slow, 0.45)
 		return
 	if held <= 0.0 and drape == null:
-		drape = ModelLib.make("net_drape")
+		drape = ModelLib.make(with)
 		add_child(drape)
 		var m := pup.metres()
 		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7, "ramhead": 1.05, "glassback": 0.95, "suit": 0.5, "tern": 1.6, "kelpwife": 0.55, "sealserpent": 1.9, "pipecroc": 1.2, "bellowfish": 1.5, "lacemoth": 1.9, "brollybat": 1.5, "whistlebird": 2.4, "kingfisher": 1.7, "treelobster": 1.0, "drillmole": 1.0, "waxseal": 1.0, "cook": 0.5, "raiddiver": 0.5, "wickrat": 0.6, "jestercrab": 1.4}.get(kind, 0.85)
-		drape.scale = Vector3(w, m * 1.06, w)
+		drape.scale = Vector3(w, m * 1.06, w) if with == "net_drape" else Vector3(w * 2.3, m * 2.6, w * 1.9)
 	held = maxf(held, secs * (0.5 if title != "" or kind in ["wreckback", "saltback", "ragwing"] else 1.0))
 	diving = 0.0
 	tarred = tar
@@ -370,7 +397,11 @@ func stagger(secs: float) -> void:
 		pup.hold_pose = ""
 		dir.stats.tripped = int(dir.stats.get("tripped", 0)) + 1
 		dir.fx.text(hit_point() + Vector3(0, 1.0, 0), "tripped", Color(1.0, 0.92, 0.65), 24)
+	if tripped <= 0.0:
+		# the sooner after the last one, the less it does
+		secs *= 1.0 - 0.65 * clampf((steady - stun) / STEADY, 0.0, 1.0)
 	stun = maxf(stun, secs)
+	steady = maxf(steady, stun + STEADY)
 
 # carried back along its way by a wave
 func shove(metres: float, wet: float, rip: bool) -> void:
@@ -386,13 +417,171 @@ func shove(metres: float, wet: float, rip: bool) -> void:
 		k = 0.25
 	elif kind in ["wreckback", "ramhead", "ragwing", "brig", "treelobster", "cloudram", "pipecroc"]:
 		k = 0.45
-	if braced > 0.0:
-		k *= 0.35
+	if metres > 1.5 and braced > 0.0:
+		# several Tide Engines side by side do not carry it out to sea for ever
+		k *= 1.0 - 0.9 * sqrt(braced / BRACE)
 	if k > 0.0:
 		shoved = maxf(shoved, metres * k)
-		braced = 3.0
+		if metres > 1.5:
+			braced = BRACE
 	if ram_run > 0.0 or ram_wind > 0.0:
 		stagger(1.0)
+
+# ---------- the later defences ----------
+func can_be_stopped() -> bool:
+	return visible and not fly and not ship and not heavy and not tall and not sunk and fallen <= 0.0 and held <= 0.0 and hoist <= 0.0 and swept <= 0.0 and fuse <= 0.0 and in_water < 0.35 and not kind in BOSSES and kind != "squid" and not (ways and ways.under > 0.0)
+
+func can_be_lifted() -> bool:
+	return can_be_stopped() and girth < 0.6 and title == "" and iced <= 0.0 and hide_t <= 0.0 and ram_run <= 0.0
+
+func can_be_scared() -> bool:
+	return visible and scare_rest <= 0.0 and not ship and not kind in BOSSES and kind != "squid" and held <= 0.0 and iced <= 0.0 and hoist <= 0.0 and fallen <= 0.0 and fuse <= 0.0 and swept <= 0.0 and diving <= 0.0
+
+func can_go_back() -> bool:
+	return visible and trail.size() > 3 and not ship and not kind in AFLOAT and kind != "squid" and held <= 0.0 and iced <= 0.0 and hoist <= 0.0 and fallen <= 0.0 and fuse <= 0.0 and swept <= 0.0 and diving <= 0.0 and rewind <= 0.0 and rewind_rest <= 0.0 and still_for <= 0.0
+
+func is_wet() -> bool:
+	return soaked > 0.0 or sunk or (in_water > 0.05 and not fly)
+
+func scald(secs: float, k: float) -> void:
+	if scalded <= 0.0 and armor > 0.05:
+		dir.fx.text(hit_point() + Vector3(0, 0.7, 0), "softened", Color(0.92, 0.97, 1.0), 18)
+	scalded = maxf(scalded, secs)
+	scald_k = minf(scald_k, k) if scalded > 0.0 else k
+
+func lift_up(secs: float, dmg: float) -> void:
+	hoist = secs
+	hoist_all = secs
+	hoist_dmg = dmg
+	if ways:
+		ways.staggered()
+
+func scare(secs: float, deep: bool) -> void:
+	shown = maxf(shown, 5.0)
+	if ways:
+		ways.staggered()
+		if kind == "drillmole" and ways.under > 0.0:
+			ways._up()
+	if deep:
+		rattled = 6.0
+	if not can_be_scared():
+		return
+	ram_wind = 0.0
+	ram_run = 0.0
+	scared = secs * (0.5 if heavy or tall or title != "" else 1.0)
+	scare_rest = scared + 7.0
+	throw_cd = maxf(throw_cd, scared + 1.0)
+
+# one piece of northern ice has hit it. After enough of them it cannot move
+func cool(bit: float, secs: float, burst: float) -> void:
+	if iced > 0.0:
+		return
+	if ship or heavy or tall or kind in BOSSES:
+		chill = minf(0.55, chill + bit * 0.5)
+		return
+	if thaw > 0.0:
+		chill = minf(0.6, chill + bit)
+		return
+	chill += bit
+	if chill < 0.999:
+		return
+	chill = 0.0
+	iced = secs * (0.5 if title != "" or kind in ["wreckback", "ragwing", "treelobster", "cloudram", "sealserpent"] else 1.0)
+	thaw = iced + 3.0
+	ice_burst = burst
+	diving = 0.0
+	ram_wind = 0.0
+	ram_run = 0.0
+	scared = 0.0
+	stun = 0.0
+	hide_t = 0.0
+	shown = maxf(shown, iced)
+	if ways:
+		ways.staggered()
+	dir.stats.iced = int(dir.stats.get("iced", 0)) + 1
+	if ice_node == null:
+		ice_node = ModelLib.make("ice_block")
+		add_child(ice_node)
+	var w := clampf(pup.metres() * 0.62 + girth * 0.8, 0.55, 3.2)
+	ice_node.scale = Vector3(w, clampf(pup.metres() * 0.95, 0.6, 3.4), w)
+	pup.set_param("tint", tint * Color(0.62, 0.86, 1.0, 1.0))
+	Audio.sfx("chip", 0.9, 0.7)
+
+func _thaws() -> void:
+	if ice_node:
+		dir.fx.sparks(hit_point(), Color(0.75, 0.95, 1.0))
+		ice_node.queue_free()
+		ice_node = null
+	pup.set_param("tint", tint)
+
+func settle(tw, dps: float, last: float) -> void:
+	if dead or not bugs.is_empty():
+		return
+	var n: CPUParticles3D = dir.fx.swarm(clampf(pup.metres() * 0.42 + girth * 0.4, 0.35, 2.2), 18 if girth < 1.0 else 30)
+	add_child(n)
+	bugs = {"t": last, "dps": dps, "last": last, "tw": tw, "tick": 0.0, "node": n}
+
+func _bugs(delta: float) -> void:
+	bugs.t -= delta
+	bugs.tick -= delta
+	bugs.node.position = Vector3(0, pup.alt + pup.metres() * 0.45, 0)
+	if bugs.t <= 0.0:
+		bugs.node.queue_free()
+		bugs = {}
+		return
+	if bugs.tick <= 0.0:
+		bugs.tick = 0.25
+		hurt(bugs.dps * 0.25, "firefly")
+
+# to where it was so many seconds ago
+func go_back(secs: float) -> void:
+	var half := kind in BOSSES or title != ""
+	var i := maxi(0, trail.size() - 1 - roundi(secs * (0.5 if half else 1.0) * 2.0))
+	var by := (fly_t if fly and not over_lane else dist) - trail[i]
+	trail.clear()
+	if by <= 0.0:
+		return
+	rewind = by
+	rewind_v = by / 0.55
+	rewind_rest = 11.0
+	ram_run = 0.0
+	ram_wind = 0.0
+	dir.fx.puff(hit_point(), Color(1.0, 0.94, 0.74, 0.55), 6, 0.6)
+
+func _runs_back(delta: float) -> void:
+	var by := minf(rewind, rewind_v * delta)
+	rewind -= by
+	if fly and not over_lane:
+		fly_t = maxf(0.0, fly_t - by)
+		_glide()
+	else:
+		dist = maxf(0.0, dist - by)
+		pup.face_moves = false
+		_place()
+	last_pos = position
+	if rewind <= 0.0:
+		pup.face_moves = not (kind in BOSSES and kind in AFLOAT)
+
+# running from the horn
+func _flees(sp: float, delta: float) -> void:
+	last_pos = position
+	if fly and not over_lane:
+		fly_t = maxf(0.0, fly_t - sp * delta / fly_len)
+		_glide()
+	else:
+		dist = maxf(0.0, dist - sp * delta)
+		_place()
+		in_water = world.tide - position.y
+		if not over_lane:
+			pup.alt = absf(sin(t * 14.0)) * 0.14
+	if randf() < delta * 1.6:
+		dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "!", Color(1.0, 0.92, 0.6), 26)
+	_face()
+
+func _glide() -> void:
+	var p := fly_from.lerp(fly_to, fly_t)
+	var v := fly_to - fly_from
+	position = p + Vector3(-v.z, 0, v.x).normalized() * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t)
 
 func lane_len() -> float:
 	return float(world.lanes[lane].len)
@@ -433,18 +622,18 @@ func hurt(amount: float, src: String = "") -> void:
 		amount = ways.takes(amount, src)
 		if amount <= 0.0 or dead:
 			return
-	if dir.noise > 0.0 and src in ["harpoon", "watch", "mortar", "net"] and randf() < 0.72:
+	if dir.noise > 0.0 and src in ["harpoon", "watch", "mortar", "net", "sling", "ice", "thunder"] and randf() < 0.72:
 		if randf() < 0.25:
 			dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "wide", Color(0.95, 0.88, 0.65), 17)
 		return
 	if kind == "graveeel" and src in ["lamp", "prism", "beam"]:
 		# their light goes down through the water and finds it
 		shown = maxf(shown, 1.6)
-	elif sunk and src != "bell" and src != "flare" and src != "storm" and src != "tide" and src != "burst":
+	elif sunk and not src in THROUGH_WATER:
 		return
-	if src in ["bell", "flare", "storm"]:
+	if src in ["bell", "flare", "storm", "horn", "rod"]:
 		shown = 60.0 if src == "bell" and G.built("deepbell") else 4.0
-	if mist > 0.0 and src in ["lamp", "prism", "beam", "flare"]:
+	if mist > 0.0 and (src in LIGHT or src == "flare"):
 		burn_mist(amount / 45.0 if src != "flare" else MIST)
 	if src in LIGHT:
 		if kind == "glassback" or kind == "splinter":
@@ -472,6 +661,12 @@ func hurt(amount: float, src: String = "") -> void:
 		lit = 0.8
 	elif src in ["lamp", "prism"]:
 		glowing = 0.8
+	if iced > 0.0:
+		amount *= 1.25
+	if rattled > 0.0:
+		amount *= 1.25
+	if not bugs.is_empty() and is_instance_valid(bugs.tw) and bugs.tw.master == "grass":
+		amount *= 1.15
 	if lit > 0.0 and G.has_relic("songbone"):
 		amount *= 1.16 if G.woken("songbone") else 1.08
 	if glowing > 0.0 and G.has_pet("glassray"):
@@ -496,8 +691,16 @@ func hurt(amount: float, src: String = "") -> void:
 	var a := armor
 	if src == "lamp" or src == "tide" or src == "beam":
 		a *= 0.25
-	elif src == "prism":
+	elif src in ["kettle", "clock"]:
+		a = 0.0
+	elif src in ["firefly", "burnglass"]:
+		a *= 0.25
+	elif src in ["prism", "lance", "rod", "thunder"]:
 		a *= 0.5
+	elif src == "sling":
+		a = minf(0.9, a * 1.25)
+	if scalded > 0.0:
+		a *= scald_k
 	var dmg := amount * (1.0 - a)
 	if ship and G.has_relic("signals"):
 		dmg *= 1.3 if G.woken("signals") else 1.15
@@ -509,7 +712,7 @@ func hurt(amount: float, src: String = "") -> void:
 	last_src = src
 	hp -= dmg
 	# the lamps and the beam burn all the time, so they only warm it a little
-	hit_flash = maxf(hit_flash, 0.03) if src in ["lamp", "beam", "prism"] else 0.12
+	hit_flash = maxf(hit_flash, 0.03) if src in ["lamp", "beam", "prism", "firefly", "burnglass"] else 0.12
 	if kind == "urchin" and not rolled and hp < maxhp * 0.6:
 		rolled = true
 		rolling = 2.6
@@ -619,14 +822,59 @@ func _physics_process(delta: float) -> void:
 	aura.position = Vector3(0, 0.05, 0)
 	aura.visible = pup.alt < 1.0 and not human and not sunk
 	bar.position = Vector3(0, pup.alt + minf(pup.metres(), 4.6) + 0.25, 0)
+	if not bugs.is_empty():
+		_bugs(delta)
+		if dead:
+			return
+	if scalded > 0.0 or scare_rest > 0.0 or rattled > 0.0 or thaw > 0.0 or chill > 0.0:
+		scalded = maxf(0.0, scalded - delta)
+		scare_rest = maxf(0.0, scare_rest - delta)
+		rattled = maxf(0.0, rattled - delta)
+		thaw = maxf(0.0, thaw - delta)
+		chill = maxf(0.0, chill - delta * 0.10)
+	steady = maxf(0.0, steady - delta)
 	if swept > 0.0:
 		swept -= delta
 		if swept <= 0.0:
 			lane = "road"
 			dist = 0.0
+			trail.clear()
 			visible = true
 			_place()
 		return
+	if iced > 0.0:
+		iced -= delta
+		if fly:
+			lift = maxf(0.0, lift - delta * 3.0)
+			pup.alt = move_toward(pup.alt, 0.1, delta * 9.0)
+		if iced <= 0.0:
+			_thaws()
+		return
+	if hoist > 0.0:
+		hoist -= delta
+		var hk := clampf(1.0 - hoist / hoist_all, 0.0, 1.0)
+		pup.alt = 2.6 * smoothstep(0.0, 0.55, hk) * (1.0 - pow(clampf((hk - 0.86) / 0.14, 0.0, 1.0), 2.0))
+		pup.body.rotation.z = sin(t * 9.0) * 0.22 * (1.0 if hk < 0.86 else 0.0)
+		if hoist <= 0.0:
+			pup.body.rotation.z = 0.0
+			pup.alt = 0.0
+			dir.fx.puff(global_position, Color(0.75, 0.68, 0.55, 0.8), 10, 0.7)
+			Audio.sfx("thud", 0.5, 1.2)
+			hurt(hoist_dmg, "crane")
+			if not dead:
+				stagger(0.6)
+		return
+	if rewind > 0.0:
+		_runs_back(delta)
+		return
+	if dir.clocks:
+		rewind_rest = maxf(0.0, rewind_rest - delta)
+		trail_t -= delta
+		if trail_t <= 0.0:
+			trail_t = 0.5
+			trail.append(fly_t if fly and not over_lane else dist)
+			if trail.size() > 24:
+				trail.remove_at(0)
 	if hide_t > 0.0:
 		hide_t -= delta
 		pup.set_sprite("bellcrab_hide")
@@ -688,6 +936,12 @@ func _physics_process(delta: float) -> void:
 		stun -= delta
 		return
 	var sp := speed * (1.0 if heavy else 1.0 - slow) * dir.speed_k(self) * (0.68 if soaked > 0.0 and not heavy else 1.0) * (0.75 if barbed > 0.0 and not heavy else 1.0) * (ways.pace if ways else 1.0)
+	if chill > 0.0:
+		sp *= 1.0 - chill * (0.45 if not heavy and not kind in BOSSES else 0.30)
+	if scared > 0.0:
+		scared -= delta
+		_flees(sp * 1.35, delta)
+		return
 	slow = maxf(0.0, slow - delta * 0.5)
 	if rolling > 0.0:
 		rolling -= delta
@@ -757,6 +1011,12 @@ func _physics_process(delta: float) -> void:
 			_reach()
 			return
 	else:
+		if fight > 0.0:
+			fight -= delta
+			sp = 0.0
+			if ram_run > 0.0:
+				ram_run = 0.0
+				ram_cd = 5.0
 		dist += sp * delta
 		if dist >= lane_len():
 			_reach()

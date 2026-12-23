@@ -14,6 +14,27 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: seventeen more defences
+----------------------------
+  - Twenty-six in all now, and something new to build in every chapter, from day 2 to day 111. Your old saves have the ones for
+    the days you have reached already.
+      Chapter 1: Pebble Sling (day 2), Kelp Slinger (7), Big Kettle (9), Salvage Crane (16)
+      Chapter 2: Lobster Pots (27), Barrel Run (35), Fixing Post (38)
+      Chapter 3: Storm Rod (44), Fighting Kites (52), Foghorn (55)
+      Chapter 4: Ice House (65), Crystal Lance (74)
+      Chapter 5: Tin Crab Works (82), Firefly House (87), Burning Glass (94)
+      Chapter 6: Slow Clock (105), Old Thunderer (111)
+  - No two do the same job. The kettle softens armour, kelp makes the road slippery, pots wait on it, barrels roll down it and tin
+    crabs stand in the way. The crane finds more brass, the tin man at the Fixing Post mends what the others break, lightning
+    jumps between creatures that are wet, ice freezes them solid, and the clock sends them back to where they were.
+  - They help each other. Soften something and then hit it. Wash it with a Tide Engine and then use the Storm Rod.
+  - Each has three levels and two masterworks to choose between, and Rook has four more pairs of inventions for them.
+  - A new page to build from: every defence at once, by what it is for, and the ring on the map shows how far the one you have
+    picked would reach from there. Click the picture twice to build it at once.
+  - A new part of the Journal, Defences: what each one does at every level, what the Keeper thinks of it, and how many it has
+    sent home. The pages about the creatures say which of the new ones to use.
+  - The nights have been gone over again to suit. Fog Bells side by side can no longer hold a whole crowd still for ever.
+
 New in chapters 5 and 6
 -----------------------
   - Forty new nights, and an ending. Something out at sea is showing a light that does not flicker, and everything that ever
@@ -145,7 +166,7 @@ Day:
   - The island is 3D, built from your design boards. Unexplored parts are under sea mist and open up
     as you survive nights: Tidal Flats (day 3), East Sea (day 5), West Causeway (day 10).
   - Click a glowing pad to build a defence. The Keeper walks out and builds it.
-    The gold ring shows how far a defence on that pad reaches.
+    Pick one of the pictures: the gold ring shows how far it would reach from there.
   - Every pad takes any defence.
   - Click a built defence to upgrade it or sell it. Sell one to put a different defence on its pad.
   - Boat Trip (once a day): sail to an island and walk around it yourself. There are five in chapter 1: the Quiet
@@ -178,8 +199,9 @@ Night:
   - The tide turns at midnight (before the third wave), so the side lane swaps. Anything still in the
     water when its side closes is dragged back out, hurt, and has to come again by the road.
   - The lighthouse beam sweeps the island and burns what it passes over.
-  - Lantern Moths (from day 14) fly in over the sea. Only the Beacon Lamp, the Storm Watchtower
-    and later the Prism Tower can hit what flies. A Net Caster pulls it down to where everything can.
+  - Lantern Moths (from day 14) fly in over the sea. Harpoons and Fog Bells cannot reach what
+    flies. The Beacon Lamp, the Storm Watchtower, the Pebble Sling and the Big Kettle can, and so can many of the later ones.
+    A Net Caster pulls it down to where everything can.
   - Every night is different: fog, storms, crab runs, moths that put out lanterns, and a boss on the last night of each chapter (every fourth night from day 84).
     If the boss reaches the lighthouse, the night is lost.
   - On nights 6, 10, 13, 15, 17 and 19 a creature with a name comes last of all. It is big and tough and drops sea glass.

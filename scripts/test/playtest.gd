@@ -138,17 +138,92 @@ func build(d: int) -> void:
 			if g.selected != i:
 				problem("clicking pad %d chose %d" % [i, g.selected])
 				continue
+			if not up and not g.pending.has(i):
+				await _pick(wish(i, d))
 			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Tune" if tuning else ("Choose" if gild else ("Upgrade" if up else "Build"))))
 			if l.is_empty():
 				await press("Close")
 				continue
-			var want: int = [0, 0, 1, 0, 2, 3][rng.randi() % 6] if i < 17 and d < 25 else ([0, 4, 1, 4, 2, 3, 5][rng.randi() % 7] if d < 48 else ([0, 4, 6, 6, 2, 3, 5][rng.randi() % 7] if d < 62 or not i in [27, 28, 29, 30, 31, 9, 24] else [7, 0, 4, 6, 8 if d >= 68 else 4][rng.randi() % 5]))
+			var want := rng.randi() % l.size()
 			var had := int(G.state.brass)
 			var b: Button = l[mini(want, l.size() - 1)]
 			await hit(b)
 			if int(G.state.brass) >= had:
 				problem("pressing %s on pad %d cost nothing" % ["Choose" if gild else ("Upgrade" if up else "Build"), i])
 			await ck.click(Vector2(900, 160))
+	g.select_pad(-1)
+
+# in the panel at an empty pad: the picture of that defence
+func _pick(kind: String) -> void:
+	for b in main.game.hud.ctx_box.find_children("*", "Button", true, false):
+		if b.has_meta("kind") and b.get_meta("kind") == kind:
+			await ck.click(b.get_global_transform() * (b.size * 0.5))
+			await wait(0.05)
+			return
+	var g = main.game
+	problem("no picture of a %s in the panel: pad %d, open %s, says %s" % [kind, g.selected, g.hud.ctx.visible, g.hud.ctx_box.find_children("*", "Label", true, false).slice(0, 5).map(func(q): return q.text.left(24))])
+
+# what this player fancies on that pad: anything it can pay for, the newest a little sooner than the rest, and never five of the
+# same. "old" plays without the later ones, to compare
+var old := false
+func wish(i: int, d: int) -> String:
+	var g = main.game
+	var have := {}
+	for t in G.state.towers:
+		have[t.kind] = int(have.get(t.kind, 0)) + 1
+	var brass := int(G.state.brass)
+	var opts: Array = []
+	var sum := 0.0
+	for k in G.TOWERS:
+		if not G.tower_unlocked(k) or int(G.TOWERS[k].cost[0]) > brass or BuildPanel.taken(g, k) or (old and k in Arms.KINDS):
+			continue
+		var w := 1.0 + 0.6 * float(G.TOWERS[k].unlock) / d
+		if G.JOB[k] == "help":
+			w *= 0.35
+		elif G.JOB[k] == "hit":
+			w *= 1.3
+		if k == "sling" and d > 12:
+			w *= 0.3
+		if k == "watch" and d < 14:
+			w *= 0.1
+		w *= pow(0.6, int(have.get(k, 0)))
+		opts.append([k, w])
+		sum += w
+	var r := rng.randf() * sum
+	for o in opts:
+		r -= o[1]
+		if r <= 0.0:
+			return o[0]
+	return "harpoon" if brass >= 70 else "sling"
+
+# one of the kind there are most of makes room for something else, the way anybody would try things out
+func refit(d: int) -> void:
+	var g = main.game
+	var have := {}
+	for t in G.state.towers:
+		have[t.kind] = int(have.get(t.kind, 0)) + 1
+	var most := ""
+	for k in have:
+		if most == "" or int(have[k]) > int(have[most]):
+			most = k
+	if most == "" or int(have[most]) < 4 or int(G.state.brass) < 450:
+		return
+	var l: Array = g.world.pads.filter(func(p): return p.tower and p.tower.kind == most)
+	var pad: Dictionary = l[rng.randi() % l.size()]
+	var kind := wish(int(pad.index), d)
+	if kind == most:
+		return
+	for what in ["Sell*", "Build"]:
+		g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
+		g.rig.snap()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await ck.click(g.rig.unproject_position(pad.pos + Vector3(0, 0.2, 0)))
+		await wait(0.15)
+		if what == "Build":
+			await _pick(kind)
+		await press(what)
+		await wait(0.15)
 	g.select_pad(-1)
 
 # after a lost night: do what the page said, three harpoons (or bells) at a time
@@ -175,11 +250,8 @@ func adapt() -> void:
 			if what == "Sell*":
 				await press(what)
 			else:
-				var names: Array = G.TOWERS.keys().filter(func(k): return G.chapter(int(G.TOWERS[k].unlock)) <= G.chapter(int(G.state.day)))
-				var l: Array = []
-				ck._buttons(g.hud.ctx_box, l)
-				l = l.filter(func(b): return b.text == "Build")
-				await hit(l[names.find(kind)])
+				await _pick(kind)
+				await press("Build")
 			await wait(0.15)
 		done += 1
 	print("   took the advice about the %s: %d defences changed" % [heed, done])
@@ -685,6 +757,7 @@ func run(m, arg: String) -> void:
 	var a := arg.split(",")
 	var days := int(a[0]) if arg != "" else 4
 	rng.seed = int(a[1]) if a.size() > 1 else 1
+	old = OS.get_environment("TL_OLD") != ""
 	seed(rng.seed)
 	if a.size() > 2:
 		G.settings.nights = a[2]
@@ -740,6 +813,9 @@ func run(m, arg: String) -> void:
 			r += " + bell: " + await trip(true)
 			await settle()
 		await adapt()
+		if not old and d > 8:
+			for i in (1 if int(G.state.brass) < 2500 else 2):
+				await refit(d)
 		await build(d)
 		var n := 0
 		while (g.keeper_busy or not g.pending.is_empty()) and n < 600:

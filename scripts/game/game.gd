@@ -660,6 +660,7 @@ func _day_events() -> void:
 		if int(G.TOWERS[k].unlock) == d and d > 1 and not G.state.unlock_seen.has(k):
 			G.state.unlock_seen[k] = true
 			await _unlock_card(k, true)
+	await _catch_up()
 	for k in G.ENEMY_UNLOCK:
 		if int(G.ENEMY_UNLOCK[k]) == d and d > 1 and not G.is_calm(d) and not G.state.unlock_seen.has("e_" + k):
 			G.state.unlock_seen["e_" + k] = true
@@ -762,6 +763,35 @@ func reveal(z: int) -> void:
 	_update_pads()
 	G.changed.emit()
 
+# a game from before the later defences: all that should have been on the workbench by now, on one page
+func _catch_up() -> void:
+	var late: Array = Arms.KINDS.filter(func(k): return int(G.TOWERS[k].unlock) < int(G.state.day) and not G.state.unlock_seen.has(k))
+	if late.is_empty():
+		return
+	for k in late:
+		G.state.unlock_seen[k] = true
+	var v := hud.dialog("The Keeper Has Been Busy", 760)
+	v.add_child(UI.ink("There has been hammering in the workshop for a week. This morning he opened both doors and stood beside them with his hands behind his back.", 20))
+	var grid := GridContainer.new()
+	grid.columns = mini(6, late.size())
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(grid)
+	for k in late:
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 0)
+		c.add_child(UI.sprite_rect(k + "_1", Vector2(106, 86)))
+		var l := UI.label(G.TOWERS[k].name, 16, UI.INK, "AlegreyaSans-Bold")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
+		grid.add_child(c)
+	v.add_child(UI.ink("Any of them can go on any pad. Sell what stands there and choose again: by day you get nearly all your brass back. The Journal has a page about each of them, under Defences.", 20))
+	var done := [false]
+	hud.button_row(v, [UI.button("Good", func(): hud.close(v); done[0] = true, true, 160)])
+	while not done[0]:
+		await get_tree().process_frame
+
 func _unlock_card(k: String, tower: bool) -> void:
 	var v := hud.dialog("New Defence" if tower else "A New Enemy", 620)
 	var h := HBoxContainer.new()
@@ -808,7 +838,7 @@ func _unlock_card(k: String, tower: bool) -> void:
 			"squid": "Comes up beside a defence near the water and holds it shut. The others can shoot it. After a while it lets go and tries another.",
 			"urchin": "Rolls into a fast spiked ball when hurt. Hit it early.",
 			"bellcrab": "Armoured. Hides in its bell to shrug off big hits. Lamps and the tide burn through armour.",
-			"moth": "Flies straight over the sea to the lighthouse. Only the Beacon Lamp and Storm Watchtower can hit flyers.",
+			"moth": "Flies straight over the sea to the lighthouse. Harpoons and Fog Bells cannot reach it: Beacon Lamps, Storm Watchtowers, Pebble Slings and Big Kettles can.",
 			"crab": "Scuttles along the road.",
 			"skipper": "Very fast, and faster still in the water. Stun it or net it.",
 			"rowboat": "Rows to the beach and puts three raiders ashore. Sink it first and nobody lands. Raiders throw fire at the defences: a burning defence does nothing until it is put out. Click one to send the Keeper: what he puts out stays too wet to burn for a while.",
@@ -823,6 +853,10 @@ func _unlock_card(k: String, tower: bool) -> void:
 			"stalker": "Walks along the bottom of the sea. Nothing can aim at it until it climbs out, unless a Fog Bell or a flare shows where it is.",
 			"wreckback": "Slow and very tough. When it is half broken, four small crabs climb out of the hull."}[k]
 	tv.add_child(UI.ink(desc, 21))
+	if tower and G.TOWERS[k].has("note"):
+		var says := UI.ink("“%s”" % G.TOWERS[k].note, 20)
+		says.add_theme_color_override("font_color", Color(0.20, 0.26, 0.40))
+		tv.add_child(says)
 	var done := [false]
 	hud.button_row(v, [UI.button("Understood", func(): hud.close(v); done[0] = true, true, 200)])
 	while not done[0]:
@@ -1121,8 +1155,6 @@ func select_pad(i: int) -> void:
 		preview_ring.queue_free()
 		preview_ring = null
 	_update_pads()
-	if i >= 0 and world.pads[i].tower == null:
-		preview_ring = fx.range_ring(world.pads[i].pos, float(G.TOWERS.harpoon.range[0]), Color(1.0, 0.84, 0.5, 0.85))
 	if i < 0:
 		hud.show_ctx(false)
 		return
@@ -1131,6 +1163,12 @@ func select_pad(i: int) -> void:
 	if p.tower:
 		p.tower.show_range(true)
 	_build_ctx(p)
+
+# how far one of these would reach if it stood here
+func show_reach(p: Dictionary, k: String) -> void:
+	if preview_ring == null:
+		preview_ring = fx.range_ring(p.pos, 1.0, Color(1.0, 0.84, 0.5, 0.85))
+	preview_ring.radius = float(G.TOWERS[k].range[0])
 
 func _build_ctx(p: Dictionary) -> void:
 	hud.clear_ctx()
@@ -1142,95 +1180,39 @@ func _build_ctx(p: Dictionary) -> void:
 		hud.show_ctx(true)
 		return
 	if p.tower == null:
-		box.add_child(UI.title("Build", 26))
-		box.add_child(UI.label(zn.capitalize() if zn.begins_with("the") else zn, 17, Color(0.75, 0.85, 0.85)))
-		var sc := ScrollContainer.new()
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		var list := VBoxContainer.new()
-		list.add_theme_constant_override("separation", 6)
-		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sc.add_child(list)
-		box.add_child(sc)
-		var kinds: Array = G.TOWERS.keys().filter(func(q): return G.chapter(int(G.TOWERS[q].unlock)) <= G.chapter(int(G.state.day)))
-		# from chapter 3 there are too many to say much about each: a line will do, and the rest when the mouse is on it
-		var brief := kinds.size() > 6
-		for k in kinds:
-			var info: Dictionary = G.TOWERS[k]
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 10)
-			row.tooltip_text = str(info.desc) if brief else ""
-			var unlocked := G.tower_unlocked(k)
-			var r := UI.sprite_rect(k + "_1", Vector2(64, 72) if not brief else Vector2(50, 50))
-			if not unlocked:
-				r.modulate = Color(0.25, 0.25, 0.3)
-			row.add_child(r)
-			var v := VBoxContainer.new()
-			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			v.add_theme_constant_override("separation", 2)
-			if brief:
-				v.add_theme_constant_override("separation", -2)
-				v.alignment = BoxContainer.ALIGNMENT_CENTER
-				var top := HBoxContainer.new()
-				top.add_theme_constant_override("separation", 8)
-				var nm := UI.label(info.name, 19, UI.GOLD if unlocked else Color(0.6, 0.6, 0.6), "AlegreyaSans-Bold")
-				nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				top.add_child(nm)
-				if unlocked:
-					top.add_child(UI.cost_row({"brass": info.cost[0]}, 17))
-				v.add_child(top)
-				v.add_child(UI.label(str(info.short) if unlocked else "Unlocks on day %d" % int(info.unlock), 15, Color(0.8, 0.86, 0.86) if unlocked else Color(0.6, 0.6, 0.6)))
-			else:
-				v.add_child(UI.label(info.name, 20, UI.GOLD if unlocked else Color(0.6, 0.6, 0.6), "AlegreyaSans-Bold"))
-			if brief:
-				pass
-			elif unlocked:
-				var d := UI.label(info.desc, 15, Color(0.8, 0.86, 0.86))
-				d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				d.custom_minimum_size.x = 170
-				v.add_child(d)
-				v.add_child(UI.cost_row({"brass": info.cost[0]}, 17))
-			else:
-				v.add_child(UI.label("Unlocks on day %d" % int(info.unlock), 15, Color(0.6, 0.6, 0.6)))
-			row.add_child(v)
-			var b := UI.button("Build", func(): order_build(int(p.index), k))
-			b.disabled = not unlocked or not G.can_afford({"brass": info.cost[0]})
-			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(b)
-			list.add_child(row)
-		list.minimum_size_changed.connect(func(): sc.custom_minimum_size.y = minf(list.get_combined_minimum_size().y, hud.root.size.y - 330.0))
-		sc.custom_minimum_size.y = minf(list.get_combined_minimum_size().y, hud.root.size.y - 330.0)
-		sc.custom_minimum_size.x = 316 if not brief else 360
+		BuildPanel.fill(self, p, box)
+		hud.show_ctx(true)
+		return
+	var tw: Tower = p.tower
+	var info: Dictionary = G.TOWERS[tw.kind]
+	var h := HBoxContainer.new()
+	h.add_child(UI.sprite_rect(tw.sprite_name(), Vector2(90, 100)))
+	var v := VBoxContainer.new()
+	v.add_child(UI.title(info.name, 24))
+	v.add_child(UI.label("Level %d" % (tw.level + 1) if tw.master == "" else "Masterwork: %s" % _master_info(tw).name, 18, UI.PALE if tw.master == "" else UI.GOLD, "AlegreyaSans-Bold"))
+	v.add_child(UI.label(stat_line(tw.kind, tw.level), 16, Color(0.8, 0.86, 0.86)))
+	h.add_child(v)
+	box.add_child(h)
+	var maxl := mini(MAX_LEVEL(), info.cost.size() - 1)
+	if tw.level < maxl:
+		var nl := tw.level + 1
+		box.add_child(UI.label("Upgrade to level %d" % (nl + 1), 18, UI.GOLD, "AlegreyaSans-Bold"))
+		box.add_child(UI.label(stat_line(tw.kind, nl), 16, Color(0.8, 0.95, 0.85)))
+		var ub := HBoxContainer.new()
+		ub.add_child(UI.cost_row({"brass": G.raise_cost(tw.kind, nl)}, 18))
+		var b := UI.button("Upgrade", func(): order_upgrade(int(p.index)))
+		b.disabled = not G.can_afford({"brass": G.raise_cost(tw.kind, nl)})
+		ub.add_child(b)
+		box.add_child(ub)
 	else:
-		var tw: Tower = p.tower
-		var info: Dictionary = G.TOWERS[tw.kind]
-		var h := HBoxContainer.new()
-		h.add_child(UI.sprite_rect(tw.sprite_name(), Vector2(90, 100)))
-		var v := VBoxContainer.new()
-		v.add_child(UI.title(info.name, 24))
-		v.add_child(UI.label("Level %d" % (tw.level + 1) if tw.master == "" else "Masterwork: %s" % _master_info(tw).name, 18, UI.PALE if tw.master == "" else UI.GOLD, "AlegreyaSans-Bold"))
-		v.add_child(UI.label(_stat_line(tw.kind, tw.level), 16, Color(0.8, 0.86, 0.86)))
-		h.add_child(v)
-		box.add_child(h)
-		var maxl := mini(MAX_LEVEL(), info.cost.size() - 1)
-		if tw.level < maxl:
-			var nl := tw.level + 1
-			box.add_child(UI.label("Upgrade to level %d" % (nl + 1), 18, UI.GOLD, "AlegreyaSans-Bold"))
-			box.add_child(UI.label(_stat_line(tw.kind, nl), 16, Color(0.8, 0.95, 0.85)))
-			var ub := HBoxContainer.new()
-			ub.add_child(UI.cost_row({"brass": G.raise_cost(tw.kind, nl)}, 18))
-			var b := UI.button("Upgrade", func(): order_upgrade(int(p.index)))
-			b.disabled = not G.can_afford({"brass": G.raise_cost(tw.kind, nl)})
-			ub.add_child(b)
-			box.add_child(ub)
-		else:
-			_ctx_master(box, tw, int(p.index))
-		if tw.kind in G.AIMERS and int(G.state.day) >= G.AIM_DAY:
-			var ab := UI.button("Aims at: " + str(G.AIMS[tw.aims]).to_lower(), func(): next_aim(int(p.index)))
-			ab.tooltip_text = "What it goes for first. Click to change it."
-			box.add_child(ab)
-		var refund := _refund(tw)
-		var sb := UI.button("Sell (+%d brass)" % refund, func(): sell(int(p.index)))
-		box.add_child(sb)
+		_ctx_master(box, tw, int(p.index))
+	if tw.kind in G.AIMERS and int(G.state.day) >= G.AIM_DAY:
+		var ab := UI.button("Aims at: " + str(G.AIMS[tw.aims]).to_lower(), func(): next_aim(int(p.index)))
+		ab.tooltip_text = "What it goes for first. Click to change it."
+		box.add_child(ab)
+	var refund := _refund(tw)
+	var sb := UI.button("Sell (+%d brass)" % refund, func(): sell(int(p.index)))
+	box.add_child(sb)
 	var close := UI.button("Close", func(): select_pad(-1))
 	box.add_child(close)
 	hud.show_ctx(true)
@@ -1239,7 +1221,7 @@ func _build_ctx(p: Dictionary) -> void:
 func _ctx_master(box: VBoxContainer, tw: Tower, pad: int) -> void:
 	var grey := Color(0.7, 0.75, 0.75)
 	if tw.level < mini(G.MAX_LEVEL_CH1, G.TOWERS[tw.kind].cost.size() - 1):
-		box.add_child(UI.label("Level %d unlocks on day 10." % (tw.level + 2), 16, grey))
+		box.add_child(UI.label("Level %d unlocks on day %d." % [tw.level + 2, G.LEVEL3_DAY], 16, grey))
 		return
 	if tw.master != "":
 		var dn := UI.label(_master_info(tw).desc, 16, Color(0.8, 0.95, 0.85))
@@ -1279,6 +1261,15 @@ func _ctx_tune(box: VBoxContainer, tw: Tower, pad: int) -> void:
 	if tw.kind == "sing":
 		what = "speed for its neighbours"
 		by = roundi(G.TUNE * 50.0)
+	elif tw.kind == "fixer":
+		what = "damage for its neighbours"
+		by = roundi(G.TUNE * 40.0)
+	elif tw.kind == "crane":
+		what = "brass"
+	elif tw.kind == "clock":
+		what = "time"
+	elif tw.kind in ["kelp", "horn"]:
+		what = "time and damage"
 	if tw.tune > 0:
 		box.add_child(UI.label("Tuned %d%s: +%d%% %s" % [tw.tune, " of %d" % G.tune_most() if G.tune_most() < 99 else (" times" if tw.tune > 1 else " time"), by * tw.tune, what], 17, UI.GOLD, "AlegreyaSans-Bold"))
 	if tw.tune >= G.tune_most():
@@ -1329,9 +1320,9 @@ func order_master(i: int, m: String) -> void:
 	select_pad(i)
 
 func MAX_LEVEL() -> int:
-	return G.MAX_LEVEL_CH1 - 1 if int(G.state.day) < 10 else (G.MAX_LEVEL_CH1 if int(G.state.day) <= G.CHAPTER_DAYS else 9)
+	return G.MAX_LEVEL_CH1 - 1 if int(G.state.day) < G.LEVEL3_DAY else (G.MAX_LEVEL_CH1 if int(G.state.day) <= G.CHAPTER_DAYS else 9)
 
-func _stat_line(k: String, l: int) -> String:
+static func stat_line(k: String, l: int) -> String:
 	var info: Dictionary = G.TOWERS[k]
 	var s := "Range %.1f   " % float(info.range[l])
 	if k == "lamp":
@@ -1344,6 +1335,8 @@ func _stat_line(k: String, l: int) -> String:
 		s += "%d dmg, pushes %.1fm, every %.1fs" % [int(info.dmg[l]), float(info.push[l]), float(info.rate[l])]
 	elif k == "sing":
 		s += "defences in reach work %d%% faster" % roundi(float(info.boost[l]) * 100.0)
+	elif k in Arms.KINDS:
+		s += Arms.stat_line(k, l)
 	elif k == "bell":
 		s += "%d dmg, stun %.1fs, every %.1fs" % [int(info.dmg[l]), float(info.stun[l]), float(info.rate[l])]
 	else:
@@ -1362,7 +1355,7 @@ func _refund(tw: Tower) -> int:
 
 func order_build(i: int, k: String) -> void:
 	var cost := int(G.TOWERS[k].cost[0])
-	if not G.spend({"brass": cost}):
+	if BuildPanel.taken(self, k) or not G.spend({"brass": cost}):
 		return
 	pending[i] = k
 	_sync_towers()

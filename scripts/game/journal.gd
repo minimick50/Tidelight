@@ -34,6 +34,7 @@ static func sections() -> Array:
 	return [
 		{"id": "notes", "title": "Notes", "icon": "notes", "col": Color(0.70, 0.49, 0.17), "build": func(b: Journal): return b._notes(), "new": new_notes},
 		{"id": "relics", "title": "Relics", "icon": "relics", "col": Color(0.16, 0.47, 0.46), "build": func(b: Journal): return b._relics()},
+		{"id": "works", "title": "Defences", "icon": "harpoon", "col": Color(0.50, 0.37, 0.16), "build": func(b: Journal): return Armoury.pages(b)},
 		{"id": "creatures", "title": "Creatures", "icon": "beasts", "col": Color(0.35, 0.28, 0.40), "build": func(b: Journal): return b._creatures()},
 		{"id": "pets", "title": "Pets & Fish", "icon": "pets", "col": Color(0.69, 0.35, 0.27), "build": func(b: Journal): return b._pets()},
 		{"id": "people", "title": "People", "icon": "people", "col": Color(0.60, 0.42, 0.24), "build": func(b: Journal): return b._people()},
@@ -124,7 +125,8 @@ static func log_night(dir: Director) -> void:
 	var st: Dictionary = dir.stats
 	var best := ""
 	var dmg: Dictionary = st.get("dmg", {})
-	for k in ["harpoon", "bell", "lamp", "watch", "mortar", "net", "beam"]:
+	Armoury.count(dir)
+	for k in G.TOWERS.keys() + ["beam"]:
 		if float(dmg.get(k, 0.0)) > float(dmg.get(best, 0.0)):
 			best = k
 	var log: Array = G.state.night_log
@@ -1936,7 +1938,10 @@ const WAVE := {"crab": ["good", "Sends the crowd back"], "urchin": ["good", "Rol
 	"squid": ["poor", "Will not let go"], "hollow": ["poor", "Once it is low"]}
 const WORKS_NAMES := {"wave": "Tide Engine", "prism": "Prism Tower", "mortar": "Anchor Mortar", "net": "Net Caster", "harpoon": "Harpoon", "bell": "Fog Bell", "lamp": "Beacon Lamp", "watch": "Watchtower", "beam": "Lighthouse beam", "flare": "Signal flare"}
 
-const WORKS_ORDER := ["harpoon", "bell", "lamp", "watch", "mortar", "net", "prism", "wave", "beam", "flare"]
+const WORKS_ORDER := ["harpoon", "bell", "lamp", "watch", "mortar", "net", "prism", "wave", "beam", "flare", "sling", "kelp", "kettle", "pots", "barrel", "rod", "kites", "horn", "ice", "lance", "tin", "firefly", "burnglass", "clock", "thunder"]
+
+static func works_name(k: String) -> String:
+	return str(WORKS_NAMES.get(k, G.TOWERS.get(k, {}).get("name", k)))
 
 static func met(kind: String) -> bool:
 	return G.state.get("seen", {}).has(kind)
@@ -2060,7 +2065,7 @@ func _beast_page(page: Control, kind: String) -> void:
 	put_text(page, "sent back to the sea", Vector2(x, y + 52), w, 19, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
 	put_line(page, y + 82.0, x + 20.0, TEXT.x - 20.0, 0.25)
 	var big := kind in Enemy.BOSSES
-	var hp := (float(info.hp) if big else float(info.hp) * G.hp_scale(int(G.state.day))) * (G.boss_tough() if big else G.night_tough(int(G.state.day)))
+	var hp := (float(info.hp) * G.kit_k(int(G.state.day)) if big else float(info.hp) * G.hp_scale(int(G.state.day))) * (G.boss_tough() if big else G.night_tough(int(G.state.day)))
 	var rows := [["Health tonight", str(int(round(hp)))], ["Armour", "none" if float(info.armor) <= 0.0 else "%d%%" % int(round(float(info.armor) * 100.0))],
 		["Pace", "%.1f m a second" % float(info.speed)], ["Light it takes", ("all of it" if kind in ["boss", "captain", "hollow", "firstkeeper"] else str(int(info.dmg))) if not info.has("ship") else ("none" if kind == "rowboat" else ("1 a hit" if kind == "brig" else "2 a hit"))]]
 	var yy := y + 90.0
@@ -2083,8 +2088,9 @@ func _beast_page(page: Control, kind: String) -> void:
 		works["prism"] = PRISM[kind]
 	if WAVE.has(kind):
 		works["wave"] = WAVE[kind]
-	var ds: Array = WORKS_ORDER.filter(func(d): return works.has(d) and (not G.TOWERS.has(d) or G.chapter(int(G.TOWERS[d].unlock)) <= G.chapter(int(G.state.day))))
-	# ...or in three once there are nine of them
+	works = Armoury.works(kind, works)
+	# as many as there is room for: three columns once there are nine of them
+	var ds: Array = Armoury.pick(works, WORKS_ORDER, 12)
 	var cols := 2 if ds.size() < 9 else 3
 	var rows2 := ceili(ds.size() / float(cols))
 	var step := 50.0 if rows2 <= 3 else 43.0
@@ -2099,7 +2105,7 @@ func _beast_page(page: Control, kind: String) -> void:
 		put_icon(page, d, at + Vector2(2 if tight else 0, 3), (32.0 if tight else 36.0) if cols == 2 else 30.0, Color(col, 0.95))
 		var wide := 214.0 if cols == 2 else 138.0
 		var inset := 46.0 if cols == 2 else 38.0
-		put_text(page, WORKS_NAMES[d], at + Vector2(inset, -5 if tight else -2), wide, one_line(WORKS_NAMES[d], "AlegreyaSans-Bold", 18 if tight else 20, wide - 10.0), {"font": "AlegreyaSans-Bold"})
+		put_text(page, works_name(d), at + Vector2(inset, -5 if tight else -2), wide, one_line(works_name(d), "AlegreyaSans-Bold", 18 if tight else 20, wide - 10.0), {"font": "AlegreyaSans-Bold"})
 		put_text(page, str(works[d][1]), at + Vector2(inset, 14 if tight else 21), wide, one_line(str(works[d][1]), "Alegreya", 17 if tight else 19, wide - 4.0), {"col": col})
 		i += 1
 
@@ -2996,6 +3002,23 @@ const ART := {
 	"kite": [Vector2(120, 170), '<g stroke="#2a180a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M62 8 L104 52 L58 104 L18 44 Z" fill="#e8d3a0"/><path d="M62 8 L18 44 L60 49 Z M58 104 L104 52 L60 49 Z" fill="#cf6a35"/><path d="M62 8 L58 104 M18 44 L104 52" fill="none"/><path d="M58 104 C78 122 40 132 60 150 C66 156 62 162 54 166" fill="none"/><path d="M66 116 l12 -5 l-2 13 Z M50 134 l-13 -5 l3 13 Z M64 152 l12 -4 l-3 12 Z" fill="#5fa39c"/></g>'],
 	"net": [Vector2(48, 48), '<path d="M8 14 Q24 2 40 14 L36 38 Q24 46 12 38 Z" fill="#fff" fill-opacity=".28"/><path d="M8 14 Q24 24 40 14 M10 26 Q24 35 38 26 M18 9 L20 42 M30 9 L28 42"/>', 3.0],
 	"wave": [Vector2(48, 48), '<path d="M4 36 C10 36 12 30 14 24 C17 13 27 8 36 12 C42 15 44 22 40 27 C39 21 33 19 29 22 C25 26 28 34 44 36" fill="#fff" fill-opacity=".28"/><path d="M4 42 q5 -3 10 0 t10 0 t10 0 t10 0"/>', 3.0],
+	"sling": [Vector2(48, 48), '<path d="M21 44 V30 C12 28 9 18 10 8 h6 C16 17 18 23 24 24 C30 23 32 17 32 8 h6 C39 18 36 28 27 30 V44 Z" fill="#fff" fill-opacity=".28"/><path d="M13 10 Q24 21 35 10"/>', 3.0],
+	"kelp": [Vector2(48, 48), '<path d="M8 40 C4 28 14 26 10 14 C18 18 16 28 14 40 M22 40 C18 26 28 20 24 6 C34 14 32 28 28 40 M36 40 C34 30 42 26 38 16 C46 22 44 32 41 40" fill="#fff" fill-opacity=".28"/><path d="M4 42 h40"/>', 3.0],
+	"kettle": [Vector2(48, 48), '<path d="M14 40 C8 34 9 24 15 20 h16 C37 24 38 34 32 40 Z" fill="#fff" fill-opacity=".28"/><path d="M36 28 C41 27 40 20 45 19 M15 20 C14 8 32 8 31 20 M23 20 v-3 M42 12 q3 -3 0 -6"/>', 3.0],
+	"crane": [Vector2(48, 48), '<path d="M8 44 h18 l-4 -8 h-10 Z" fill="#fff" fill-opacity=".28"/><path d="M17 36 V10 L40 6 M17 18 L34 7 M40 6 V22 a4 4 0 1 1 -5 4"/>', 3.0],
+	"pots": [Vector2(48, 48), '<path d="M6 38 V28 C6 12 42 12 42 28 V38 Z" fill="#fff" fill-opacity=".28"/><path d="M4 39 h40 M15 38 V18 M24 38 V16 M33 38 V18 M7 27 h34"/>', 3.0],
+	"barrel": [Vector2(48, 48), '<path d="M12 8 h24 C42 18 42 30 36 40 h-24 C6 30 6 18 12 8 Z" fill="#fff" fill-opacity=".28"/><path d="M9 16 h30 M9 32 h30 M20 8 C17 18 17 30 20 40 M28 8 C31 18 31 30 28 40"/>', 3.0],
+	"fixer": [Vector2(48, 48), '<path d="M20 20 L8 38 a4 4 0 0 0 6 5 L27 26 Z" fill="#fff" fill-opacity=".28"/><path d="M18 14 L30 6 L43 19 L36 26 L30 20 L25 24 L16 18 Z"/>', 3.0],
+	"rod": [Vector2(48, 48), '<path d="M27 4 L12 27 h11 L19 44 L37 19 H25 Z" fill="#fff" fill-opacity=".28"/>', 3.0],
+	"kites": [Vector2(48, 48), '<path d="M30 4 L44 18 L26 32 L18 12 Z" fill="#fff" fill-opacity=".28"/><path d="M30 4 L26 32 M18 12 L44 18 M26 32 C18 34 22 40 14 40 C10 40 10 44 5 44"/>', 3.0],
+	"horn": [Vector2(48, 48), '<path d="M6 20 h8 L36 8 V38 L14 28 H6 Z" fill="#fff" fill-opacity=".28"/><path d="M10 28 l3 12 h6 l-3 -11 M41 15 q5 8 0 16"/>', 3.0],
+	"ice": [Vector2(48, 48), '<path d="M24 5 L40 14 V33 L24 43 L8 33 V14 Z" fill="#fff" fill-opacity=".28"/><path d="M8 14 L24 23 L40 14 M24 23 V43 M15 28 l4 2 M30 12 l3 2"/>', 3.0],
+	"lance": [Vector2(48, 48), '<path d="M44 4 L24 16 L14 34 L32 24 Z" fill="#fff" fill-opacity=".28"/><path d="M14 34 L4 44 M10 26 L8 20 M22 38 L28 40 M44 4 L23 25"/>', 3.0],
+	"tin": [Vector2(48, 48), '<path d="M10 28 C10 18 38 18 38 28 C38 36 10 36 10 28 Z" fill="#fff" fill-opacity=".28"/><path d="M12 34 L6 42 M20 36 L17 43 M36 34 L42 42 M28 36 L31 43 M24 20 V13 M24 9 a4 4 0 1 0 -8 0 q0 4 8 4 q8 0 8 -4 a4 4 0 1 0 -8 0"/>', 3.0],
+	"firefly": [Vector2(48, 48), '<path d="M13 16 H35 L38 40 H10 Z" fill="#fff" fill-opacity=".28"/><path d="M16 16 C16 8 32 8 32 16 M24 8 V4 M10 40 h28 M18 24 v2 M29 22 v2 M24 31 v2 M33 32 v2 M16 34 v2"/>', 3.0],
+	"burnglass": [Vector2(48, 48), '<circle cx="28" cy="18" r="14" fill="#fff" fill-opacity=".28"/><path d="M18 28 L6 42 M28 18 m-7 0 a7 7 0 0 1 7 -7"/>', 3.0],
+	"clock": [Vector2(48, 48), '<circle cx="24" cy="25" r="17" fill="#fff" fill-opacity=".28"/><path d="M24 25 V13 M24 25 L16 30 M9 12 L5 17 L11 19 M20 5 h8"/>', 3.0],
+	"thunder": [Vector2(48, 48), '<path d="M8 28 L34 10 L43 22 L17 40 Z" fill="#fff" fill-opacity=".28"/><path d="M14 40 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M38 7 L46 18 M8 28 l-3 4 l5 8"/>', 3.0],
 	"sing": [Vector2(48, 48), '<path d="M24 14 L31 22 L24 42 L17 22 Z" fill="#fff" fill-opacity=".28"/><path d="M17 22 H31 M11 14 Q6 22 11 30 M37 14 Q42 22 37 30 M18 8 Q24 4 30 8"/>', 3.0],
 	"shards": [Vector2(48, 48), '<path d="M24 5 L31 17 L28 41 H20 L17 17 Z" fill="#fff" fill-opacity=".28"/><path d="M14 22 L18 30 L17 41 H9 L8 31 Z M35 24 L40 33 L39 41 H31 L31 34 Z" fill="#fff" fill-opacity=".28"/><path d="M24 5 L24 40 M5 42 H43"/>', 3.0],
 	"flames": [Vector2(48, 48), '<path d="M24 5 C28 14 38 18 37 30 C36 39 30 43 24 43 C17 43 11 38 11 30 C11 24 15 21 16 15 C20 18 21 21 21 24 C24 19 25 12 24 5 Z" fill="#fff" fill-opacity=".28"/><path d="M24 43 C19 39 20 33 24 29 C28 33 29 39 24 43"/>', 3.0],

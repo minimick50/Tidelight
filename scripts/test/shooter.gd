@@ -35,6 +35,7 @@ extends Node
 #   press=Text           press a button in the open page   close   close every page
 #   hide=<class or name>   take something out of the picture
 #   hud=on|off           size=n  scale the picture is saved at (1 = full)
+#   fort=rod:3:mast@4,…   exactly these defences: kind, level, masterwork, pad
 #   snap=name            save a picture
 
 var main
@@ -316,6 +317,40 @@ func _step(key: String, val: String) -> void:
 				var c1 = exw._nearest_open(exw.cell_of(it.node.position))
 				var way = exw.grid.get_id_path(c0, c1, true) if c0 != null and c1 != null else []
 				print("where: from %s to key %d at %s: %d steps, ends %.1f m off" % [exw.girl.position, int(it.n), it.node.position, way.size(), exw.cell_pos(way[-1]).distance_to(it.node.position) if not way.is_empty() else -1.0])
+		"fired":
+			# until a defence of that kind goes off, and so many seconds more: fired=rod,0.1
+			var gg: Game = main.game
+			var ks := val.split(",")
+			var tk: Tower = null
+			for q in gg.dir.towers.values():
+				if q.kind == ks[0]:
+					tk = q
+			var had := tk.shots
+			var gu := 0
+			while is_instance_valid(tk) and tk.shots == had and gu < 1500:
+				await _frames(1)
+				gu += 1
+			await _run_for(float(ks[1]) if ks.size() > 1 else 0.05)
+		"late":
+			# the page somebody sees who comes back with an older save
+			for k in Arms.KINDS:
+				G.state.unlock_seen.erase(k)
+			main.game._catch_up()
+			await _run_for(0.4)
+		"fort":
+			# exactly these defences: fort=rod:3:mast@4,kelp:1@3 (kind, level 1 to 3, masterwork, pad)
+			var gf: Game = main.game
+			for pf in gf.world.pads:
+				if pf.tower:
+					gf.dir.remove_tower(pf)
+			await _frames(3)
+			for one in val.split(",", false):
+				var q := one.split("@")
+				var w := q[0].split(":")
+				var tf: Tower = gf.dir.place_tower(gf.world.pads[int(q[1])], w[0], int(w[1]) - 1 if w.size() > 1 else 2, w[2] if w.size() > 2 else "")
+				tf.cd = 0.3
+			gf.dir._sings()
+			await _run_for(0.2)
 		"drawn":
 			# as if she had been all over these islands: drawn=reef,wreck; dug=reef digs up what the map from there leads to
 			for lid in (Levels.known() if val == "all" else Array(a)):

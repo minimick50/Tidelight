@@ -113,6 +113,14 @@ func run(m, mode: String) -> void:
 		var rdl = load("res://scripts/test/playtest.gd").new()
 		add_child(rdl)
 		await rdl.riddles_of(main, mode.get_slice("=", 1))
+	elif mode.begins_with("--test-arms"):
+		var at = load("res://scripts/test/armstest.gd").new()
+		add_child(at)
+		await at.run(main, mode.get_slice("=", 1) if "=" in mode else "")
+	elif mode.begins_with("--test-lab="):
+		var lab = load("res://scripts/test/lab.gd").new()
+		add_child(lab)
+		await lab.run(main, mode.get_slice("=", 1))
 	elif mode.begins_with("--test-places"):
 		var plt = load("res://scripts/test/placestest.gd").new()
 		add_child(plt)

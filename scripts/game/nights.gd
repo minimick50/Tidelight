@@ -412,7 +412,7 @@ const NAMED := {
 
 # What to say on the morning after a lost night about whatever got through the most
 const LESSONS := {
-	"fly": "Only Beacon Lamps, Watchtowers and Prism Towers can hit what flies, and a Net Caster pulls it down to where everything can. Put more of those near the door, or swap a Harpoon for one.",
+	"fly": "Harpoons, Fog Bells and anything thrown in an arc go under what flies. Beacon Lamps, Watchtowers and Prism Towers reach it, and a Net Caster pulls it down to where everything can. Put more of those near the door, or swap a Harpoon for one.",
 	"crab": "They come in crowds. Fog Bells hold a crowd still, and an Anchor Mortar hits all of it at once.",
 	"urchin": "They roll when they are hurt. Stun them with a Fog Bell, and hit them hard while they are held.",
 	"bellcrab": "Their armour turns harpoons. Beacon Lamps burn straight through it.",
@@ -482,7 +482,8 @@ static func boss(d: int) -> Dictionary:
 	return BOSS.get(d, {}) if not LongWatch.on(d) else LongWatch.boss(d)
 
 static func lesson(kind: String) -> String:
-	return LESSONS.get("fly" if G.ENEMIES[kind].fly else kind, "")
+	var s: String = LESSONS.get("fly" if G.ENEMIES[kind].fly else kind, "")
+	return s + Armoury.also(kind) if s != "" else ""
 
 static func named(d: int) -> Dictionary:
 	return NAMED.get(d, {}) if not LongWatch.on(d) else LongWatch.named(d)
@@ -547,4 +548,6 @@ const LATE_SCENES := {84: "late_whale", 88: "late_puppeteer", 92: "late_tree", 9
 
 const SRC_NAMES := {"harpoon": "Harpoons", "bell": "Fog Bells", "lamp": "Beacon Lamps", "watch": "Watchtowers",
 	"mortar": "Anchor Mortars", "net": "Net Casters", "prism": "Prism Towers", "wave": "Tide Engines", "burst": "Bursting buoys",
+	"sling": "Pebble Slings", "kelp": "Stinging weed", "kettle": "Big Kettles", "crane": "Salvage Cranes", "pots": "Lobster Pots", "barrel": "Barrels", "rod": "Storm Rods", "kites": "Fighting Kites", "horn": "Foghorns",
+	"ice": "Ice Houses", "lance": "Crystal Lances", "tin": "Tin crabs", "firefly": "Fireflies", "burnglass": "Burning Glasses", "clock": "Slow Clocks", "thunder": "Old Thunderer",
 	"beam": "Lighthouse beam", "flare": "Signal flares", "storm": "Lightning", "tide": "The turning tide", "serpent": "The Serpent"}

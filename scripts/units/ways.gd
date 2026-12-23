@@ -264,10 +264,13 @@ func takes(amount: float, src: String) -> float:
 	var light := src in Enemy.LIGHT
 	match e.kind:
 		"sealserpent":
-			if light or src == "flare":
+			if light or src in ["flare", "kettle"]:
 				return amount * 1.45
+			if src == "ice":
+				say_now_and_then("it likes that", Color(0.75, 0.92, 1.0))
+				return amount * 0.3
 		"jestercrab":
-			if src in ["harpoon", "mortar", "watch"] and cd2 <= 0.0 and e.stun <= 0.0 and e.held <= 0.0:
+			if src in ["harpoon", "mortar", "watch", "sling", "ice", "thunder", "barrel"] and cd2 <= 0.0 and e.stun <= 0.0 and e.held <= 0.0:
 				cd2 = 1.7
 				flip_t = 0.35
 				dives = 1 if e.lateral < 0.0 else -1
@@ -275,15 +278,15 @@ func takes(amount: float, src: String) -> float:
 				say("hop", Color(1.0, 0.86, 0.62))
 				return 0.0
 		"brollybat":
-			if open and not light and not src in ["bell", "flare", "storm", "burst"]:
+			if open and not light and not src in ["bell", "flare", "storm", "burst", "kettle", "rod", "horn", "clock", "crane"]:
 				say_now_and_then("runs off it")
 				return amount * 0.2
 		"cloudram":
-			if src == "storm":
+			if src in ["storm", "rod"]:
 				e.hp = minf(e.maxhp, e.hp + e.maxhp * 0.10)
 				say("thunder suits it", Color(0.75, 0.85, 1.0))
 				return 0.0
-			if not light and src != "flare" and cd <= 0.0:
+			if not light and src in ["harpoon", "bell", "watch", "mortar", "net", "wave", "crane", "kites"] and cd <= 0.0:
 				var tw := _nearest(15.0, func(q): return q.kind == src and q.disabled <= 0.0)
 				if tw:
 					cd = 3.6
@@ -293,12 +296,16 @@ func takes(amount: float, src: String) -> float:
 					d.stats.shocked = int(d.stats.get("shocked", 0)) + 1
 					Audio.sfx("shatter", 0.6)
 		"drillmole":
-			if under > 0.0 and src in ["bell", "flare"]:
+			if under > 0.0 and src in ["bell", "flare", "horn"]:
 				_up()
 		"whale":
 			if coats > 0 and light:
 				say_now_and_then("only shines on the ice", Color(0.75, 0.92, 1.0))
 				return amount * 0.35
+			if coats > 0 and src == "ice":
+				return amount * 0.25
+			if coats > 0 and src == "kettle":
+				return amount * 2.0
 		"puppeteer":
 			if _dancing():
 				say_now_and_then("not while they dance", Color(0.92, 0.80, 1.0))
@@ -318,7 +325,7 @@ func takes(amount: float, src: String) -> float:
 		"steamer":
 			if open:
 				return amount * 1.6
-			if src in ["harpoon", "mortar", "net"]:
+			if src in ["harpoon", "mortar", "net", "thunder", "tin"]:
 				say_now_and_then("sticks to the magnet", Color(1.0, 0.75, 0.55))
 				return amount * 0.55
 		"serpent":

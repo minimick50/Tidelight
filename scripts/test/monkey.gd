@@ -79,6 +79,10 @@ func run(m, arg: String) -> void:
 		var r := rng.randf()
 		if r < 0.55 and not l.is_empty():
 			var b: Button = l[rng.randi() % l.size()]
+			if rng.randf() < 0.15:
+				var pics: Array = l.filter(func(q): return q.has_meta("kind"))
+				if not pics.is_empty():
+					b = pics[rng.randi() % pics.size()]
 			if rng.randf() < 0.45:
 				for want in ["Light the lamps", "Light them", "Rest", "A new day", "Understood", "Good", "Go ashore", "Explore (1 chart)", "Visit", "Try again from this morning", "Resume", "Build", "Light the Lamps", "Rest until Morning", "Face the Deep", "Face the Queen", "Bring It Down", "Keep the light", "Take this one", "Build this one", "Wake", "Continue"] if rng.randf() < 0.6 else ["Go ashore", "Explore (1 chart)", "Visit", "Boat Trip", "Good", "Sail Home", "Sail home"]:
 					var hit: Array = l.filter(func(q): return q.text == want)

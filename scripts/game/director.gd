@@ -93,12 +93,16 @@ var ally_left := 0               # times the serpent will still come tonight
 var ally: Puppet = null
 var ally_t := 0.0
 var ally_at := Vector3.ZERO
+var field: Field                # what the later defences leave on the roads
+var clocks := false              # there is a Slow Clock about: everything remembers where it has been
+var finds := 0                   # what has fallen within reach of a crane tonight
 var beach_d := 0.0              # how far along the Landing the boats run aground
 
 func setup(w: World, f: Fx, c: Cam3D) -> void:
 	world = w
 	fx = f
 	fx.dir = self
+	field = Field.new(self)
 	var bd := INF
 	var lp: PackedVector3Array = world.lanes.landing.pts
 	for i in lp.size():
@@ -251,6 +255,8 @@ func start_night(d: int) -> void:
 	mods = Nights.mods(d).duplicate()
 	stats = {"spawned": 0, "kills": 0, "leaked": 0, "light_lost": 0, "dmg": {}, "flares": 0, "snuffed": 0,
 		"relit": 0, "struck": 0, "brass": 0, "light_start": int(G.state.light), "top_kill": ""}
+	finds = 0
+	field.clear()
 	flares = flares_max(d)
 	shutters = Trader.SHUTTERS if Trader.on("shutters") else 0
 	strike_t = randf_range(4.0, 7.0)
@@ -277,6 +283,7 @@ func start_night(d: int) -> void:
 
 func end_night() -> void:
 	mods = []
+	field.clear()
 	noise = 0.0
 	_ally_goes()
 	let_beam_go()
@@ -376,6 +383,7 @@ func _physics_process(delta: float) -> void:
 				spawn_t += 1.6
 			if k == "crab" and has_mod("swarm"):
 				spawn_t *= 0.5
+	field.tick(delta)
 	_beam(delta)
 	_chapter4(delta)
 	for z in flare_zones.duplicate():
@@ -545,12 +553,21 @@ func _on_died(e: Enemy) -> void:
 		r = int(round(r * (1.0 + 0.06 * LongWatch.have("brass"))))
 	if G.has_relic("pearl"):
 		r = int(round(r * (1.16 if G.woken("pearl") else 1.08)))
+	var more := found(e)
+	if more > 0.0 and r > 0:
+		finds += 1
+		r = int(round(r * (1.0 + more)))
+		stats.found = int(stats.get("found", 0)) + 1
 	var purse := _purse_near(e)
 	if purse:
 		purse.ways.full += r
 		fx.text(purse.hit_point() + Vector3(0, 0.8, 0), "gulp", Color(1.0, 0.72, 0.45), 20)
 		purse.pup.play_once("gulp")
 		r = 0
+	if e.iced > 0.0 and e.ice_burst > 0.0:
+		_ice_breaks(e)
+	if not e.bugs.is_empty():
+		field.fly_on(e)
 	G.add("brass", r)
 	G.state.kills = int(G.state.kills) + 1
 	stats.kills = int(stats.get("kills", 0)) + 1
@@ -613,6 +630,29 @@ func _on_leaked(e: Enemy) -> void:
 		dmg = _boomed(dmg)
 		none = "The boom held"
 	_lose_light(dmg, none)
+
+# how much more of its brass a Salvage Crane turns up, for something that fell within its reach. The best one counts
+func found(e: Enemy) -> float:
+	var best := 0.0
+	for tw in towers.values():
+		if tw.kind == "crane" and tw.disabled <= 0.0 and tw.burning <= 0.0 and tw.sealed <= 0.0 and Tower.flat_dist(tw.position, e.global_position) <= tw.range_now():
+			best = maxf(best, float(G.TOWERS.crane.find[tw.level]) * (1.0 + G.TUNE * tw.tune))
+			if tw.master == "eyes" and (finds + 1) % 20 == 0:
+				G.add("glass", 1)
+				stats.dredged = int(stats.get("dredged", 0)) + 1
+				fx.text(e.hit_point() + Vector3(0, 1.4, 0), "+1 sea glass", Color(0.55, 0.95, 0.88), 24)
+	return best
+
+# it was frozen with black ice, and it has gone to pieces
+func _ice_breaks(e: Enemy) -> void:
+	var at := e.global_position
+	fx.ring(at, 2.4, Color(0.70, 0.93, 1.0, 1.0), 0.35)
+	for i in 3:
+		fx.sparks(at + Vector3(randf_range(-0.6, 0.6), 0.6, randf_range(-0.4, 0.4)), Color(0.78, 0.96, 1.0))
+	Audio.sfx("shatter", 0.6, 1.3)
+	for o in around(at, 2.4):
+		if o != e and o.low_down():
+			o.hurt(e.ice_burst, "ice")
 
 # the Harbour Boom takes the first of it
 func _boomed(dmg: int) -> int:
@@ -895,6 +935,7 @@ func boss_spawn(b: Enemy) -> void:
 	fx.puff(b.hit_point(), Color(0.55, 0.3, 0.8, 0.8), 14, 1.0)
 
 func clear_enemies() -> void:
+	field.clear()
 	for e in enemies:
 		if is_instance_valid(e):
 			e.queue_free()
@@ -951,12 +992,14 @@ func speed_k(e: Enemy) -> float:
 		if Tower.flat_dist(e.position, z.pos) < flare_r() + 1.5:
 			k *= 0.65
 			break
+	if not e.fly and not e.ship and not field.slicks.is_empty():
+		k *= field.grip(e)
 	return k
 
 # how far each defence reaches tonight
 func range_k(tw: Tower) -> float:
 	var k := 1.0
-	if has_mod("fog") and not tw.kind in ["lamp", "bell", "prism"]:
+	if has_mod("fog") and not tw.kind in ["lamp", "bell", "prism", "kettle", "horn", "firefly", "burnglass", "lance", "clock", "crane", "fixer"]:
 		k *= 0.85
 	if has_mod("storm") and tw.kind == "bell":
 		k *= 1.1
@@ -972,6 +1015,10 @@ func rate_k(tw: Tower) -> float:
 	var k := 1.0
 	if has_mod("storm") and (tw.kind == "harpoon" or tw.kind == "watch"):
 		k = 1.15
+	if tw.kind == "rod" and has_mod("storm"):
+		k = 0.7
+	if tw.kind == "kites" and (has_mod("gale") or has_mod("storm")):
+		k = 0.8
 	if tw.kind == "wave" and Trader.on("grease"):
 		k *= 0.8
 	if tw.kind == "bell" and Trader.on("rope"):
@@ -1265,8 +1312,17 @@ func wave_goes(tw: Tower, way: Vector2) -> void:
 var hushers: Array = []
 func _sings() -> void:
 	hushers.clear()
+	clocks = false
 	for tw in towers.values():
 		tw.sung = 0.0
+		tw.oiled = 0.0
+		clocks = clocks or tw.kind == "clock"
+	for s in towers.values():
+		if s.kind == "fixer" and s.disabled <= 0.0 and s.grabbed == null and s.burning <= 0.0:
+			var oil: float = float(G.TOWERS.fixer.oil[s.level]) * (2.0 if s.master == "oil" else 1.0) + G.TUNE * 0.4 * s.tune
+			for tw in towers.values():
+				if tw != s and Tower.flat_dist(tw.position, s.position) <= s.range_now():
+					tw.oiled = maxf(tw.oiled, oil)
 	for s in towers.values():
 		if s.kind != "sing" or s.disabled > 0.0 or s.grabbed != null or s.burning > 0.0:
 			continue

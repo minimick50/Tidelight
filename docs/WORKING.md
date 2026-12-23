@@ -93,6 +93,9 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
 upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
 
+G.KIT is how much tougher every night has been made since the later defences came: `--test-lab=<day>,<tougher>,OLD+NEW` compares a fort of the first nine kinds with one of some of everything.
+Things that stop or throw back creatures must not add up for ever: Enemy.STEADY (stuns), BRACE (Tide Engines), scare_rest (Foghorns) and rewind_rest (Slow Clocks) see to that. Six of one kind in the lab shows at once when one does.
+
 ## Still to do
 1. Nobody has listened to the new sounds yet.
 2. Nobody has listened to the music of chapters 5 and 6 (night3, boss3, serpent) either: only its loudness and length are measured.
@@ -148,6 +151,18 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 - Models: blender/north.py (creatures), north2.py (defences, Pell, pets, arch, crystals), pieces4.py (the town, the stair, the diving bell, the girl's helmet), isle_town.py,
   isle_stair.py. Portraits: wares.tscn `-- --chapter4`. The pictures north_arch, north_night, drowned_town, keepers_stair, first_keeper and first_keeper_lit were taken in
   the game with the shooter's `eye`, `who` and `kneel` steps.
+
+## The later defences (17 of them, days 2 to 111)
+- G.TOWERS has the numbers, the words and the Keeper's `note`; G.JOB says which row of the build page each is in; G.MASTER the masterworks.
+- scripts/units/arms.gd (class Arms): what each does when it goes off. A Tower whose kind is in Arms.KINDS has one and hands over to it.
+- scripts/game/field.gd (class Field, `dir.field`): what they leave on the roads: slicks, lobster pots, barrels, tin crabs, lines of light, fireflies flying on.
+- What happens to a creature is in enemy.gd ("the later defences"): scald, lift_up, scare, cool, settle (fireflies), go_back, fight (stopped by a tin crab), steady (stuns one after another do less).
+- Which can hit what: Tower.SEES_MIST, Enemy.THROUGH_WATER, Enemy.LIGHT, the armour part of Enemy.hurt, and Ways.takes for the late creatures.
+- Models: blender/towers3.py. Parts: `turret` turns to the enemy, `muzzle` is where things leave it, the animation `fire` is played when it goes off. Pictures: wares.tscn `-- --towers`.
+- scripts/ui/build_panel.gd (the page at an empty pad), scripts/game/armoury.gd (the Journal's Defences pages, and `verdict`: what is good against what).
+- `--test-lab=<day>,<how much tougher>,<kind[:master]+kind…|all>[,<seeds>]` measures what each is worth in a real fort: how much of the creatures' health reaches the door when six pads are
+  given over to it. "sing~prism" is one Singing Stone among five Prism Towers, for the ones that only help. Six of anything is an extreme: compare, do not aim for nothing getting through.
+- A lambda handed to Fx.lob must not use the Tower itself (it may be sold while the thing is in the air): copy what it needs into locals first.
 
 ## Chapters 5 and 6, Four Tides and The False Light (days 81 to 120)
 - Story: the light out at sea that does not flicker is the False Light, a very old crab that learned to hold up a lamp because then they come to you. Everything that ever

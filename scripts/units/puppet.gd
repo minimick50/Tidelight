@@ -11,7 +11,8 @@ const POSES := {"hide": "hide", "roll": "roll", "fix": "fix", "cheer": "cheer", 
 	"sleep": "sleep", "float": "swim"}
 const DIRECT := {"shed_1": "station", "prop_tidepool": "tidepool", "boat_sail": "boat"}
 # models kept at the size they were built (defences and buildings sit on fixed pads and plots)
-const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar": 1.1, "net": 1.1, "prism": 1.1, "wave": 1.1, "sing": 1.1, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
+const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar": 1.1, "net": 1.1, "prism": 1.1, "wave": 1.1, "sing": 1.1, "sling": 1.1, "kelp": 1.1, "kettle": 1.1, "crane": 1.1, "pots": 1.1, "barrel": 1.1, "fixer": 1.1, "rod": 1.1, "kites": 1.1, "horn": 1.1, "ice": 1.1, "lance": 1.1,
+	"tin": 1.1, "firefly": 1.1, "burnglass": 1.1, "clock": 1.1, "thunder": 1.1, "tincrab": 1.25, "station": 1.0, "tidepool": 1.0, "boat": 1.0}
 # shelled creatures scuttle sideways, turned so their faces show: how far round from the way they go
 const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0, "skipper": 1.1, "buoy": 1.2, "wreckback": 0.7, "saltback": 0.9, "mistbuoy": 1.2, "glassback": 1.0, "splinter": 0.9, "jestercrab": 1.1, "waxseal": 1.0, "treelobster": 0.5}
 # ships are built bow to the left

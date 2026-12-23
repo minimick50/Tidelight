@@ -50,12 +50,70 @@ const TOWERS := {
 	# chapter 4
 	"wave": {"name": "Tide Engine", "short": "Pushes back. Puts out fires", "desc": "Throws a wave: pushes creatures back the way they came, slows them, and puts out fires. Ground only.", "cost": [170, 210, 300], "range": [5.8, 6.3, 6.9],
 		"dmg": [26.0, 42.0, 66.0], "rate": [5.4, 5.0, 4.6], "air": false, "ground": true, "unlock": 62, "push": [2.2, 2.8, 3.5]},
-	"sing": {"name": "Singing Stone", "short": "Makes its neighbours faster", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [4.8, 5.3, 5.9],
+	"sing": {"name": "Singing Stone", "short": "Makes its neighbours faster", "desc": "Harmless by itself. Every defence it can reach works faster and wakes sooner.", "cost": [200, 240, 340], "range": [5.6, 6.3, 7.1],
 		"dmg": [0.0, 0.0, 0.0], "rate": [0.0, 0.0, 0.0], "air": false, "ground": false, "unlock": 68, "boost": [0.14, 0.19, 0.25]},
+	# the ones that came later (scripts/units/arms.gd says what they do, blender/towers3.py has their models). "note" is what the Keeper has to say about each
+	"sling": {"name": "Pebble Sling", "short": "Cheap and quick. Air and ground", "desc": "Throws pebbles one after another at anything that walks or flies. Armour turns most of them.", "cost": [45, 60, 95], "range": [5.8, 6.3, 6.9],
+		"dmg": [9.0, 15.0, 24.0], "rate": [0.55, 0.50, 0.45], "air": true, "ground": true, "unlock": 2,
+		"note": "I made one of these when I was nine. My mother took it off me. This one is bigger."},
+	"kelp": {"name": "Kelp Slinger", "short": "Makes the road slippery", "desc": "Throws wet kelp on the road. Whatever walks over it slips and slows down, and it lies there for a while. Ground only.", "cost": [60, 80, 130], "range": [6.6, 7.1, 7.7],
+		"dmg": [6.0, 10.0, 16.0], "rate": [3.6, 3.3, 3.0], "air": false, "ground": true, "unlock": 7, "patch": [1.7, 1.95, 2.25], "last": [6.0, 7.5, 9.0], "slip": [0.40, 0.50, 0.60],
+		"note": "I have fallen over on that road every morning for forty years. It might as well be some use."},
+	"kettle": {"name": "Big Kettle", "short": "Steam all round. Softens armour", "desc": "Lets off steam at everything close to it, on the ground and in the air. Steam goes straight through armour, and leaves it half as strong for a while.", "cost": [95, 115, 185], "range": [3.9, 4.2, 4.6],
+		"dmg": [24.0, 39.0, 62.0], "rate": [3.0, 2.8, 2.6], "air": true, "ground": true, "unlock": 9, "soft": [4.0, 5.0, 6.0],
+		"note": "Forty gallons. You will never want for a cup of tea out there, and nor will they."},
+	"crane": {"name": "Salvage Crane", "short": "More brass from what falls near it", "desc": "Whatever is stopped within its reach leaves more brass behind. Every so often it picks a small one up and drops it.", "cost": [110, 140, 220], "range": [5.4, 6.0, 6.6],
+		"dmg": [40.0, 66.0, 105.0], "rate": [7.0, 6.2, 5.4], "air": false, "ground": true, "unlock": 16, "find": [0.40, 0.60, 0.80],
+		"note": "They have half my shed stuck to them. I would like it back, please."},
+	"pots": {"name": "Lobster Pots", "short": "Traps that wait on the road", "desc": "Sets pots on the roads round it, and they wait there. The first thing to tread on one is caught in it for a while. It goes on setting them between waves. Ground only.", "cost": [130, 155, 230], "range": [6.5, 7.0, 7.6],
+		"dmg": [80.0, 128.0, 200.0], "rate": [4.2, 3.6, 3.0], "air": false, "ground": true, "unlock": 27, "hold": [1.8, 2.3, 2.8], "most": [4, 5, 6],
+		"note": "Easy to walk into, hard to walk out of. Mind where you put your own feet."},
+	"barrel": {"name": "Barrel Run", "short": "Rolls down the road into all of them", "desc": "Rolls a barrel down the road towards the sea. It hits everything it meets on the way and knocks it back a step. Ground only.", "cost": [160, 190, 280], "range": [6.4, 6.9, 7.4],
+		"dmg": [72.0, 116.0, 182.0], "rate": [4.8, 4.5, 4.2], "air": false, "ground": true, "unlock": 35, "roll": [10.0, 12.0, 14.0],
+		"note": "There were herring in them once. There is still something in them. I have not looked."},
+	"fixer": {"name": "Fixing Post", "short": "Mends its neighbours, and oils them", "desc": "A tin man with a bucket and a hammer. He puts out fires and frees defences that are stunned, frozen, inked or sealed. Everything he looks after does more damage.", "cost": [140, 170, 240], "range": [6.6, 7.2, 7.9],
+		"dmg": [0.0, 0.0, 0.0], "rate": [5.0, 4.2, 3.5], "air": false, "ground": false, "unlock": 38, "oil": [0.10, 0.15, 0.22],
+		"note": "I gave him my old cap. He has started tapping things to see if they are sound, the way I do."},
+	"rod": {"name": "Storm Rod", "short": "Lightning that jumps between them", "desc": "Lightning jumps from one creature to the next. It hurts half as much again if they are wet, and it finds what is hiding under the water. In a storm it works faster.", "cost": [200, 240, 340], "range": [7.0, 7.6, 8.3],
+		"dmg": [85.0, 136.0, 214.0], "rate": [2.4, 2.3, 2.2], "air": true, "ground": true, "unlock": 44, "jumps": [2, 3, 4],
+		"note": "Rook drew it on a napkin. I said it would never work. I would like it written down that I said that."},
+	"kites": {"name": "Fighting Kites", "short": "Hunt flyers a long way off", "desc": "Kites on long lines that dive at whatever flies. When nothing does they go for things on the ground, for half the damage. Faster in a wind.", "cost": [210, 250, 350], "range": [10.0, 11.0, 12.0],
+		"dmg": [48.0, 77.0, 120.0], "rate": [1.6, 1.5, 1.4], "air": true, "ground": true, "unlock": 52, "kites": [2, 3, 4],
+		"note": "The girl painted the faces. They all look cross. She says they are only concentrating."},
+	"horn": {"name": "Foghorn", "short": "Frightens them back down the road", "desc": "So loud that everything near it turns round and runs, flyers and all. It blows mist away and brings up what is hiding under the water. The very big ones take no notice.", "cost": [180, 220, 310], "range": [6.4, 6.9, 7.5],
+		"dmg": [16.0, 26.0, 40.0], "rate": [7.5, 7.0, 6.5], "air": true, "ground": true, "unlock": 55, "fright": [1.7, 2.1, 2.5],
+		"note": "Off a liner. The liner did not need it any more. I have asked everybody to wear a hat."},
+	"ice": {"name": "Ice House", "short": "Freezes them solid", "desc": "Throws northern ice. Every hit slows them, and after the fourth they are frozen solid. What is frozen is hurt more by everything, and flyers fall down.", "cost": [210, 250, 350], "range": [7.2, 7.8, 8.5],
+		"dmg": [32.0, 51.0, 80.0], "rate": [0.85, 0.80, 0.75], "air": true, "ground": true, "unlock": 65, "freeze": [1.7, 2.2, 2.7],
+		"note": "It came down from the arch in straw. It has not melted at all. I keep the butter in there."},
+	"lance": {"name": "Crystal Lance", "short": "One line of light through all of them", "desc": "Gathers light for a while, then lets it all go in a straight line through everything in the way, on the ground and in the air. Half of any armour does not count.", "cost": [300, 360, 500], "range": [13.0, 14.5, 16.0],
+		"dmg": [190.0, 305.0, 480.0], "rate": [6.5, 6.2, 5.9], "air": true, "ground": true, "unlock": 74,
+		"note": "Do not stand in front of it. Do not stand behind it either, until I have worked out what the back does."},
+	"tin": {"name": "Tin Crab Works", "short": "Clockwork crabs that stand in the way", "desc": "Clockwork crabs walk out onto the road and stand in the way. Nothing gets past one until it is broken, and then another comes. The very big ones step over them.", "cost": [260, 310, 430], "range": [5.5, 6.0, 6.6],
+		"dmg": [26.0, 42.0, 66.0], "rate": [9.0, 8.0, 7.0], "air": false, "ground": true, "unlock": 82, "crabs": [2, 3, 4], "hp": [120.0, 190.0, 290.0],
+		"note": "I only meant to make one, to see if I could. It made the second."},
+	"firefly": {"name": "Firefly House", "short": "Burns them, and flies on to the next", "desc": "Fireflies settle on a creature and burn it, armour or no armour. When it falls they fly on to the next one.", "cost": [250, 300, 420], "range": [7.2, 7.8, 8.4],
+		"dmg": [50.0, 81.0, 127.0], "rate": [3.0, 2.7, 2.4], "air": true, "ground": true, "unlock": 87, "stay": [6.0, 6.5, 7.0],
+		"note": "They come home by themselves in the morning. I leave the little doors open and a saucer of jam."},
+	"burnglass": {"name": "Burning Glass", "short": "Hotter and hotter, on one of them", "desc": "One beam on one creature, and the longer it stays there the hotter it gets, up to six times as hot. For the very tough ones.", "cost": [320, 380, 520], "range": [6.8, 7.4, 8.1],
+		"dmg": [26.0, 42.0, 65.0], "rate": [0.0, 0.0, 0.0], "air": true, "ground": true, "unlock": 94,
+		"note": "I read the paper through it on Sundays. You have to be quick, or there is no paper."},
+	"clock": {"name": "Slow Clock", "short": "Sends them back a few seconds", "desc": "Every so often it turns time back: everything near it, walking or flying, is where it was a few seconds ago. The great ones only go back half as far.", "cost": [340, 400, 540], "range": [6.6, 7.3, 8.1],
+		"dmg": [0.0, 0.0, 0.0], "rate": [14.0, 13.0, 12.0], "air": true, "ground": true, "unlock": 105, "back": [4, 5, 6],
+		"note": "It was the station clock. It was always slow. It turns out that it was not a fault."},
+	"thunder": {"name": "Old Thunderer", "short": "The whole island. There is only one", "desc": "One enormous ball every so often, anywhere on the island, wherever the most of them are. Twice the damage to ships. There is only one of it, so it matters where you put it.", "cost": [900, 1100, 1500], "range": [26.0, 30.0, 34.0],
+		"dmg": [1100.0, 1780.0, 2800.0], "rate": [13.0, 12.5, 12.0], "air": false, "ground": true, "unlock": 111, "splash": [3.2, 3.5, 3.8], "one": true,
+		"note": "It has been fired twice. The first time was by accident. Nobody has ever owned up to the second."},
 }
+# what each is for, the way the page to build from sets them out
+const JOBS := {"hit": "One at a time", "crowd": "Many at once", "hold": "Slow them and stop them", "help": "Help the others"}
+const JOB := {"sling": "hit", "harpoon": "hit", "lamp": "hit", "watch": "hit", "burnglass": "hit",
+	"kettle": "crowd", "mortar": "crowd", "barrel": "crowd", "rod": "crowd", "prism": "crowd", "kites": "crowd", "lance": "crowd", "firefly": "crowd", "thunder": "crowd",
+	"bell": "hold", "kelp": "hold", "net": "hold", "pots": "hold", "horn": "hold", "wave": "hold", "ice": "hold", "tin": "hold", "clock": "hold",
+	"crane": "help", "fixer": "help", "sing": "help"}
 # what a defence that picks one creature goes for, chosen at the pad
 const AIMS := {"front": "Nearest the door", "tough": "The toughest", "weak": "The weakest"}
-const AIMERS := ["harpoon", "lamp", "watch", "prism"]
+const AIMERS := ["harpoon", "lamp", "watch", "prism", "sling", "rod", "ice", "burnglass", "firefly", "kites"]
 const AIM_DAY := 6
 # A defence at its highest level can be made a masterwork, one of two ways, from day 24
 const MASTER_DAY := 24
@@ -70,6 +128,23 @@ const MASTER := {
 	"prism": [{"id": "fan", "name": "Wide Fan", "desc": "Two more beams."}, {"id": "focus", "name": "Gathered Light", "desc": "When there are fewer creatures than beams, the spare beams all turn on the nearest one."}],
 	"wave": [{"id": "breaker", "name": "Breaker", "desc": "The wave hits three times as hard."}, {"id": "riptide", "name": "Riptide", "desc": "What it soaks stays slow twice as long, and takes 20% more damage until it dries."}],
 	"sing": [{"id": "choir", "name": "Choir", "desc": "Carries a third further."}, {"id": "hush", "name": "Hush", "desc": "Creatures it can reach walk a quarter slower."}],
+	"sling": [{"id": "three", "name": "Three at Once", "desc": "Every throw is three pebbles, at three of them."}, {"id": "smooth", "name": "Lucky Stones", "desc": "Every fourth pebble hits three times as hard, and bursts."}],
+	"kelp": [{"id": "strands", "name": "Long Strands", "desc": "The weed lies there twice as long."}, {"id": "sting", "name": "Stinging Weed", "desc": "It hurts to walk on."}],
+	"kettle": [{"id": "spouts", "name": "Long Spouts", "desc": "The steam reaches almost a third further."}, {"id": "boil", "name": "Rolling Boil", "desc": "Scalded armour is no use at all until it cools."}],
+	"crane": [{"id": "jib", "name": "Long Jib", "desc": "Reaches almost a third further."}, {"id": "eyes", "name": "Sharp Eyes", "desc": "Every twentieth thing that falls in its reach has sea glass on it."}],
+	"pots": [{"id": "roomy", "name": "Roomy Pots", "desc": "Each pot catches two."}, {"id": "lids", "name": "Sprung Lids", "desc": "A pot hurts everything round it when it shuts."}],
+	"barrel": [{"id": "hoops", "name": "Iron Hoops", "desc": "Rolls a third further, and hits the last as hard as the first."}, {"id": "herring", "name": "Full Barrels", "desc": "It bursts at the end, and the road is slippery with herring for a while."}],
+	"fixer": [{"id": "hands", "name": "Quick Hands", "desc": "Mends two at a time, and almost twice as often."}, {"id": "oil", "name": "Good Oil", "desc": "What he looks after gets twice as much more damage."}],
+	"rod": [{"id": "mast", "name": "Tall Mast", "desc": "Jumps to two more."}, {"id": "jars", "name": "Full Jars", "desc": "Every fourth stroke is two and a half times as strong, and stuns."}],
+	"kites": [{"id": "tails", "name": "Long Tails", "desc": "They tangle what they hit, and slow it."}, {"id": "string", "name": "More String", "desc": "Two more kites."}],
+	"horn": [{"id": "low", "name": "Lower Note", "desc": "What it has shaken takes 25% more damage for a while."}, {"id": "twin", "name": "Twin Horns", "desc": "Carries a quarter further."}],
+	"ice": [{"id": "black", "name": "Black Ice", "desc": "If they break while they are frozen, the pieces hurt everything near them."}, {"id": "winter", "name": "Long Winter", "desc": "They stay frozen almost twice as long."}],
+	"lance": [{"id": "full", "name": "Full Charge", "desc": "Hits 70% harder, and takes a little longer to gather."}, {"id": "after", "name": "Afterglow", "desc": "The line goes on burning for three seconds."}],
+	"tin": [{"id": "lobster", "name": "Tin Lobsters", "desc": "More than twice as hard to break."}, {"id": "powder", "name": "Overwound", "desc": "When one breaks, its spring goes off in all directions."}],
+	"firefly": [{"id": "queen", "name": "A Queen", "desc": "When they fly on, they fly on to two."}, {"id": "grass", "name": "Lit Up", "desc": "Whatever they are on takes 15% more damage from everything."}],
+	"burnglass": [{"id": "double", "name": "Second Glass", "desc": "Gets hot twice as quickly."}, {"id": "cool", "name": "Slow to Cool", "desc": "Keeps most of its heat when it turns to the next."}],
+	"clock": [{"id": "twelve", "name": "Strikes Twelve", "desc": "It also takes a tenth of the health they started with. Much less from the great ones."}, {"id": "borrow", "name": "Borrowed Time", "desc": "Every defence near it is ready again at once."}],
+	"thunder": [{"id": "grape", "name": "Five More", "desc": "The ball breaks up, and the pieces come down all round."}, {"id": "fuse", "name": "The Long Fuse", "desc": "Hits half as hard again, and a little wider."}],
 }
 # From day 45 Rook can tune a masterwork, three times over, for brass alone
 const TUNE_DAY := 45
@@ -83,6 +158,7 @@ func tune_most() -> int:
 func tune_cost(n: int) -> int:
 	return int(TUNE_COST[n]) if n < TUNE_COST.size() else 1500 + 700 * (n - TUNE_COST.size())
 const MAX_LEVEL_CH1 := 2
+const LEVEL3_DAY := 8            # the third level of everything, from this day
 
 const ENEMIES := {
 	"crab": {"name": "Driftwood Crab", "hp": 100.0, "speed": 1.55, "armor": 0.0, "reward": 5, "dmg": 1, "pts": 1.0, "fly": false, "h": "crab"},
@@ -206,6 +282,9 @@ const INVENT := [
 	{"day": 57, "cost": {"brass": 1300, "glass": 16}, "two": [
 		{"id": "battery", "name": "Storm Battery", "desc": "The lighthouse beam burns twice as hot."},
 		{"id": "boom", "name": "Harbour Boom", "desc": "The first 8 Light you would lose each night is not lost."}]},
+	{"day": 60, "cost": {"brass": 1350, "glass": 17}, "two": [
+		{"id": "coils", "name": "Copper Coils", "desc": "Lightning from a Storm Rod jumps to one more."},
+		{"id": "reeds", "name": "Brass Reeds", "desc": "What a Foghorn frightens runs for half as long again."}]},
 	{"day": 63, "cost": {"brass": 1400, "glass": 18}, "two": [
 		{"id": "valves", "name": "Pressure Valves", "desc": "Tide Engines fill a quarter faster."},
 		{"id": "shoring", "name": "Shoring", "desc": "A defence that is rammed or slammed is out for half as long."}]},
@@ -218,18 +297,27 @@ const INVENT := [
 	{"day": 75, "cost": {"brass": 1800, "glass": 24}, "two": [
 		{"id": "crank", "name": "Beam Crank", "desc": "You can hold the lighthouse beam for twice as long."},
 		{"id": "mainspring", "name": "Mainspring", "desc": "Every defence reloads 8% faster."}]},
+	{"day": 79, "cost": {"brass": 1900, "glass": 25}, "two": [
+		{"id": "saws", "name": "Ice Saws", "desc": "Ice Houses freeze things with one hit fewer."},
+		{"id": "facets", "name": "Cut Facets", "desc": "Crystal Lances gather their light a fifth faster."}]},
 	{"day": 83, "cost": {"brass": 2000, "glass": 26}, "two": [
 		{"id": "pipes", "name": "Hot-Water Pipes", "desc": "A defence that is frozen, inked or sealed is free again in half the time."},
 		{"id": "hooks", "name": "Boat Hooks", "desc": "Nothing can hold on to a defence for more than four seconds."}]},
 	{"day": 90, "cost": {"brass": 2200, "glass": 28}, "two": [
 		{"id": "bellows", "name": "Lamp Bellows", "desc": "Beacon Lamps and Prism Towers reach 10% further."},
 		{"id": "barbs", "name": "Barbed Bolts", "desc": "Whatever a Harpoon hits walks a quarter slower for a while."}]},
+	{"day": 93, "cost": {"brass": 2300, "glass": 29}, "two": [
+		{"id": "springs2", "name": "Double Springs", "desc": "Every Tin Crab Works has one more crab out at a time."},
+		{"id": "honey", "name": "Honeydew", "desc": "Fireflies stay for half as long again."}]},
 	{"day": 97, "cost": {"brass": 2400, "glass": 30}, "two": [
 		{"id": "tidewheel", "name": "Tide Wheel", "desc": "For twenty seconds after every turn of the tide, every defence works 30% faster."},
 		{"id": "meshes", "name": "Barbed Nets", "desc": "Whatever is held in a net is hurt 20% more by everything."}]},
 	{"day": 103, "cost": {"brass": 2600, "glass": 32}, "two": [
 		{"id": "belfry", "name": "Belfry", "desc": "Fog Bells can hit whatever flies as well."},
 		{"id": "wedges", "name": "Door Wedges", "desc": "The first two creatures to reach the door every night do no harm."}]},
+	{"day": 107, "cost": {"brass": 2700, "glass": 33}, "two": [
+		{"id": "smoked", "name": "Smoked Glass", "desc": "Burning Glasses get hot a third faster."},
+		{"id": "weight", "name": "Longer Pendulum", "desc": "Slow Clocks turn time back two seconds further."}]},
 	{"day": 110, "cost": {"brass": 2800, "glass": 34}, "two": [
 		{"id": "reserve", "name": "Reserve Lamp", "desc": "The first time the Light goes out in a night, it comes back with 12."},
 		{"id": "conductor", "name": "Lightning Rods", "desc": "Every fifteenth creature stopped brings down a stroke of lightning on another."}]},
@@ -397,6 +485,15 @@ func light_full() -> int:
 const HP_LATE := 0.10
 const LENS_K := 0.08             # what each grinding at the Lens Works adds to everything that burns
 
+# How much tougher the nights have been made since the later defences came (measured with --test-lab: a fort with some of
+# everything in it holds about this much more than one of the first nine kinds, a little less so that nobody has to have them all)
+const KIT := [[1, 1.0], [4, 1.0], [8, 1.06], [20, 1.08], [40, 1.10], [60, 1.10], [80, 1.20], [100, 1.25]]
+func kit_k(day: int) -> float:
+	for i in range(1, KIT.size()):
+		if day <= int(KIT[i][0]):
+			return lerpf(KIT[i - 1][1], KIT[i][1], float(maxi(day, 1) - int(KIT[i - 1][0])) / float(int(KIT[i][0]) - int(KIT[i - 1][0])))
+	return float(KIT[-1][1])
+
 func hp_scale(day: int) -> float:
 	# steep through chapter 1, gentler just after it because the new creatures are tougher to begin with, then steeper
 	# again as every defence becomes a masterwork
@@ -405,7 +502,7 @@ func hp_scale(day: int) -> float:
 	if day > LAST_DAY:
 		return hp_scale(LAST_DAY) * LongWatch.tough(day)
 	var late := 1.15 if day > 4 * CHAPTER_DAYS else 1.0      # chapters 5 and 6: by now every defence has been tuned as well
-	return late * (HP_LATE * float(maxi(day - 40, 0)) + 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later)
+	return late * kit_k(day) * (HP_LATE * float(maxi(day - 40, 0)) + 1.0 + 0.12 * float(mini(day, 20) - 1) + 0.06 * later + 0.006 * later * later)
 
 # ---------- saving ----------
 const SAVE_DIR := "user://saves/"

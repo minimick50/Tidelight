@@ -517,12 +517,107 @@ def ratchet():
 	put(out, 0.38, (np.sin(2 * np.pi * 310 * q) + 0.5 * np.sin(2 * np.pi * 870 * q)) * np.exp(-q * 38), 1.0)
 	save("ratchet", room(out, 0.25, 0.14), 0.5)
 
+# ---------- the later defences (scripts/units/arms.gd)
+# two strips of old boot let go at once
+def sling():
+	d = 0.34; t = T(d)
+	f = 190 + 150 * np.exp(-t * 26)
+	x = tone(f, t, [1, .55, .40, .22, .12], 0.05, 34) * np.exp(-t * 15)
+	x += 0.9 * low(R.normal(size=len(t)), 2400 * np.exp(-t * 12) + 300, 1) * np.exp(-t * 30)
+	save("sling", room(x * np.clip(t / 0.002, 0, 1), 0.25, 0.14), 0.5)
+
+# a great deal of wet weed coming down flat
+def splat():
+	d = 0.5; t = T(d)
+	x = low(R.normal(size=len(t)), 1900 * np.exp(-t * 16) + 160, 1) * np.exp(-t * 13)
+	for k in range(7):
+		q = T(0.05)
+		put(x, 0.05 + 0.055 * k + R.uniform(0, 0.02), np.sin(2 * np.pi * np.cumsum(R.uniform(220, 520) + 900 * q / 0.05) / SR) * np.exp(-q * 70), 0.35 * np.abs(x).max())
+	save("splat", room(x, 0.3, 0.15), 0.5)
+
+# an empty cask setting off down a hill
+def rumble():
+	d = 1.5; t = T(d)
+	turn = 5.5 + 5.0 * t / d
+	ph = np.cumsum(turn) / SR
+	knock = np.maximum(0, np.sin(2 * np.pi * ph)) ** 6
+	x = low(R.normal(size=len(t)), 260, 2) * (0.35 + 1.2 * knock) + 0.35 * tone(74, t, [1, .5, .3]) * knock
+	x = x / np.abs(x).max() + 0.12 * low(R.normal(size=len(t)), 1800, 1) * knock
+	save("rumble", room(x * np.clip(t / 0.05, 0, 1) * np.clip((d - t) / 0.6, 0, 1), 0.4, 0.2), 0.55)
+
+# a spark as long as a street
+def zap():
+	d = 0.42; t = T(d)
+	n = R.normal(size=len(t))
+	gate = (np.sin(2 * np.pi * (120 + 260 * np.exp(-t * 10)) * t) > 0.2) * 1.0
+	x = (n - low(n, 1500, 1)) * (0.4 + gate) * np.exp(-t * 14)
+	x += 0.5 * tone(98 + 500 * np.exp(-t * 60), t, [1, .8, .7, .5, .4, .3]) * np.exp(-t * 18)
+	save("zap", room(x, 0.7, 0.28), 0.55)
+
+# off a liner
+def foghorn():
+	d = 1.9; t = T(d)
+	f = 87.3 * (1 - 0.18 * np.exp(-t * 9)) * (1 - 0.05 * np.clip((t - 1.35) / 0.4, 0, 1))
+	x = tone(f, t, [1, .95, .85, .70, .55, .42, .32, .24, .17, .12], 0.003, 6) + 0.6 * tone(f * 1.498, t, [1, .7, .5, .35, .2])
+	x = low(x, 500 + 1100 * np.clip(t / 0.25, 0, 1), 1) * np.clip(t / 0.06, 0, 1) * np.clip((1.75 - t) / 0.28, 0, 1)
+	x += 0.10 * low(R.normal(size=len(t)), 1400, 1) * np.clip(t / 0.05, 0, 1) * np.clip((1.7 - t) / 0.3, 0, 1) * np.abs(x).max()
+	save("foghorn", room(x, 1.6, 0.45), 0.75)
+
+# one block of ice knocked against another
+def chip():
+	t = T(0.5)
+	x = sum(a * np.sin(2 * np.pi * f * t + f) * np.exp(-t * k) for f, a, k in ((1870, 1, 22), (2930, .7, 28), (4410, .45, 36), (6120, .3, 50)))
+	n = R.normal(size=len(t))
+	x += 0.7 * (n - low(n, 2600, 1)) * np.exp(-t * 60)
+	save("chip", room(x * np.clip(t / 0.001, 0, 1), 0.6, 0.25), 0.42)
+
+# light that has been kept in too long
+def lance():
+	d = 1.3; t = T(d)
+	x = sum(a * np.sin(2 * np.pi * np.cumsum(f * (1 + 1.6 * np.exp(-t * 14))) / SR) * np.exp(-t * k) for f, a, k in ((392.0, 1, 4.0), (587.3, .8, 4.6), (1174.7, .6, 5.5), (2349.3, .35, 7.5), (3520.0, .2, 9)))
+	n = R.normal(size=len(t))
+	x += 1.1 * (low(n, 5200 * np.exp(-t * 5) + 400, 1)) * np.exp(-t * 8)
+	x += 0.8 * tone(62, t, [1, .5]) * np.exp(-t * 7)
+	save("lance", room(x * np.clip(t / 0.003, 0, 1), 1.2, 0.38), 0.62)
+
+# a jar of them, all setting off
+def shimmer():
+	out = np.zeros(int(SR * 1.1))
+	for k in range(22):
+		q = T(0.22)
+		f = R.choice([1567.98, 1760.0, 2093.0, 2349.3, 2637.0, 3136.0]) * R.uniform(0.996, 1.004)
+		put(out, 0.02 + 0.034 * k + R.uniform(0, 0.03), np.sin(2 * np.pi * f * q) * np.exp(-q * 22) * np.clip(q / 0.006, 0, 1), R.uniform(0.25, 1.0) * np.sin(np.pi * (k + 1) / 23))
+	save("shimmer", room(out, 0.9, 0.35), 0.36)
+
+# the clock strikes, and the note goes back in
+def strike():
+	d = 1.6; t = T(d)
+	x = sum(a * np.sin(2 * np.pi * 329.6 * m * t + m) * np.exp(-t * k) for m, a, k in ((0.5, .5, 1.4), (1, 1, 1.8), (1.2, .5, 2.2), (2.0, .5, 3.0), (2.74, .3, 4.0), (4.1, .15, 6.0)))
+	x *= np.clip(t / 0.003, 0, 1)
+	back = np.concatenate([x[: int(SR * 0.8)][::-1], np.zeros(len(x) - int(SR * 0.8))])
+	out = 0.8 * back + np.concatenate([np.zeros(int(SR * 0.8)), x[: len(x) - int(SR * 0.8)]])
+	for k in range(5):
+		q = T(0.03)
+		put(out, 0.12 * k + 0.05, np.sin(2 * np.pi * 2300 * q) * np.exp(-q * 160), 0.25)
+	save("strike", room(out, 1.2, 0.4), 0.55)
+
+# it took eleven men to bring it here
+def greatgun():
+	d = 2.2; t = T(d)
+	x = 1.5 * tone(38 + 70 * np.exp(-t * 13), t, [1, .6, .3, .15]) * np.exp(-t * 3.2)
+	n = R.normal(size=len(t))
+	x += 3.2 * low(n, 3800 * np.exp(-t * 9) + 90, 1) * np.exp(-t * 4.6)
+	for f, a in ((151, .30), (233, .22), (377, .12)):
+		x += a * np.sin(2 * np.pi * f * t) * np.exp(-t * 3.4)
+	save("greatgun", room(np.tanh(x * 1.3) * np.clip(t / 0.002, 0, 1), 1.8, 0.45), 0.85)
+
 ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
 	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
 	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake,
 	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles, "claws": claws, "flap": flap, "growl": growl, "pipes": pipes, "pipeorgan": pipeorgan, "giggle": giggle,
 	"windup": windup, "drill": drill, "ink": ink, "squeal": squeal, "kettle": kettle, "steam": steam, "magnet": magnet, "whalesong": whalesong, "ticktock": ticktock, "bleat": bleat, "groan": groan, "hum": hum,
-	"note_shell": note_shell, "note_chime": note_chime, "note_bell": note_bell, "note_frog": note_frog, "stone": stone, "ratchet": ratchet, "drip": drip}
+	"note_shell": note_shell, "note_chime": note_chime, "note_bell": note_bell, "note_frog": note_frog, "stone": stone, "ratchet": ratchet, "drip": drip,
+	"sling": sling, "splat": splat, "rumble": rumble, "zap": zap, "foghorn": foghorn, "chip": chip, "lance": lance, "shimmer": shimmer, "strike": strike, "greatgun": greatgun}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

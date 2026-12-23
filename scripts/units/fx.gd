@@ -145,6 +145,14 @@ func shell(from: Vector3, target, dmg: float, src: String, burst := 0.0) -> void
 	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": dmg, "src": src, "speed": 34.0, "shell": true, "burst": burst})
 	world.flash_light(from, 3.5, 2.5, Color(1.0, 0.8, 0.5), 0.12)
 
+# a small thing thrown at somebody, that follows them: hit(where, who) when it gets there (who is null if they are gone)
+func dart(from: Vector3, target, model: String, speed: float, hit: Callable, size := 1.0) -> void:
+	var n := ModelLib.make(model)
+	n.scale = Vector3.ONE * size
+	n.position = from
+	world.fx_root.add_child(n)
+	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": 0.0, "src": "", "speed": speed, "shell": false, "hit": hit, "size": size})
+
 func _process(delta: float) -> void:
 	for i in range(_flyers.size() - 1, -1, -1):
 		var d: Dictionary = _flyers[i]
@@ -154,6 +162,13 @@ func _process(delta: float) -> void:
 			d.last = tgt.hit_point()
 		var to: Vector3 = d.last - n.position
 		var step: float = d.speed * delta
+		if to.length() <= step and d.has("hit"):
+			n.queue_free()
+			_flyers.remove_at(i)
+			if not is_instance_valid((d.hit as Callable).get_object()):
+				continue
+			d.hit.call(d.last, tgt if is_instance_valid(tgt) and not tgt.dead else null)
+			continue
 		if to.length() <= step:
 			if is_instance_valid(tgt) and not tgt.dead:
 				tgt.hurt(d.dmg, d.src)
@@ -178,6 +193,8 @@ func _process(delta: float) -> void:
 		n.position += to.normalized() * step
 		if to.length() > 0.01:
 			n.look_at(n.position + to, Vector3.UP if absf(to.normalized().y) < 0.98 else Vector3.RIGHT)
+			if d.has("size"):
+				n.scale = Vector3.ONE * float(d.size)
 
 # something heavy thrown in an arc: a model turning over as it flies, and what happens where it comes down
 func lob(from: Vector3, to: Vector3, dur: float, model: String, rise: float, landed: Callable, size := 1.0, spin := 7.0) -> void:
@@ -194,7 +211,9 @@ func lob(from: Vector3, to: Vector3, dur: float, model: String, rise: float, lan
 		n.basis = Basis(ax, k * spin).scaled(Vector3.ONE * size), 0.0, 1.0, dur)
 	tw.tween_callback(func():
 		n.queue_free()
-		landed.call(to))
+		# whoever threw it may have been sold while it was in the air
+		if is_instance_valid(landed.get_object()):
+			landed.call(to))
 
 # flames that go on burning until the node is freed
 func blaze(size: float) -> Node3D:
@@ -308,6 +327,150 @@ func ray(a: Vector3, b: Vector3, c: Color, dur: float) -> void:
 	var tw := n.create_tween()
 	tw.tween_property(m, "albedo_color:a", 0.0, dur)
 	tw.tween_callback(n.queue_free)
+
+# a rod or a rope laid from one place to another: the mesh is one metre tall
+static func stretch(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var v := b - a
+	var up := v.normalized() if v.length() > 0.01 else Vector3.UP
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	n.global_transform = Transform3D(Basis(side, up * maxf(v.length(), 0.01), side.cross(up)), (a + b) * 0.5)
+
+static func _light_mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = c
+	return m
+
+func _rod(a: Vector3, b: Vector3, r: float, m: Material) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = 1.0
+	c.radial_segments = 6
+	c.cap_top = false
+	c.cap_bottom = false
+	n.mesh = c
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.fx_root.add_child(n)
+	stretch(n, a, b)
+	return n
+
+# lightning from one place to another: there at once, and gone
+func zap(a: Vector3, b: Vector3, c: Color, r: float) -> void:
+	var v := b - a
+	var n := clampi(int(v.length() / 0.75), 2, 12)
+	var m := _light_mat(c)
+	var glow := _light_mat(Color(c.r, c.g, c.b, c.a * 0.30))
+	var all: Array = []
+	var p := a
+	for i in n:
+		var q := a + v * (i + 1.0) / n
+		if i < n - 1:
+			q += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * minf(0.42, v.length() * 0.10)
+		all.append(_rod(p, q, r, m))
+		all.append(_rod(p, q, r * 3.2, glow))
+		p = q
+	var tw := create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.26).set_delay(0.10)
+	tw.parallel().tween_property(glow, "albedo_color:a", 0.0, 0.30).set_delay(0.08)
+	tw.tween_callback(func():
+		for q in all:
+			q.queue_free())
+
+# a straight line of light, as thick as it is strong
+func beam(a: Vector3, b: Vector3, c: Color, r: float, dur: float) -> void:
+	var m := _light_mat(c)
+	var n := _rod(a, b, r, m)
+	var tw := n.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
+
+# steam going out along the ground from a Big Kettle, and up
+func steam(pos: Vector3, r: float) -> void:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.9, 1.9)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = soft_tex()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	p.amount = 70
+	p.one_shot = true
+	p.explosiveness = 0.88
+	p.lifetime = 0.95
+	p.direction = Vector3(1, 0, 0)
+	p.spread = 180.0
+	p.flatness = 0.72
+	p.initial_velocity_min = r * 0.9
+	p.initial_velocity_max = r * 1.9
+	p.damping_min = r * 1.1
+	p.damping_max = r * 1.5
+	p.gravity = Vector3(0, 1.1, 0)
+	var dim := lerpf(1.0, 0.70, float(world.night) if "night" in world else 0.0)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	g.colors = PackedColorArray([Color(dim, dim, dim, 0.0), Color(0.96 * dim, 0.98 * dim, dim, 0.48), Color(0.95 * dim, 0.98 * dim, dim, 0.0)])
+	p.color_ramp = g
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.45))
+	c.add_point(Vector2(1, 1.5))
+	p.scale_amount_curve = c
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = pos
+	world.fx_root.add_child(p)
+	p.emitting = true
+	ring(pos - Vector3(0, 0.9, 0), r, Color(0.95, 0.98, 1.0, 0.7), 0.4)
+	get_tree().create_timer(1.4, false).timeout.connect(p.queue_free)
+
+# fireflies going round and round whatever they are on
+func swarm(r: float, n := 16) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.17, 0.17)
+	var m := _light_mat(Color(1, 1, 1, 1))
+	m.albedo_texture = soft_tex()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	p.amount = n
+	p.lifetime = 0.9
+	p.preprocess = 0.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 180.0
+	p.initial_velocity_min = 0.3
+	p.initial_velocity_max = 1.1
+	p.tangential_accel_min = -4.0
+	p.tangential_accel_max = 4.0
+	p.radial_accel_min = -3.0
+	p.radial_accel_max = -1.0
+	p.gravity = Vector3.ZERO
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	g.colors = PackedColorArray([Color(1.0, 0.75, 0.25, 0.0), Color(1.0, 0.86, 0.42, 1.0), Color(1.0, 0.72, 0.25, 0.9), Color(1.0, 0.6, 0.2, 0.0)])
+	p.color_ramp = g
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+# a cloud of them on its way to somebody. there(who) if they are still alive when it gets to them
+func flies(from: Vector3, target, there: Callable) -> void:
+	var p := swarm(0.28, 14)
+	p.position = from
+	world.fx_root.add_child(p)
+	_flyers.append({"n": p, "t": target, "last": target.hit_point(), "dmg": 0.0, "src": "", "speed": 9.0, "shell": false, "hit": func(_at, who):
+		if who:
+			there.call(who)})
 
 static var _soft: Texture2D
 # a wave going out from a Tide Engine: a curl of water in an arc, growing until it breaks

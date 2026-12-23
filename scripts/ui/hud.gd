@@ -377,7 +377,7 @@ func show_ctx(on: bool) -> void:
 		await get_tree().process_frame
 		ctx.reset_size()
 		ctx.position.x = root.size.x - ctx.size.x - 14
-		ctx.position.y = clampf((root.size.y - ctx.size.y) * 0.5, 80, root.size.y - ctx.size.y - 110)
+		ctx.position.y = clampf((root.size.y - ctx.size.y) * 0.5, 80, maxf(root.size.y - ctx.size.y - 104, 58))
 
 # ---------- next night preview ----------
 func _preview() -> void:
@@ -572,6 +572,8 @@ func _process(_d: float) -> void:
 		tide_panel.reset_size()
 		preview.reset_size()
 		preview.position.y = tide_panel.position.y + tide_panel.size.y + 10
+	# messages make room for the panel at a pad
+	toasts.position.x = root.size.x - toasts.size.x - 14 - (ctx.size.x + 10 if ctx.visible else 0.0)
 	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
 		boss_box.visible = true
 		boss_lbl.text = game.dir.boss_ref.title if game.dir.boss_ref.title != "" else str(G.ENEMIES[game.dir.boss_ref.kind].name)

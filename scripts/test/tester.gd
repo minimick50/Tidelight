@@ -109,6 +109,10 @@ func run(m, mode: String) -> void:
 		var ak = load("res://scripts/test/asktest.gd").new()
 		add_child(ak)
 		await ak.run(main)
+	elif mode.begins_with("--test-voices"):
+		var vt = load("res://scripts/test/voicetest.gd").new()
+		add_child(vt)
+		await vt.run(main)
 	elif mode.begins_with("--test-catch"):
 		var ct = load("res://scripts/test/catchtest.gd").new()
 		add_child(ct)

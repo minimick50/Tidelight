@@ -31,6 +31,13 @@ New in chapters 5 and 6
   - Snow at home, two tides in one night, four new pets, eight new relics, ten more inventions, sixteen more letters,
     fifteen more creatures with names, thirteen more visits from Old Wen, and three new pieces of music.
 
+Every place its own
+  - Every island has colours, light and weather of its own: the Moon Well is always just after moonrise, the Pear Tree is deep in
+    October, petals blow through the Pearl Theatre, embers over the Raiders' Cove, fireflies in the mangroves.
+  - Six new pieces of music for the islands: a waltz, an orchard song, a hymn, the moon, the north and the marsh.
+  - Lantern Rock changes a little with every chapter, by day and by night, and in the Long Watch the seasons go round.
+  - Every creature has a voice. You will learn to know some of them before you see them.
+
 The catch
   - Fishing has something to catch now: two dozen kinds of fish, from the Button Sprat to the Barn Door Halibut. Some only
     bite at low water, some only at high, and new ones turn up as the story goes on.

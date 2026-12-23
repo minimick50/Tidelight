@@ -1,4 +1,4 @@
-"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2, the wind and wings of chapter 3, and the bell, water and glass of chapter 4: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
+"""Makes the sounds of Old Wen, the creatures with names, coins, the seal, and the guns, fire, nets and ships of chapter 2, the wind and wings of chapter 3, the bell, water and glass of chapter 4, and the voices of the creatures: python3 tools/sounds.py  -> audio/sfx_*.ogg (needs numpy and ffmpeg)"""
 import numpy as np, subprocess, wave, os, sys
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio")
@@ -300,10 +300,173 @@ def bubbles():
 		i = int(at * SR); out[i:i + len(x)] += x * R.uniform(0.25, 0.9) * (1 - 0.5 * k / 26)
 	save("bubbles", low(room(out, 0.5, 0.35), 1900, 1), 0.5)
 
+# ---------- voices: what the creatures of all six chapters sound like between one blow and the next (Voices in the game)
+def put(out, at, x, k=1.0):
+	i = int(at * SR); e = min(len(out), i + len(x))
+	if e > i: out[i:e] += x[:e - i] * k
+
+# claws on stone: dry clicks in twos and threes
+def claws():
+	out = np.zeros(int(SR * 0.62))
+	for at in (0.0, 0.055, 0.17, 0.215, 0.26, 0.41, 0.46):
+		q = T(0.05); f = R.uniform(1500, 2600)
+		put(out, at + R.uniform(0, 0.012), (np.sin(2 * np.pi * f * q) + 0.6 * np.sin(2 * np.pi * f * 1.73 * q) + 0.5 * R.normal(size=len(q))) * np.exp(-q * 120), R.uniform(0.5, 1.0))
+	save("claws", room(out, 0.18, 0.12), 0.5)
+
+# big soft wings, four beats
+def flap():
+	out = np.zeros(int(SR * 0.95))
+	for k in range(4):
+		q = T(0.20); n = R.normal(size=len(q))
+		put(out, 0.02 + 0.205 * k, low(n, 260 + 900 * np.sin(np.pi * q / q[-1]), 2) * np.sin(np.pi * q / q[-1]) ** 1.5, 1.0 - 0.14 * k)
+	save("flap", out, 0.5)
+
+# something large with water in its throat
+def growl():
+	d = 1.25; t = T(d)
+	f = 62 + 26 * np.sin(np.pi * t / d) + 5 * np.sin(2 * np.pi * 9 * t)
+	x = tone(f, t, [1, .8, .7, .55, .45, .3, .22, .15]) * (0.55 + 0.45 * np.sin(2 * np.pi * 23 * t) ** 2)
+	x = low(x + 0.5 * R.normal(size=len(t)), 420 + 500 * np.sin(np.pi * t / d), 1) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.8
+	save("growl", room(x, 0.4, 0.25), 0.55)
+
+# pan pipes: a small tune that makes the feet go by themselves
+def pipes():
+	out = np.zeros(int(SR * 1.75))
+	for at, d, f in ((0.0, 0.17, 659.3), (0.18, 0.17, 784.0), (0.36, 0.17, 880.0), (0.54, 0.30, 987.8), (0.86, 0.17, 880.0), (1.04, 0.17, 784.0), (1.22, 0.42, 659.3)):
+		t = T(d + 0.06)
+		x = tone(f * (1 - 0.03 * np.exp(-t * 40)), t, [1, .10, .20, .03, .06], 0.004, 5.5)
+		air = R.normal(size=len(t)); air = air - low(air, 1500, 1)
+		put(out, at, (x + 0.16 * air * (0.5 + 2.2 * np.exp(-t * 30))) * np.clip(t / 0.018, 0, 1) * np.clip((d + 0.06 - t) / 0.05, 0, 1))
+	save("pipes", room(out, 0.7, 0.30), 0.55)
+
+# a rank of organ pipes with a bad conscience
+def pipeorgan():
+	d = 2.1; t = T(d); x = np.zeros(len(t))
+	for f, a in ((73.4, 1.0), (110.0, .7), (146.8, .8), (174.6, .75), (220.0, .6), (233.1, .28)):
+		for dt in (0.997, 1.0, 1.004):
+			x += a * tone(f * dt, t, [.6, .5, .2, .35, .05, .15, .02, .12]) / 3
+	x *= np.clip(t / 0.09, 0, 1) * np.clip((d - t) / 0.35, 0, 1) * (1 + 0.05 * np.sin(2 * np.pi * 5.4 * t))
+	save("pipeorgan", room(x, 1.5, 0.5), 0.65)
+
+# little bells and a laugh that is not at anything funny
+def giggle():
+	out = np.zeros(int(SR * 1.25))
+	for k in range(7):
+		q = T(0.12); f = 920 * 0.93 ** k * (1 + 0.24 * np.exp(-q * 34))
+		put(out, 0.03 + 0.115 * k, tone(f, q, [1, .5, .28, .12]) * np.sin(np.pi * q / q[-1]) ** 0.7, 0.8 - 0.07 * k)
+	for k in range(11):
+		q = T(0.25); f = R.uniform(4200, 6800)
+		put(out, R.uniform(0, 0.95), np.sin(2 * np.pi * f * q) * np.exp(-q * 26), 0.20)
+	save("giggle", room(out, 0.35, 0.2), 0.5)
+
+# coins, a ratchet, a spring: a key being wound, and three notes from what it winds
+def windup():
+	out = np.zeros(int(SR * 1.45))
+	for k in range(13):
+		q = T(0.03)
+		put(out, 0.045 * k, (R.normal(size=len(q)) * 0.6 + np.sin(2 * np.pi * (1900 + 60 * k) * q)) * np.exp(-q * 190), 0.7)
+	for at, f in ((0.70, 1318.5), (0.84, 1568.0), (0.98, 2093.0)):
+		q = T(0.42)
+		put(out, at, (np.sin(2 * np.pi * f * q) + 0.35 * np.sin(2 * np.pi * f * 3.01 * q)) * np.exp(-q * 9), 0.55)
+	save("windup", room(out, 0.3, 0.16), 0.5)
+
+# a drill in stone
+def drill():
+	d = 1.15; t = T(d)
+	f = 88 + 46 * np.clip(t / 0.35, 0, 1) + 10 * np.sin(2 * np.pi * 3.1 * t)
+	x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.6 + 0.6 * R.normal(size=len(t)) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 0.5) / SR))
+	x = low(x, 1500, 1) * np.clip(t / 0.10, 0, 1) * np.clip((d - t) / 0.22, 0, 1)
+	save("drill", room(x, 0.25, 0.15), 0.45)
+
+# a bottle of ink let go all at once
+def ink():
+	d = 0.75; t = T(d); n = R.normal(size=len(t))
+	x = low(n, 300 + 3000 * np.exp(-t * 16), 1) * np.exp(-t * 9) + 0.8 * np.sin(2 * np.pi * (70 + 190 * np.exp(-t * 22)) * t) * np.exp(-t * 12)
+	for k in range(9):
+		q = T(0.06); f = R.uniform(320, 900) * (1 + q / q[-1])
+		put(x, 0.16 + R.uniform(0, 0.42), np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * q / q[-1]), 0.30)
+	save("ink", room(x, 0.25, 0.15), 0.55)
+
+# a rat, twice
+def squeal():
+	out = np.zeros(int(SR * 0.5))
+	for at, d, f in ((0.0, 0.11, 2300), (0.17, 0.17, 2750)):
+		q = T(d); g = f * (1 + 0.22 * np.sin(np.pi * q / d) + 0.03 * np.sin(2 * np.pi * 38 * q))
+		put(out, at, tone(g, q, [1, .35, .12]) * np.sin(np.pi * q / d) ** 0.6)
+	save("squeal", room(out, 0.2, 0.12), 0.4)
+
+# a kettle with wings
+def kettle():
+	d = 1.35; t = T(d)
+	f = 1050 + 820 * np.clip(t / 0.45, 0, 1) ** 0.7 + 14 * np.sin(2 * np.pi * 21 * t)
+	air = R.normal(size=len(t)); air = air - low(air, 2600, 1)
+	x = (tone(f, t, [1, .22, .10]) + 0.30 * air) * np.clip(t / 0.12, 0, 1) * np.clip((d - t) / 0.3, 0, 1)
+	save("kettle", room(x, 0.6, 0.28), 0.42)
+
+# a paddle steamer's whistle, two notes together, with a chuff before it
+def steam():
+	d = 2.1; t = T(d); x = np.zeros(len(t))
+	for k in range(3):
+		q = T(0.16); put(x, 0.17 * k, low(R.normal(size=len(q)), 900, 1) * np.exp(-q * 20), 2.6)
+	u = np.clip(t - 0.62, 0, None); on = np.clip(u / 0.07, 0, 1) * np.clip((d - t) / 0.35, 0, 1)
+	for f, a in ((311.1, 1.0), (392.0, .85), (466.2, .45)):
+		x += a * tone(f * (1 - 0.07 * np.exp(-u * 10)), t, [1, .45, .30, .14, .08]) * on * 0.5
+	air = R.normal(size=len(t)); x += (air - low(air, 2200, 1)) * on * 0.30
+	save("steam", room(x, 1.0, 0.35), 0.6)
+
+# iron things beginning to lean: a hum that climbs
+def magnet():
+	d = 1.7; t = T(d)
+	f = 55 * (1 + 1.1 * (t / d) ** 1.6)
+	x = tone(f, t, [1, .7, .5, .45, .3, .3, .2, .2, .12]) * (0.72 + 0.28 * np.sin(2 * np.pi * np.cumsum(5 + 11 * t / d) / SR))
+	x *= np.clip(t / 0.25, 0, 1) * np.clip((d - t) / 0.2, 0, 1)
+	save("magnet", room(low(x, 1700, 1), 0.4, 0.2), 0.55)
+
+# a very long animal, a long way down
+def whalesong():
+	d = 2.9; t = T(d)
+	f = np.exp(np.interp(t, np.linspace(0, d, 7), np.log([146, 210, 247, 196, 165, 233, 139])))
+	x = tone(f * (1 + 0.012 * np.sin(2 * np.pi * 4.3 * t)), t, [1, .40, .22, .10, .05]) * np.sin(np.pi * t / d) ** 0.9
+	save("whalesong", low(room(x, 2.0, 0.65), 1500, 1), 0.6)
+
+# a tall clock that has stopped agreeing with the moon
+def ticktock():
+	out = np.zeros(int(SR * 2.4))
+	for k in range(4):
+		q = T(0.07); f = 1250 if k % 2 == 0 else 930
+		put(out, 0.36 * k, (np.sin(2 * np.pi * f * q) + 0.5 * np.sin(2 * np.pi * f * 2.6 * q) + 0.4 * R.normal(size=len(q))) * np.exp(-q * 95), 0.9)
+	q = T(1.0)
+	put(out, 1.40, sum(a * np.sin(2 * np.pi * 311.1 * m * q) * np.exp(-q * k) for m, a, k in ((1, 1, 2.6), (2.01, .6, 3.6), (2.98, .4, 5.0), (4.2, .2, 7.0))), 0.42)
+	save("ticktock", room(out, 1.0, 0.35), 0.6)
+
+# half a sheep and half a thunderstorm
+def bleat():
+	d = 1.5; t = T(d)
+	f = 205 * (1 + 0.10 * np.sin(np.pi * np.clip(t / 0.8, 0, 1))) * (1 + 0.055 * np.sign(np.sin(2 * np.pi * 8.5 * t)))
+	x = low(tone(f, t, [1, .9, .75, .6, .45, .32, .22, .15]), 1500, 1) * np.clip(t / 0.05, 0, 1) * np.clip((0.85 - t) / 0.2, 0, 1)
+	x += 6.6 * low(R.normal(size=len(t)), 150, 2) * np.clip(t / 0.3, 0, 1) * np.exp(-np.maximum(0, t - 0.4) * 2.2)
+	save("bleat", room(x, 0.7, 0.3), 0.55)
+
+# roots pulled out of the mud, one after another
+def groan():
+	d = 2.3; t = T(d)
+	f = 46 + 20 * np.sin(np.pi * t / d) ** 2 + 6 * np.sin(2 * np.pi * 0.9 * t)
+	x = tone(f, t, [1, .8, .6, .5, .4, .3, .25, .2, .15, .1])
+	grain = (np.sin(2 * np.pi * np.cumsum(14 + 22 * np.sin(np.pi * t / d)) / SR) > 0.55) * R.normal(size=len(t))
+	x = low(x + 1.3 * low(grain, 900, 1), 760, 1) * np.sin(np.pi * t / d) ** 0.7
+	save("groan", room(x, 0.9, 0.35), 0.65)
+
+# one note, dead level. A true lamp flickers
+def hum():
+	d = 3.0; t = T(d)
+	x = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((220.0, 1.0), (440.0, .35), (660.0, .20), (880.0, .16), (1320.0, .08)))
+	save("hum", x * np.clip(t / 0.9, 0, 1) * np.clip((d - t) / 0.9, 0, 1), 0.4)
+
 ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
 	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
 	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake,
-	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles}
+	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles, "claws": claws, "flap": flap, "growl": growl, "pipes": pipes, "pipeorgan": pipeorgan, "giggle": giggle,
+	"windup": windup, "drill": drill, "ink": ink, "squeal": squeal, "kettle": kettle, "steam": steam, "magnet": magnet, "whalesong": whalesong, "ticktock": ticktock, "bleat": bleat, "groan": groan, "hum": hum}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

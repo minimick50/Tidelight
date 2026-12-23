@@ -401,7 +401,7 @@ func _freeze(tw: Tower, secs: float) -> void:
 func _tune() -> void:
 	d.fx.ring(e.position, 7.5, Color(0.95, 0.80, 0.45, 0.9), 0.9)
 	d.fx.ring(e.position, 4.5, Color(0.95, 0.80, 0.45, 0.8), 0.7)
-	Audio.sfx("bell", 0.35)
+	Audio.sfx("pipes", 0.75, 1.0)
 	var n := 0
 	for o in d.around(e.position, 7.5):
 		if o != e and not o.ship and not o.kind in Enemy.BOSSES:
@@ -418,7 +418,7 @@ func _ink(tw: Tower) -> void:
 		if is_instance_valid(tw) and d.phase == "night":
 			tw.ink(9.0)
 			d.stats.inked = int(d.stats.get("inked", 0)) + 1, 1.0, 5.0)
-	Audio.sfx("throw", 0.8)
+	Audio.sfx("ink", 0.8)
 
 # breath that blows shots aside, and any lantern out
 func _puffs() -> void:
@@ -442,7 +442,7 @@ func _lace() -> void:
 func _whistle() -> void:
 	d.hurry = maxf(d.hurry, 2.6)
 	d.fx.ring(e.position, 9.0, Color(1.0, 0.78, 0.45, 0.8), 0.7)
-	Audio.sfx("screech", 0.8)
+	Audio.sfx("kettle", 0.75, 1.0)
 	say("!", Color(1.0, 0.7, 0.4), 30)
 	d.stats.whistles = int(d.stats.get("whistles", 0)) + 1
 
@@ -474,7 +474,7 @@ func _dig(delta: float) -> void:
 		under = 4.8
 		e.pup.hold_pose = "dig"
 		d.fx.puff(e.position, Color(0.52, 0.42, 0.30, 0.9), 16, 1.0)
-		Audio.sfx("creak", 0.6)
+		Audio.sfx("drill", 0.6, 1.0)
 
 func _up() -> void:
 	under = 0.0
@@ -547,7 +547,7 @@ func _dance() -> void:
 		c.strung = true
 		dancers.append(c)
 	d.fx.ring(e.position, 5.0, Color(0.92, 0.80, 1.0, 1.0), 0.7)
-	Audio.sfx("bell", 0.6)
+	Audio.sfx("giggle", 0.8, 0.8)
 	d.boss_says.emit(e, "dance", dances)
 
 func _tree() -> bool:
@@ -569,7 +569,7 @@ func _organ(delta: float) -> bool:
 			cd = 6.5
 			e.pup.hold_pose = "play"
 			d.boss_says.emit(e, "plays", 0)
-			Audio.sfx("horn", 0.9)
+			Audio.sfx("pipeorgan", 0.9, 1.0)
 		else:
 			return true
 	else:
@@ -666,7 +666,7 @@ func sail(sp: float, delta: float) -> void:
 				cd2 = 19.0
 				_stand("call", 2.6, 1.2, func():
 					d.fx.ring(e.position, 12.0, Color(0.70, 0.92, 1.0, 0.9), 1.2)
-					Audio.sfx("horn", 0.8)
+					Audio.sfx("whalesong", 0.9, 1.0)
 					for tw in _some(12.0, 3):
 						_freeze(tw, 3.4)
 					if coats > 0:
@@ -753,4 +753,5 @@ func _magnet(delta: float) -> void:
 			e.prey = tw
 			tw.grabbed = e
 			e.hold_t = 5.0
+			Audio.sfx("magnet", 0.8, 1.0)
 			d.squid_holds(e, tw)

@@ -58,6 +58,7 @@ var dark: Array = []            # road lanterns snuffed by moths tonight
 var lantern_epoch := 0          # bumped whenever a lantern goes out or comes back
 var _snuff_turn := 0
 var waiting := 0                # something is on its way that has not been put in the water yet
+var voices := Voices.new(self)    # what they sound like
 var tough := 1.0                # how tough tonight's creatures are (Settings: Nights)
 var shutters := 0               # creatures the storm shutters will still turn away tonight
 
@@ -235,6 +236,7 @@ func start_night(d: int) -> void:
 	day = d
 	phase = "night"
 	waves = plan(d)
+	voices.dusk()
 	tough = G.night_tough(d) * float(Nights.info(d).get("tough", 1.0))
 	wave = -1
 	waiting = 0
@@ -334,6 +336,7 @@ func _physics_process(delta: float) -> void:
 		return
 	noise = maxf(0.0, noise - delta)
 	rush = maxf(0.0, rush - delta)
+	voices.tick(delta)
 	if ally:
 		_ally(delta)
 	night_time += delta

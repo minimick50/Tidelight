@@ -12,12 +12,17 @@ func _buttons(n: Node, out: Array) -> void:
 			out.append(c)
 		_buttons(c, out)
 
+var last: Array = []            # the last few clicks, and what was under them
 func click(at: Vector2) -> void:
 	var m := InputEventMouseMotion.new()
 	m.position = at
 	m.global_position = at
 	get_viewport().push_input(m, true)
 	await get_tree().process_frame
+	var under := get_viewport().gui_get_hovered_control()
+	last.append("%s %s" % [at.round(), (under.text if under is Button else under.name) if under else "the island"])
+	if last.size() > 5:
+		last.pop_front()
 	for down in [true, false]:
 		var b := InputEventMouseButton.new()
 		b.button_index = MOUSE_BUTTON_LEFT
@@ -541,7 +546,7 @@ func run5(m) -> void:
 		g._briefing()
 		await check("evening %d" % d)
 	G.state.day = 113
-	for f in ["open_boat", "open_pets", "open_buildings", "_navigator_talks", "_rook_talks", "_pell_talks", "open_bench", "open_stones", "open_menu"]:
+	for f in ["open_boat", "open_pets", "open_buildings", "_navigator_talks", "_rook_talks", "_pell_talks", "open_bench", "open_stones", "open_menu", "open_story"]:
 		g.busy = false
 		G.state.boat_used = false
 		if not g.has_method(f):
@@ -566,6 +571,43 @@ func run5(m) -> void:
 	Harbour.open_glass(g)
 	await _wait(0.4)
 	await check("glasshouse")
+	# a scene of the story told again, chosen with the mouse: it fills the window, Skip can be reached, and it comes back to the page
+	g.open_story()
+	await _wait(0.4)
+	await press("The ending")
+	await _wait(1.2)
+	var films: Array = main.ui_layer.get_children().filter(func(c): return c is Cutscene)
+	var all := get_viewport().get_visible_rect()
+	var seen: bool = films.size() == 1 and films[0].size == all.size and films[0].front.texture != null and all.encloses(films[0].skip_btn.get_global_rect()) and films[0].caption.text != ""
+	if seen:
+		await click(films[0].skip_btn.get_global_rect().get_center())
+		await _wait(1.0)
+	print("page the story told again: ", "ok" if seen and g.hud.has_dialog() and not g.busy else "PROBLEMS seen %s, back %s, busy %s" % [seen, g.hud.has_dialog(), g.busy])
+	g.hud.close_dialogs()
+	await _wait(0.2)
+	# every pad still answers to a click with the four buildings standing there, near and from the usual view
+	var deaf: Array = []
+	for near in [true, false]:
+		for p in g.world.pads:
+			if near:
+				g.rig.focus(p.pos + Vector3(0, 0, 1.5), 42.0)
+			else:
+				g.look_home()
+			g.rig.snap()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var at: Vector2 = g.rig.unproject_position(p.pos + Vector3(0, 0.2, 0))
+			if not Rect2(330, 120, 1240, 640).has_point(at):
+				continue
+			g.select_pad(-1)
+			await click(at)
+			await get_tree().process_frame
+			if g.selected != int(p.index) or g.hud.has_dialog():
+				deaf.append([int(p.index), "near" if near else "far"])
+			g.hud.close_dialogs()
+			await get_tree().process_frame
+	g.select_pad(-1)
+	print("page pads beside the harbour: ", "ok" if deaf.is_empty() else "PROBLEM %s" % str(deaf))
 	# the buttons at the bottom, with the mouse: the first and the last
 	G.state.boat_used = false
 	g._update_actions()

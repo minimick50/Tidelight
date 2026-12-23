@@ -80,11 +80,21 @@ func run(m, arg: String) -> void:
 		if r < 0.55 and not l.is_empty():
 			var b: Button = l[rng.randi() % l.size()]
 			if rng.randf() < 0.45:
-				for want in ["Light the lamps", "Light them", "Rest", "A new day", "Understood", "Good", "Go ashore", "Explore (1 chart)", "Visit", "Try again from this morning", "Resume", "Build", "Light the Lamps", "Rest until Morning", "Face the Deep", "Face the Queen", "Bring It Down", "Build this one", "Wake", "Continue"] if rng.randf() < 0.6 else ["Go ashore", "Explore (1 chart)", "Visit", "Boat Trip", "Good", "Sail Home", "Sail home"]:
+				for want in ["Light the lamps", "Light them", "Rest", "A new day", "Understood", "Good", "Go ashore", "Explore (1 chart)", "Visit", "Try again from this morning", "Resume", "Build", "Light the Lamps", "Rest until Morning", "Face the Deep", "Face the Queen", "Bring It Down", "Keep the light", "Take this one", "Build this one", "Wake", "Continue"] if rng.randf() < 0.6 else ["Go ashore", "Explore (1 chart)", "Visit", "Boat Trip", "Good", "Sail Home", "Sail home"]:
 					var hit: Array = l.filter(func(q): return q.text == want)
 					if not hit.is_empty():
 						b = hit[rng.randi() % hit.size()]
 						break
+			# further down a page that scrolls: anybody would scroll to it first
+			var up := b.get_parent()
+			while up and not up is ScrollContainer:
+				up = up.get_parent()
+			if up:
+				(up as ScrollContainer).ensure_control_visible(b)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				if not is_instance_valid(b):
+					continue
 			var at: Vector2 = b.get_global_transform() * (b.size * 0.5)
 			if b.text in ["Quit", "Quit game", "Quit Game", "Exit"] or (b.text in ["Quit to title", "Full restart", "Full Restart", "Restart", "New Game", "Save points", "Save Points", "Load"] and rng.randf() < 0.85) or b is OptionButton or b is CheckButton:
 				continue

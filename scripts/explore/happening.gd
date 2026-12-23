@@ -95,20 +95,30 @@ func _find_spots() -> void:
 		all[j] = q
 	for p in all:
 		for off in [Vector2(1.3, 0.8), Vector2(-1.4, 0.7), Vector2(0.3, 1.6), Vector2(-0.4, -1.5), Vector2(2.2, 0.2), Vector2(-2.2, -0.3), Vector2.ZERO]:
-			var at := Vector3(p.x + off.x, 0, p.y + off.y)
-			var c: Vector2i = ex.cell_of(at)
-			if not ex._high_ok.has(c) or not ex.can_stand(at, true) or _crowded(at) or _hidden(at):
-				continue
-			at.y = ex.height_at(at.x, at.z)
-			if at.y < World.HIGH_TIDE + 0.12:
-				continue
-			spots.append(at)
-			break
+			if _spot(Vector3(p.x + off.x, 0, p.y + off.y)):
+				break
+	# where a place is full of things there may not be enough of those: any bit of open ground will do then
+	if spots.size() < 7:
+		var cells: Array = ex._high_ok.keys()
+		for i in 400:
+			if spots.size() >= 7 or cells.is_empty():
+				break
+			_spot(ex.cell_pos(cells[r.randi() % cells.size()]))
+
+# is this a place where something can happen? Then it is kept
+func _spot(at: Vector3) -> bool:
+	if not ex._high_ok.has(ex.cell_of(at)) or not ex.can_stand(at, true) or _crowded(at) or _hidden(at):
+		return false
+	at.y = ex.height_at(at.x, at.z)
+	if at.y < World.HIGH_TIDE + 0.12:
+		return false
+	spots.append(at)
+	return true
 
 # behind something tall, as the camera sees it
 func _hidden(p: Vector3) -> bool:
 	for pc in ex.def.pieces:
-		if not str(pc.k) in ["tree", "column", "arch", "buoy_light", "broken_light", "statue"]:
+		if not str(pc.k) in ["tree", "column", "arch", "buoy_light", "broken_light", "statue", "beach_camp", "stone_face"]:
 			continue
 		var wide := 2.4 if pc.k == "tree" else 1.3
 		var dz: float = pc.p.z - p.z

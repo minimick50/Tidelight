@@ -235,7 +235,7 @@ func start_night(d: int) -> void:
 	day = d
 	phase = "night"
 	waves = plan(d)
-	tough = G.night_tough(d)
+	tough = G.night_tough(d) * float(Nights.info(d).get("tough", 1.0))
 	wave = -1
 	waiting = 0
 	gap_t = 2.5

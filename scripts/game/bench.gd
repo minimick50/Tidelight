@@ -112,8 +112,8 @@ static func open_stones(g: Game) -> void:
 		var h := HBoxContainer.new()
 		h.custom_minimum_size.x = 425
 		h.add_theme_constant_override("separation", 12)
-		var pic := UI.sprite_rect(info.icon, Vector2(72, 72))
-		if Journal.ART.has("r_" + r):
+		var pic := UI.sprite_rect("lenslamp", Vector2(72, 72))
+		if r != "lens":
 			pic.texture = Journal.art("r_" + r, 72.0)
 		h.add_child(pic)
 		var c := VBoxContainer.new()

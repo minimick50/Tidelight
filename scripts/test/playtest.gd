@@ -6,7 +6,7 @@ var main
 var ck
 var rng := RandomNumberGenerator.new()
 var bad := 0
-const WANT := ["Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
+const WANT := ["Leave them", "Not today", "Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
 
 func problem(t: String) -> void:
 	bad += 1
@@ -22,6 +22,11 @@ func buttons(root: Node) -> Array:
 	return l.filter(func(b): return not b.disabled)
 
 func hit(b: Button) -> void:
+	# a row that has just been made again is only laid out in the next frame
+	for i in 2:
+		await get_tree().process_frame
+	if not is_instance_valid(b) or not b.is_visible_in_tree():
+		return
 	# scroll to it first, as anybody would
 	var up := b.get_parent()
 	while up and not up is ScrollContainer:
@@ -81,6 +86,11 @@ func settle(limit := 90.0) -> bool:
 			return true
 		await wait(0.08)
 	problem("nothing to click and nothing happens for %d seconds" % int(limit))
+	# which page is it, and what is on it?
+	if g and is_instance_valid(g) and g.hud and g.hud.has_dialog():
+		var page: Node = g.hud.dialog_layer.get_child(-1)
+		print("   clicked just before: ", ck.last)
+		print("   the page: ", page.find_children("*", "Label", true, false).slice(0, 4).map(func(q): return q.text.left(60)), " buttons ", page.find_children("*", "Button", true, false).map(func(q): return "%s%s" % [q.text, " (off)" if q.disabled else ""]))
 	return false
 
 # ---------- by day ----------
@@ -611,7 +621,7 @@ func run(m, arg: String) -> void:
 			if lost > 3:
 				print("gave up after losing ", lost, " times")
 				break
-		if d == G.LAST_DAY and phase == "won":
+		if d == G.LAST_DAY and phase == "won" and days <= G.LAST_DAY:
 			break
 		var t0 := Time.get_ticks_msec()
 		while (int(G.state.day) == d and phase != "lost") and Time.get_ticks_msec() - t0 < 60000:

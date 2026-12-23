@@ -12,6 +12,7 @@ from pieces6 import ivy, leaves, IVY
 from harbour import awning, TEAL, CREAM
 from north import cluster
 from pieces4 import CLEAR
+from pieces2 import dead_lantern
 X = None
 
 RUST_RED = (0.46, 0.085, 0.050)
@@ -253,7 +254,144 @@ def pc_stone_face(pc):
 	leaves(p, (0, -1.15, g + 0.06), 1.1, 0.30, 0.18, 34, 0.21, IVY, "leaf_mangrove", 0.4, 5)
 
 
-TABLE = {"beach_camp": pc_beach_camp, "giant_clam": pc_giant_clam, "old_jars": pc_old_jars, "signpost": pc_signpost, "stone_face": pc_stone_face}
+def cup(p, c, s=1.0, mat="brass_old"):
+	c = V(c)
+	lathe(p, mat, [(0.0, 0.0), (0.045 * s, 0.0), (0.050 * s, 0.10 * s), (0.040 * s, 0.10 * s), (0.036 * s, 0.02 * s), (0.0, 0.02 * s)], c, n=9)
+	tube(p, mat, [c + V(0.048 * s, 0, 0.08 * s), c + V(0.085 * s, 0, 0.055 * s), c + V(0.046 * s, 0, 0.025 * s)], 0.009 * s, n=4)
+
+
+def pc_raider_table(pc):
+	"""a hatch cover on barrels, benches either side, and supper left where it was"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	z = g + 0.80
+	for x in (-1.25, 1.25):
+		barrel = [(0.0, 0.0), (0.24, 0.0), (0.31, 0.20), (0.33, 0.38), (0.31, 0.56), (0.24, 0.74), (0.0, 0.74)]
+		lathe(p, "timber", barrel, (x, 0, g), n=14, smooth=False, tint=rnd(0.8, 1.0))
+		for h in (0.13, 0.60):
+			torus(p, "iron" if "iron" in kit.PAL else "rust", 0.300, 0.020, (x, 0, g + h), seg=16, segr=4)
+	for k in range(5):
+		box(p, ("timber", "timber_dark", "wood")[k % 3], (3.5 + rnd(-0.12, 0.12), 0.215, 0.07), (rnd(-0.04, 0.04), -0.46 + 0.23 * k, z), (0, 0, rnd(-0.6, 0.6)), bevel=0.014, tint=rnd(0.75, 1.05))
+	for sy in (-1, 1):
+		y = sy * 1.02
+		box(p, "timber", (3.0, 0.30, 0.07), (0, y, g + 0.44), (0, 0, sy * 1.5), bevel=0.014, tint=rnd(0.8, 1.05))
+		for x in (-1.15, 1.15):
+			box(p, "timber_dark", (0.13, 0.26, 0.42), (x, y, g + 0.21), bevel=0.012)
+	top = z + 0.036
+	for k in range(7):
+		cup(p, (-1.45 + 0.48 * k + rnd(-0.08, 0.08), rnd(-0.32, 0.32), top), rnd(0.95, 1.2))
+	for k in range(4):
+		c = V(-1.1 + 0.75 * k, rnd(-0.28, 0.28), top)
+		lathe(p, "paint_cream", [(0.0, 0.0), (0.10, 0.0), (0.16, 0.03), (0.15, 0.04), (0.09, 0.015), (0.0, 0.012)], c, n=14)
+		sphere(p, ("float_red", "wood_orange", "pear_gold", "float_red")[k] if ("float_red", "wood_orange", "pear_gold", "float_red")[k] in kit.PAL else "float_red", 0.055, c + V(0.02, 0, 0.05), seg=9, rings=6)
+	lathe(p, "coal", [(0.0, 0.0), (0.15, 0.0), (0.22, 0.10), (0.20, 0.24), (0.23, 0.27), (0.20, 0.27), (0.17, 0.22), (0.0, 0.18)], (0.15, 0.02, top), n=16)
+	dead_lantern(p, V(-0.35, 0.05, top + 0.42), 1.1)
+	# a knife left standing in the wood, and a chart held down by two mugs
+	slab(p, "steel" if "steel" in kit.PAL else "metal", [V(1.25, -0.20, top), V(1.29, -0.20, top + 0.20)], (0, -1, 0), [0.012, 0.030], 0.008, 0.0)
+	tube(p, "timber_dark", [V(1.29, -0.20, top + 0.20), V(1.315, -0.20, top + 0.31)], 0.020, n=6)
+	box(p, "scroll", (0.62, 0.42, 0.010), (0.85, 0.12, top + 0.008), (0, 0, 9), tint=1.0)
+
+
+def pc_loot_heap(pc):
+	"""everything they have taken off other people's walls: lamps, mostly"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	crate_on(p, V(-0.70, 0.35, g + 0.01), 0.74, 8)
+	crate_on(p, V(0.15, 0.55, g + 0.01), 0.66, -14)
+	crate_on(p, V(-0.55, 0.40, g + 0.75), 0.52, 24)
+	for x, y, z, s in ((0.80, 0.25, 0.42, 1.15), (0.20, -0.10, 0.40, 1.0), (-0.25, -0.35, 0.40, 1.1), (0.62, -0.38, 0.38, 0.95), (-0.52, 0.40, 1.70, 1.05), (0.15, 0.52, 1.08, 1.1), (-1.15, -0.15, 0.42, 1.05), (1.20, -0.10, 0.36, 0.9)):
+		dead_lantern(p, V(x, y, g + z), s * 1.25)
+	# a rolled carpet, a brass bell on its side, plates and coins
+	a, b = V(-1.05, -0.72, g + 0.14), V(0.35, -0.86, g + 0.14)
+	d = (b - a).normalized()
+	n1 = V(-d.y, d.x, 0)
+	roll = lambda u, an, r: a.lerp(b, u) + n1 * math.cos(an) * r + V(0, 0, math.sin(an) * r)
+	lay(p, "cloth_skin", [[roll(i / 14, k * math.tau / 16, 0.14 - 0.006 * math.sin(i)) for k in range(16)] for i in range(15)], [[((0.44, 0.055, 0.050) if i in (1, 13) or (i % 4 and (i + k // 4) % 5) else (0.66, 0.46, 0.15)) for k in range(16)] for i in range(15)], wrap=True, caps=True, out=lambda c: c - (a + d * (c - a).dot(d)))
+	for u in (0.24, 0.76):
+		torus(p, "rope", 0.146, 0.015, a.lerp(b, u), rot=(90, 0, 84), seg=16, segr=4)
+	def bell_():
+		lathe(p, "brass_old", [(0.0, 0.36), (0.09, 0.35), (0.14, 0.24), (0.17, 0.10), (0.24, 0.0), (0.20, 0.0), (0.13, 0.10), (0.0, 0.30)], (0, 0, 0), n=18)
+	turned(p, Matrix.Translation(V(1.05, -0.75, g + 0.22)) @ Matrix.Rotation(math.radians(100), 4, "X") @ Matrix.Rotation(math.radians(20), 4, "Y"), bell_)
+	for k in range(26):
+		a, r = rnd(0, 6.28), rnd(0.1, 0.85)
+		cyl(p, "brass", 0.045, 0.014, (0.35 + math.cos(a) * r, -0.62 + math.sin(a) * r * 0.45, g + 0.012 + rnd(0, 0.05)), n=8, rot=(rnd(-16, 16), rnd(-16, 16), 0))
+
+
+def pc_boat_frame(pc):
+	"""a longboat half built: the keel and the ribs, and the first few planks on one side"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	L, H0 = 5.2, 0.55
+	keel = lambda t: V((t - 0.5) * L, 0, g + H0 + 0.95 * abs(t * 2 - 1) ** 3.2)
+	tube(p, "timber_dark", [keel(i / 16) for i in range(17)], 0.095, n=8)
+	def rib(t, a):
+		"""a point on the hull: t along it, a from the keel (0) to the rail (1), either side by its sign"""
+		b = 0.92 * math.sin(math.pi * min(1, max(0, t * 0.96 + 0.02))) ** 0.62
+		s = 1 if a >= 0 else -1
+		q = abs(a)
+		k = keel(t)
+		return V(k.x, s * b * math.sin(q * math.pi / 2) ** 0.85, k.z + (0.96 - 0.10 * math.sin(math.pi * t)) * (1 - math.cos(q * math.pi / 2)) ** 0.9 * (1.0 - 0.45 * abs(t * 2 - 1) ** 3))
+	for i in range(1, 10):
+		t = i / 10
+		tube(p, "timber", [rib(t, a / 7) for a in range(-7, 8)], 0.050, n=6, tint=rnd(0.85, 1.12))
+	for a in (1.0, -1.0):
+		tube(p, "timber_dark", [rib(0.03 + 0.94 * i / 14, a) for i in range(15)], 0.055, n=6)
+	# planks up one side, and three on the other, seen from in front
+	for sgn, rows in ((-1, 4), (1, 2)):
+		for k in range(rows):
+			a0, a1 = 0.10 + 0.155 * k, 0.10 + 0.155 * k + 0.147
+			t0, t1 = 0.05, (0.95, 0.95, 0.80, 0.52)[k]
+			n = 14
+			pts = [rib(t0 + (t1 - t0) * i / n, sgn * (a0 + a1) / 2) for i in range(n + 1)]
+			nrm = [(V(0, q.y, 0) + V(0, 0, q.z - (g + H0 + 1.0))).normalized() for q in pts]
+			slab(p, ("wood", "timber", "wood", "timber")[k], [q + m * 0.055 for q, m in zip(pts, nrm)], nrm, 0.205, 0.035, 0.0, rnd(0.85, 1.12))
+	for t in (0.24, 0.76):
+		x = (t - 0.5) * L
+		beam(p, (x, -0.75, g + 0.38), (x, 0.75, g + 0.38), 0.15, 0.15, "timber_dark")
+		for sy in (-1, 1):
+			beam(p, (x - 0.22, sy * 0.72, g - 0.05), (x, sy * 0.60, g + 0.42), 0.10, 0.10, "timber")
+			beam(p, (x + 0.22, sy * 0.72, g - 0.05), (x, sy * 0.60, g + 0.42), 0.10, 0.10, "timber")
+	for k in range(4):
+		box(p, "wood", (1.7, 0.19, 0.045), (0.4 + rnd(-0.1, 0.1), -1.55 + 0.05 * k, g + 0.04 + 0.05 * k), (0, 0, rnd(-5, 5)), bevel=0.01, tint=rnd(0.85, 1.12))
+	lathe(p, "coal", [(0.0, 0.0), (0.16, 0.0), (0.20, 0.10), (0.17, 0.26), (0.20, 0.28), (0.16, 0.28), (0.13, 0.22), (0.0, 0.20)], (-1.5, -1.45, g), n=14)
+
+
+def pc_raider_mast(pc):
+	"""a lookout made out of somebody else's mast, with a barrel to stand in and a flag to be frightened of"""
+	p = pc.name
+	kit.R.seed(seed_of(pc))
+	g = pc.ground(0, 0)
+	T = 5.6
+	tube(p, "timber_dark", [V(0, 0, g - 0.4), V(0.04, 0, g + T * 0.5), V(0, 0, g + T)], [0.17, 0.14, 0.10], n=10)
+	for k in range(5):
+		a = k * math.tau / 5 + 0.3
+		q = V(math.cos(a) * 0.34, math.sin(a) * 0.34, 0)
+		q.z = pc.ground(q.x, q.y) + 0.10
+		box(p, ("wall", "ruin", "ruin_pale")[k % 3], (0.34, 0.28, 0.26), q, (rnd(-10, 10), rnd(-10, 10), rnd(0, 90)), bevel=0.05)
+	z = g + T * 0.68
+	lathe(p, "timber", [(0.0, 0.0), (0.40, 0.0), (0.50, 0.34), (0.48, 0.72), (0.43, 0.72), (0.44, 0.34), (0.35, 0.06), (0.0, 0.06)], (0, 0, z), n=16, smooth=False)
+	for h in (0.12, 0.56):
+		torus(p, "rust", 0.47, 0.022, (0, 0, z + h), seg=20, segr=4)
+	for k in range(9):
+		h = g + 0.45 + 0.38 * k
+		beam(p, (-0.30, -0.10, h), (0.30, -0.10, h), 0.055, 0.055, "timber")
+	for sx, sy in ((-1, 0.6), (1, 0.6), (0.1, -1)):
+		e = V(sx * 1.7, sy * 1.5, 0)
+		e.z = pc.ground(e.x, e.y) + 0.05
+		rope(p, [V(0, 0, z - 0.05), e], 0.020)
+		tube(p, "timber_dark", [e + V(0, 0, 0.16), e - V(0, 0, 0.2)], 0.040, n=6)
+	def flag_(u, v):
+		return V(0.10 + 1.35 * u, 0.10 * math.sin(u * 7 + v * 2) * u, g + T - 0.10 - 0.86 * v * (1 - 0.18 * u) - 0.10 * u)
+	hanging(p, "cloth_skin", flag_, 18, 10, lambda u, v, q: (0.035, 0.030, 0.034) if v > 0.12 else (0.30, 0.030, 0.026), out=lambda q: V(0, -1, 0))
+	decal(p, skull_sign(), lambda x, y: flag_(0.44 + x * 0.30, 0.52 - y * 0.42) + V(0, -0.035, 0), "cloth_skin", 1)
+	sphere(p, "brass_old", 0.12, (0, 0, g + T + 0.05), seg=10, rings=7)
+	dead_lantern(p, V(0.52, -0.22, z + 0.62), 1.3)
+
+
+TABLE = {"raider_table": pc_raider_table, "loot_heap": pc_loot_heap, "boat_frame": pc_boat_frame, "raider_mast": pc_raider_mast, "beach_camp": pc_beach_camp, "giant_clam": pc_giant_clam, "old_jars": pc_old_jars, "signpost": pc_signpost, "stone_face": pc_stone_face}
 
 
 class Bench:

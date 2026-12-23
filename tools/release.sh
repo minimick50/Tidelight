@@ -8,7 +8,7 @@ SMALL=${GODOT_SRC:-/opt/godot-src}/godot-4.5.1-stable/bin/godot.windows.template
 [ -f $SMALL ] || SMALL=$R/PLAY/Tidelight.exe
 cp $SMALL build/split/Tidelight.exe
 godot --headless --path . -s res://scripts/test/packmodels.gd 2>&1 | grep packed
-rm -f build/split/*_models2.pck; mkdir -p $S/splittest; rm -f $S/splittest/*.pck; cp build/split/*.pck build/Tidelight_tests.pck $S/splittest/; [ -f $S/splittest/Tidelight ] || cp "$(readlink -f "$(which godot)")" $S/splittest/Tidelight
+mkdir -p $S/splittest; rm -f $S/splittest/*.pck; cp build/split/*.pck build/Tidelight_tests.pck $S/splittest/; [ -f $S/splittest/Tidelight ] || cp "$(readlink -f "$(which godot)")" $S/splittest/Tidelight
 rm -rf $S/ck/rel; mkdir -p $S/ck/rel
 (cd $S/splittest; XDG_DATA_HOME=$S/ck/rel timeout 150 ./Tidelight --headless -- --test-monkey=7,36,45 > $S/logs/rel.log 2>&1 || true)
 grep -q "END seed" $S/logs/rel.log || { echo "THE BUILD DID NOT RUN"; tail -5 $S/logs/rel.log; exit 1; }

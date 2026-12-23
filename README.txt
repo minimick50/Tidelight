@@ -6,7 +6,7 @@ Chapter 5: Four Tides (days 81-100)            Chapter 6: The False Light (days 
 
 How to run
 ----------
-Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the two .pck files beside it.
+Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the three .pck files beside it.
 Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).
@@ -39,10 +39,15 @@ After the story: the Long Watch
     three parcels and you can keep one: stronger harpoons, more Light, another flare, the serpent twice a night, and so on. They add up.
   - Eight more letters. If you finished the story in an older copy, your last save goes on into it.
 
+Fixed
+-----
+  - The story scenes (at the start, and before and after every big night) were there but could not be seen: they were drawn at no size
+    at all. They fill the screen now. To see the ones you missed: Menu (Esc), The story so far.
+
 Improved in chapters 1 to 3
 ---------------------------
-  - Seven of the first islands have been dressed again: camps under striped awnings, giant clams, old jars in the sand, signposts,
-    flowers, better docks, and three great stone faces asleep in the ground.
+  - Eight of the first islands have been dressed again: camps under striped awnings, giant clams, old jars in the sand, signposts,
+    flowers, better docks, four great stone faces asleep in the ground, and a proper raiders' camp in Raiders' Cove.
 
 New in chapter 4
 ----------------

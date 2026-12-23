@@ -132,10 +132,10 @@ const ENEMIES := {
 	"whale": {"name": "The Chained Whale", "hp": 30000.0, "speed": 1.5, "armor": 0.2, "reward": 600, "dmg": 0, "pts": 0.0, "fly": false, "h": "whale"},
 	"puppeteer": {"name": "The Puppeteer", "hp": 21000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
 	"walkingtree": {"name": "The Tree That Walked", "hp": 60000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
-	"organfish": {"name": "The Pipe Organ", "hp": 52000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
+	"organfish": {"name": "The Pipe Organ", "hp": 60000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
 	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
-	"moonammonite": {"name": "The Moon Shell", "hp": 70000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
-	"galebird": {"name": "The Weather Bird", "hp": 47000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
+	"moonammonite": {"name": "The Moon Shell", "hp": 80000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
+	"galebird": {"name": "The Weather Bird", "hp": 57000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
 	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
 	"liondeck": {"name": "The Lion, Grounded", "hp": 34000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
 	"steamer": {"name": "The Magnet Steamer", "hp": 69000.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
@@ -251,11 +251,17 @@ func night_tough(day: int) -> float:
 func boss_tough() -> float:
 	return minf(night_tough(CHAPTER_DAYS), 1.1)
 
-# The models are in a file of their own beside the exe: GitHub takes no file over 100 MB.
+# The models are in two files of their own beside the exe: GitHub takes no file over 100 MB.
+const PACKS := ["Tidelight_models.pck", "Tidelight_islands.pck"]
+var packs_missing: Array = []
 func _init() -> void:
-	var models := OS.get_executable_path().get_base_dir() + "/Tidelight_models.pck"
-	if FileAccess.file_exists(models):
-		ProjectSettings.load_resource_pack(models)
+	for f: String in PACKS:
+		var at := OS.get_executable_path().get_base_dir() + "/" + f
+		if not FileAccess.file_exists(at) or not ProjectSettings.load_resource_pack(at):
+			packs_missing.append(f)
+	# run from the project itself, the models are simply there
+	if DirAccess.dir_exists_absolute("res://models") and FileAccess.file_exists("res://models/island.scn") and FileAccess.file_exists("res://models/lvl_yard.scn"):
+		packs_missing = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

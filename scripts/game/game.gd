@@ -991,7 +991,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if diver and diver.visible and _sprite_rect(diver.global_position, diver.metres(), 0.36).has_point(e.position):
 				_pell_talks()
 				return
-			if Harbour.pick(self, e.position):
+			# a pad beside one of the harbour buildings comes first: that is what is wanted far more often
+			if _pick_pad(e.position) < 0 and Harbour.pick(self, e.position):
 				return
 			if G.zone_open(10):
 				if _sprite_rect(bench.global_position, 2.2, 0.5).has_point(e.position):
@@ -2093,11 +2094,43 @@ func open_menu() -> void:
 		b.custom_minimum_size = Vector2(300, 48)
 		col.add_child(b)
 	add.call("Resume", func(): hud.close(v); get_tree().paused = false, true)
+	if dir.phase == "day" and not hud.exploring:
+		add.call("The story so far", func(): hud.close(v); get_tree().paused = false; open_story())
 	add.call("Save points", func(): hud.close(v); open_saves(false))
 	add.call("Settings", func(): hud.close(v); get_parent().open_settings(hud))
 	add.call("Full restart", func(): hud.close(v); _confirm_restart())
 	add.call("Quit to title", func(): hud.close(v); get_tree().paused = false; quit_to_title.emit())
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
+
+# every scene there has been up to now, to watch again
+func open_story() -> void:
+	var v := hud.dialog("The Story So Far", 860)
+	v.add_child(UI.ink("Everything that has been told up to this morning. Choose a scene to see it again.", 19))
+	for q in Cutscene.told_by(int(G.state.day)):
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		var l := UI.ink("Chapter %d: %s" % [q[0], q[1]] if q[0] <= G.chapter(G.LAST_DAY) else str(q[1]), 21, "AlegreyaSans-Bold")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		for sc in q[2]:
+			var id: String = sc[1]
+			h.add_child(UI.button(sc[0], func(): hud.close(v); _tell_again(id), false, 150))
+		for i in 3 - q[2].size():
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 150
+			h.add_child(gap)
+		v.add_child(h)
+	hud.button_row(v, [UI.button("Close", func(): hud.close(v), true, 160)])
+
+func _tell_again(id: String) -> void:
+	busy = true
+	var done := [false]
+	play_cutscene.emit(id, func(): done[0] = true)
+	while not done[0]:
+		await get_tree().process_frame
+	busy = false
+	Audio.play_music("day")
+	open_story()
 
 func open_saves(after_loss: bool) -> void:
 	var v := hud.dialog("Save Points", 560)

@@ -48,17 +48,28 @@ func run(m, which: int) -> void:
 	await _win(sh)
 	ok("night %d is won" % last, main.game.dir.phase == "won")
 	var scenes := {}
+	var seen_ok := true
 	var n := 0
 	while n < 3000 and not (main.title and is_instance_valid(main.title)) and not (int(G.state.day) == last + 1 and not main.game.busy and not main.game.hud.has_dialog()):
 		for c in main.ui_layer.get_children():
 			if c is Cutscene and not c.finished:
 				scenes[c.slides[0].text.left(24)] = true
+				# it has to be there to be seen as well: as large as the window, with a picture in it and words on it
+				for k in 4:
+					await get_tree().process_frame
+				if not is_instance_valid(c) or c.finished:
+					continue
+				var all: Vector2 = get_viewport().get_visible_rect().size
+				if c.size.x < all.x - 1.0 or c.size.y < all.y - 1.0 or c.front == null or c.front.size.x < all.x or c.front.texture == null or not get_viewport().get_visible_rect().encloses(c.skip_btn.get_global_rect()) or c.caption.text == "":
+					seen_ok = false
+					print("        a scene %s, its picture %s, in a window %s, skip at %s" % [c.size, c.front.size if c.front else "none", all, c.skip_btn.get_global_rect()])
 		tester._press_dialogs(main.game)
 		await get_tree().process_frame
 		n += 1
 	print("scenes: ", scenes.keys())
 	var saves := G.list_saves()
 	ok("straight on into the next chapter", int(G.state.day) == last + 1 and main.game != null and is_instance_valid(main.game) and main.game.dir.phase == "day" and not (main.title and is_instance_valid(main.title)))
+	ok("and could be seen", seen_ok)
 	ok("both scenes were shown", scenes.size() == 2, str(scenes.keys()))
 	ok("the next chapter has its own save", saves.any(func(s): return s.file == "chapter_%03d.json" % (last + 1)), str(saves.map(func(s): return G.save_name(s))))
 	ok("a full lamp again", int(G.state.light) == G.light_full())

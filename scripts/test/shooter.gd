@@ -28,6 +28,7 @@ extends Node
 #   flare=x,z  strike=x,z  snuff=n
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
 #   door=1               everything before a door on the island is done, and she goes through it
+#   scene=<id>,<page>    a cutscene, held at a page     parcel=<day>   the presents of the Long Watch
 #   harbour=all          everything in the harbour is built
 #   set=key,value        change the saved state (numbers, true/false or text)
 #   press=Text           press a button in the open page   close   close every page
@@ -303,6 +304,15 @@ func _step(key: String, val: String) -> void:
 		"set":
 			G.state[a[0]] = _parse(a[1])
 			G.changed.emit()
+		"scene":
+			# a cutscene at one of its pages: scene=watch,2
+			game.play_cutscene.emit(a[0], func(): pass)
+			await _frames(6)
+			for cs in main.ui_layer.get_children():
+				if cs is Cutscene:
+					for i in int(a[1]) if a.size() > 1 else 0:
+						cs._next()
+					cs.t = 5.0
 		"parcel":
 			# the page with the three presents of the Long Watch
 			LongWatch.offer(game, int(val))
@@ -416,7 +426,8 @@ func _buttons(n: Node, out: Array) -> void:
 
 func _press(txt: String) -> bool:
 	var btns: Array = []
-	_buttons(main.game.hud, btns)
+	if main.game and is_instance_valid(main.game):
+		_buttons(main.game.hud, btns)
 	_buttons(main.ui_layer, btns)
 	for b in btns:
 		if b.text.begins_with(txt) and not b.disabled and b.is_visible_in_tree():

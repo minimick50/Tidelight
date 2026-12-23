@@ -1,5 +1,5 @@
 extends SceneTree
-# Takes the models back out of a build:  godot --headless --path . -s res://tools/unpack.gd -- <folder>/Tidelight_models.pck
+# Takes the models back out of a build:  godot --headless --path . -s res://tools/unpack.gd -- <folder>/Tidelight_models.pck      (and again for Tidelight_islands.pck)
 
 func _init() -> void:
 	var from := OS.get_cmdline_user_args()[0]

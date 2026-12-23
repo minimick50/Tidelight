@@ -17,6 +17,24 @@ var cur: Dictionary
 var front: TextureRect
 var finished := false
 
+# the scenes of each chapter: how it opens, what comes on its last night, and how it ends
+const TOLD := [["The Lone Light", "intro", "boss", "chapter_end"], ["Sails in the Dark", "chapter2", "boss2", "chapter_end2"], ["West Winds", "chapter3", "boss3", "chapter_end3"],
+	["The Drowned North", "chapter4", "boss4", "chapter_end4"], ["Four Tides", "chapter5", "boss5", "chapter_end5"], ["The False Light", "chapter6", "boss6", "chapter_end6"], ["The Long Watch", "watch"]]
+
+# what has been told by the morning of a day: [chapter, its name, [[what it is, which scene], ...]]
+static func told_by(day: int) -> Array:
+	var out: Array = []
+	for i in TOLD.size():
+		if day <= i * G.CHAPTER_DAYS:
+			break
+		var q: Array = TOLD[i]
+		var l: Array = [["The opening", q[1]]]
+		if day > (i + 1) * G.CHAPTER_DAYS and q.size() > 2:
+			l.append(["The last night", q[2]])
+			l.append(["The ending", q[3]])
+		out.append([i + 1, q[0], l])
+	return out
+
 const SCRIPTS := {
 	"intro": [
 		{"scene": "island_sunset", "text": "At the edge of every chart there is a tiny lighthouse.", "from": [1.18, -0.06, 0.04], "to": [1.05, 0.04, -0.02], "music": "title"},
@@ -115,7 +133,7 @@ const SCRIPTS := {
 
 func play(id: String) -> void:
 	slides = SCRIPTS[id]
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UI.theme()
 	var bg := ColorRect.new()
@@ -152,7 +170,10 @@ func play(id: String) -> void:
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	v.position.y = -110
+	v.offset_left = 170
+	v.offset_right = -170
+	v.offset_top = -92
+	v.offset_bottom = -92
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(v)
 	caption = UI.label("", 34, Color(0.98, 0.94, 0.85), "Alegreya")
@@ -168,12 +189,17 @@ func play(id: String) -> void:
 	skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	skip_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	skip_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	skip_btn.position = Vector2(-20, -16)
+	skip_btn.offset_left = -26
+	skip_btn.offset_right = -26
+	skip_btn.offset_top = -14
+	skip_btn.offset_bottom = -14
 	add_child(skip_btn)
 	var hint := UI.label("Click to continue", 16, Color(0.7, 0.7, 0.7))
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hint.position = Vector2(24, -40)
+	hint.offset_left = 26
+	hint.offset_top = -22
+	hint.offset_bottom = -22
 	add_child(hint)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.6)

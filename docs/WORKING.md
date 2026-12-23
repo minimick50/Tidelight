@@ -4,7 +4,7 @@ Godot 4.5.1, models made in Blender (as a Python module) by the scripts in `blen
 
 ## On a fresh machine
 Clone the repository to /home/user/tidelight-repo and run `tools/setup.sh`. It copies the project to /home/user/tidelight (the working copy),
-installs Godot, the Windows export template, Blender and the tools slim.py needs, and takes the models out of PLAY/Tidelight_models.pck.
+installs Godot, the Windows export template, Blender and the tools slim.py needs, and takes the models out of the two model files in PLAY.
 Work in /home/user/tidelight. `TL_S` is the folder for logs and pictures. Pictures need a software Vulkan driver at /opt/lavapipe.
 
 ## Designs

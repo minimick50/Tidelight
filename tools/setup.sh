@@ -25,6 +25,6 @@ if [ ! -f $TL_S/mopt/libmeshopt.so ]; then
 	g++ -O2 -shared -fPIC -o libmeshopt.so meshoptimizer-0.25/src/*.cpp
 fi
 cd /home/user/tidelight; mkdir -p build models; touch build/.gdignore
-[ -n "$(ls models)" ] || godot --headless --path . -s res://tools/unpack.gd -- $HERE/PLAY/Tidelight_models.pck
+[ -n "$(ls models)" ] || for f in Tidelight_models Tidelight_islands; do godot --headless --path . -s res://tools/unpack.gd -- $HERE/PLAY/$f.pck; done
 godot --headless --path . --import 2>&1 | grep -iE "error|invalid" || true
 echo ready

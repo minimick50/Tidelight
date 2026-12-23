@@ -144,9 +144,9 @@ const ENEMIES := {
 	"moonammonite": {"name": "The Moon Shell", "hp": 80000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
 	"galebird": {"name": "The Weather Bird", "hp": 57000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
 	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
-	"liondeck": {"name": "The Lion, Grounded", "hp": 34000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
-	"steamer": {"name": "The Magnet Steamer", "hp": 69000.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
-	"falselight": {"name": "The False Light", "hp": 132000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
+	"liondeck": {"name": "The Lion, Grounded", "hp": 32000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
+	"steamer": {"name": "The Magnet Steamer", "hp": 65500.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
+	"falselight": {"name": "The False Light", "hp": 125000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
 }
 
 const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,

@@ -127,7 +127,7 @@ func _ready() -> void:
 	flotsam.setup(self)
 	_restore_from_state()
 	_start_life()
-	Audio.play_music("day")
+	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	start_day(true)
 
 # the usual view: wider and further east once the Skerries are part of it, wider again and back to the middle with the Golden Tree
@@ -604,13 +604,18 @@ static func home_snow() -> float:
 		return 0.58 if Nights.has(int(G.state.day), "snow") else 0.0
 	return {81: 0.50, 82: 0.62, 83: 0.62, 84: 0.55}.get(int(G.state.day), 0.0)
 
-# every two chapters have their own music for the night, and the serpent has one of her own
+# the mornings take turns: two tunes in chapter 1, and one more with every chapter until there are five
+static func home_music(d: int) -> String:
+	var k := (d - 1) % mini(G.chapter(d) + 1, 5)
+	return "day" if k == 0 else "day%d" % (k + 1)
+
+# chapter 2 has music of its own for the night, after that every two chapters have, and so has the serpent
 static func night_music(d: int) -> String:
 	if d == 100:
 		return "serpent"
 	if LongWatch.on(d):
-		return ("boss" if G.is_boss(d) else "night") + ["3", "2", ""][(d / 4) % 3]
-	return ("boss" if G.is_boss(d) else "night") + ("3" if d > 80 else "2" if d > 40 else "")
+		return "boss" + ["3", "2", ""][(d / 4) % 3] if G.is_boss(d) else "night" + ["3", "2", "4", ""][d % 4]
+	return ("boss" if G.is_boss(d) else "night") + ("3" if d > 80 else "2" if d > 40 else "4" if d > 20 and not G.is_boss(d) else "")
 
 func _snow(k: float) -> void:
 	Looks.dress_home()
@@ -2051,7 +2056,7 @@ func _on_night_won() -> void:
 		await LongWatch.offer(self, d)
 		G.state.light = int(G.state.light_max)
 		G.save_point("dawn")
-	Audio.play_music("day")
+	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	start_day(true)
 
 # the story is over, and the light is still there to be kept
@@ -2181,7 +2186,7 @@ func _tell_again(id: String) -> void:
 	while not done[0]:
 		await get_tree().process_frame
 	busy = false
-	Audio.play_music("day")
+	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	open_story()
 
 func open_saves(after_loss: bool) -> void:
@@ -2493,7 +2498,7 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 		iv.add_child(il)
 		hud.button_row(iv, [UI.button("Go ashore", func(): hud.close(iv), true, 180)])
 	var res: Dictionary = await ex.finished
-	Audio.play_music("day")
+	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	await main._fade(1.0, 0.6)
 	ex.queue_free()
 	add_child(world)

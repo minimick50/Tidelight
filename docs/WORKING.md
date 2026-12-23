@@ -181,7 +181,7 @@ upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes
 - The islands of chapters 1 to 3 were dressed again with blender/pieces7.py (camp, clam, jars, signpost, sleeping stone face) and the docks and flowers of the later ones.
   `python pieces7.py -- stone_face` makes models/try_stone_face to look at by itself; delete it afterwards.
 - Portraits: wares.tscn `-- --chapter5`. Story pictures were taken in the game with the shooter's `eye`, `put`, `parts`, `glow` and `who` steps.
-- Music: night3 (nights 81 on), boss3, serpent (day 100): tools/music.py; which plays when is Game.night_music. The islands have fair, orchard, moon, north, chapel and marsh besides isle, dark and under: Looks.tune.
+- Music: night3 (nights 81 on), boss3, serpent (day 100): tools/music.py; which plays when is Game.night_music. Mornings at home take turns between day and day2 to day5 (Game.home_music); night4 is chapter 2. The islands have fair, orchard, moon, north, chapel and marsh besides isle, dark and under: Looks.tune.
 - Voices: scripts/units/voices.gd. Each kind of creature has one line in SAY (sound, loudness, pitch); one of them that is on the screen speaks every two or three seconds, a kind new to the night at once.
   A new creature needs a line there: `--test-voices` fails without it (`--test-voices=9,37` picks the nights it listens to).
 - Lantern Rock's own look: Looks.SEASONS, one per chapter, and the four seasons, ten days each, in the Long Watch. Looks.dress_home puts it back after a trip.

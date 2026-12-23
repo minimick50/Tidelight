@@ -35,6 +35,7 @@ Every place its own
   - Every island has colours, light and weather of its own: the Moon Well is always just after moonrise, the Pear Tree is deep in
     October, petals blow through the Pearl Theatre, embers over the Raiders' Cove, fireflies in the mangroves.
   - Six new pieces of music for the islands: a waltz, an orchard song, a hymn, the moon, the north and the marsh.
+  - Four new tunes for the mornings at home, which take turns from day 1 on, and one for the raiders' nights of chapter 2.
   - Lantern Rock changes a little with every chapter, by day and by night, and in the Long Watch the seasons go round.
   - Every creature has a voice. You will learn to know some of them before you see them.
 

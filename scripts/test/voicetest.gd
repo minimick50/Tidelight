@@ -1,5 +1,5 @@
 extends Node
-# Every creature has a voice, every voice is a sound that is there, and on a real night they are heard, but not all at once.
+# Every day, night and island has its music, every creature has a voice, every voice is a sound that is there, and on a real night they are heard, but not all at once.
 #   godot --headless --path . -- --test-voices=9,37
 var main
 func run(m) -> void:
@@ -13,6 +13,18 @@ func run(m) -> void:
 		if not G.ENEMIES.has(k) or Audio._load("sfx_%s.ogg" % Voices.SAY[k][0]) == null:
 			print("   FAIL ", k, " ", Voices.SAY[k])
 			bad += 1
+	var tunes := {}
+	for d in range(1, 200):
+		for tune in [Game.home_music(d), Game.night_music(d)]:
+			tunes[tune] = true
+	for lid in Levels.DEFS:
+		tunes[Looks.tune(lid)] = true
+	for tune in tunes:
+		if Audio._load("music_%s.ogg" % tune) == null:
+			print("   FAIL no music ", tune)
+			bad += 1
+	print("   music: ", tunes.keys())
+	print("   mornings: ", range(1, 24).map(func(d): return Game.home_music(d)))
 	var sh = load("res://scripts/test/shooter.gd").new()
 	sh.main = main
 	add_child(sh)

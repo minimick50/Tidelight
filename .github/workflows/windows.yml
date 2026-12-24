@@ -1,0 +1,63 @@
+name: Windows test
+# Every new build is tried out on real Windows: the files in PLAY/, just as players download them, with the game's own tests beside them.
+# It can be started by hand as well: Actions, Windows test, Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["PLAY/**", "testpack/**", "tools/windows/**", ".github/workflows/windows.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: windows-test
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  tests:
+    name: Tests, part ${{ matrix.part }} of 8
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            PLAY
+            testpack
+            tools/windows
+      - run: cp testpack/Tidelight_tests.pck PLAY/
+      - run: bash tools/windows/run.sh ${{ matrix.part }} 8 PLAY
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: logs-part-${{ matrix.part }}
+          path: test_work/*/log.txt
+          retention-days: 7
+  window:
+    name: The game in a window
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            PLAY
+            testpack
+            tools/windows
+      - run: cp testpack/Tidelight_tests.pck PLAY/
+      - run: bash tools/windows/window.sh PLAY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: |
+            test_work/window/*.png
+            test_work/window/log.txt
+          retention-days: 7

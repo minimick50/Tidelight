@@ -14,7 +14,8 @@ rm -rf $S/ck/rel; mkdir -p $S/ck/rel
 grep -q "END seed" $S/logs/rel.log || { echo "THE BUILD DID NOT RUN"; tail -5 $S/logs/rel.log; exit 1; }
 ! grep -m3 "SCRIPT ERROR\|STUCK\|missing model\|missing art" $S/logs/rel.log || exit 1
 [ -z "$(find build/split -size +99M)" ] || { echo "A FILE IS OVER 100 MB"; exit 1; }
-cd $T; for d in scripts shaders models blender art audio data design fonts tools docs; do rm -rf $R/$d; done
-tar c --exclude=__pycache__ --exclude=design/tex scripts shaders blender art audio data design fonts tools docs project.godot export_presets.cfg main.tscn | tar x -C $R
+cd $T; for d in .github scripts shaders models blender art audio data design fonts tools docs; do rm -rf $R/$d; done
+tar c --exclude=__pycache__ --exclude=design/tex .github scripts shaders blender art audio data design fonts tools docs project.godot export_presets.cfg main.tscn | tar x -C $R
 rm -f $R/PLAY/*.pck; cp build/split/Tidelight.exe build/split/*.pck $R/PLAY/; cp $R/README.txt $R/PLAY/
+mkdir -p $R/testpack; cp build/Tidelight_tests.pck $R/testpack/      # for the test on real Windows (.github/workflows/windows.yml)
 [ -n "$NOPUSH" ] || tools/push.sh "$1"

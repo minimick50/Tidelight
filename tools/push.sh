@@ -4,7 +4,7 @@
 # fonts, the numbers in data/) is never part of it: that sits in one commit of its own at the very end, and every push replaces it, so
 # there is one copy of each, the newest, and the repository does not grow. Models are only in PLAY/Tidelight_models.pck and Tidelight_islands.pck (setup.sh takes them out).
 R=${TL_REPO:-/home/user/tidelight-repo}; TITLE="The newest build of the game"; set -e
-HEAVY=(PLAY art design audio fonts data blender/world.json blender/levels.json)
+HEAVY=(PLAY testpack art design audio fonts data blender/world.json blender/levels.json)
 cd $R; git fetch -q origin main; WAS=$(git rev-parse origin/main)
 [ "$(git rev-parse HEAD)" = "$WAS" ] || { echo "the clone and GitHub are not at the same commit: sort that out first"; exit 1; }
 trailer() { printf '\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01E9KUeD5Xu1QYwTg9dhr69X\n'; }

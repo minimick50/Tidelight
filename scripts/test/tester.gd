@@ -2,7 +2,7 @@ extends Node
 # Automated checks: screenshots of key screens, and a full 20-day simulation with a simple player.
 
 var main
-var shots_dir := "/tmp/claude-0/s/398655380597/scratchpad/shots/"
+var shots_dir := "user://shots/"
 var log_lines: Array = []
 
 func run(m, mode: String) -> void:

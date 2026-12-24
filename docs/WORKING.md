@@ -88,6 +88,12 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 Frame cost to stay near, at 1600x900 on Balanced: day 1 0.66M triangles and 670 draws, night 18 0.76M and 660, night 40 with the whole fleet 0.92M and 750.
 On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 247 MB; the game on disk: 281 MB, a quarter of it Godot itself.
 
+### On real Windows
+Every new build on GitHub is tried out on Windows computers that GitHub lends out (.github/workflows/windows.yml): all of tools/windows/tests.txt in eight parts
+(tools/windows/run.sh), and the game in a real window (window.sh), which says whether a picture is drawn. What failed stands beside the commit and under Actions.
+A new test goes into tests.txt: name|test|seconds (it gets twice as long there). Those computers have no graphics card and no sound: nothing they say is about speed.
+The tests need testpack/Tidelight_tests.pck, which release.sh puts beside the build. Nothing in scripts/test may name a folder of the machine it was written on.
+
 ## Releasing
 `tools/release.sh "<what changed>"` exports the game, packs the models, plays the packed game for 45 seconds, copies everything to the clone and calls `tools/push.sh`.
 `tools/push.sh "<what changed>"` alone commits and pushes what is in the clone.

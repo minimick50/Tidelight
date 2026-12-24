@@ -41,7 +41,7 @@ extends Node
 #   snap=name            save a picture
 
 var main
-var shots_dir := "/tmp/claude-0/s/398655380597/scratchpad/shots/"
+var shots_dir := "user://shots/"
 var fast := 1.0
 var last_put: Node3D
 var save_scale := 1.0
@@ -612,6 +612,18 @@ func _snap(name: String) -> void:
 		img.resize(int(img.get_width() * save_scale), int(img.get_height() * save_scale), Image.INTERPOLATE_LANCZOS)
 	img.save_png(shots_dir + name + ".png")
 	print("shot ", name)
+	# is there anything in it? How bright it is, and how much its parts differ: a window that stays black or grey has none of that
+	var few := img.duplicate() as Image
+	few.resize(32, 18, Image.INTERPOLATE_TRILINEAR)
+	var sum := 0.0
+	var sq := 0.0
+	for i in 32 * 18:
+		var l := few.get_pixel(i % 32, i / 32).get_luminance()
+		sum += l
+		sq += l * l
+	var mean := sum / 576.0
+	var differs := sqrt(maxf(0.0, sq / 576.0 - mean * mean))
+	print("picture %s: %s, bright %.2f, differs %.3f, by %s on %s" % [name, "drawn" if differs > 0.03 else "EMPTY", mean, differs, RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 
 func _buttons(n: Node, out: Array) -> void:
 	for c in n.get_children():

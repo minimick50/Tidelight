@@ -27,7 +27,7 @@ func run(m, arg: String) -> void:
 	for n in list:
 		n.visible = false
 	print("all hidden ", await _pix(p))
-	get_viewport().get_texture().get_image().save_png("/tmp/claude-0/s/398655380597/scratchpad/shots/hid.png")
+	get_viewport().get_texture().get_image().save_png("user://hid.png")
 	for n in list:
 		n.visible = true
 	# one kind of thing at a time first, then one by one inside the kind that matters

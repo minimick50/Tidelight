@@ -14,8 +14,24 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
-New: seventeen more defences
-----------------------------
+New: the maps gone over, and bugs put right
+-------------------------------------------
+  - Every map has been looked at again, by day and by night. The paving no longer lets the water show through, the dock steps can
+    be seen and walked, the roads that end in the sea break off properly, the two northern falls run over their ledges, and the
+    clouds stay off the island.
+  - On the other islands: no more white sheets on the beaches, no pale rings round the clifftops and trees, better rock and grass on
+    the steep parts, and nothing standing in the middle of a path.
+  - Everybody uses the dock steps now, creatures and people both.
+  - Selling a defence can no longer pay more than it cost, a wreath on the door lasts when the lighthouse is raised, and looking at
+    the save points after a lost night no longer counts as losing twice.
+  - A Ramhead that misses walks on as it should, a Stormwing netted in its dive does not jump back, a netted Raider Diver lets go,
+    and a defence shut under wax stops helping its neighbours until somebody breaks the seal.
+  - Trying a lost night again on the first day of a chapter no longer plays the whole opening again, and in the Long Watch it no
+    longer costs you the present that came that morning.
+  - The wind on Kite Cliffs stays outside when you go in.
+
+The seventeen defences of the last update
+-----------------------------------------
   - Twenty-six in all now, and something new to build in every chapter, from day 2 to day 111. Your old saves have the ones for
     the days you have reached already.
       Chapter 1: Pebble Sling (day 2), Kelp Slinger (7), Big Kettle (9), Salvage Crane (16)

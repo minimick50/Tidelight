@@ -497,7 +497,7 @@ func _build_road_graph() -> void:
 			prev = i
 	# the plaza, the dock steps and the homes: open ground on the plateau, joined to the nearest points
 	var extra := [KEEPER_HOME, STATION, POOL, MapData.DOOR, Vector3(4.6, MapData.PLATEAU, 1.4),
-		Vector3(5.6, MapData.PLATEAU - 0.4, 1.4), Vector3(7.8, MapData.DOCK_Y, 1.4), DOCK, GIRL_HOME]
+		Vector3(5.1, MapData.PLATEAU, 1.4), Vector3(7.4, 2.22, 1.45), Vector3(9.0, 2.22, 1.45), Vector3(10.35, 1.12, 1.4), DOCK, GIRL_HOME]
 	var chain := -1
 	for e in extra:
 		var i := road_pts.size()
@@ -507,8 +507,10 @@ func _build_road_graph() -> void:
 			road_adj[chain].append(i)
 			road_adj[i].append(chain)
 		chain = i
-	road_adj[road_pts.size() - 1].append(road_pts.size() - 3)
-	road_adj[road_pts.size() - 3].append(road_pts.size() - 1)
+	# she waits on the ledge, between the two flights of steps
+	for back in [4, 5]:
+		road_adj[road_pts.size() - 1].append(road_pts.size() - back)
+		road_adj[road_pts.size() - back].append(road_pts.size() - 1)
 	for a in road_pts.size():
 		for b in range(a + 1, road_pts.size()):
 			var pa := road_pts[a]
@@ -1342,9 +1344,10 @@ static func stat_line(k: String, l: int) -> String:
 	return s
 
 func _refund(tw: Tower) -> int:
-	var spent := 0
-	for i in tw.level + 1:
-		spent += int(G.TOWERS[tw.kind].cost[i])
+	# at what it would cost today: with everything that makes upgrades cheaper, buying and selling again must never pay
+	var spent := int(G.TOWERS[tw.kind].cost[0])
+	for i in range(1, tw.level + 1):
+		spent += G.raise_cost(tw.kind, i)
 	if tw.master != "":
 		spent += int(G.MASTER_COST.brass)
 	for i in tw.tune:
@@ -1906,7 +1909,7 @@ func begin_night() -> void:
 	busy = false
 
 func _indoors() -> void:
-	for p in [navigator, engineer, diver]:
+	for p in [navigator, engineer, diver, pim]:
 		if p:
 			p.visible = false
 
@@ -2025,7 +2028,8 @@ func _on_night_won() -> void:
 	G.state.light_max = G.light_full()
 	Trader.morning()
 	_update_actions()
-	G.save_point("chapter" if d % G.CHAPTER_DAYS == 0 else "dawn")
+	var kept := "chapter" if d % G.CHAPTER_DAYS == 0 else "dawn"
+	G.save_point(kept)
 	if d == G.LAST_DAY and not await _go_on():
 		quit_to_title.emit()
 		return
@@ -2050,7 +2054,7 @@ func _on_night_won() -> void:
 	if LongWatch.on(d) and G.is_boss(d):
 		await LongWatch.offer(self, d)
 		G.state.light = int(G.state.light_max)
-		G.save_point("dawn")
+		G.save_point(kept)
 	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	start_day(true)
 
@@ -2065,6 +2069,7 @@ func _go_on() -> bool:
 		await get_tree().process_frame
 	return pick[0] == 2
 
+var eased_last := false
 func _on_night_lost() -> void:
 	busy = true
 	flare_aim = false
@@ -2079,10 +2084,15 @@ func _on_night_lost() -> void:
 	G.note_loss(int(G.state.day))
 	Audio.play_music("")
 	Audio.sfx("lose")
+	_lost_page(G.mercy(int(G.state.day)) < was)
+
+# what is to be done about it. (Coming back to this page from another one is not a second loss)
+func _lost_page(eased: bool) -> void:
+	eased_last = eased
 	var v := hud.dialog("The Light Went Out", 640)
 	v.add_child(hud.scene_image("night_one", 220))
 	v.add_child(UI.ink("The creatures reached the lamp and the light failed. You can try this night again from this morning's save point, pick an older save point, or start the whole game over.", 20))
-	if G.mercy(int(G.state.day)) < was:
+	if eased:
 		v.add_child(UI.ink("The Keeper has been up with a file and a pot of oil. Try this night again and what comes will be a little weaker than it was.", 20))
 	# what did the most harm, and what works against it
 	var through: Dictionary = dir.stats.get("through", {})
@@ -2109,12 +2119,18 @@ func _on_night_lost() -> void:
 		UI.button("Full restart", func(): hud.close(v); _confirm_restart()),
 	])
 
-func _retry_dawn() -> void:
+# this morning's save point. The first morning of a chapter has two: from before its opening scenes, and from after them. The newest is the one
+func _this_morning() -> String:
 	var f := ""
+	var at := ""
 	for s in G.list_saves():
-		if s.day == int(G.state.day):
+		if s.day == int(G.state.day) and (f == "" or str(s.at) >= at):
 			f = s.file
-			break
+			at = str(s.at)
+	return f
+
+func _retry_dawn() -> void:
+	var f := _this_morning()
 	if f == "":
 		f = G.latest_save()
 	if f != "" and G.load_save(f):
@@ -2129,7 +2145,7 @@ func reload() -> void:
 func _confirm_restart() -> void:
 	var v := hud.dialog("Full Restart", 520)
 	v.add_child(UI.ink("Start again from day 1? Your save points stay, but the game starts fresh.", 20))
-	hud.button_row(v, [UI.button("Cancel", func(): hud.close(v); get_tree().paused = false; if dir.phase == "lost": _on_night_lost()), UI.button("Restart", func(): hud.close(v); G.start_new(); get_parent().call_deferred("start_game", true), true)])
+	hud.button_row(v, [UI.button("Cancel", func(): hud.close(v); get_tree().paused = false; if dir.phase == "lost": _lost_page(eased_last)), UI.button("Restart", func(): hud.close(v); G.start_new(); get_parent().call_deferred("start_game", true), true)])
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
 
 # ---------- menus ----------
@@ -2204,7 +2220,7 @@ func open_saves(after_loss: bool) -> void:
 		var f: String = s.file
 		h.add_child(UI.button("Load", func(): hud.close(v); if G.load_save(f): reload()))
 		v.add_child(h)
-	hud.button_row(v, [UI.button("Back", func(): hud.close(v); get_tree().paused = false; if after_loss: _on_night_lost())])
+	hud.button_row(v, [UI.button("Back", func(): hud.close(v); get_tree().paused = false; if after_loss: _lost_page(eased_last))])
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
 
 func open_pets() -> void:
@@ -2278,8 +2294,9 @@ func open_buildings() -> void:
 
 func _raise_lighthouse(l: int) -> void:
 	G.state.lighthouse = l
+	# (added, not set: there may be a wreath on the door)
 	G.state.light_max = int(G.state.light_max) + 10
-	G.state.light = int(G.state.light_max)
+	G.state.light = int(G.state.light) + 10
 	world.set_lighthouse_level(l)
 	fx.build_dust(MapData.LH)
 	G.changed.emit()
@@ -2595,7 +2612,7 @@ func _catch(p: String) -> void:
 		r.add_child(UI.ink("The %s comes home with you.\n%s" % [pd.name, pd.desc], 20))
 		if p == "hermit":
 			G.state.light_max = int(G.state.light_max) + 2
-			G.state.light = int(G.state.light_max)
+			G.state.light = int(G.state.light) + 2
 		Audio.sfx("fanfare")
 		if world.is_inside_tree():
 			_refresh_buildings()

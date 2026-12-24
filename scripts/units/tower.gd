@@ -317,6 +317,10 @@ func worth(e: Enemy) -> float:
 func blast() -> float:
 	return float(G.TOWERS.mortar.splash[level]) * (1.3 if master == "heavy" else 1.0) * (1.25 if G.built("grapnel") else 1.0)
 
+# nothing has hold of it, or has shut it up, or knocked it out
+func can_work() -> bool:
+	return disabled <= 0.0 and grabbed == null and burning <= 0.0 and sealed <= 0.0
+
 # ---------- fire ----------
 func can_burn() -> bool:
 	return burning <= 0.0 and wet <= 0.0

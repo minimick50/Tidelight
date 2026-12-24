@@ -195,6 +195,11 @@ func _step(key: String, val: String) -> void:
 							top = maxf(top, (q[2] * hit.position).y)
 					line += "%6.2f" % top if top > -8.0 else "     ."
 				print(line)
+		"stroll":
+			# stroll=girl,12.0,1.12,1.4 : somebody walks there by the road, as they would in the game
+			var who: Node3D = game.get(a[0])
+			var there := Vector3(float(a[1]), float(a[2]), float(a[3]))
+			who.walk(game.road_route(who.position, there))
 		"heights":
 			for z in range(int(float(a[2]) * 2), int(float(a[3]) * 2) + 1):
 				var row := "%6.1f |" % (z * 0.5)

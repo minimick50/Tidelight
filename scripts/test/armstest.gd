@@ -23,7 +23,7 @@ func run(m, arg: String) -> void:
 	game = lab.game
 	dir = game.dir
 	G.state.brass = 100000
-	var kinds: Array = Arms.KINDS if arg == "" else (Array(arg.split(",")) if arg != "book" else [])
+	var kinds: Array = Arms.KINDS if arg == "" else (Array(arg.split(",")) if not arg in ["book", "mends"] else [])
 	Engine.time_scale = 3.0
 	for k in kinds:
 		for mw in ["", G.MASTER[k][0].id, G.MASTER[k][1].id]:
@@ -39,6 +39,8 @@ func run(m, arg: String) -> void:
 		_pads()
 		_mercy()
 		await _book()
+	if arg == "" or arg == "mends":
+		await _mends()
 	Engine.time_scale = 1.0
 	print("ARMS ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
 
@@ -129,6 +131,7 @@ func _kelp(_tw: Tower, mw: String) -> void:
 func _kettle(_tw: Tower, mw: String) -> void:
 	var a := foe("bellcrab", 1.0)
 	var f := foe("moth")
+	f.speed = 0.3      # at its own speed it may be out of reach again before the second puff
 	ok("scalds what is near", await until(func(): return lost(a) > 0.0 and lost(f) > 0.0), "%d %d" % [lost(a), lost(f)])
 	ok("softens armour", a.scalded > 0.0 and is_equal_approx(a.scald_k, 0.0 if mw == "boil" else 0.5), str(a.scald_k))
 
@@ -356,6 +359,113 @@ func _mercy() -> void:
 	ok("a lost night comes back weaker", is_equal_approx(G.night_tough(17), full * (1.0 - G.MERCY * G.MERCY_MOST)), str(G.night_tough(17)))
 	ok("only that night", is_equal_approx(G.night_tough(18), next), str(G.night_tough(18)))
 	DirAccess.remove_absolute(G.SAVE_DIR + "dawn_017.json")
+	G.state = keep
+
+# things that have been wrong once
+func _mends() -> void:
+	print("things that have been wrong once")
+	var keep := G.state.duplicate(true)
+	# buying and selling again never pays, whatever makes it cheaper
+	G.state.relics = ["goldpear"]
+	G.state.woken = ["goldpear"]
+	Folk.book()["finch"] = {"done": 3}
+	dir.phase = "day"
+	for k in G.TOWERS:
+		var n: int = G.TOWERS[k].cost.size()
+		var tw := put(k, n - 1)
+		var paid := int(G.TOWERS[k].cost[0])
+		for l in range(1, n):
+			paid += G.raise_cost(k, l)
+		if game._refund(tw) > paid:
+			ok("%s sells for less than it cost" % k, false, "%d for %d" % [game._refund(tw), paid])
+		dir.remove_tower(game.world.pads[PAD])
+	ok("selling never pays", Folk.price_k() < 1.0, "prices at %.2f" % (Folk.price_k() * 0.88))
+	G.state = keep
+	# a wreath on the door is still there when the lighthouse has been raised
+	G.state.lighthouse = 2
+	G.state.light_max = 30
+	G.state.light = 42
+	game._raise_lighthouse(3)
+	ok("the wreath stays on the door", int(G.state.light) == 52 and int(G.state.light_max) == 40, "%d of %d" % [G.state.light, G.state.light_max])
+	# a Ramhead that hits nothing walks on, and not as if it were still running
+	await _fresh()
+	var r := foe("ramhead", 12.0)
+	r.ram_run = 0.5
+	r.pup.hold_pose = "charge"
+	await secs(1.0)
+	ok("a charge comes to an end", r.ram_run <= 0.0 and r.pup.hold_pose == "" and r.ram_cd > 0.0, "%.1f %s" % [r.ram_run, r.pup.hold_pose])
+	# a Stormwing netted in its dive goes on from where it is
+	put("harpoon")
+	var w := foe("stormwing")
+	w.dive_cd = 0.0
+	ok("it dives", await until(func(): return w.diving > 0.0 and w.diving < Enemy.DIVE * 1.5, 12.0))
+	var at := w.position
+	w.net(0.6, false)
+	await until(func(): return w.held <= 0.0, 4.0)
+	await secs(0.1)
+	ok("and does not jump when it is netted", Tower.flat_dist(w.position, at) < 1.2 and w.pup.hold_pose != "dive", "%.1f m" % Tower.flat_dist(w.position, at))
+	# steam from an ordinary kettle after a Boil
+	var c := foe("bellcrab", 14.0)
+	c.scald(0.2, 0.0)
+	await secs(0.5)
+	c.scald(2.0, 0.5)
+	ok("a scald is forgotten", is_equal_approx(c.scald_k, 0.5), str(c.scald_k))
+	# shut under wax, a Fixing Post does no oiling and a Singing Stone does not sing
+	await _fresh()
+	var near: Array = []
+	var close := INF
+	for p in game.world.pads:
+		for q in game.world.pads:
+			if p != q and Tower.flat_dist(p.pos, q.pos) < close:
+				close = Tower.flat_dist(p.pos, q.pos)
+				near = [p, q]
+	var h := put("harpoon", 0, "", int(near[1].index))
+	for k in ["fixer", "sing"]:
+		var s := put(k, 2, "", int(near[0].index))
+		var on := maxf(h.oiled, h.sung)
+		s.seal(20.0)
+		dir._sings()
+		ok("%s: not from under a seal" % k, on > 0.0 and maxf(h.oiled, h.sung) == 0.0, "%.2f then %.2f" % [on, maxf(h.oiled, h.sung)])
+		dir.remove_tower(near[0])
+		await secs(0.1)
+	# a net makes a diver let go
+	var v := foe("raiddiver", 1.0)
+	v.prey = h
+	v.hold_t = 9.0
+	h.grabbed = v
+	v.net(2.0, false)
+	ok("a netted diver lets go", h.grabbed == null)
+	# coming back from the save points is not a second lost night
+	dir.phase = "lost"
+	G.state.stats.lost = 0
+	game.open_saves(true)
+	await secs(0.3)
+	for b in game.hud.root.get_parent().find_children("*", "Button", true, false):
+		if b.text == "Back":
+			b.pressed.emit()
+			break
+	await secs(0.3)
+	ok("one lost night is one lost night", int(G.state.stats.lost) == 0 and game.hud.has_dialog(), str(G.state.stats.lost))
+	game.hud.close_dialogs()
+	# the present that comes after a fourth night of the Long Watch is in that morning's save point, on day 141 as well
+	await _fresh()
+	G.state.day = 140
+	dir.phase = "won"
+	game._on_night_won()
+	await until(func():
+		for b in game.hud.root.get_parent().find_children("*", "Button", true, false):
+			if b.is_visible_in_tree() and b.text in ["A new day", "Take this one"]:
+				b.pressed.emit()
+				break
+		return not G.state.gifts.is_empty() and game.dir.phase == "day" and not game.busy, 60.0)
+	var there: Array = G.list_saves().filter(func(q): return int(q.day) == 141)
+	var was: Dictionary = G.state.gifts.duplicate()
+	G.state.day = 141
+	var pick := game._this_morning()
+	for q in there:
+		ok("the present is in %s" % q.file, G.load_save(q.file) and G.state.gifts.size() == 1 and G.state.gifts.has(was.keys()[0]), str(G.state.gifts))
+	ok("the later one is the one that counts", pick == "dawn_141.json", pick)
+	game.hud.close_dialogs()
 	G.state = keep
 
 # where each of them is no use, for the panel at a pad to say so

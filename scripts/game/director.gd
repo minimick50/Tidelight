@@ -648,7 +648,7 @@ func _on_leaked(e: Enemy) -> void:
 func found(e: Enemy) -> float:
 	var best := 0.0
 	for tw in towers.values():
-		if tw.kind == "crane" and tw.disabled <= 0.0 and tw.burning <= 0.0 and tw.sealed <= 0.0 and Tower.flat_dist(tw.position, e.global_position) <= tw.range_now():
+		if tw.kind == "crane" and tw.can_work() and Tower.flat_dist(tw.position, e.global_position) <= tw.range_now():
 			best = maxf(best, float(G.TOWERS.crane.find[tw.level]) * (1.0 + G.TUNE * tw.tune))
 			if tw.master == "eyes" and (finds + 1) % 20 == 0:
 				G.add("glass", 1)
@@ -989,7 +989,7 @@ func speed_k(e: Enemy) -> float:
 	if has_mod("snow") and not e.fly and not e.kind in Enemy.BOSSES:
 		k *= 0.92
 	for tw in hushers:
-		if is_instance_valid(tw) and tw.disabled <= 0.0 and not e.fly and Tower.flat_dist(tw.position, e.position) < tw.range_now() * HUSHED:
+		if is_instance_valid(tw) and tw.can_work() and not e.fly and Tower.flat_dist(tw.position, e.position) < tw.range_now() * HUSHED:
 			k *= 0.75
 			break
 	if e.fly and G.has_relic("windrose"):
@@ -1331,13 +1331,13 @@ func _sings() -> void:
 		tw.oiled = 0.0
 		clocks = clocks or tw.kind == "clock"
 	for s in towers.values():
-		if s.kind == "fixer" and s.disabled <= 0.0 and s.grabbed == null and s.burning <= 0.0:
+		if s.kind == "fixer" and s.can_work():
 			var oil: float = float(G.TOWERS.fixer.oil[s.level]) * (2.0 if s.master == "oil" else 1.0) + G.TUNE * 0.4 * s.tune
 			for tw in towers.values():
 				if tw != s and Tower.flat_dist(tw.position, s.position) <= s.range_now():
 					tw.oiled = maxf(tw.oiled, oil)
 	for s in towers.values():
-		if s.kind != "sing" or s.disabled > 0.0 or s.grabbed != null or s.burning > 0.0:
+		if s.kind != "sing" or not s.can_work():
 			continue
 		if s.master == "hush":
 			hushers.append(s)

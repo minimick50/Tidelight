@@ -132,6 +132,8 @@ func netted(secs: float) -> bool:
 			e.still_for = minf(2.4, 0.6 + secs)
 			d.fx.text(e.hit_point() + Vector3(0, 1.4, 0), "it will not step over a net", Color(0.86, 0.94, 0.72), 22)
 		return true
+	if e.kind == "raiddiver":
+		e.let_go()
 	return false
 
 func say(s: String, c := Color(0.8, 0.8, 0.9), size := 18) -> void:
@@ -220,7 +222,6 @@ func act(delta: float) -> bool:
 				cd = 4.6
 				_lace()
 		"brollybat":
-			flip_t = maxf(0.0, flip_t)
 			if cd <= 0.0:
 				open = not open
 				cd = 3.4 if open else 2.0

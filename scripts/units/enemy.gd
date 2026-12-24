@@ -379,7 +379,7 @@ func net(secs: float, tar: bool, with := "net_drape") -> void:
 		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7, "ramhead": 1.05, "glassback": 0.95, "suit": 0.5, "tern": 1.6, "kelpwife": 0.55, "sealserpent": 1.9, "pipecroc": 1.2, "bellowfish": 1.5, "lacemoth": 1.9, "brollybat": 1.5, "whistlebird": 2.4, "kingfisher": 1.7, "treelobster": 1.0, "drillmole": 1.0, "waxseal": 1.0, "cook": 0.5, "raiddiver": 0.5, "wickrat": 0.6, "jestercrab": 1.4}.get(kind, 0.85)
 		drape.scale = Vector3(w, m * 1.06, w) if with == "net_drape" else Vector3(w * 2.3, m * 2.6, w * 1.9)
 	held = maxf(held, secs * (0.5 if title != "" or kind in ["wreckback", "saltback", "ragwing"] else 1.0))
-	diving = 0.0
+	_dive_off()
 	tarred = tar
 	shown = maxf(shown, held)
 
@@ -390,12 +390,9 @@ func stagger(secs: float) -> void:
 		return
 	if ram_wind > 0.0 or ram_run > 0.0:
 		# caught off balance: down it goes, and everything hurts it more until it is up again
-		ram_wind = 0.0
-		ram_run = 0.0
-		ram_cd = 6.0
+		_ram_off(6.0)
 		tripped = 3.0
 		secs = maxf(secs, 2.4)
-		pup.hold_pose = ""
 		dir.stats.tripped = int(dir.stats.get("tripped", 0)) + 1
 		dir.fx.text(hit_point() + Vector3(0, 1.0, 0), "tripped", Color(1.0, 0.92, 0.65), 24)
 	if tripped <= 0.0:
@@ -449,8 +446,8 @@ func is_wet() -> bool:
 func scald(secs: float, k: float) -> void:
 	if scalded <= 0.0 and armor > 0.05:
 		dir.fx.text(hit_point() + Vector3(0, 0.7, 0), "softened", Color(0.92, 0.97, 1.0), 18)
-	scalded = maxf(scalded, secs)
 	scald_k = minf(scald_k, k) if scalded > 0.0 else k
+	scalded = maxf(scalded, secs)
 
 func lift_up(secs: float, dmg: float) -> void:
 	hoist = secs
@@ -469,8 +466,7 @@ func scare(secs: float, deep: bool) -> void:
 		rattled = 6.0
 	if not can_be_scared():
 		return
-	ram_wind = 0.0
-	ram_run = 0.0
+	_ram_off(3.0)
 	scared = secs * dir.patience * (0.5 if heavy or tall or title != "" else 1.0)
 	scare_rest = scared + 7.0
 	throw_cd = maxf(throw_cd, scared + 1.0)
@@ -492,9 +488,8 @@ func cool(bit: float, secs: float, burst: float) -> void:
 	iced = secs * (0.5 if title != "" or kind in ["wreckback", "ragwing", "treelobster", "cloudram", "sealserpent"] else 1.0)
 	thaw = iced + 3.0
 	ice_burst = burst
-	diving = 0.0
-	ram_wind = 0.0
-	ram_run = 0.0
+	_dive_off()
+	_ram_off(3.0)
 	scared = 0.0
 	stun = 0.0
 	hide_t = 0.0
@@ -547,8 +542,7 @@ func go_back(secs: float) -> void:
 	rewind = by
 	rewind_v = by / 0.55
 	rewind_rest = 11.0
-	ram_run = 0.0
-	ram_wind = 0.0
+	_ram_off(3.0)
 	dir.fx.puff(hit_point(), Color(1.0, 0.94, 0.74, 0.55), 6, 0.6)
 
 func _runs_back(delta: float) -> void:
@@ -584,7 +578,8 @@ func _flees(sp: float, delta: float) -> void:
 func _glide() -> void:
 	var p := fly_from.lerp(fly_to, fly_t)
 	var v := fly_to - fly_from
-	position = p + Vector3(-v.z, 0, v.x).normalized() * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t)
+	# (it weaves, but it starts from where it is and ends where it means to)
+	position = p + Vector3(-v.z, 0, v.x).normalized() * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t) * minf(1.0, fly_t * 5.0)
 
 func lane_len() -> float:
 	return float(world.lanes[lane].len)
@@ -978,6 +973,8 @@ func _physics_process(delta: float) -> void:
 		if ram_run > 0.0:
 			sp *= 3.4
 			ram_run -= sp * delta
+			if ram_run <= 0.0:
+				_ram_off(6.0)
 	elif kind == "kelpwife":
 		_mend(delta)
 	elif kind == "firstkeeper" and _keeper_acts(delta):
@@ -992,11 +989,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if fly:
 		fly_t += sp * delta / fly_len
-		var p := fly_from.lerp(fly_to, fly_t)
-		var d := (fly_to - fly_from)
-		var side := Vector3(-d.z, 0, d.x).normalized()
-		p += side * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t)
-		position = p
+		_glide()
 		lift = minf(1.0, lift + delta * 0.8)
 		pup.alt = (FLY_ALT if not low else 0.9) * minf(1.0, (1.0 - fly_t) * 4.0) * lift + 0.6 + sin(t * 2.4) * 0.25
 		if fly_t >= 1.0:
@@ -1018,8 +1011,7 @@ func _physics_process(delta: float) -> void:
 			fight -= delta
 			sp = 0.0
 			if ram_run > 0.0:
-				ram_run = 0.0
-				ram_cd = 5.0
+				_ram_off(5.0)
 		dist += sp * delta
 		if dist >= lane_len():
 			_reach()
@@ -1126,6 +1118,18 @@ func _stoop(delta: float) -> bool:
 	Audio.sfx("screech", 0.7)
 	return true
 
+# brought down half way through a dive: it goes on from where it is now
+func _dive_off() -> void:
+	if diving <= 0.0:
+		return
+	diving = 0.0
+	prey = null
+	pup.hold_pose = ""
+	dive_cd = 4.0
+	var alt := pup.alt
+	start_flying(position, fly_to)
+	pup.alt = alt
+
 # a big flyer that follows a road from above, with its shadow running along under it
 func _soar(sp: float, delta: float) -> void:
 	dist += sp * delta
@@ -1229,6 +1233,16 @@ func _hollow(delta: float) -> void:
 		dir.hollow_comes_down.emit(self)
 
 # ---------- chapter 4: rams, menders and the First Keeper ----------
+# the charge is over, or broken off before it began
+func _ram_off(rest: float) -> void:
+	if ram_run <= 0.0 and ram_wind <= 0.0 and pup.hold_pose != "charge":
+		return
+	ram_run = 0.0
+	ram_wind = 0.0
+	ram_cd = rest
+	prey = null
+	pup.hold_pose = ""
+
 # a Ramhead picks a defence close to its way, rears up, and runs at it. True while it rears
 func _ram(delta: float) -> bool:
 	if ram_run > 0.0:
@@ -1243,12 +1257,8 @@ func _ram(delta: float) -> bool:
 			dir.fx.ring(hit.position, 2.6, Color(1.0, 0.9, 0.7, 0.9), 0.4)
 			dir.cam.shake = maxf(dir.cam.shake, 0.5)
 			Audio.sfx("slam", 0.8)
-			ram_run = 0.0
+			_ram_off(6.0)
 			stun = 0.7
-		if ram_run <= 0.0:
-			ram_cd = 6.0
-			pup.hold_pose = ""
-			prey = null
 		return false
 	if ram_wind > 0.0:
 		ram_wind -= delta

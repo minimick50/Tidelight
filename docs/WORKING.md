@@ -27,7 +27,18 @@ What slim.py does, so that nothing it relies on is broken by accident:
 - Islands are cut into 12 m squares. Every piece has simpler versions for far away; `lod` in Gfx.LEVELS is how many pixels they may be off by.
 
 Run `res://scripts/test/levelcheck.tscn` before building an island whose layout has changed; it must end ALL REACHABLE. Beaches and ramps between about 0.3 and 0.6 m
-high lie exactly at high water and turn into a sheet of white foam: keep them under 0.2 or over 0.62.
+high lie exactly at high water: keep them under 0.2 or over 0.62. (The sea shader now fades its foam where the map says land but water lies over it,
+and the swell never rises above the tide line, so a mistake shows as wet sand and not as a white sheet.)
+
+### The maps: what must agree with what
+- The dock steps are FLIGHTS in blender/world.py (`step_top()` gives the height). The East Sea lane in map.gd and the people's own way in
+  game.gd `_build_road_graph` are written to fit them: change all three together, run dumpworld, and watch somebody walk it
+  (shooter: `home=12;cam=8.5,2,15;stroll=girl,12.0,1.12,1.4;wait=1;snap=x`).
+- `strip(..., up=True)` for anything seen from above. A road bed that faces down is invisible and the sea shows through the paving.
+- Roads that end in the open have a `road_tail()` of broken slabs, and `tail_ground()` under it. The northern falls follow FALL_E, FALL_F and STREAM.
+- On the exploration islands the leaves of trees are left out of the shore map (`_all_mesh(names, leaves=False)`), or there is a white disc under every tree.
+  Nothing in levels.gd that blocks the way may stand on a path: levelcheck finds what cannot be reached, only a picture shows what is merely in the way.
+- Clouds: `World._hang()` keeps them off Lantern Rock. A cloud over a pad is a pad nobody can click, so look at days 12, 41 and 42 after changing them.
 
 ## Pictures and other files
 `tools/art.gd` puts new pictures into the form the game keeps: PNG becomes WebP with the same pixels, JPG stays as it is, the painted surfaces
@@ -52,12 +63,13 @@ high lie exactly at high water and turn into a sheet of white foam: keep them un
 - `--test-sim2=<first day>[,<nights>[,<brass>[,<glass>[,<level>]]]]` chapters 2 to 6 played by a simple player from any day on; run four side by side
 - `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-sound=<steps>` how loud everything together gets; nothing may be cut off "as it leaves the game" (scripts/audio.gd has the channels and the limiter)
+- `--test-arms[=<kinds>|book|mends]` the later defences one by one, the Journal's pages about them, and `mends`: a check for each bug that has been put right once. Add to it
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
 
 - `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does
 
-Frame cost to stay near, at 1600x900 on Balanced: day 1 0.63M triangles and 650 draws, night 18 0.78M and 650, night 40 with the whole fleet 0.92M and 750.
+Frame cost to stay near, at 1600x900 on Balanced: day 1 0.66M triangles and 670 draws, night 18 0.76M and 660, night 40 with the whole fleet 0.92M and 750.
 On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 247 MB; the game on disk: 281 MB, a quarter of it Godot itself.
 
 ## Releasing

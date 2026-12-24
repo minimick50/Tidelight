@@ -547,9 +547,8 @@ func toast(text: String) -> void:
 	tw.tween_interval(3.6)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
-	while toasts.get_child_count() > 5:
-		toasts.get_child(0).queue_free()
-		break
+	for i in toasts.get_child_count() - 5:
+		toasts.get_child(i).queue_free()
 
 func set_hint(t: String) -> void:
 	hint.text = t

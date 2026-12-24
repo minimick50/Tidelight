@@ -145,9 +145,6 @@ func _continue() -> void:
 	if f != "" and G.load_save(f):
 		start_game(false)
 
-func _start_loaded() -> void:
-	start_game(false)
-
 func _new_game(confirm: bool) -> void:
 	if confirm:
 		var v := _title_dialog("New Game", 520)
@@ -185,7 +182,7 @@ func _title_saves() -> void:
 		h.add_child(l)
 		h.add_child(UI.ink(s.at.replace("T", "  "), 15))
 		var f: String = s.file
-		h.add_child(UI.button("Load", func(): v.get_meta("holder").queue_free(); if G.load_save(f): _start_loaded()))
+		h.add_child(UI.button("Load", func(): v.get_meta("holder").queue_free(); if G.load_save(f): start_game(false)))
 		v.add_child(h)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -226,7 +223,11 @@ func _title_dialog(t: String, w: int) -> VBoxContainer:
 	return v
 
 # ---------- game ----------
+var starting := false
 func start_game(_fresh: bool) -> void:
+	if starting:
+		return      # a second click on the same button
+	starting = true
 	Audio.ambient_off()
 	await _fade(1.0, 0.4)
 	for c in ui_layer.get_children():
@@ -244,6 +245,7 @@ func start_game(_fresh: bool) -> void:
 	game.play_cutscene.connect(_cutscene)
 	add_child(game)
 	await get_tree().process_frame
+	starting = false
 	_fade(0.0, 0.8)
 
 func _cutscene(id: String, cb: Callable) -> void:

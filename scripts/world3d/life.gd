@@ -214,7 +214,6 @@ class Ripple:
 	var size := 1.0
 	var strength := 1.0
 	var num := 0.0
-	var on_water := true
 
 
 var kind := "home"

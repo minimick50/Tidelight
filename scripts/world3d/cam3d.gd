@@ -75,12 +75,3 @@ func _process(delta: float) -> void:
 	dist = lerpf(dist, dist_target, 1.0 - exp(-delta * 8.0))
 	shake = maxf(0.0, shake - delta * 2.0)
 	_place()
-
-# where the mouse points on a horizontal plane at height y
-func ground_at(screen: Vector2, y := 0.0) -> Vector3:
-	var o := project_ray_origin(screen)
-	var d := project_ray_normal(screen)
-	if absf(d.y) < 0.0001:
-		return o
-	var k := (y - o.y) / d.y
-	return o + d * k

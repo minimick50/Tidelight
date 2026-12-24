@@ -1045,6 +1045,10 @@ func _through(it: Dictionary) -> void:
 	in_room = bool(it.get("into", false))
 	seal_post = null
 	seal_job = {}
+	if in_room and stranded:
+		# nobody has to be towed out of a room: it is looked at again when she comes out
+		stranded = false
+		ui.set_stranded(false)
 	for rn in room_nodes:
 		rn.visible = in_room
 	var env: Environment = sky.env
@@ -1820,7 +1824,7 @@ func _physics_process(delta: float) -> void:
 		oil = minf(100.0, oil + 11.0 * delta)
 	lamp_light.light_energy = lerpf(lamp_light.light_energy, 3.2 if raising else 0.6, 1.0 - exp(-10.0 * delta))
 	lamp_light.omni_range = (6.5 if not Places.kit("moon") else 9.5) if raising else 4.0
-	if def.has("gusts"):
+	if def.has("gusts") and not in_room:
 		_wind(delta)
 	if drift:
 		drift.position = cam.target + Vector3(-1.0, 3.4 if float(Looks.DRIFT[id].up) > 0.0 else 6.0, 1.0)
@@ -1934,7 +1938,7 @@ func _check_stranded() -> void:
 			ui.say("The tide has cut her off! The seal can tow her back to the beach.", 4.0)
 
 func swim_back() -> void:
-	if paused():
+	if paused() or in_room:
 		return
 	busy = true
 	_cancel_action()

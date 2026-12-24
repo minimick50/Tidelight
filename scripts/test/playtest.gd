@@ -138,6 +138,10 @@ func build(d: int) -> void:
 			if g.selected != i:
 				problem("clicking pad %d chose %d" % [i, g.selected])
 				continue
+			if up != (pad.tower != null):
+				# the Keeper has just finished it
+				await press("Close")
+				continue
 			if not up and not g.pending.has(i):
 				await _pick(wish(i, d))
 			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Tune" if tuning else ("Choose" if gild else ("Upgrade" if up else "Build"))))

@@ -585,16 +585,39 @@ func _clouds() -> void:
 		var c: Vector2 = info.c
 		var r: Vector2 = info.r
 		var n := 0 if info.get("no_cloud", false) else int(r.x * r.y / 5.0)
+		var spots: Array = []
 		for k in n:
-			var a := rng.randf() * TAU
-			var d := sqrt(rng.randf())
-			var p := Vector3(c.x + cos(a) * r.x * d, rng.randf_range(3.0, 7.5), c.y + sin(a) * r.y * d)
-			clouds[z].append(_cloud(p, rng.randf_range(11.0, 18.0), cm, rng))
+			# of eight places the one furthest from the clouds that hang there already, so there are no holes to look through
+			var best := Vector2.ZERO
+			var far := -1.0
+			for i in 8:
+				var a := rng.randf() * TAU
+				var q := c + Vector2(cos(a) * r.x, sin(a) * r.y) * sqrt(rng.randf())
+				var gap := 1e9
+				for o in spots:
+					gap = minf(gap, q.distance_to(o))
+				if gap > far:
+					far = gap
+					best = q
+			spots.append(best)
+			_hang(z, Vector3(best.x, rng.randf_range(3.0, 7.5), best.y), rng.randf_range(11.0, 18.0), cm, rng)
+		# and along the West Causeway, or bits of it would show long before it is open. (The roads of zones 9 and 10 are not drawn until then)
+		for rd in MapData.ROADS:
+			if z == 3 and rd.lane == "west":
+				for q in Geo.spline(MapData.LANES[rd.lane].pts.slice(rd.from, rd.to + 1), 3.4):
+					_hang(z, Vector3(q.x, 2.4, q.z + 1.4), rng.randf_range(9.0, 12.0), cm, rng)
 	# a permanent ring of cloud around the edge of the world
 	for k in 120:
 		var a := TAU * k / 120.0 + rng.randf() * 0.05
 		var p := Vector3(cos(a) * rng.randf_range(52, 66) - 3.0, rng.randf_range(3.0, 9.0), sin(a) * rng.randf_range(43, 55) + 7.0)
 		edge_clouds.append(_cloud(p, rng.randf_range(16.0, 26.0), cm, rng))
+
+# a cloud over ground that is still to be found. None of them hangs over Lantern Rock itself, and close to it they are small
+func _hang(z: int, p: Vector3, size: float, sh: Shader, rng: RandomNumberGenerator) -> void:
+	var near := ((Vector2(p.x, p.z) - Vector2(-0.5, -1.0)) / Vector2(12.5, 9.0)).length()
+	if z != 0 and near < 1.0:
+		return
+	clouds[z].append(_cloud(p, minf(size, lerpf(6.0, 18.0, clampf((near - 1.0) / 0.9, 0.0, 1.0))) if z != 0 else size, sh, rng))
 
 func _cloud(p: Vector3, size: float, sh: Shader, rng: RandomNumberGenerator) -> MeshInstance3D:
 	var q := QuadMesh.new()

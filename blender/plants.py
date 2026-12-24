@@ -1168,46 +1168,6 @@ def cloud(P, c, r, ramp_, mid, size, tufts, fringe, tone=(0.40, 0.90), leaf=(0.2
 		P.leaf(p + o * 0.02, d, leaf[0] * P.rnd(0.82, 1.25), leaf[1] * P.rnd(0.9, 1.1), ramp_, (t - 0.06, t + 0.14 + P.rnd(-0.08, 0.08)), nn, up=UP, droop=0.22, sway=sway, side=0.08, own=0.3, widest=0.5)
 
 
-def tree(name, seed, trunk, trunk_r, limbs, clouds, ramp_, roots, budget, size, leaf, sides=8, ridge=0.12, lit=0.42, tone=(0.36, 0.90), wind=(0, 0, 0), twist=2.2, bark=(0.26, 0.42), arch=0.9):
-	"""trunk = points; limbs = (trunk point it leaves from, where it goes, radius at its start, how it bends); clouds = (x, y, z, rx, ry, rz);
-	roots = (direction, length, radius); budget = triangles for the whole crown, shared out by the size of the clouds"""
-	P = Plant(name, seed)
-	P.shade, P.reach = 0.62, 0.42
-	pts = [Vector(p) for p in trunk]
-	mid = Vector((sum(q[0] for q in clouds) / len(clouds), sum(q[1] for q in clouds) / len(clouds), min(q[2] for q in clouds) - 0.4))
-	P.tube(pts, trunk_r, n=sides, tone=bark, ridge=ridge, cap=False, lit=lit, twist=twist, furrow=0.13)
-	for ang, ln, r in roots:
-		# a root starts high in the trunk, swells out of its foot and dives into the ground
-		o = Vector((math.cos(ang), math.sin(ang), 0))
-		side = Vector((-o.y, o.x, 0)) * P.rnd(-0.20, 0.20) * ln
-		z = r * 4.2 * arch
-		f = Vector((pts[1].x, pts[1].y, 0))
-		foot = trunk_r[1]
-		P.tube([f + o * foot * 0.35 + UP * z, f + o * foot * 0.80 + UP * z * 0.48, f + o * (foot + ln * 0.28) + side * 0.3 + UP * r * 0.75, f + o * (foot + ln * 0.62) + side + UP * r * 0.30, f + o * (foot + ln) + side * 0.7 - UP * r * 0.7],
-			[r * 0.80, r * 1.10, r * 0.92, r * 0.66, r * 0.22], n=6, tone=(bark[0] + 0.05, bark[1] - 0.04), cap=False, lit=lit, ridge=ridge * 0.6, twist=0.7)
-	ends = []
-	for f, e, r, bend in limbs:
-		path = curve(pts[f], e, bend, 5)
-		P.tube(path, [r, r * 0.80, r * 0.62, r * 0.45, r * 0.24], n=6 if r > 0.09 else 5, tone=(bark[1], bark[1] - 0.08), cap=False, lit=lit, ridge=ridge * 0.6 if r > 0.09 else 0.0, twist=1.0)
-		ends += path[2:]
-	for x, y, z, rx, ry, rz in clouds:
-		c = Vector((x, y, z - rz * 0.12))
-		q = min(ends, key=lambda q: (q - c).length + max(0.0, q.z - c.z) * 2)
-		if (q - c).length > 0.15:
-			w = 0.036 * max(rx, 0.7)
-			P.tube(curve(q, c, (P.rnd(-0.06, 0.06), P.rnd(-0.06, 0.06), -0.08), 3), [w, w * 0.8, w * 0.5], n=4, tone=(bark[1] - 0.04, bark[1] - 0.12), cap=False, lit=lit)
-	area = lambda q: q[3] * q[4] * (0.7 + q[5] / q[3])
-	total = sum(area(q) for q in clouds)
-	left = budget - 40 * len(clouds)
-	top = max(q[2] for q in clouds)
-	bottom = min(q[2] for q in clouds)
-	for q in clouds:
-		share = left * area(q) / total
-		tufts = max(6, round(share * 0.80 / 6))
-		cloud(P, q[:3], q[3:6], ramp_, mid, size * (0.86 if q[3] < 0.6 else 1.0), tufts, max(5, round(share * 0.20 / 2)), tone=tone, leaf=leaf, wind=wind, lift=0.10 * (q[2] - bottom) / (top - bottom) - 0.05)
-	return P.finish()
-
-
 # ---------------------------------------------------------------- under water
 
 def coral(name, seed, arms, ramp_, h, r0, fingers=(2, 3), foot=0.0, spread=0.62):
@@ -1431,28 +1391,7 @@ BUSH_C = [(0.0, 0.0, 0.28, 0.25), (0.23, 0.12, 0.18, 0.21), (-0.21, 0.10, 0.20, 
 SHRUB_A = [(-0.36, -0.12, 0.78, 0.25, 1), (0.02, 0.06, 1.04, 0.27, 0), (0.38, -0.04, 0.84, 0.25, 2), (0.10, -0.36, 0.68, 0.22, 0), (-0.20, 0.32, 0.86, 0.23, 1), (0.28, 0.32, 0.76, 0.22, 2), (0.03, -0.02, 0.60, 0.14, 0)]
 SHRUB_B = [(-0.64, -0.12, 1.12, 0.32, 1), (-0.30, 0.18, 1.48, 0.33, 1), (0.12, -0.08, 1.64, 0.34, 2), (0.54, 0.14, 1.42, 0.33, 2), (0.74, -0.28, 1.08, 0.30, 3), (-0.22, -0.48, 1.06, 0.29, 1), (0.22, 0.52, 1.22, 0.30, 2), (0.30, -0.58, 0.98, 0.26, 3), (0.06, 0.02, 0.96, 0.17, 0)]
 
-TREE_A = {
-	"trunk": [(0, 0, -0.15), (0.0, 0.0, 0.16), (-0.07, 0.02, 0.62), (0.06, -0.02, 1.10), (0.32, 0.02, 1.55), (0.50, 0.02, 2.00)],
-	"trunk_r": [0.34, 0.225, 0.170, 0.155, 0.140, 0.115],
-	"limbs": [(3, (-0.55, -0.15, 2.05), 0.090, (-0.06, 0, -0.10)), (4, (1.35, -0.25, 2.28), 0.095, (0.05, 0, -0.14)), (5, (1.20, 0.40, 2.82), 0.080, (0.08, 0, -0.08)), (5, (0.25, 0.10, 2.95), 0.080, (-0.08, 0, 0.0)),
-		(4, (0.36, -0.78, 2.12), 0.070, (0.0, -0.08, -0.08)), (3, (-0.15, 0.72, 2.20), 0.070, (0, 0.08, -0.08))],
-	"clouds": [(0.45, 0.10, 3.20, 0.82, 0.62, 0.30), (1.25, 0.30, 2.98, 0.82, 0.60, 0.28), (-0.20, -0.02, 2.88, 0.64, 0.54, 0.27), (1.78, -0.18, 2.50, 0.66, 0.50, 0.24), (0.74, -0.50, 2.66, 0.72, 0.48, 0.25),
-		(-0.66, -0.16, 2.28, 0.58, 0.46, 0.23), (0.38, -0.92, 2.18, 0.58, 0.42, 0.22), (-0.10, 0.78, 2.48, 0.64, 0.48, 0.24), (1.05, 0.95, 2.56, 0.64, 0.46, 0.24)],
-	"roots": [(0.5, 0.42, 0.085), (2.2, 0.38, 0.080), (3.7, 0.44, 0.085), (5.2, 0.40, 0.080)],
-}
 
-TREE_GOLD = {
-	"trunk": [(0.0, 0.0, -0.25), (-0.02, 0.0, 0.30), (-0.12, 0.02, 0.88), (0.10, 0.0, 1.45), (0.46, 0.03, 1.98), (0.58, 0.05, 2.52), (0.44, 0.05, 3.10)],
-	"trunk_r": [0.92, 0.66, 0.52, 0.48, 0.45, 0.41, 0.32],
-	"limbs": [(3, (-1.80, -0.40, 3.40), 0.24, (-0.12, 0, -0.42)), (6, (-1.75, 0.05, 4.40), 0.19, (-0.25, 0, -0.10)), (6, (0.05, -0.15, 5.40), 0.20, (-0.20, 0, 0.0)), (5, (3.10, -0.10, 3.95), 0.25, (0.20, 0, -0.34)),
-		(6, (1.80, 0.0, 4.75), 0.19, (0.25, 0, -0.10)), (5, (1.55, -0.45, 4.05), 0.13, (0.10, -0.05, -0.12)), (6, (0.80, 1.25, 4.10), 0.17, (0.10, 0.10, -0.10)), (4, (2.20, 1.10, 3.70), 0.16, (0.0, 0.15, -0.25)),
-		(5, (-1.15, 1.10, 3.75), 0.16, (-0.10, 0.15, -0.20))],
-	"clouds": [(-0.05, -0.22, 5.90, 1.05, 0.80, 0.40), (0.98, -0.18, 5.62, 1.10, 0.82, 0.40), (-1.18, 0.08, 5.28, 0.78, 0.60, 0.32), (0.02, -0.55, 4.72, 1.30, 0.85, 0.40), (2.05, -0.10, 5.06, 1.15, 0.85, 0.38),
-		(-2.10, -0.10, 4.58, 1.10, 0.75, 0.34), (-3.05, -0.12, 4.28, 0.62, 0.42, 0.20), (3.10, 0.10, 4.66, 1.05, 0.76, 0.34), (-1.88, -0.52, 3.66, 1.15, 0.74, 0.34), (-2.90, -0.58, 3.34, 0.62, 0.40, 0.20),
-		(3.55, -0.24, 4.08, 1.08, 0.74, 0.32), (4.45, -0.26, 3.78, 0.58, 0.38, 0.18), (1.52, -0.55, 4.26, 0.74, 0.52, 0.26), (3.25, -0.70, 3.38, 0.56, 0.40, 0.20), (-0.88, -0.78, 3.98, 0.62, 0.46, 0.22),
-		(-1.30, 1.15, 3.95, 1.05, 0.78, 0.36), (0.85, 1.35, 4.35, 1.25, 0.88, 0.40), (2.40, 1.15, 3.95, 1.15, 0.78, 0.36), (0.45, 0.50, 5.15, 1.25, 0.85, 0.40)],
-	"roots": [(0.25, 1.35, 0.23), (1.15, 0.95, 0.18), (2.20, 1.00, 0.19), (3.05, 1.45, 0.23), (3.85, 1.10, 0.20), (4.60, 1.20, 0.22), (5.40, 1.15, 0.20)],
-}
 
 PLANTS = {
 	"grass_a": lambda: grass("pl_grass_a", 1, 20, 0, 0.29, 0.5, "olive", width=0.070, lean=(4, 50), droop=(0.06, 0.30), tone=(0.10, 1.00), stiff=0.55),
@@ -1471,7 +1410,6 @@ PLANTS = {
 	"flower_b": lambda: flower("pl_flower_b", 23, "blue", 10, 0.056, 5, leaf_ramp="deep", second="white", fat=0.70),
 	"flower_p": lambda: flower("pl_flower_p", 24, "pink", 9, 0.060, 6),
 	"moss_a": lambda: moss("pl_moss_a", 31, 0.70, 0.12, 190, 9),
-	"moss_b": lambda: moss("pl_moss_b", 32, 1.10, 0.16, 182, 10, size=0.096),
 	"moss_c": lambda: moss("pl_moss_c", 33, 0.45, 0.10, 110, 6, seg=9, rings=(0.45, 0.80, 1.0), size=0.060),
 	"drape_a": lambda: drape("pl_drape_a", 41, 1.25, [(-0.34, 0.34, 0.72, -0.05), (0.08, 0.46, 1.32, 0.04), (0.46, 0.26, 0.55, 0.06)], 118, 262, 6),
 	"drape_b": lambda: drape("pl_drape_b", 42, 1.0, [(-0.22, 0.38, 0.86, 0.02), (0.24, 0.30, 0.50, 0.05)], 110, 262, 6, cols=12),
@@ -1482,8 +1420,6 @@ PLANTS = {
 	"wisteria_b": lambda: wisteria("pl_wisteria_b", 54, [(-0.50, 0.0, 0.70, 0.098, "violet"), (-0.22, -0.02, 1.16, 0.122, "violet"), (0.10, -0.03, 1.46, 0.128, "lilac"), (0.40, 0.0, 0.86, 0.108, "violet")], 52, 1.30, florets=52),
 	"shrub_a": lambda: shrub("pl_shrub_a", 61, 1.1, SHRUB_A, [(0.02, 0.0, 0.38), (-0.14, 0.06, 0.55), (0.20, 0.08, 0.53)]),
 	"shrub_b": lambda: shrub("pl_shrub_b", 62, 1.7, SHRUB_B, [(0.02, 0.0, 0.54), (-0.20, -0.02, 0.82), (0.16, 0.08, 0.94), (0.34, -0.16, 0.72)], r0=0.075),
-	"tree_a": lambda: tree("pl_tree_a", 63, ramp_="olive", budget=3500, size=0.150, leaf=(0.21, 0.10), wind=(0.55, 0, 0), **TREE_A),
-	"tree_gold": lambda: tree("pl_tree_gold", 64, ramp_="crown", budget=7600, size=0.195, leaf=(0.26, 0.12), sides=12, ridge=0.13, **TREE_GOLD),
 	"coral_a": lambda: coral("pl_coral_a", 71, [(0.10, 0.5, 0.24, 2), (0.62, 0.2, 0.24, 2), (0.66, 1.5, 0.22, 1), (0.60, 2.7, 0.24, 2), (0.70, 3.7, 0.22, 1), (0.62, 4.8, 0.22, 2)], "coral", 0.62, 0.056, foot=0.15),
 	"coral_b": lambda: coral("pl_coral_b", 72, [(0.10, 1.0, 0.17, 2), (0.66, 0.0, 0.16, 1), (0.62, 1.3, 0.16, 1), (0.66, 2.5, 0.16, 2), (0.62, 3.9, 0.15, 1), (0.66, 5.0, 0.16, 1)], "rose", 0.42, 0.044, foot=0.11),
 	"coral_fan": lambda: coral_fan("pl_coral_fan", 73),

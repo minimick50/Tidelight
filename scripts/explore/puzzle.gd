@@ -88,7 +88,7 @@ func build() -> void:
 		ex.add_child(gate)
 	if Places.WHAT[ex.id].get("room", {}).has("wet"):
 		var film := _water(float(Places.WHAT[ex.id].room.wet))
-		(film.material_override as StandardMaterial3D).albedo_color = Color(0.06, 0.42, 0.44, 0.42)
+		((film.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(0.06, 0.42, 0.44, 0.42)
 	_rays()
 	if q.has("lift") and not solved and _box() != null:
 		_box().node.position.y = Places.FLOOR - float(q.lift)
@@ -648,11 +648,16 @@ func _as_solved() -> void:
 		_tilt(keys[0], int(q.want) - left, true)
 
 func _water(h: float) -> MeshInstance3D:
+	# a block of it, so that it has a front where the room is cut open. m is the top of the water
 	var m := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
+	var body := MeshInstance3D.new()
+	var pm := BoxMesh.new()
 	var s: Vector2 = Places.WHAT[ex.id].room.size
-	pm.size = s * 2.0 - Vector2(0.1, 0.1)
-	m.mesh = pm
+	pm.size = Vector3(s.x * 2.0 - 0.1, maxf(h, 0.02), s.y * 2.0 - 0.1)
+	body.mesh = pm
+	body.position.y = -pm.size.y * 0.5
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(body)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.04, 0.24, 0.27, 0.78)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -660,8 +665,7 @@ func _water(h: float) -> MeshInstance3D:
 	mat.metallic_specular = 0.7
 	mat.emission_enabled = true
 	mat.emission = Color(0.02, 0.10, 0.11)
-	m.material_override = mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.material_override = mat
 	m.position = Vector3(Places.ROOM.x, Places.FLOOR + h, Places.ROOM.y)
 	ex.add_child(m)
 	return m

@@ -34,6 +34,11 @@ STACKS = [
 	(5.0, 38.6, 1.3, 0.8), (-4.6, 39.0, 1.0, 0.6), (35.6, 15.0, 1.5, 1.2), (-37.4, 7.4, 1.9, 1.6), (-20.6, -12.4, 1.5, 1.4), (-41.8, -20.4, 1.9, 1.7), (-44.6, -9.0, 1.6, 1.2), (-42.6, 1.6, 2.2, 1.8), (-25.6, -22.6, 1.4, 1.2), (-34.6, 19.4, 1.4, 1.1), (-43.4, 20.4, 1.8, 1.5),
 ]
 
+# the two falls of the north that land on a ledge and run across it before they go over the next edge
+FALL_E = [(-4.0, 4.7, -23.4), (-4.0, 4.5, -22.4), (-4.0, 2.9, -21.9), (-3.95, 2.62, -21.3), (-3.85, 2.60, -20.0), (-3.75, 2.62, -18.8), (-3.7, 2.35, -18.3), (-3.65, 0.9, -17.9), (-3.6, -0.4, -17.6)]
+FALL_F = [(13.0, 4.7, -24.6), (13.2, 4.5, -23.6), (13.6, 3.35, -22.9), (14.1, 3.10, -22.3), (14.9, 3.08, -21.4), (15.4, 2.98, -20.6), (15.7, 2.5, -20.1), (15.85, 1.0, -19.6), (15.9, -0.4, -19.3)]
+STREAM = [(q[0], q[2], 0.95, q[1]) for q in FALL_E[3:8] + FALL_F[3:8]]
+
 # rock pools left on the flats when the tide is out: (x, z, rx, rz)
 POOLS = [(6.9, 23.8, 1.15, 0.85), (4.6, 28.2, 0.75, 0.6), (-7.6, 27.4, 0.9, 0.7)]
 
@@ -128,6 +133,14 @@ def home(fast=False):
 				sink[j, i] = min(sink[j, i], q[1] - 0.35)
 				u += L.st * 0.5
 			d += L.st * 0.5
+	for j in range(L.nz):
+		for i in range(L.nx):
+			t = step_top(L.ox + i * L.st, L.oz + j * L.st, 0.1)
+			if t is not None:
+				sink[j, i] = min(sink[j, i], t - 0.45)
+			t = tail_ground(L.ox + i * L.st, L.oz + j * L.st)
+			if t is not None:
+				sink[j, i] = min(sink[j, i], t)
 	arches = [(p, w, road_arches(p, w)) for (p, w, _) in ROADS]
 	mouths = []                      # (x, z, reach, foot): kept clear so the arches can be seen
 	for (p, w, al) in arches:
@@ -161,6 +174,15 @@ def home(fast=False):
 			lim = min(lim, q[1] - 0.12)
 		if on_plaza(x, z, 0.5):
 			lim = min(lim, PLATEAU - 0.15)
+		t = step_top(x, z, 0.5)
+		if t is not None:
+			lim = min(lim, t - 0.4)
+		t = tail_ground(x, z)
+		if t is not None and tail_near(x, z) < 0.5:
+			lim = min(lim, t - 0.05)
+		for (a, b, r, h) in STREAM:
+			if (a - x) ** 2 + (b - z) ** 2 < r * r:
+				lim = min(lim, h - 0.12)
 		return lim
 
 	def free(x, z):
@@ -208,7 +230,8 @@ def home(fast=False):
 			mud = sstep(-1.3, -0.5, h)
 		elif h < 0.5:
 			mud = 0.5 * sstep(0.55, 0.2, h) if slope < 0.8 else 0.0
-		return (1.0 if h > 0.5 else 0.4, mud, 0.0, turf_at(x, z) if h > 0.3 else 0.0)
+		worn = 0.9 * sstep(0.5, -0.3, tail_near(x, z) + (N.n2(x, z, 0.9, 14.0) - 0.5) * 0.7) if h > 0.3 else 0.0
+		return (1.0 if h > 0.5 else 0.4, mud, worn, (turf_at(x, z) if h > 0.3 else 0.0) * (1.0 - worn))
 	N.ground(soil, L, masks, sink=sink)
 	# everything that throws shade on the rock and stands in the water
 	part("casters")
@@ -233,8 +256,8 @@ def home(fast=False):
 	N.soup_object(rock, "rock", "land_home", extra=join((sv, sp), (kv, kp)), ao_dist=1.4, ao_rays=rays)
 	# the falls
 	N.waterfall("fall_d", [(-36.0, 3.1, -9.6), (-36.1, 2.9, -8.9), (-36.2, 1.7, -8.3), (-36.3, 0.7, -7.9), (-36.3, -0.4, -7.7)], 0.9, g)
-	N.waterfall("fall_e", [(-4.0, 4.7, -23.4), (-4.0, 4.5, -22.4), (-4.0, 2.9, -21.7), (-3.9, 2.0, -20.6), (-3.8, 1.0, -19.4), (-3.7, -0.4, -18.8)], 1.3, g)
-	N.waterfall("fall_f", [(13.0, 4.7, -24.6), (13.2, 4.5, -23.6), (13.6, 3.2, -22.7), (14.8, 2.9, -21.6), (15.6, 1.2, -20.6), (15.9, -0.4, -20.2)], 1.5, g)
+	N.waterfall("fall_e", FALL_E, 1.3, g)
+	N.waterfall("fall_f", FALL_F, 1.5, g)
 	N.waterfall("fall_g", [(17.0, 2.3, -22.6), (17.2, 2.0, -21.7), (17.4, 0.8, -21.0), (17.5, -0.4, -20.7)], 1.1, g)
 	N.waterfall("fall_a", [(-12.4, 4.5, -6.2), (-12.1, 4.3, -5.2), (-11.9, 2.6, -4.6), (-11.8, 1.9, -4.2), (-11.7, 0.6, -3.9), (-11.7, -0.4, -3.8)], 1.1, g)
 	N.waterfall("fall_b", [(-15.8, 2.6, -5.0), (-15.7, 2.4, -4.2), (-15.6, 1.0, -3.8), (-15.6, -0.4, -3.6)], 0.8, g)
@@ -246,7 +269,9 @@ def home(fast=False):
 	N.water_map("island", whole, (L.ox - 4, L.oz - 4, x1 + 4, z1 + 4), 0.5 if fast else 0.25)
 
 	def blocked(x, z, r):
-		if on_plaza(x, z, -0.35 + r * 0.4) or road_near(x, z)[0] < 0.42 + r * 0.5:
+		if on_plaza(x, z, -0.35 + r * 0.4) or road_near(x, z)[0] < 0.42 + r * 0.5 or tail_near(x, z) < r * 0.4:
+			return True
+		if any((a - x) ** 2 + (b - z) ** 2 < (k + r * 0.4) ** 2 for (a, b, k, _) in STREAM):
 			return True
 		e, q = pad_near(x, z)
 		if e < (3.95 if q[4] else 1.5) + r * 0.4:
@@ -306,8 +331,8 @@ def export_raw(name):
 
 
 # ------------------------------------------------------------------ roads
-def strip(p_, mat, rows, tint=1.0):
-	"""a ribbon of quads through rows of points"""
+def strip(p_, mat, rows, tint=1.0, up=False):
+	"""a ribbon of quads through rows of points. up: it is something to walk on, so it is to be seen from above"""
 	bm = bmesh.new()
 	prev = None
 	for r in rows:
@@ -316,6 +341,11 @@ def strip(p_, mat, rows, tint=1.0):
 			for k in range(len(cur) - 1):
 				bm.faces.new((prev[k], prev[k + 1], cur[k + 1], cur[k]))
 		prev = cur
+	if up:
+		bm.normal_update()
+		for f in bm.faces:
+			if f.normal.z < 0:
+				f.normal_flip()
 	kit._parts[p_].chunks.append((bm, mat, tint))
 
 
@@ -383,7 +413,7 @@ def build_road(p_, path, W, g, lane=""):
 	inner = W - 0.06
 	# the bed the slabs lie on
 	strip(p_, "joint", [[(q[0] + s[0] * u, q[1] - 0.035, q[2] + s[1] * u) for u in (W / 2 + 0.3, 0.0, -W / 2 - 0.3)]
-		for (q, f, s) in (path.at(d * 0.4) for d in range(int(total / 0.4) + 2))])
+		for (q, f, s) in (path.at(min(d * 0.4, total)) for d in range(int(total / 0.4) + 2))], up=True)
 	flat = N.Path([q for q in path.p], None, smooth=False)
 	end = 0.0
 	while end < total and not on_plaza(path.at(end)[0][0], path.at(end)[0][2], -0.25):
@@ -502,6 +532,60 @@ def build_road(p_, path, W, g, lane=""):
 			strip(p_, "wall", rows, 0.55)
 			if not a["thru"]:
 				strip(p_, "wall", [[rows[k][2], rows[-1 - k][2]] for k in range(len(rows) // 2 + 1)], 0.4)
+	if lane != "north":
+		road_tail(p_, path, W, random.Random(660 + len(lane)))
+
+
+def tail_near(x, z):
+	"""how far a spot is from the worn way that goes on where a road has fallen to pieces"""
+	best = 1e9
+	for (p, w, lane) in ROADS:
+		if lane == "north":
+			continue
+		q, f, s = p.at(0.0)
+		t = max(0.0, min(3.0, -((x - q[0]) * f[0] + (z - q[2]) * f[1])))
+		best = min(best, math.hypot(x - q[0] + f[0] * t, z - q[2] + f[1] * t) - (w / 2 - 0.12 * t))
+	return best
+
+
+def tail_ground(x, z):
+	"""the ground of that worn way: never higher than the road it belongs to, with a gentle bank on either side. None away from it"""
+	for (p, w, lane) in ROADS:
+		if lane == "north":
+			continue
+		q, f, s = p.at(0.0)
+		t = -((x - q[0]) * f[0] + (z - q[2]) * f[1])
+		u = abs((x - q[0]) * s[0] + (z - q[2]) * s[1])
+		if -0.3 < t < 4.2 and u < w / 2 + 1.5:
+			return q[1] - 0.10 - max(0.0, t) * (0.34 if lane == "gale" else 0.05) + max(0.0, u - w / 2 - 0.1) * 0.9
+	return None
+
+
+def road_tail(p_, path, W, g):
+	"""where a road comes ashore it is broken: loose slabs sinking into the grass, further and further apart, and kerb stones on their sides"""
+	q, f, s = path.at(0.0)
+	put = []
+	for k in range(160):
+		t = 0.22 + 2.9 * (k / 160.0)
+		if g.random() < t / 3.6:
+			continue
+		u = g.uniform(-1, 1) * (W / 2 - 0.10 * t)
+		a, b = g.uniform(0.46, 0.80) * (1.0 - 0.10 * t), g.uniform(0.40, 0.62) * (1.0 - 0.08 * t)
+		x, z = q[0] - f[0] * t + s[0] * u, q[2] - f[1] * t + s[1] * u
+		if any(math.hypot(x - i, z - j) < (a + r) * 0.52 for (i, j, r) in put):
+			continue
+		y = min(GROUND.at(x, z), tail_ground(x, z))
+		if y < 0.2:
+			continue
+		put.append((x, z, a))
+		top = max(y + 0.05, q[1] - 0.05 - 0.45 * t)
+		box(p_, "flag", (b, a, 0.16), G(x, top - 0.08, z), (g.uniform(-5, 5), g.uniform(-5, 5), math.degrees(math.atan2(-f[1], f[0])) + g.uniform(-22, 22)), bevel=0.03, tint=g.uniform(0.80, 1.06))
+	for (t, sg) in ((0.35, -1), (0.75, 1), (1.7, -1), (2.3, 1)):
+		u = sg * (W / 2 + g.uniform(0.05, 0.4))
+		x, z = q[0] - f[0] * t + s[0] * u, q[2] - f[1] * t + s[1] * u
+		y = min(GROUND.at(x, z), tail_ground(x, z))
+		if y > 0.2:
+			box(p_, "kerb", (0.5, 0.36, 0.42), G(x, y + 0.10, z), (g.uniform(-30, 30), g.uniform(-16, 16), g.uniform(0, 180)), bevel=0.06, tint=g.uniform(0.78, 1.0))
 
 
 def gangway(p_):
@@ -649,6 +733,20 @@ def pad(platform=False):
 
 
 # ------------------------------------------------------------------ the dock
+# where the steps are: from (x, height) to (x, height), how many
+FLIGHTS = [(10.35, 1.1, 9.0, 2.2, 5), (7.4, 2.2, 5.1, 3.2, 5)]
+
+
+def step_top(x, z, pad=0.0):
+	"""the height of the steps at a spot, or None where there are none"""
+	if abs(z - D["dock"]["z"]) > 1.45 + pad:
+		return None
+	for (x0, y0, x1, y1, n) in FLIGHTS:
+		if x1 - pad <= x <= x0 + pad:
+			return y0 + (y1 - y0) * max(0.0, min(1.0, (x0 - x) / (x0 - x1)))
+	return None
+
+
 def build_dock(p_, g):
 	k = D["dock"]
 	y, z, x = k["y"], k["z"], k["x1"]
@@ -669,26 +767,28 @@ def build_dock(p_, g):
 	for i in range(4):
 		x0 = 8.4 + i * 2.0
 		tube(p_, "wood_dark", [G(x0, y - 0.3, z + 1.2), G(x0 + 1.9, SEA + 0.9, z + 1.2)], 0.06, n=5)
-	# broad stone steps up to the plateau
-	steps = 7
-	for i in range(steps):
-		f = i / steps
-		sy = y + (PLATEAU - y) * f
-		sx = 7.8 + (5.2 - 7.8) * f
-		u = -1.1
-		while u < 1.05:
-			w = g.uniform(0.55, 0.85)
-			w = 1.1 - u if 1.1 - (u + w) < 0.35 else w
-			box(p_, "flag", (0.47, w * 0.96, 0.34), G(sx, sy - 0.1, z + u + w / 2), (g.uniform(-1, 1), g.uniform(-1, 1), g.uniform(-1.5, 1.5)), bevel=0.035, tint=g.uniform(0.86, 1.1))
-			u += w
-		hgt = sy - SEA
-		box(p_, "wall", (0.42, 2.2, hgt - 0.3), G(sx, SEA + (hgt - 0.3) / 2, z), bevel=0.02, tint=0.8)
-		for sd in (-1, 1):
-			box(p_, "kerb", (0.44, 0.36, 0.6), G(sx, sy + 0.12, z + sd * 1.26), (g.uniform(-2, 2), g.uniform(-2, 2), g.uniform(-2, 2)), bevel=0.05, tint=g.uniform(0.86, 1.1))
-			yy = sy - 0.18
-			while yy > max(GROUND.at(sx, z + sd * 1.3), SEA) - 0.2:
-				box(p_, "wall", (0.42, 0.34, 0.3), G(sx, yy - 0.15, z + sd * 1.25), (g.uniform(-1.5, 1.5), 0, g.uniform(-2, 2)), bevel=0.04, tint=g.uniform(0.78, 1.1))
-				yy -= 0.31
+	# broad stone steps, from the planks up to the Navigator's ledge and from the ledge up to the plaza
+	for (x0, y0, x1, y1, steps) in FLIGHTS:
+		run = (x0 - x1) / steps
+		for i in range(steps):
+			sy = y0 + (y1 - y0) * (i + 1) / steps
+			sx = x0 - run * (i + 0.5)
+			u = -1.1
+			while u < 1.05:
+				w = g.uniform(0.55, 0.85)
+				w = 1.1 - u if 1.1 - (u + w) < 0.35 else w
+				box(p_, "flag", (run + 0.05, w * 0.96, 0.26), G(sx, sy - 0.13, z + u + w / 2), (g.uniform(-1, 1), g.uniform(-1, 1), g.uniform(-1.5, 1.5)), bevel=0.035, tint=g.uniform(0.86, 1.1))
+				u += w
+			low = min(GROUND.at(sx, z - 1.3), GROUND.at(sx, z), GROUND.at(sx, z + 1.3), y0) - 0.5
+			if sy - 0.25 - low > 0.1:
+				box(p_, "wall", (run + 0.02, 2.2, sy - 0.25 - low), G(sx, (sy - 0.25 + low) / 2, z), bevel=0.02, tint=0.8)
+			for sd in (-1, 1):
+				if sd > 0 or sx < 8.0 or sy < 1.8:      # the gangway comes down over the last of them
+					box(p_, "kerb", (run + 0.04, 0.34, 0.52), G(sx, sy + 0.06, z + sd * 1.26), (g.uniform(-2, 2), g.uniform(-2, 2), g.uniform(-2, 2)), bevel=0.05, tint=g.uniform(0.86, 1.1))
+				yy = sy - 0.18
+				while yy > max(GROUND.at(sx, z + sd * 1.45), SEA) - 0.2:
+					box(p_, "wall", (run + 0.02, 0.34, 0.3), G(sx, yy - 0.15, z + sd * 1.25), (g.uniform(-1.5, 1.5), 0, g.uniform(-2, 2)), bevel=0.04, tint=g.uniform(0.78, 1.1))
+					yy -= 0.31
 
 
 def dock():

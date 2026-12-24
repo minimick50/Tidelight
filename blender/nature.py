@@ -1083,7 +1083,7 @@ def green(garden, land, placed, rng, lush=1.0, turf=lambda x, z: 1.0, flowers=("
 		if top < min_y - 0.15 or rng.random() > 0.75 * lush:
 			continue
 		px, pz = x + rng.uniform(-0.3, 0.3) * r, z + rng.uniform(-0.3, 0.3) * r
-		G.plant(("pl_moss_a", "pl_moss_c", "pl_moss_b"), px, pz, (0.7, 1.1), room=0.16 + r * 0.2, level=0.8, lo=min_y - 0.2)
+		G.plant(("pl_moss_a", "pl_moss_c", "pl_moss_a"), px, pz, (0.7, 1.1), room=0.16 + r * 0.2, level=0.8, lo=min_y - 0.2)
 	# clumps
 	x1, z1 = L.ox + (L.nx - 1) * L.st, L.oz + (L.nz - 1) * L.st
 	area = (x1 - L.ox) * (z1 - L.oz)

@@ -1129,7 +1129,6 @@ func _sprite_rect(at: Vector3, h_m: float, wk: float) -> Rect2:
 	return Rect2(foot - Vector2(hh * wk, hh), Vector2(hh * wk * 2.0, hh + 8.0))
 
 func _pick_pad(screen: Vector2) -> int:
-	var ground := rig.ground_at(screen, MapData.PLATEAU * 0.5)
 	var best := -1
 	var bd := 1.6
 	for p in world.pads:
@@ -1173,7 +1172,6 @@ func show_reach(p: Dictionary, k: String) -> void:
 func _build_ctx(p: Dictionary) -> void:
 	hud.clear_ctx()
 	var box := hud.ctx_box
-	var zn := zone_name(int(p.zone))
 	if pending.has(int(p.index)):
 		box.add_child(UI.title("Building...", 24))
 		box.add_child(UI.label("The Keeper is on his way.", 18))
@@ -1549,7 +1547,7 @@ func _on_coat(e: Enemy, left: int) -> void:
 	if l.size() > left * 2:
 		hud.show_banner(l[left * 2], l[left * 2 + 1], UI.GOLD, 2.0)
 
-func _on_boss_says(e: Enemy, what: String, n: int) -> void:
+func _on_boss_says(_e: Enemy, what: String, n: int) -> void:
 	match what:
 		"dance":
 			hud.show_banner(["", "Curtain Up", "The Second Act", "The Last Act"][clampi(n, 0, 3)], "Stop the crabs. He cannot be touched while they dance", Color(0.92, 0.80, 1.0), 2.2)
@@ -1831,7 +1829,7 @@ func _on_ship(e: Enemy) -> void:
 	if ships_seen == 1 and int(G.state.day) < 33:
 		hud.show_banner("Sails in the Channel", "A Gun-Brig is coming up between the Skerries", Color(1.0, 0.55, 0.25), 2.0)
 
-func _on_captain(e: Enemy, ashore: bool) -> void:
+func _on_captain(_e: Enemy, ashore: bool) -> void:
 	if ashore:
 		hud.show_banner("The Cinder Captain", "He is ashore. Do not let him reach the door", Color(1.0, 0.5, 0.2), 2.2)
 		rig.shake = 0.8

@@ -7,7 +7,6 @@ extends RefCounted
 const KINDS := ["sealserpent", "jestercrab", "pipecroc", "kingfisher", "bellowfish", "treelobster", "drillmole", "waxseal", "inkwell", "lacemoth", "wickrat",
 	"brollybat", "whistlebird", "cloudram", "cook", "raiddiver", "pursebeast", "spikemine",
 	"whale", "puppeteer", "walkingtree", "organfish", "serpent", "moonammonite", "galebird", "lionship", "liondeck", "steamer", "falselight"]
-const HEAVY_SHOTS := ["harpoon", "mortar", "watch", "wave", "net", "burst"]
 # bosses that lose something as they are beaten: the parts, in the order they go
 const COATS := {"whale": ["ice1", "ice2", "ice3"], "serpent": ["net1", "net2", "net3"], "moonammonite": ["lamp0", "lamp1", "lamp2", "ring_c"], "falselight": ["coat1", "coat2", "coat3"],
 	"treelobster": ["jar0", "jar1", "jar2", "jar3"]}

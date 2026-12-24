@@ -70,7 +70,9 @@ void fragment() {
 	vec4 fl2 = texture(t_fleck, vec2(p.x + p.z * 0.6, p.y * 0.8) * 0.37);
 
 	// ---- rock, seen from the side it faces; every column takes its own part of the picture
-	vec2 off = vec2(fract(tint * 17.13), fract(tint * 41.71));
+	// (in steps: on the ground the tint changes little by little, and the picture would be dragged along with it like the grain in wood)
+	float part = floor(tint * 9.0) / 9.0;
+	vec2 off = vec2(fract(part * 17.13), fract(part * 41.71));
 	vec3 w = pow(abs(n), vec3(5.0));
 	w /= (w.x + w.y + w.z);
 	vec2 ux = vec2(p.z * sign(n.x), -p.y) * 0.25 + off;
@@ -102,7 +104,7 @@ void fragment() {
 	}
 
 	// ---- moss over the tops and down the cracks from the rim
-	vec2 mu = w.y > 0.25 ? p.xz * 0.25 : (w.x > w.z ? ux : uz);
+	vec2 mu = w.y > max(w.x, w.z) ? p.xz * 0.25 : (w.x > w.z ? ux : uz);
 	vec4 moss = texture(t_moss, mu);
 	vec3 mn = texture(t_moss_n, mu).xyz * 2.0 - 1.0;
 	float up = smoothstep(0.45, 0.88, n.y);
@@ -114,7 +116,7 @@ void fragment() {
 	vec3 mc = toned(moss.rgb * moss_tint);
 
 	// ---- turf: moss near the edges, greener grass further in
-	vec4 turf = texture(t_turf, p.xz * 0.25);
+	vec4 turf = texture(t_turf, mu);
 	float gk = m.a;
 	float green = smoothstep(0.35, 0.65, fl.b * 0.7 + fl.g * 0.3 + (turf.a - moss.a) * 0.35);
 	vec3 tc = mix(mc, toned(turf.rgb * turf_tint), green * 0.8);
@@ -141,6 +143,13 @@ void fragment() {
 	sc = mix(sc, vec3(0.10, 0.20, 0.20), pool * 0.85);
 	c = mix(c, sc, sk);
 	nr = normalize(mix(nr, n, max(sk, ek) * 0.8));
+
+	// ---- under the sea fine silt settles on whatever is flat, in drifts
+	if (g_under > 0.0) {
+		float silt = smoothstep(0.80, 0.94, n.y) * smoothstep(0.30, 0.52, fl.r * 0.45 + fl.b * 0.35 + texture(t_fleck, p.xz * 0.055 + 0.3).g * 0.45) * (1.0 - mk) * g_under;
+		c = mix(c, sand.rgb * sand_tint * (0.62 + 0.30 * sand.a), silt * 0.78);
+		nr = normalize(mix(nr, n, silt * 0.8));
+	}
 
 	// ---- the sea floor
 	vec4 bed = texture(t_bed, p.xz * 0.125);

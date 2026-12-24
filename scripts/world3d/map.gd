@@ -90,7 +90,7 @@ const LANES := {
 		Vector3(4.4, 1.0, 18.0), Vector3(2.6, 1.85, 16.4)]},
 	"sea": {"name": "the East Sea Lane", "rule": "high", "zone": 2, "from_day": 5, "sea": true, "pts": [
 		Vector3(44.0, 0.0, 6.0), Vector3(34.0, 0.0, 4.0), Vector3(24.0, 0.0, 3.0), Vector3(15.6, 0.0, 1.6),
-		Vector3(12.4, 1.1, 1.4), Vector3(9.0, 1.1, 1.4), Vector3(7.2, 2.2, 1.6), Vector3(5.0, PLATEAU, 1.4),
+		Vector3(12.4, 1.1, 1.4), Vector3(10.4, 1.12, 1.4), Vector3(9.0, 2.22, 1.45), Vector3(7.4, 2.24, 1.5), Vector3(5.0, PLATEAU, 1.4),
 		Vector3(2.4, PLATEAU, 0.8), DOOR]},
 	"west": {"name": "the West Causeway", "rule": "always", "zone": 3, "from_day": 10, "pts": [
 		Vector3(-32.5, 1.45, 3.2), Vector3(-28.0, 1.55, 3.8), Vector3(-23.8, 1.7, 4.4), Vector3(-19.8, 1.9, 4.6),

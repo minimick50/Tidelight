@@ -30,7 +30,8 @@ varying vec3 wpos;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float sw = sin(wpos.x * 0.23 + TIME * 0.8) * 0.035 + sin(wpos.z * 0.19 - TIME * 0.65) * 0.035;
+	// (it falls away from the tide line and comes back to it, but never rises over it: there are beaches just above high water)
+	float sw = sin(wpos.x * 0.23 + TIME * 0.8) * 0.035 + sin(wpos.z * 0.19 - TIME * 0.65) * 0.035 - 0.085;
 	VERTEX.y += sw * choppy;
 	wpos.y += sw * choppy;
 }
@@ -93,11 +94,13 @@ void fragment() {
 	float lace = texture(t_water, p * 0.21 + vec2(t * 0.010, -t * 0.007) + fb.rg * 0.06).g;
 	float dab = texture(t_fleck, p * 0.42 + vec2(-t * 0.012, t * 0.009)).a;
 	float body = close * 1.15 + (dab - 0.5) * 0.75 + (lace - 0.25) * 0.35;
-	float foam = smoothstep(0.66, 0.92, body) * step(0.001, close);
-	float mist = smoothstep(0.05, 0.75, close + (dab - 0.5) * 0.35) * step(0.001, close);
+	// a flat beach goes under all at once, long before the map says that the shore has got there: clear water, not a sheet of foam
+	float over = 1.0 - smoothstep(0.10, 0.55, -dist);
+	float foam = smoothstep(0.66, 0.92, body) * step(0.001, close) * over;
+	float mist = smoothstep(0.05, 0.75, close + (dab - 0.5) * 0.35) * step(0.001, close) * over;
 	col = mix(col, mix(bright, foam_col, 0.42), mist * 0.42 * (1.0 - beach * 0.5));
 	// a thin broken line round anything standing in the water, also things that move
-	float touch = 1.0 - smoothstep(0.015, 0.05 + fb.g * 0.12, gap);
+	float touch = (1.0 - smoothstep(0.015, 0.05 + fb.g * 0.12, gap)) * mix(0.12, 1.0, over) * (1.0 - 0.9 * smoothstep(0.35, 0.75, beach) * (1.0 - smoothstep(0.10, 0.35, depth)));
 	foam = max(foam, touch * smoothstep(0.35, 0.65, fb.r * 0.6 + dab * 0.4) * 0.85);
 
 	// one or two white lines curling round the rocks an arm's length out, breaking into dashes as they drift away

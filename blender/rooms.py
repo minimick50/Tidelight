@@ -27,6 +27,16 @@ kit.PAL.update({
 })
 
 
+def drift(p, mat, x, y, r):
+	"""what has blown or washed into a corner: one long heap, a few small ones against it and thin tongues of it running out"""
+	sphere(p, mat, r, (x, y, -0.05), scale=(1.25, 0.85, 0.24), seg=16, rings=8, bump=0.16, rot=(0, 0, rnd(-25, 25)))
+	for k in range(7):
+		a = rnd(0, math.tau)
+		q = rnd(0.55, 1.05) * r
+		sphere(p, mat, r * rnd(0.24, 0.5), (x + math.cos(a) * q * 1.2, y + math.sin(a) * q * 0.85, -0.04), scale=(rnd(1.1, 1.8), rnd(0.6, 1.0), rnd(0.16, 0.26)), seg=12, rings=6, bump=0.16,
+			rot=(0, 0, rnd(0, 180)), tint=rnd(0.90, 1.04))
+
+
 # ------------------------------------------------------------------ the shell of a room
 def at(p, x, y, z, yaw, fn):
 	"""build something round the origin, then stand it there"""
@@ -1115,7 +1125,7 @@ def town():
 	for x, y, h in ((-4.8, 3.6, 1.9), (-4.4, 3.8, 1.3), (4.9, 3.6, 1.7), (4.6, 0.4, 1.0), (-5.0, 0.4, 1.2), (-4.9, -2.8, 0.8), (4.8, -2.9, 0.9), (0.9, -3.2, 0.5)):
 		weed(p, x, y, h, 6, ("kelp", "leaf_green")[int(rnd(0, 1.99))], 0.25)
 	for x, y, r_ in ((-4.9, 2.6, 0.7), (4.9, 2.2, 0.8), (-4.8, -3.6, 0.8), (4.8, -3.7, 0.7)):
-		sphere(p, "sand", r_, (x, y, -0.05), scale=(1.3, 1.0, 0.22), seg=14, rings=7)
+		drift(p, "sand_skin", x, y, r_ * 1.25)
 	for k in range(14):
 		x, y = rnd(-5, 5), rnd(3.4, 3.9)
 		for m in range(4):
@@ -1207,7 +1217,7 @@ def winter():
 		for sx in (-1, 1):
 			drip(p, (sx * (hw - 0.10), hd - 0.3 - 0.33 * k, 2.86 - 0.02 * k), rnd(0.10, 0.36), 0.036)
 	for x, y, r_ in ((3.3, 3.2, 0.95), (4.3, 3.2, 0.7), (2.3, 3.5, 0.5)):
-		sphere(p, "snow_pack", r_, (x, y, -0.05), scale=(1.1, 0.7, 0.26), seg=14, rings=7, bump=0.10)
+		drift(p, "snow_pack", x, y, r_)
 	# the stove, and the shelf of jam over it
 	at(p, -3.45, 2.75, 0, 12, lambda: stove(p, 1.0))
 	def jam(p, x, z, k):
@@ -1255,8 +1265,10 @@ def winter():
 	box(p, "timber", (1.7, 0.5, 0.08), (0.8, -hd - 0.28, -0.03), bevel=0.02)
 	for a_, b_ in ((-hw, -0.1), (1.7, hw)):
 		beam(p, V(a_, -hd - 0.1, 0.06), V(b_, -hd - 0.1, 0.06), 0.24, 0.26, "timber")
-		for k in range(5):
-			sphere(p, "snow_pack", rnd(0.16, 0.28), (a_ + (b_ - a_) * (k + 0.5) / 5, -hd - 0.12, 0.17), scale=(1.8, 0.8, 0.4), seg=10, rings=6)
+		x = a_ + 0.12
+		while x < b_ - 0.1:
+			sphere(p, "snow_pack", rnd(0.15, 0.24), (x, -hd - 0.12 + rnd(-0.03, 0.03), 0.15), scale=(rnd(1.5, 2.1), rnd(0.7, 0.9), rnd(0.36, 0.5)), seg=10, rings=6, bump=0.12, tint=rnd(0.94, 1.0))
+			x += rnd(0.20, 0.30)
 	lamp_at(p, -2.35, 3.1, 1.72, 1.6)
 	lamp_at(p, 2.95, 3.1, 2.15, 1.6)
 	done("room_winter", 0.0)

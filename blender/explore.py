@@ -923,8 +923,10 @@ def land_masks(isle):
 	S, L = isle.style, isle.land
 	def masks(x, z, h, slope, src):
 		sand = 0.0
-		if src in (2, 3) or (src == 4 and (S["paths"] != "earth" or 0.4 < S["earth_from"] > h - 0.12)):
+		if src in (2, 3) or (src == 4 and S["paths"] == "earth" and 0.4 < S["earth_from"] > h - 0.12):
 			sand = 1.0
+		elif src == 4 and S["paths"] != "earth":
+			sand = N.sstep(1.35, 0.85, h)      # a paved way up starts on the beach. Up on the grass there is no sand under it
 		elif src == 0:
 			sand = N.sstep(-1.3, -0.5, h)
 		elif src == 1 and h < 0.55:
@@ -935,7 +937,7 @@ def land_masks(isle):
 			d = p.near(x, z)
 			if d < w / 2 + 0.6:
 				n = N.n2(x, z, 0.9, 14.0) - 0.5
-				k = 1.0 if S["paths"] == "earth" else (0.75 if src == 1 else 0.0)
+				k = 1.0 if S["paths"] == "earth" else (0.75 if src == 1 else N.sstep(0.85, 1.35, h) * 0.85)
 				earth = max(earth, N.sstep(w / 2 + 0.5, w / 2 - 0.2, d + n * 0.8) * N.sstep(S["earth_from"], S["earth_from"] + (0.01 if S["earth_from"] < 0.4 else 0.25), h) * k)
 		return (1.0 if h > 0.5 else 0.4, max(0.0, sand * (1 - earth)), earth, turf)
 	return masks
@@ -979,14 +981,16 @@ def lay_paths(isle):
 		isle.paved.append((p, wide, d0, d1))
 
 
-def _all_mesh(names):
+def _all_mesh(names, leaves=True):
+	"""every point and face of these parts. leaves=False: without the crowns of the trees"""
 	verts, polys = [], []
 	for n in names:
 		o = kit._parts[n].obj
 		mw = o.matrix_world
 		base = len(verts)
+		green = set() if leaves else {k for k, m in enumerate(o.data.materials) if m and ("leaf" in m.name or "frond" in m.name or "palm" in m.name)}
 		verts += [mw @ v.co for v in o.data.vertices]
-		polys += [[base + i for i in pl.vertices] for pl in o.data.polygons]
+		polys += [[base + i for i in pl.vertices] for pl in o.data.polygons if pl.material_index not in green]
 	return verts, polys
 
 
@@ -1076,7 +1080,8 @@ def level(lid, fast=False):
 	bare_ = BVHTree.FromPolygons(*join((sv, sp), (rv, rp)))
 	x1, z1 = L.ox + (L.nx - 1) * L.st, L.oz + (L.nz - 1) * L.st
 	if not LVL.L.get("under"):
-		N.water_map("lvl_" + lid, whole, (L.ox - 6, L.oz - 6, x1 + 6, z1 + 6), 0.5 if fast else 0.25)
+		# the crown of a tree that hangs over the water is no shore
+		N.water_map("lvl_" + lid, BVHTree.FromPolygons(*join(join((sv, sp), (rv, rp)), _all_mesh(solid, leaves=False))), (L.ox - 6, L.oz - 6, x1 + 6, z1 + 6), 0.5 if fast else 0.25)
 
 	def blocked(x, z, r):
 		if not isle.clear_of(x, z, r * 0.6):

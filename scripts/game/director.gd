@@ -9,7 +9,6 @@ signal midnight
 signal leaked(dmg)
 signal killed(e)
 signal lantern_snuffed(l)
-signal struck(pos)
 signal burned(tw)          # raiders have set a defence alight
 signal unburned(tw)
 signal ship_came(e)
@@ -870,7 +869,7 @@ func sailed_away(e: Enemy) -> void:
 	enemies.erase(e)
 	stats.away = int(stats.get("away", 0)) + 1
 
-func lower_boat(e: Enemy) -> void:
+func lower_boat(_from: Enemy) -> void:
 	if enemies.filter(func(x): return is_instance_valid(x) and x.kind == "rowboat").size() >= 3:
 		return
 	spawn("rowboat", "landing", world.lanes.landing.len * 0.16)
@@ -1093,7 +1092,6 @@ func _lightning() -> void:
 			e.hurt(dmg, "storm")
 			if is_instance_valid(e) and not e.dead:
 				e.stagger(0.8)
-	struck.emit(at)
 
 # ---------- road lanterns and the moths that snuff them ----------
 func _lantern_for(from: Vector3):
@@ -1439,10 +1437,7 @@ func turned_back(e: Enemy) -> bool:
 	fx.ring(MapData.DOOR, 3.0, Color(1.0, 0.85, 0.5, 1.0), 0.5)
 	fx.text(MapData.DOOR + Vector3(0, 2.0, 0), "The Bell Guard threw it back", Color(1.0, 0.88, 0.55), 24)
 	Audio.sfx("bell", 1.2)
-	guarded.emit()
 	return true
-
-signal guarded()
 
 # ---------- the First Keeper ----------
 func crust_breaks(e: Enemy) -> void:

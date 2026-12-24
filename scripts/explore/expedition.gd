@@ -1730,10 +1730,6 @@ func flash_light(pos: Vector3, radius: float, energy: float, col: Color, dur: fl
 func ask_home() -> void:
 	if paused():
 		return
-	var left := 0
-	for it in items:
-		if it.has("id") and it.t != "lantern":
-			left += 1
 	var v := hud.dialog("Sail Home?" if not under else "Go Up?", 520)
 	var txt := "Load the bag into the boat and sail back to the lighthouse?" if not under else "Climb into the bell, tug the line, and go home with what is in the bag?"
 	if tday < 0.6:

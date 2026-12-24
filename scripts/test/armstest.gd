@@ -35,7 +35,7 @@ func run(m, arg: String) -> void:
 			if bad > was:
 				print("^^ ", k, " ", mw)
 	if arg == "" or arg == "book":
-		await _words()
+		_words()
 		_pads()
 		_mercy()
 		await _book()
@@ -335,7 +335,7 @@ func _clock(tw: Tower, mw: String) -> void:
 	elif mw == "borrow":
 		ok("the others are ready", o.cd < 2.0, "%.1f" % o.cd)
 
-func _thunder(tw: Tower, mw: String) -> void:
+func _thunder(_tw: Tower, mw: String) -> void:
 	var a := foe("crab", 8.0)
 	var b := foe("crab", 8.6)
 	ok("hits them both, a long way off", await until(func(): return lost(a) > 0.0 and lost(b) > 0.0, 8.0), "%d %d" % [lost(a), lost(b)])

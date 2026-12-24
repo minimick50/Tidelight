@@ -918,7 +918,7 @@ func _build_card() -> void:
 	v.add_child(h)
 	face = Portrait.new()
 	face.custom_minimum_size = Vector2(56, 56)
-	face.tooltip_text = "Ask him what he would do (H)"
+	face.tooltip_text = "Ask him what he would do"
 	face.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	face.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:

@@ -14,8 +14,20 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
-New: everything moves properly, and more help
----------------------------------------------
+New: your own keys, a controller, and a better start and finish
+--------------------------------------------------------------
+  - Any key can be another one: Settings, Keys and controller. Everything on the screen that names a key says the new one.
+  - Play with a controller, if you like. The left stick moves the pointer, and ashore it walks. What each button does is on the same page.
+  - The first two days show a new player what to do, one thing at a time, with an arrow over the place that is meant.
+  - What to do next is written on a dark plate now, so that it can be read over the sea.
+  - Something to save up for until the very end: Rook can tune a masterwork a fourth time from chapter 5 on and a fifth time in chapter 6, for
+    brass and a little sea glass. It used to pile up from day 97 with nothing to buy.
+  - Nights 55, 56, 58, 59 and 117 stood out from the ones around them and are a little gentler. The last nights before the end are a little
+    tougher, to go with the better defences.
+  - Some sounds no longer stop with a tick, and "missed" is not the loudest thing in the game any more.
+
+The update before that: everything moves properly, and more help
+---------------------------------------------------------------
   - Walking has been put right. Feet stay where they are put down, and on fast screens (75, 120, 144 Hz) creatures walk smoothly:
     they used to stand stiff for half the time and slide along.
   - More life in what happens: defences kick when they fire, creatures topple over when they are beaten, people run when they are
@@ -31,8 +43,8 @@ New: everything moves properly, and more help
   - Mended: moving a volume slider no longer makes the window jump to full size, tunes no longer get stuck at the wrong loudness,
     the rain follows the slider, and what somebody carries stays in their arms.
 
-The update before that: the maps gone over
-------------------------------------------
+And before that: the maps gone over
+-----------------------------------
   - Better paving, dock steps you can see, waterfalls that run over their ledges, and no clouds over the island. On the other islands:
     no white sheets on the beaches, better rock and grass, and nothing standing in the middle of a path.
   - A dozen mistakes in the rules put right, among them defences that sold for more than they cost.
@@ -245,6 +257,7 @@ Saving:
 
 Controls
 --------
+(These can be changed: Settings, Keys and controller. What the buttons of a controller do is there too.)
   Left click        select / build
   Right drag, WASD  move the camera
   Mouse wheel       zoom

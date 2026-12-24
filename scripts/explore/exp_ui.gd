@@ -19,6 +19,7 @@ var oil_bar: ProgressBar
 var msg: Label
 var msg_t := 0.0
 var home_btn: Button
+var kl: Label                    # which key does what
 var swim_btn: Button
 
 func _ready() -> void:
@@ -59,7 +60,7 @@ func _ready() -> void:
 	oil_box.add_child(UI.icon("light", 26))
 	oil_bar = _bar(Color(1.0, 0.72, 0.32))
 	oil_box.add_child(oil_bar)
-	oil_box.tooltip_text = "Lantern oil. Hold Q or the right mouse button to raise the lantern and drive corrupted creatures back."
+	oil_box.tooltip_text = "Lantern oil. Hold up the lantern to drive corrupted creatures back."
 	oil_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(oil_box)
 	oil_box.visible = ex.def.get("danger", false)
@@ -101,11 +102,10 @@ func _ready() -> void:
 	root.add_child(bottom)
 	var hp := PanelContainer.new()
 	bottom.add_child(hp)
-	var keys := "WASD or click to walk    E or click to use    "
-	if ex.def.get("danger", false):
-		keys += "Q / right mouse: raise the lantern    "
-	keys += "M: map    Esc: menu"
-	var kl := UI.label(keys, 17, Color(0.9, 0.92, 0.9))
+	kl = UI.label("", 17, Color(0.9, 0.92, 0.9))
+	kl.add_to_group("keys")
+	kl.set_meta("says", "{move} or click to walk    {use} or click to use    " + ("{lantern} or right mouse: hold up the lantern    " if ex.def.get("danger", false) else "") + "{map}: map    Esc: menu")
+	kl.text = Keys.say(kl.get_meta("says"))
 	kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp.add_child(kl)
 	swim_btn = UI.button("Swim back with the seal", func(): ex.swim_back(), false, 240)

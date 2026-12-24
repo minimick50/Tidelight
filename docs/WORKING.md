@@ -78,7 +78,7 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
 - `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-sound=<steps>` how loud everything together gets; nothing may be cut off "as it leaves the game" (scripts/audio.gd has the channels and the limiter)
 - `--test-arms[=<kinds>|book|mends]` the later defences one by one, the Journal's pages about them, and `mends`: a check for each bug that has been put right once. Add to it
-- `--test-helps[=advice]` what is there to help somebody along: the Keeper's advice on many mornings, calling a wave early, Esc on every kind of page, the size of the writing
+- `--test-helps[=advice|pages|keys]` what is there to help somebody along: the Keeper's advice on many mornings; calling a wave early, Esc on every kind of page, the size of the writing; changing keys, a controller, the first two days
 - `TEXT_SIZE=larger` in front of any of them runs it with the biggest writing. `--test-clicks` also finds writing that runs into other writing or out of its panel: run it at both sizes
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
@@ -119,7 +119,11 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 
 ## Help for the player
 - `Advice` (scripts/game/advice.gd): click the Keeper, his face on the card, or press H. A new kind of night or a new thing to do by day wants a line in it.
-- `HowTo` (scripts/ui/howto.gd) has every key: a new key goes in there, and in PLAY/README.txt.
+- `FirstSteps` (scripts/game/first_steps.gd) leads a new player through the first two days with an arrow and one line at a time.
+- `Keys` (scripts/keys.gd) knows which key does what, and players can change them. Never write KEY_X in the game: ask `Keys.hit(event, "flare")` or `Keys.held(...)`,
+  and in a text write `{flare}` and pass it through `Keys.say`. A new key goes into ACTIONS and GROUPS there, `HowTo` (scripts/ui/howto.gd) and PLAY/README.txt.
+- `Pad` (scripts/pad.gd) is the controller. It moves the real mouse pointer and presses the same keys, so a new button on a page needs nothing done for it.
+  A controller has only been imitated here (`--test-helps=keys`; with a window it moves the pointer as well), never held.
 - Esc presses the first button on the page whose words are in `WAYS_OUT` (main.gd). A new page needs one of those words on the button that does nothing but close it.
 - `Director.call_wave()`: a wave called early pays 3 brass in chapter 1 and one more with each chapter.
 - "Size of the writing" makes the whole interface bigger. The row at the bottom (`Hud.fit_row`) and the panels on the left (`Requests._process`) give up words when there is no room.
@@ -135,8 +139,13 @@ The pads stand 6 to 10 m apart: something that helps other defences needs a reac
 A lost night comes back weaker (G.mercy, G.note_loss, kept in that morning's save point). Balance so that a mixed fort nobody has thought about loses to a boss once or twice, not four times.
 A night cannot go on for ever: Director.patience falls from 1 to 0 a good while after the last creature has come (GRACE, TIRED), and with it everything that stuns, holds, pushes or slows.
 
+How it stands over the whole game is measured with real forts out of saved games: `TL_SAVE=<file> --test-lab=<day,day…>,x1+x1.2,HERE` (TL_TUNE=<n> to tune them all alike).
+It prints how much Light each night costs when nobody lifts a finger: no flares, no fires put out. 50 to 110 of 100 is right; somebody who plays loses far less. A start in the
+middle of the game (`--test-play=68,72,normal,58,2500`) says nothing about balance: nobody gets to day 58 with a new fort and 44 Light.
+Brass has to be worth something to the end: by day 97 every defence of a careful player has been tuned three times, so there is a fourth in chapter 5 and a fifth in chapter 6 (`G.tune_price`).
+
 ## Still to do
-1. Nobody has listened to the sounds or the music of chapters 5 and 6 (night3, boss3, serpent): only their loudness and length are measured.
+1. Nobody has listened to the sounds or the music of chapters 5 and 6 (night3, boss3, serpent): only loudness, clipping, ends cut off and the seams of the loops are measured.
 2. It has never been run on a real Windows computer with a graphics card by whoever builds it: only under Wine, on a software driver.
 3. The balance of the nights rests on players made of code. How hard it feels to a person is not known.
 

@@ -146,14 +146,18 @@ const MASTER := {
 	"clock": [{"id": "twelve", "name": "Strikes Twelve", "desc": "It also takes a tenth of the health they started with. Much less from the great ones."}, {"id": "borrow", "name": "Borrowed Time", "desc": "Every defence near it is ready again at once."}],
 	"thunder": [{"id": "grape", "name": "Five More", "desc": "The ball breaks up, and the pieces come down all round."}, {"id": "fuse", "name": "The Long Fuse", "desc": "Hits half as hard again, and a little wider."}],
 }
-# From day 45 Rook can tune a masterwork, three times over, for brass alone
+# From day 45 Rook can tune a masterwork, three times over, for brass alone. By day 97 a careful player has done that to all of them,
+# so there is a fourth time in chapter 5 and a fifth in chapter 6, for sea glass as well
 const TUNE_DAY := 45
 const TUNE_COST := [400, 700, 1000]
 const TUNE := 0.08
 
-# three times over is as good as it gets, until the Long Watch: then she never stops, and it never gets cheaper
+# in the Long Watch she never stops, and it never gets cheaper
 func tune_most() -> int:
-	return TUNE_COST.size() if not LongWatch.on(int(state.day)) else 99
+	return clampi(chapter(int(state.day)) - 1, TUNE_COST.size(), 5) if not LongWatch.on(int(state.day)) else 99
+
+func tune_price(n: int) -> Dictionary:
+	return {"brass": tune_cost(n)} if n < TUNE_COST.size() else {"brass": tune_cost(n), "glass": mini(6 + 3 * (n - TUNE_COST.size()), 24)}
 
 func tune_cost(n: int) -> int:
 	return int(TUNE_COST[n]) if n < TUNE_COST.size() else 1500 + 700 * (n - TUNE_COST.size())
@@ -324,7 +328,7 @@ const INVENT := [
 ]
 
 var state := {}
-var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal", "shake": 1.0, "text": "normal"}
+var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal", "shake": 1.0, "text": "normal", "keys": {}}
 
 # how hard the nights are, chosen in Settings: how many come, and how tough each one is (many2 and tough2 from chapter 2,
 # whose creatures are tougher to begin with)
@@ -519,7 +523,7 @@ const LENS_K := 0.08             # what each grinding at the Lens Works adds to 
 
 # How much tougher the nights have been made since the later defences came (measured with --test-lab: a fort with some of
 # everything in it holds about this much more than one of the first nine kinds, a little less so that nobody has to have them all)
-const KIT := [[1, 1.0], [4, 1.0], [8, 1.06], [20, 1.10], [30, 1.16], [40, 1.22], [43, 1.10], [60, 1.10], [80, 1.20], [100, 1.25], [110, 1.30], [120, 1.38]]
+const KIT := [[1, 1.0], [4, 1.0], [8, 1.06], [20, 1.10], [30, 1.16], [40, 1.22], [43, 1.10], [60, 1.10], [80, 1.20], [100, 1.25], [110, 1.35], [120, 1.45]]
 func kit_k(day: int) -> float:
 	for i in range(1, KIT.size()):
 		if day <= int(KIT[i][0]):

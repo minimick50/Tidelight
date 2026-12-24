@@ -231,6 +231,13 @@ func _pages() -> void:
 	await check("saves")
 	main.open_settings()
 	await check("settings")
+	main.open_howto()
+	await check("how to play")
+	main.open_keys()
+	await check("keys")
+	g.busy = false
+	Advice.open(g)
+	await check("advice")
 	main._title_saves()
 	await check("title saves")
 	for k in G.TOWERS:

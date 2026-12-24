@@ -916,7 +916,7 @@ func _explore_test(mode: String) -> void:
 		ex.cam.dist_target = 27.0
 		ex.cam.snap()
 	Engine.time_scale = 3.0
-	var res: Dictionary = await _explore_bot(game, ex, shots, "x_" + lid, 240.0)
+	await _explore_bot(game, ex, shots, "x_" + lid, 240.0)
 	Engine.time_scale = 1.0
 	if shots:
 		await _snap("x_%s_end" % lid)

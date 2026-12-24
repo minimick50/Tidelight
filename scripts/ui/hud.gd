@@ -210,10 +210,18 @@ func _bottom() -> void:
 	wrap.add_theme_constant_override("separation", 8)
 	root.add_child(wrap)
 	bottom_wrap = wrap
-	hint = UI.label("", 19, Color(1, 0.95, 0.85))
+	hint = UI.label("", 21, Color(1, 0.95, 0.85))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	hint.add_theme_constant_override("outline_size", 6)
+	hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hint.visible = false
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.03, 0.09, 0.12, 0.82)
+	plate.set_corner_radius_all(9)
+	plate.content_margin_left = 18
+	plate.content_margin_right = 18
+	plate.content_margin_top = 4
+	plate.content_margin_bottom = 6
+	hint.add_theme_stylebox_override("normal", plate)
 	wrap.add_child(hint)
 	next_btn = UI.button("", func(): game.call_wave(), false, 330)
 	next_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -238,20 +246,20 @@ func _bottom() -> void:
 	night_box.add_child(wave_lbl)
 	mods_lbl = UI.label("", 17, Color(0.75, 0.88, 0.92), "AlegreyaSans-Bold")
 	night_box.add_child(mods_lbl)
-	flare_btn = UI.button("Flare (F) x1", func(): game.toggle_flare())
+	flare_btn = UI.button("", func(): game.toggle_flare())
 	flare_btn.custom_minimum_size.x = 150
 	flare_btn.icon = Art.tex("ui/icon_sun")
 	flare_btn.add_theme_constant_override("icon_max_width", 24)
 	flare_btn.tooltip_text = "Fire a signal flare from the lamp room: it burns and stuns creatures where it lands,\nand its light makes them flinch and slow down for a few seconds."
 	night_box.add_child(flare_btn)
-	beam_btn = UI.button("Beam (B)", func(): game.toggle_beam())
+	beam_btn = UI.button("", func(): game.toggle_beam())
 	beam_btn.custom_minimum_size.x = 138
 	beam_btn.icon = Art.tex("ui/icon_light")
 	beam_btn.add_theme_constant_override("icon_max_width", 24)
 	beam_btn.tooltip_text = "Take hold of the lighthouse beam and point it with the mouse for a few seconds.\nIt burns much hotter while somebody is holding it. Then it needs a while to recover."
 	beam_btn.visible = false
 	night_box.add_child(beam_btn)
-	ally_btn = UI.button("Serpent (C)", func(): game.toggle_ally())
+	ally_btn = UI.button("", func(): game.toggle_ally())
 	ally_btn.custom_minimum_size.x = 138
 	ally_btn.icon = Art.tex("ui/icon_tide")
 	ally_btn.add_theme_constant_override("icon_max_width", 24)
@@ -327,7 +335,7 @@ func refresh_night() -> void:
 	if wen != "":
 		mods_lbl.text += ("  |  " if mods_lbl.text != "" else "") + "Wen's " + wen
 	mods_lbl.visible = mods_lbl.text != ""
-	flare_btn.text = "Flare (F) x%d" % game.dir.flares
+	flare_btn.text = "Flare (%s) x%d" % [Keys.called("flare"), game.dir.flares]
 	flare_btn.disabled = game.dir.flares <= 0
 
 # how long the beam can still be held, or how nearly it is ready again
@@ -335,10 +343,11 @@ func refresh_beam() -> void:
 	var dir: Director = game.dir
 	ally_btn.visible = bool(G.state.get("ally", false))
 	ally_btn.disabled = dir.ally_left <= 0
+	ally_btn.text = "Serpent (%s)" % Keys.called("ally")
 	beam_btn.visible = int(G.state.lighthouse) >= 4
 	if not beam_btn.visible:
 		return
-	var s := "Beam (B)"
+	var s := "Beam (%s)" % Keys.called("beam")
 	if dir.holding:
 		s = "Let go %d" % ceili(dir.beam_left)
 	elif dir.beam_rest > 0.0:
@@ -352,7 +361,7 @@ func refresh_next() -> void:
 	var dir: Director = game.dir
 	next_btn.visible = dir.can_call() and not game.busy
 	if next_btn.visible:
-		next_btn.text = "Next wave in %d.  Call it now (N): +%d brass" % [ceili(dir.gap_t), Director.call_pay(dir.day)]
+		next_btn.text = "Next wave in %d.  Call it now (%s): +%d brass" % [ceili(dir.gap_t), Keys.called("wave"), Director.call_pay(dir.day)]
 
 # a column inside a dialog that scrolls once it is taller than it should be
 func roll(v: VBoxContainer, most: float) -> VBoxContainer:
@@ -579,6 +588,7 @@ func toast(text: String) -> void:
 
 func set_hint(t: String) -> void:
 	hint.text = t
+	hint.visible = t != ""
 
 # ---------- refresh ----------
 func refresh() -> void:

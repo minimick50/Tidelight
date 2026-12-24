@@ -26,11 +26,9 @@ func report(t: String) -> void:
 			out.append(RenderingServer.viewport_get_render_info(vp, ty, inf))
 	print("%s: seen objects %d, triangles %.2fM, draws %d | shadows objects %d, triangles %.2fM, draws %d | textures %d MB, buffers %d MB" % ([t] + [out[0], out[1] / 1e6, out[2], out[3], out[4] / 1e6, out[5],
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576]))
-	var p := 0.0
 	var ph := 0.0
 	for i in 5:
 		await get_tree().process_frame
-		p += Performance.get_monitor(Performance.TIME_PROCESS)
 		ph += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
 	print("   scripts: nodes ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT), " physics ms ", snappedf(ph * 200.0, 0.1))
 	var d := {}

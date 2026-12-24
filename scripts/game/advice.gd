@@ -189,7 +189,7 @@ static func _today(g: Game, out: Array) -> void:
 		out.append({"w": 46, "says": "There is enough in the tin to raise the %s to level %d. One good defence is worth more to me than two that are only trying." % [G.TOWERS[low.kind].name, low.level + 2], "go": "Show me", "do": _show_pad.bind(g, int(g.world.pads.filter(func(p): return p.tower == low)[0].index))})
 	if G.zone_open(10) and G.can_afford(G.wake_cost()) and Levels.RELICS.keys().any(func(r): return G.has_relic(r) and not G.woken(r)):
 		out.append({"w": 44, "says": "There is glass enough to wake one of those relics at the stones. They remember more than I do.", "go": "The stones", "do": g.open_stones})
-	if not bool(G.state.boat_used):
+	if not bool(G.state.boat_used) and d > 1:
 		out.append({"w": 42, "says": "The boat has not been out today. There are lamps over there that nobody has lit for years, and people pay for what you find.", "go": "Boat trip", "do": g.open_boat})
 	if g.trader and g.trader.here:
 		out.append({"w": 36, "says": "Old Wen is at the dock, and she will be gone by dark. Count your change.", "go": "Old Wen", "do": g.trader.open})

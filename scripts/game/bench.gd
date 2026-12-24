@@ -56,7 +56,7 @@ static func open(g: Game) -> void:
 	var round_: Array = rounds(g)
 	if not round_.is_empty():
 		v.add_child(UI.ink("She can go round with her spanner, too: one tuning for %s, the cheapest first." % ("a masterwork" if round_[0] == 1 else "%d masterworks" % round_[0]), 19))
-		var rb := UI.button("Do the rounds (%d brass)" % round_[1], func():
+		var rb := UI.button("Do the rounds (%d brass%s)" % [round_[1], ", %d glass" % round_[2] if round_[2] > 0 else ""], func():
 			g.hud.close(v)
 			do_rounds(g), false, 240)
 		btns.push_front(rb)
@@ -71,24 +71,32 @@ static func _to_tune(g: Game) -> Array:
 		if p.tower and p.tower.master != "" and p.tower.tune < G.tune_most():
 			l.append(p.tower)
 	l.sort_custom(func(a, b): return a.tune < b.tune)
-	var left := int(G.state.brass)
+	var left := [int(G.state.brass), int(G.state.glass)]
 	var out: Array = []
 	for tw in l:
-		if G.tune_cost(tw.tune) > left:
+		var c := G.tune_price(tw.tune)
+		if int(c.brass) > left[0] or int(c.get("glass", 0)) > left[1]:
 			break
-		left -= G.tune_cost(tw.tune)
+		left = [left[0] - int(c.brass), left[1] - int(c.get("glass", 0))]
 		out.append(tw)
 	return out
 
-# how many that is, and what it comes to; nothing when there is nothing to do
+# how many that is, and what it comes to in brass and in sea glass; nothing when there is nothing to do
 static func rounds(g: Game) -> Array:
 	var l := _to_tune(g)
-	return [] if l.is_empty() else [l.size(), l.reduce(func(a, tw): return a + G.tune_cost(tw.tune), 0)]
+	if l.is_empty():
+		return []
+	var sum := [l.size(), 0, 0]
+	for tw in l:
+		var c := G.tune_price(tw.tune)
+		sum[1] += int(c.brass)
+		sum[2] += int(c.get("glass", 0))
+	return sum
 
 static func do_rounds(g: Game) -> void:
 	var l := _to_tune(g)
 	for tw in l:
-		if G.spend({"brass": G.tune_cost(tw.tune)}):
+		if G.spend(G.tune_price(tw.tune)):
 			tw.set_tune(tw.tune + 1)
 	Audio.sfx("build")
 	g._sync_towers()

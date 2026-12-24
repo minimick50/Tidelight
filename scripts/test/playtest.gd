@@ -126,7 +126,7 @@ func build(d: int) -> void:
 			var up: bool = pad.tower != null
 			var top_level: bool = up and pad.tower.level >= mini(g.MAX_LEVEL(), G.TOWERS[pad.tower.kind].cost.size() - 1)
 			var gild: bool = top_level and d >= G.MASTER_DAY and pad.tower.master == "" and G.can_afford(G.MASTER_COST)
-			var tuning: bool = up and pad.tower.master != "" and d >= G.TUNE_DAY and pad.tower.tune < G.tune_most() and int(G.state.brass) >= G.tune_cost(pad.tower.tune) + 200
+			var tuning: bool = up and pad.tower.master != "" and d >= G.TUNE_DAY and pad.tower.tune < G.tune_most() and G.can_afford(G.tune_price(pad.tower.tune)) and int(G.state.brass) >= G.tune_cost(pad.tower.tune) + 200
 			if up and (rounds == 0 or (top_level and not gild and not tuning)):
 				continue
 			g.rig.focus(pad.pos + Vector3(0, 0, 1.5), 42.0)
@@ -143,7 +143,7 @@ func build(d: int) -> void:
 				await press("Close")
 				continue
 			if not up and not g.pending.has(i):
-				await _pick(wish(i, d))
+				await _pick(wish(d))
 			var l := buttons(g.hud.ctx_box).filter(func(b): return b.text == ("Tune" if tuning else ("Choose" if gild else ("Upgrade" if up else "Build"))))
 			if l.is_empty():
 				await press("Close")
@@ -170,7 +170,7 @@ func _pick(kind: String) -> void:
 # what this player fancies on that pad: anything it can pay for, the newest a little sooner than the rest, and never five of the
 # same. "old" plays without the later ones, to compare
 var old := false
-func wish(i: int, d: int) -> String:
+func wish(d: int) -> String:
 	var g = main.game
 	var have := {}
 	for t in G.state.towers:
@@ -222,7 +222,7 @@ func refit(d: int) -> void:
 		return
 	var l: Array = g.world.pads.filter(func(p): return p.tower and p.tower.kind == most)
 	var pad: Dictionary = l[rng.randi() % l.size()]
-	var kind := wish(int(pad.index), d)
+	var kind := wish(d)
 	if kind == most:
 		return
 	for what in ["Sell*", "Build"]:
@@ -532,7 +532,6 @@ func trip(diving := false) -> String:
 			break
 		var at: Vector3 = it.node.position
 		var tries := 0
-		var before: int = ex.items.size()
 		var talked := false
 		while is_instance_valid(ex) and not ex.ended and ex.items.has(it) and not it.get("lit", false) and tries < 26 and not talked:
 			tries += 1

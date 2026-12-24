@@ -579,6 +579,7 @@ func road_route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	return out
 
 # ---------- day ----------
+var steps: FirstSteps            # the first two days only
 func start_day(fresh: bool) -> void:
 	busy = false
 	dir.phase = "day"
@@ -617,10 +618,14 @@ func start_day(fresh: bool) -> void:
 		if d > 2:
 			hud.toast("Every island has a hidden place now, sights to draw, and things only the seal can reach. The islands you know have them too.")
 	dir.lantern_epoch += 1
+	if FirstSteps.wanted():
+		if steps == null or not is_instance_valid(steps):
+			steps = FirstSteps.new()
+			add_child(steps)
+			steps.setup(self)
+		steps.said = ""
 	if G.is_boss(d):
 		hud.set_hint(str(Nights.boss(d).hint))
-	elif d == 1:
-		hud.set_hint("Click a glowing pad to build a defence, then light the lamps. If you want advice, click the Keeper.")
 	else:
 		hud.set_hint("")
 
@@ -690,7 +695,7 @@ func _day_events() -> void:
 			await _unlock_card(k, false)
 	if d == 1 and not G.state.unlock_seen.has("welcome"):
 		G.state.unlock_seen["welcome"] = true
-		await _info_card("The Lighthouse", "The Keeper builds the defences. Click a glowing pad to choose one, and he will walk out and build it. Check the gold ring: it shows how far a defence on that pad would reach. Put your first ones where they cover the road.\n\nWhen you are ready, press Light the Lamps. Creatures will come up the road at night. Each one that reaches the lighthouse drains its Light.", "keeper_point", true)
+		await _info_card("The Lighthouse", "The Keeper builds the defences. Click a glowing pad to choose one, and he will walk out and build it. Check the gold ring: it shows how far a defence on that pad would reach. Put your first ones where they cover the road.\n\nWhen you are ready, press Light the Lamps. Creatures will come up the road at night. Each one that reaches the lighthouse drains its Light.", "keeper_point")
 	if d == 3 and not G.state.unlock_seen.has("flats"):
 		G.state.unlock_seen["flats"] = true
 		await _scene_card("Read the Tide", "tides", "The Tidal Flats are open. At LOW tide the mud beside the causeway dries out, and crabs cut straight across it and climb onto the road at the foot of the ridge.\n\nThe tide turns at midnight, before the last wave. Check The Tide panel and build where the next tide will send them.")
@@ -705,7 +710,7 @@ func _day_events() -> void:
 		await _scene_card("The Skerries", "skerries", "The rocks to the south-east are clear of fog, and the Keeper has built five new pads on them.\n\nThe raiders come this way. Landing boats row in to the beach below the South Road and put raiders ashore. Bigger ships will come up the channel between the rocks, drop anchor and fire on the island. They never land, so only what stands near the water can reach them.")
 	if d == 41 and not G.state.unlock_seen.has("engineer"):
 		G.state.unlock_seen["engineer"] = true
-		await _info_card("The Engineer", "Something orange came down in the Keeper's cabbages at first light: a kite, with a young woman under it. Her name is Rook. She builds things, she says, and mostly they work, and she has never seen a lighthouse this close.\n\nShe means to stay. Click her to hear what she thinks of tonight. Once she has somewhere to put a bench, she can build you inventions.", "engineer", true)
+		await _info_card("The Engineer", "Something orange came down in the Keeper's cabbages at first light: a kite, with a young woman under it. Her name is Rook. She builds things, she says, and mostly they work, and she has never seen a lighthouse this close.\n\nShe means to stay. Click her to hear what she thinks of tonight. Once she has somewhere to put a bench, she can build you inventions.", "engineer")
 	if d == 42 and not G.state.unlock_seen.has("golden"):
 		G.state.unlock_seen["golden"] = true
 		await _scene_card("The Golden Tree", "golden_tree", "The west wind has blown the cloud off an island nobody knew was there: a golden tree, a ring of old stones, and a road down to the West Causeway. Creatures will come over it every night from now on. There are five new places to build.\n\nRook has set up her bench under the tree. Every few days she has two ideas for an invention, and you can afford one of them. At the standing stones, a relic can be woken with sea glass, and does more from then on.")
@@ -714,40 +719,44 @@ func _day_events() -> void:
 		await _scene_card("The Swell", "tides", "The wind has pushed deep water up the west side of the island. Things that swim can come in that way now, under the West Causeway's south side, and climb the ridge below the lighthouse. It is open at every tide.\n\nThe pad out in the water there was made for watching it.")
 	if d == 61 and not G.state.unlock_seen.has("diver"):
 		G.state.unlock_seen["diver"] = true
-		await _info_card("The Diver", "A brass helmet came up beside the dock this morning with a large man inside it. He took it off, said good morning, and asked if there was any chance of a cup of tea.\n\nHis name is Pell. He is married to an aunt of Rook's, as it turns out, and he has been meaning to write. He has walked along the bottom of every bay on this coast, and he has found something to the north that he would like somebody else to look at. Click him to hear what he thinks of tonight.", "diver", true)
+		await _info_card("The Diver", "A brass helmet came up beside the dock this morning with a large man inside it. He took it off, said good morning, and asked if there was any chance of a cup of tea.\n\nHis name is Pell. He is married to an aunt of Rook's, as it turns out, and he has been meaning to write. He has walked along the bottom of every bay on this coast, and he has found something to the north that he would like somebody else to look at. Click him to hear what he thinks of tonight.", "diver")
 	if d == 62 and not G.state.unlock_seen.has("north"):
 		G.state.unlock_seen["north"] = true
 		await _scene_card("The North", "north_arch", "The last of the cloud has lifted, and the old bridge goes somewhere after all: up a stair to a broken arch, with crystals growing out of the rock beside it. It is all that is left above the water of a town nobody remembers.\n\nCreatures will come down the North Road every night from now on, and it ends right behind the lighthouse. There are five new places to build. The small crystals can be picked every day for sea glass.")
 	if d == 66 and not G.state.unlock_seen.has("lh4"):
 		G.state.unlock_seen["lh4"] = true
-		await _info_card("The Keepers' Lamp", "The Keeper has ground a new lens out of clear northern crystal. It is the kind they used to make here, and it turns as lightly as a door.\n\nBuild it (Buildings) for a stronger beam and more Light. And from then on you can take hold of the beam yourself at night, for a few seconds at a time, and point it wherever you like. Press B, or the Beam button.", "lighthouse_4", true)
+		await _info_card("The Keepers' Lamp", Keys.say("The Keeper has ground a new lens out of clear northern crystal. It is the kind they used to make here, and it turns as lightly as a door.\n\nBuild it (Buildings) for a stronger beam and more Light. And from then on you can take hold of the beam yourself at night, for a few seconds at a time, and point it wherever you like. Press {beam}, or the Beam button."), "lighthouse_4")
 	if d == 75 and not G.state.unlock_seen.has("deepway"):
 		G.state.unlock_seen["deepway"] = true
 		await _scene_card("The Deep Way", "north_night", "Some of what lived in the town has legs long enough to walk on the bottom with its back in the air. It wades round from the north by the west side, and climbs onto the West Causeway beside the great round platform.\n\nEverything that can reach that water will be needed. A Watchtower can hit something that tall as if it were flying.")
 	if d == G.AIM_DAY and not G.state.unlock_seen.has("aims"):
 		G.state.unlock_seen["aims"] = true
-		await _info_card("Taking Aim", "The Keeper will tell each defence what to go for, if you ask him. Click a Harpoon, a Beacon Lamp or a Watchtower and press \"Aims at\" to change it: whatever is nearest the door, the toughest, or the weakest.\n\nNearest the door is safe. The toughest is for when one of them worries you.", "keeper_point", true)
+		await _info_card("Taking Aim", "The Keeper will tell each defence what to go for, if you ask him. Click a Harpoon, a Beacon Lamp or a Watchtower and press \"Aims at\" to change it: whatever is nearest the door, the toughest, or the weakest.\n\nNearest the door is safe. The toughest is for when one of them worries you.", "keeper_point")
 	if d == G.TUNE_DAY and not G.state.unlock_seen.has("tune"):
 		G.state.unlock_seen["tune"] = true
-		await _info_card("Rook's Spanner", "Rook has been up every defence on the island with a spanner between her teeth. She says she can make a masterwork hit harder: 8% each time, three times over, and all it costs is brass.\n\nClick a masterwork and choose Tune.", "engineer", true)
+		await _info_card("Rook's Spanner", "Rook has been up every defence on the island with a spanner between her teeth. She says she can make a masterwork hit harder: 8% each time, three times over, and all it costs is brass.\n\nClick a masterwork and choose Tune.", "engineer")
+	var turn := {4: "fourth", 5: "fifth"}.get(G.tune_most(), "") as String
+	if turn != "" and not G.state.unlock_seen.has("tune_" + turn):
+		G.state.unlock_seen["tune_" + turn] = true
+		await _info_card("Another Turn", "Rook has found one more turn in every masterwork. They can be tuned a %s time now, for brass and a little sea glass.\n\nClick a masterwork, or go to her bench and let her do the rounds." % turn, "engineer")
 	if d == G.MASTER_DAY and not G.state.unlock_seen.has("master"):
 		G.state.unlock_seen["master"] = true
-		await _info_card("Masterworks", "A defence at its highest level can now be made a masterwork. There are two ways to do it for each kind, and you choose one. It costs brass and sea glass.\n\nClick a finished defence to see its two choices.", "harpoon_3", true)
+		await _info_card("Masterworks", "A defence at its highest level can now be made a masterwork. There are two ways to do it for each kind, and you choose one. It costs brass and sea glass.\n\nClick a finished defence to see its two choices.", "harpoon_3")
 	if d == 3 and not G.state.unlock_seen.has("station"):
 		G.state.unlock_seen["station"] = true
-		await _info_card("Pet Station", "The girl says the wild creatures of the outer rocks could be befriended. Build a Pet Station by the lighthouse to give them a home.", "shed_1", true)
+		await _info_card("Pet Station", "The girl says the wild creatures of the outer rocks could be befriended. Build a Pet Station by the lighthouse to give them a home.", "shed_1")
 	if d == 8 and not G.state.unlock_seen.has("pool"):
 		G.state.unlock_seen["pool"] = true
-		await _info_card("Tide Pool", "Glowing fish have been seen off the pier. Dig a Tide Pool and anything you hook can live there.", "prop_tidepool", true)
+		await _info_card("Tide Pool", "Glowing fish have been seen off the pier. Dig a Tide Pool and anything you hook can live there.", "prop_tidepool")
 	if d == 15 and not G.state.unlock_seen.has("lh2"):
 		G.state.unlock_seen["lh2"] = true
-		await _info_card("A Brighter Lamp", "The Keeper has worked out how to rebuild the lamp room. Upgrade the lighthouse for a stronger, longer beam and more Light.", "lighthouse_2", true)
+		await _info_card("A Brighter Lamp", "The Keeper has worked out how to rebuild the lamp room. Upgrade the lighthouse for a stronger, longer beam and more Light.", "lighthouse_2")
 	if d == 30 and not G.state.unlock_seen.has("navigator"):
 		G.state.unlock_seen["navigator"] = true
-		await _info_card("The Navigator", "A woman in a teal coat has rowed in with the dawn, with a coil of rope over one shoulder and a tube of charts under her arm. She says every line she draws has been bending towards this rock, and she would like to know why.\n\nBuild her a hut (Buildings) and the boat can go out twice a day. Click her to hear what she thinks of tonight.", "navigator", true)
+		await _info_card("The Navigator", "A woman in a teal coat has rowed in with the dawn, with a coil of rope over one shoulder and a tube of charts under her arm. She says every line she draws has been bending towards this rock, and she would like to know why.\n\nBuild her a hut (Buildings) and the boat can go out twice a day. Click her to hear what she thinks of tonight.", "navigator")
 	if d == 28 and not G.state.unlock_seen.has("lh3"):
 		G.state.unlock_seen["lh3"] = true
-		await _info_card("The Storm Gallery", "There is enough brass and glass about to build the lighthouse up again: a gallery round the lamp, and a second set of lenses behind the first. A stronger, longer beam, and more Light.", "lighthouse_3", true)
+		await _info_card("The Storm Gallery", "There is enough brass and glass about to build the lighthouse up again: a gallery round the lamp, and a second set of lenses behind the first. A stronger, longer beam, and more Light.", "lighthouse_3")
 	for k in Harbour.YARDS:
 		if d == int(Harbour.YARDS[k].day) and not G.state.unlock_seen.has(k):
 			G.state.unlock_seen[k] = true
@@ -757,7 +766,7 @@ func _day_events() -> void:
 		await _scene_card("Four Quarters", "winter_station", "The First Keeper's lamp has shown the island something it had not seen before: there are places out past the edge of every chart, and something has been to all of them already.\n\nFrom now on there is somebody important in the water every fourth night. The Navigator says each of them came from one of the new islands, and that the people who lived there may have written down what to do.")
 	if d == 101 and bool(G.state.get("ally", false)) and not G.state.unlock_seen.has("ally"):
 		G.state.unlock_seen["ally"] = true
-		await _scene_card("She Stayed", "serpent_free", "She was still there in the morning, beside the dock, with her lamp lit and the seal asleep on her nose.\n\nOnce every night, from now on, you can call her. Press C, or the Serpent button, and click where she is needed. She will come up on the nearer side of the island and turn her light on whatever is there.")
+		await _scene_card("She Stayed", "serpent_free", Keys.say("She was still there in the morning, beside the dock, with her lamp lit and the seal asleep on her nose.\n\nOnce every night, from now on, you can call her. Press {ally}, or the Serpent button, and click where she is needed. She will come up on the nearer side of the island and turn her light on whatever is there."))
 	if d == 117 and not G.state.unlock_seen.has("west_light"):
 		G.state.unlock_seen["west_light"] = true
 		await _scene_card("The Light That Does Not Flicker", "false_far", "You can see it from the kitchen now. White, with two red bands, and a gallery, and a lamp. There is no rock under it.\n\nThe Keeper has been round the house and turned all the pictures of lighthouses to the wall.")
@@ -885,7 +894,7 @@ func _unlock_card(k: String, tower: bool) -> void:
 	while not done[0]:
 		await get_tree().process_frame
 
-func _info_card(title: String, text: String, spr: String, _wait: bool) -> void:
+func _info_card(title: String, text: String, spr: String) -> void:
 	var v := hud.dialog(title, 620)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
@@ -916,10 +925,10 @@ func _corrupt_mat() -> ShaderMaterial:
 func _update_actions() -> void:
 	var d := int(G.state.day)
 	var list: Array = []
-	list.append({"text": "Boat Trip", "icon": "chart", "cb": open_boat, "disabled": bool(G.state.boat_used), "tip": "The girl and the seal sail out to explore or salvage. " + ["Once a day.", "Twice a day, with the Navigator's charts.", "Three times a day, now that she knows the way."][G.trips_per_day() - 1]})
+	list.append({"text": "Boat Trip", "icon": "chart", "cb": open_boat, "disabled": bool(G.state.boat_used) or d < 2, "tip": "The fog is too thick to take the boat out. It lifts off the first island tomorrow." if d < 2 else "The girl and the seal sail out to explore or salvage. " + ["Once a day.", "Twice a day, with the Navigator's charts.", "Three times a day, now that she knows the way."][G.trips_per_day() - 1]})
 	list.append({"text": "Fishing (%d)" % int(G.state.get("casts", 3)), "icon": "tide", "cb": open_fishing, "disabled": int(G.state.get("casts", 3)) <= 0, "tip": "Cast a line off the pier for brass, sea glass and pets."})
 	list.append({"text": "Pets", "icon": "paw", "cb": open_pets, "tip": "Your pets and what they do."})
-	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": "Everything found and learned so far. (J)", "look": Journal.dress})
+	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": Keys.say("Everything found and learned so far. ({journal})"), "look": Journal.dress})
 	if trader and trader.here:
 		list.append({"text": "Old Wen", "icon": "glass", "cb": trader.open, "tip": "The trader's barge is at the dock today. She sells for sea glass and brass."})
 	if G.zone_open(10):
@@ -1144,17 +1153,17 @@ func _unhandled_input(e: InputEvent) -> void:
 				select_pad(-1)
 			else:
 				open_menu()
-		elif e.keycode == KEY_SPACE and dir.phase == "night":
+		elif Keys.hit(e, "speed") and dir.phase == "night":
 			toggle_speed()
-		elif e.keycode == KEY_F and dir.phase == "night":
+		elif Keys.hit(e, "flare") and dir.phase == "night":
 			toggle_flare()
-		elif e.keycode == KEY_B and dir.phase == "night":
+		elif Keys.hit(e, "beam") and dir.phase == "night":
 			toggle_beam()
-		elif e.keycode == KEY_C and dir.phase == "night":
+		elif Keys.hit(e, "ally") and dir.phase == "night":
 			toggle_ally()
-		elif e.keycode == KEY_N and dir.phase == "night":
+		elif Keys.hit(e, "wave") and dir.phase == "night":
 			call_wave()
-		elif e.keycode == KEY_H and dir.phase == "day":
+		elif Keys.hit(e, "advice") and dir.phase == "day":
 			Advice.open(self)
 
 # a screen rectangle around a sprite standing at a ground point, for clicking on it
@@ -1310,7 +1319,7 @@ func _ctx_tune(box: VBoxContainer, tw: Tower, pad: int) -> void:
 		box.add_child(UI.label("Tuned %d%s: +%d%% %s" % [tw.tune, " of %d" % G.tune_most() if G.tune_most() < 99 else (" times" if tw.tune > 1 else " time"), by * tw.tune, what], 17, UI.GOLD, "AlegreyaSans-Bold"))
 	if tw.tune >= G.tune_most():
 		return
-	var cost := {"brass": G.tune_cost(tw.tune)}
+	var cost := G.tune_price(tw.tune)
 	var l := UI.label("Rook can tune it: %d%% more %s." % [by, what] if tw.tune == 0 else "Rook can tune it again: %d%% more." % by, 16, Color(0.8, 0.95, 0.85))
 	box.add_child(l)
 	var h := HBoxContainer.new()
@@ -1332,7 +1341,7 @@ func next_aim(i: int) -> void:
 
 func order_tune(i: int) -> void:
 	var tw: Tower = world.pads[i].tower
-	if tw == null or tw.master == "" or tw.tune >= G.tune_most() or not G.spend({"brass": G.tune_cost(tw.tune)}):
+	if tw == null or tw.master == "" or tw.tune >= G.tune_most() or not G.spend(G.tune_price(tw.tune)):
 		return
 	tw.set_tune(tw.tune + 1)
 	Audio.sfx("build")
@@ -2314,7 +2323,7 @@ const BOSS_GIFTS := {84: "A whale has left a great deal of ice on the beach, and
 const FLOORS := {
 	2: {"name": "Lamp Room", "desc": "A stronger, longer beam and +10 Light.", "cost": {"brass": 250, "glass": 4}, "day": 15, "shown": 0},
 	3: {"name": "Storm Gallery", "desc": "A stronger, longer beam and +10 Light.", "cost": {"brass": 520, "glass": 9}, "day": 28, "shown": G.CHAPTER_DAYS},
-	4: {"name": "the Keepers' Lamp", "desc": "+10 Light, a stronger beam, and at night you can hold it yourself (B).", "cost": {"brass": 1600, "glass": 20}, "day": 66, "shown": 3 * G.CHAPTER_DAYS},
+	4: {"name": "the Keepers' Lamp", "desc": "+10 Light, a stronger beam, and at night you can hold it yourself.", "cost": {"brass": 1600, "glass": 20}, "day": 66, "shown": 3 * G.CHAPTER_DAYS},
 }
 func open_buildings() -> void:
 	var v0 := hud.dialog("Buildings", 660)
@@ -2794,7 +2803,7 @@ func _briefing() -> int:
 			b.add_child(UI.ink("%s x%d" % [nm, pv[k]], 18, "AlegreyaSans-Bold"))
 			row.add_child(b)
 		v.add_child(row)
-		var fl := UI.ink("Signal flares tonight: %d  (press F, then click where it should land)" % _flares_tonight(), 16)
+		var fl := UI.ink(Keys.say("Signal flares tonight: %d  (press {flare}, then click where it should land)") % _flares_tonight(), 16)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(fl)
 	var go := [0]

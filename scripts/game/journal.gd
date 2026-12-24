@@ -113,7 +113,7 @@ class Shelf extends Node:
 		game.dir.night_won.connect(func(): Journal.log_night(game.dir))
 
 	func _unhandled_input(e: InputEvent) -> void:
-		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_J and (game.hud.exploring or not game.busy):
+		if e is InputEventKey and e.pressed and not e.echo and Keys.hit(e, "journal") and (game.hud.exploring or not game.busy):
 			if Journal.open(game) != null:
 				get_viewport().set_input_as_handled()
 
@@ -246,21 +246,19 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.pressed:
-		match e.keycode:
-			KEY_ESCAPE, KEY_J:
-				if not e.echo:
-					close()
-			KEY_RIGHT, KEY_D, KEY_PAGEDOWN, KEY_SPACE:
-				turn(1)
-			KEY_LEFT, KEY_A, KEY_PAGEUP:
-				turn(-1)
-			KEY_HOME:
-				go_to(0)
-			_:
-				if e.keycode >= KEY_1 and e.keycode < KEY_1 + ribbons.size():
-					go_to_section(str(ribbons[e.keycode - KEY_1].sec.id))
-				elif e.keycode == KEY_F12:
-					return
+		if e.keycode == KEY_ESCAPE or Keys.hit(e, "journal"):
+			if not e.echo:
+				close()
+		elif Keys.hit(e, "right") or e.keycode in [KEY_PAGEDOWN, KEY_SPACE]:
+			turn(1)
+		elif Keys.hit(e, "left") or e.keycode == KEY_PAGEUP:
+			turn(-1)
+		elif e.keycode == KEY_HOME:
+			go_to(0)
+		elif e.keycode >= KEY_1 and e.keycode < KEY_1 + ribbons.size():
+			go_to_section(str(ribbons[e.keycode - KEY_1].sec.id))
+		elif e.keycode in [KEY_F11, KEY_F12]:
+			return
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -486,7 +484,7 @@ func _cover() -> void:
 		t.position = [Vector2(-7, -7), Vector2(BOOK.x - 97, -7), Vector2(BOOK.x - 97, BOOK.y - 97), Vector2(-7, BOOK.y - 97)][i]
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(t)
-	hint = UI.label("Arrow keys, the wheel or a page corner turn the page.     J or Esc closes the book.", 18, Color(0.93, 0.89, 0.80, 0.92))
+	hint = UI.label(Keys.say("Arrow keys, the wheel or a page corner turn the page.     {journal} or Esc closes the book."), 18, Color(0.93, 0.89, 0.80, 0.92))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.position = Vector2(0, BOOK.y + 12)
 	hint.size = Vector2(BOOK.x, 26)
@@ -500,7 +498,7 @@ func _cover() -> void:
 	x.size = Vector2(46, 46)
 	x.pivot_offset = Vector2(23, 23)
 	x.position = Vector2(BOOK.x + 26, 0)
-	x.tooltip_text = "Close the journal (J)"
+	x.tooltip_text = Keys.say("Close the journal ({journal})")
 	for st in ["normal", "hover", "pressed", "focus"]:
 		x.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	x.mouse_entered.connect(func(): x.scale = Vector2(1.1, 1.1); Audio.sfx("hover", 0.4))

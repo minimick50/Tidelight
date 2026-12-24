@@ -41,14 +41,18 @@ func _place() -> void:
 	position = target + back + sh
 	Gfx.fit_shadows(dist)
 
+# over 1 is further away
+func zoom(k: float) -> void:
+	dist_target = clampf(dist_target * k, MIN_D, FAR_D if G.zone_open(9) else MAX_D)
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not active:
 		return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
-			dist_target = clampf(dist_target * 0.9, MIN_D, MAX_D)
+			zoom(0.9)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
-			dist_target = clampf(dist_target * 1.1, MIN_D, FAR_D if G.zone_open(9) else MAX_D)
+			zoom(1.1)
 		elif e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			dragging = e.pressed
 	elif e is InputEventMouseMotion and dragging:
@@ -57,16 +61,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if active and keys_pan:
-		var mv := Vector3.ZERO
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-			mv.x -= 1
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-			mv.x += 1
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-			mv.z -= 1
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-			mv.z += 1
-		target_goal += mv * delta * dist * 0.7
+		var mv := Keys.way()
+		target_goal += Vector3(mv.x, 0, mv.y) * delta * dist * 0.7
 	if follow and is_instance_valid(follow):
 		target_goal = follow.seen() if follow is Puppet else follow.global_position
 	target_goal.x = clampf(target_goal.x, bounds.position.x, bounds.end.x)

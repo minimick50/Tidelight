@@ -36,7 +36,6 @@ func run(m, spec: String) -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < int(OS.get_environment("WARM") if OS.get_environment("WARM") != "" else "25000"):
 		await RenderingServer.frame_post_draw
-	var env: Environment = Gfx.env
 	var suns := _all("DirectionalLight3D")
 	var hide := {
 		"everything": [],

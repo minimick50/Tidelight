@@ -26,6 +26,9 @@ func _ready() -> void:
 	apply_sound()
 	gfx = Gfx.new()
 	add_child(gfx)
+	var pad := Pad.new()
+	add_child(pad)
+	pad.setup(self)
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--test"):
@@ -60,7 +63,10 @@ const WAYS_OUT := ["Close", "Back", "Cancel", "Done", "Resume", "Good", "Good da
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
-	if e.keycode == KEY_F11:
+	if asking != "":
+		_give_key(e.keycode)
+		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_F11:
 		G.settings.fullscreen = not bool(G.settings.fullscreen)
 		apply_screen()
 		G.save_settings()
@@ -314,12 +320,80 @@ func open_howto() -> void:
 	HowTo.fill(v)
 	_done_with(v)
 
+# ---------- keys ----------
+var asking := ""                 # the thing that is being given another key just now
+var key_btns := {}
+func open_keys() -> void:
+	var v := _title_dialog("Keys and Controller", 1060)
+	asking = ""
+	key_btns = {}
+	v.add_child(UI.ink("Click a key, and then press the one you would like instead. If something else had that one, the two change places.", 19))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 34)
+	v.add_child(h)
+	var cols: Array = []
+	for i in 2:
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 4)
+		h.add_child(c)
+		cols.append(c)
+	for part in Keys.GROUPS:
+		var c: VBoxContainer = cols[0 if part in ["Moving about", "At the lighthouse"] else 1]
+		c.add_child(HowTo.head(part))
+		for a in Keys.GROUPS[part]:
+			var row := HBoxContainer.new()
+			var l := UI.ink(Keys.ACTIONS[a][0], 19, "AlegreyaSans-Medium")
+			l.custom_minimum_size.x = 176
+			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(l)
+			var id: String = a
+			key_btns[a] = UI.button("", func(): _ask_key(id), false, 112)
+			row.add_child(key_btns[a])
+			c.add_child(row)
+	var again := UI.button("As they were at first", func(): Keys.start_over(); asking = ""; _name_keys())
+	cols[0].add_child(again)
+	var p := VBoxContainer.new()
+	p.add_theme_constant_override("separation", 5)
+	h.add_child(p)
+	p.add_child(HowTo.head("A controller"))
+	for q in Pad.SAYS:
+		var row := HBoxContainer.new()
+		row.add_child(HowTo.cap(q[0], 128.0))
+		var l := UI.ink(q[1], 17, "AlegreyaSans-Medium")
+		l.custom_minimum_size.x = 226
+		row.add_child(l)
+		p.add_child(row)
+	_name_keys()
+	_done_with(v)
+
+func _ask_key(a: String) -> void:
+	asking = a
+	_name_keys()
+
+func _give_key(k: Key) -> void:
+	if k == KEY_ESCAPE or Keys.give(asking, k):
+		asking = ""
+		Audio.sfx("click")
+	else:
+		Audio.sfx("miss")
+	_name_keys()
+
+# everything that says which key it is
+func _name_keys() -> void:
+	for a in key_btns:
+		if is_instance_valid(key_btns[a]):
+			key_btns[a].text = "press one" if a == asking else Keys.called(a)
+	for l in get_tree().get_nodes_in_group("keys"):
+		l.text = Keys.say(l.get_meta("says"))
+	if game and is_instance_valid(game) and game.hud and game.dir.phase == "night":
+		game.hud.refresh_night()
+
 # the button at the bottom of a page that may have been opened from the menu: the game goes on when it is closed
 func _done_with(v: VBoxContainer) -> void:
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_child(UI.button("Done", func(): G.save_settings(); get_tree().paused = false; v.get_meta("holder").queue_free(), true, 160))
+	hb.add_child(UI.button("Done", func(): asking = ""; G.save_settings(); get_tree().paused = false; v.get_meta("holder").queue_free(), true, 160))
 	v.add_child(hb)
 
 # one line of the settings: what it is, and then whatever changes it
@@ -376,6 +450,7 @@ func open_settings() -> void:
 			game.hud.refresh_preview())
 	nb.tooltip_text = "Gentle: fewer and weaker creatures. Fierce: more of them, and tougher.\nCounts from the next night. You can change it whenever you like."
 	_setting(v, "Nights", nb)
+	_setting(v, "Controls", UI.button("Keys and controller", func(): v.get_meta("holder").queue_free(); open_keys()))
 	_setting(v, "Screen", _choices({"window": "In a window", "full": "Full screen (F11)"}, "full" if bool(G.settings.fullscreen) else "window", func(k):
 		G.settings.fullscreen = k == "full"
 		apply_screen()))

@@ -128,7 +128,6 @@ func _night() -> bool:
 	game.main_action()
 	var guard := 0
 	var most := 0
-	var burn := 0.0
 	while true:
 		await _frames(1)
 		tester._press_dialogs(game)

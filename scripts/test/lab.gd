@@ -4,6 +4,9 @@ extends Node
 # to one kind of defence after another, all at the best level there is that day, and the same night is played against each. The
 # creatures are made so tough that part of them gets through. Prints how much of all their health reached the door: less is
 # better, and "nothing" (those pads left empty) says how much there is to gain. No beam, no flares, nobody to put out fires.
+#
+# TL_SAVE=<a saved game> --test-lab=<day,day…>,x1.0+x1.2…,HERE   the real fort of that game, with all it owns, against those nights at
+# 1, 1.2… times what they are, bosses and beam and all. Says how much of the Light each would have cost.
 
 var main
 var game: Game
@@ -20,6 +23,9 @@ const MIXED := {15: ["harpoon", "kettle", "lamp", "kelp", "sling", "bell", "watc
 func run(m, arg: String) -> void:
 	main = m
 	var a := arg.split(",")
+	if a[-1] == "HERE":
+		await _forts(a.slice(0, a.size() - 2), a[-2].split("+"))
+		return
 	var day := int(a[0])
 	var tough := float(a[1])
 	var kinds: Array = Array(a[2].split("+"))
@@ -52,6 +58,48 @@ func start(day: int) -> void:
 		await get_tree().process_frame
 	game = main.game
 	game.dir.night_won.disconnect(game._on_night_won)
+
+# the fort of a saved game, on nights that it has not come to yet, too
+func _forts(days: PackedStringArray, by: PackedStringArray) -> void:
+	await start(int(days[0]))
+	var had: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("TL_SAVE")))
+	var towers: Array = had.towers
+	for on in days:
+		var d := int(on)
+		var row: Array = []
+		for k in by:
+			seed(100)
+			for q in ["relics", "woken", "built", "pets", "harbour", "folk", "watch", "lenses", "lighthouse", "zones"]:
+				if had.has(q):
+					G.state[q] = had[q]
+			G.state.lighthouse = int(had.lighthouse)
+			G.state.day = d
+			var dir: Director = game.dir
+			for p in game.world.pads:
+				if p.tower:
+					dir.remove_tower(p)
+			await get_tree().process_frame
+			for t in towers:
+				var tw := dir.place_tower(game.world.pads[int(t.pad)], str(t.kind), int(t.level), str(t.get("master", "")))
+				tw.set_tune(int(OS.get_environment("TL_TUNE")) if OS.has_environment("TL_TUNE") else int(t.get("tune", 0)))
+				tw.aims = str(t.get("aims", "front"))
+			G.state.light = 99999
+			G.state.light_max = 99999
+			dir.start_night(d)
+			dir.tough *= float(k.trim_prefix("x"))
+			var n := 0
+			Engine.time_scale = 16.0
+			Engine.max_physics_steps_per_frame = 24
+			while dir.phase == "night" and int(G.state.light) > 90000 and n < 60000:
+				await get_tree().process_frame
+				n += 1
+			row.append("%s: %4d" % [k, 99999 - int(G.state.light)])
+			Engine.time_scale = 1.0
+			dir.end_night()
+			dir.clear_enemies()
+			dir.phase = "day"
+		print("FORT day %3d  %-26s  Light lost of %d   %s" % [d, Nights.info(d).name, int(had.light_max), "   ".join(row)])
+	print("LAB DONE")
 
 func _measure(kinds: Array, day: int, tough: float, seeds: int) -> void:
 	var level := 1 if day < G.LEVEL3_DAY else 2

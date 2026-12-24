@@ -877,12 +877,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if p != null:
 			go_to(p)
 	elif e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_E or e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
+		if Keys.hit(e, "use") or e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
 			if prompt_item != null:
 				interact(prompt_item)
 			elif carrying != null:
 				puzzle.put_down()
-		elif e.keycode == KEY_M:
+		elif Keys.hit(e, "map"):
 			Journal.open_isle(game, id)
 		elif e.keycode == KEY_ESCAPE:
 			game.open_menu()
@@ -1821,7 +1821,7 @@ func _physics_process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	girl.visible = invuln <= 0.0 or fmod(invuln, 0.2) < 0.13
 	# raising the lantern
-	var want: bool = def.get("danger", false) and (Input.is_key_pressed(KEY_Q) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	var want: bool = def.get("danger", false) and (Keys.held("lantern") or Pad.lantern or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	if oil <= 0.0:
 		oil_out = true
 	elif oil >= 60.0:
@@ -1845,15 +1845,7 @@ func _physics_process(delta: float) -> void:
 	if snowfall:
 		snowfall.position = cam.target + Vector3(-1.5, 12.0, 0.0)
 	# moving
-	var mv := Vector3.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		mv.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		mv.x += 1
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		mv.z -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		mv.z += 1
+	var mv := Keys.way()
 	var speed := SPEED * (0.84 if under else 1.0) * (1.2 if boots else 1.0) * (0.88 if carrying != null else 1.0)
 	var depth := tide - girl.position.y
 	if depth > 0.05:
@@ -1863,11 +1855,11 @@ func _physics_process(delta: float) -> void:
 	if knock.length() > 0.1:
 		_step(knock * delta)
 		knock = knock.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * delta))
-	elif mv != Vector3.ZERO:
+	elif mv != Vector2.ZERO:
 		path.clear()
 		target_item = null
 		_cancel_action()
-		_step(mv.normalized() * speed * delta)
+		_step(Vector3(mv.x, 0, mv.y) * speed * delta)
 	elif path_i < path.size():
 		var tgt := path[path_i]
 		var d := Vector2(tgt.x - girl.position.x, tgt.z - girl.position.z)
@@ -1891,7 +1883,7 @@ func _physics_process(delta: float) -> void:
 	girl.position.y = height_at(girl.position.x, girl.position.z)
 	if under:
 		# long slow steps, with a float in every one
-		girl.alt = absf(sin(t * 3.4)) * 0.16 if path_i < path.size() or mv != Vector3.ZERO else move_toward(girl.alt, 0.0, delta * 0.5)
+		girl.alt = absf(sin(t * 3.4)) * 0.16 if path_i < path.size() or mv != Vector2.ZERO else move_toward(girl.alt, 0.0, delta * 0.5)
 	# a timed action (search, dig, light...)
 	if not action.is_empty():
 		action.t = float(action.t) + delta

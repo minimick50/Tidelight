@@ -29,7 +29,7 @@ func run(m, only := "") -> void:
 	sh.main = main
 	add_child(sh)
 	var heard := {}
-	for d in [1, 2, 4, 7, 13, 20, 24, 33, 40, 46, 56, 63, 70, 82, 90, 101, 112, 120, 130]:
+	for d in [] if only in ["keys", "pages"] else [1, 2, 4, 7, 13, 20, 24, 33, 40, 46, 56, 63, 70, 82, 90, 101, 112, 120, 130]:
 		for poor in [true, false]:
 			sh._state(d, true)
 			await sh._begin()
@@ -51,9 +51,13 @@ func run(m, only := "") -> void:
 					await _wait(0.05)
 					g.hud.close_dialogs()
 					g.select_pad(-1)
-	if only == "":
+	if only in ["", "pages"]:
 		await _pages(sh)
 		await _night(sh)
+	if only in ["", "keys"]:
+		await _keys(sh)
+		await _pad(sh)
+		await _first(sh)
 	print("HELPS ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
 	get_tree().quit()
 
@@ -90,6 +94,196 @@ func _pages(sh) -> void:
 	ok("the writing is bigger", get_viewport().get_visible_rect().size.x < was.size.x * 0.8, str(get_viewport().get_visible_rect().size))
 	G.settings.text = "normal"
 	main.apply_size()
+
+# every key can be another one, and everything that names it says so
+func _keys(sh) -> void:
+	Keys.start_over()
+	sh._state(12, true)
+	await sh._begin()
+	var g: Game = main.game
+	main.open_keys()
+	await _wait(0.1)
+	ok("a button for each", main.key_btns.size() == Keys.ACTIONS.size())
+	main.key_btns.advice.pressed.emit()
+	await _key(KEY_K)
+	ok("K asks the Keeper now", Keys.key("advice") == KEY_K and main.key_btns.advice.text == "K")
+	main.key_btns.flare.pressed.emit()
+	await _key(KEY_F11)
+	ok("F11 stays what it is", Keys.key("flare") == KEY_F and main.asking == "flare")
+	await _key(KEY_SPACE)
+	ok("two that change places", Keys.key("flare") == KEY_SPACE and Keys.key("speed") == KEY_F, "%s %s" % [Keys.called("flare"), Keys.called("speed")])
+	main.key_btns.map.pressed.emit()
+	await _key(KEY_ESCAPE)
+	ok("Esc leaves it as it was, and the page open", Keys.key("map") == KEY_M and main.asking == "" and main._way_out() != null)
+	await _key(KEY_ESCAPE)
+	ok("Esc again closes the page", main._way_out() == null)
+	await _key(KEY_H)
+	ok("H does nothing any more", not g.hud.has_dialog())
+	await _key(KEY_K)
+	ok("K does", g.hud.has_dialog())
+	await _key(KEY_ESCAPE)
+	Engine.time_scale = 4.0
+	await g.begin_night()
+	Engine.time_scale = 1.0
+	ok("the button says so too", g.hud.flare_btn.text.begins_with("Flare (Space)"), g.hud.flare_btn.text)
+	await _key(KEY_SPACE)
+	ok("Space aims the flare", g.flare_aim)
+	await _key(KEY_SPACE)
+	await _key(KEY_F)
+	ok("F makes time go faster", g.speed == 2)
+	Engine.time_scale = 1.0
+	# kept, and read back
+	G.save_settings()
+	G.settings.keys = {}
+	G.load_settings()
+	ok("and it is all still so tomorrow", Keys.key("advice") == KEY_K and Keys.key("speed") == KEY_F)
+	Keys.start_over()
+	G.save_settings()
+	ok("as they were at first", Keys.key("advice") == KEY_H)
+
+func _stick(axis: int, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis as JoyAxis
+	e.axis_value = v
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func _btn(b: int) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b as JoyButton
+		e.pressed = down
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await _wait(0.08)
+
+# a controller does everything that a mouse and keys do
+func _pad(sh) -> void:
+	sh._state(12, true)
+	await sh._begin()
+	var g: Game = main.game
+	var was: Vector3 = g.rig.target_goal
+	_stick(JOY_AXIS_RIGHT_X, 1.0)
+	await _wait(0.4)
+	_stick(JOY_AXIS_RIGHT_X, 0.0)
+	ok("the right stick moves the view", g.rig.target_goal.x > was.x + 1.0)
+	var far := g.rig.dist_target
+	_stick(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _wait(0.3)
+	_stick(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	ok("RT goes closer", g.rig.dist_target < far * 0.9)
+	if DisplayServer.get_name() != "headless":
+		var there := get_viewport().get_mouse_position()
+		_stick(JOY_AXIS_LEFT_X, -1.0)
+		await _wait(0.6)
+		_stick(JOY_AXIS_LEFT_X, 0.0)
+		await _wait(0.1)
+		ok("the left stick moves the pointer", get_viewport().get_mouse_position().x < there.x - 100.0 and absf(get_viewport().get_mouse_position().y - there.y) < 4.0, "%s %s" % [there, get_viewport().get_mouse_position()])
+	was = g.rig.target_goal
+	await _wait(0.2)
+	ok("and it stays where it is let go", g.rig.target_goal.distance_to(was) < 0.01)
+	await _btn(JOY_BUTTON_X)
+	ok("X asks the Keeper", g.hud.has_dialog())
+	await _btn(JOY_BUTTON_B)
+	ok("B closes the page", not g.hud.has_dialog())
+	await _btn(JOY_BUTTON_B)
+	ok("and does nothing when there is none", not g.hud.has_dialog())
+	await _btn(JOY_BUTTON_START)
+	ok("Start is the menu", get_tree().paused)
+	await _btn(JOY_BUTTON_B)
+	ok("B: on it goes", not get_tree().paused)
+	# a click with A, on whatever the pointer is over
+	g.open_buildings()
+	await _wait(0.3)
+	var close: Button = main._way_out()
+	var m := InputEventMouseMotion.new()
+	m.position = get_viewport().get_final_transform() * (close.get_global_transform() * (close.size * 0.5))
+	m.global_position = m.position
+	if DisplayServer.get_name() == "headless":
+		Input.parse_input_event(m)
+		Input.flush_buffered_events()
+	else:
+		get_viewport().warp_mouse(close.get_global_transform() * (close.size * 0.5))
+		await _wait(0.4)
+	await _wait(0.1)
+	await _btn(JOY_BUTTON_A)
+	ok("A clicks", not g.hud.has_dialog())
+	Engine.time_scale = 4.0
+	await g.begin_night()
+	Engine.time_scale = 1.0
+	await _btn(JOY_BUTTON_X)
+	ok("X at night: a flare", g.flare_aim)
+	await _btn(JOY_BUTTON_B)
+	ok("B: never mind", not g.flare_aim)
+	await _btn(JOY_BUTTON_Y)
+	ok("Y: faster", g.speed == 2)
+	Engine.time_scale = 1.0
+	# ashore
+	sh._state(12, true)
+	await sh._begin()
+	g = main.game
+	Engine.time_scale = 6.0
+	g._boat_trip("reef", false)
+	var ex: Expedition = null
+	while ex == null:
+		for c in g.get_children():
+			if c is Expedition and c.live and not c.busy:
+				ex = c
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	await _wait(1.0)
+	var from: Vector3 = ex.girl.position
+	var best := 0.0
+	for v in [-1.0, 1.0]:
+		_stick(JOY_AXIS_LEFT_Y, v)
+		await _wait(0.5)
+		best = maxf(best, ex.girl.position.distance_to(from))
+	_stick(JOY_AXIS_LEFT_Y, 0.0)
+	ok("ashore the left stick walks", best > 0.8, "%.1f m" % best)
+	await _wait(0.1)
+	from = ex.girl.position
+	await _wait(0.3)
+	ok("and she stands still when it is let go", ex.girl.position.distance_to(from) < 0.02)
+	await _btn(JOY_BUTTON_Y)
+	ok("Y: the map", g.hud.has_dialog() or main.ui_layer.get_child_count() > 0 or not g.find_children("*", "Journal", true, false).is_empty())
+	await _btn(JOY_BUTTON_B)
+	await _wait(1.0)
+
+# the first two days lead somebody by the hand, and let go of it
+func _first(_sh) -> void:
+	G.start_new()
+	main.start_game()
+	await _wait(2.0)
+	var g: Game = main.game
+	while g.hud.has_dialog() or g.busy:
+		_sh._clear_pages()
+		await _wait(0.1)
+	await _wait(0.2)
+	ok("the arrow stands over a place to build", g.steps.arrow.visible and "arrow" in g.hud.hint.text, g.hud.hint.text)
+	var i := Advice._best_pad(g, "road")
+	g.select_pad(i)
+	await _wait(0.1)
+	ok("and then it says to pick one", "Build" in g.hud.hint.text)
+	g.order_build(i, "harpoon")
+	g.select_pad(-1)
+	await _wait(0.1)
+	ok("and then another place", g.steps.arrow.visible and "one more" in g.hud.hint.text and Advice._best_pad(g, "road") != i)
+	g.order_build(Advice._best_pad(g, "road"), "harpoon")
+	g.select_pad(-1)
+	Engine.time_scale = 8.0
+	while not g.pending.is_empty():
+		await _wait(0.1)
+	Engine.time_scale = 1.0
+	await _wait(0.2)
+	ok("and then the lamps", "lamps" in g.hud.hint.text and not g.steps.arrow.visible, g.hud.hint.text)
+	Engine.time_scale = 4.0
+	await g.begin_night()
+	Engine.time_scale = 1.0
+	await _wait(0.3)
+	ok("at night it says where they come from", "beach" in g.hud.hint.text)
+	_sh._state(3, true)
+	await _sh._begin()
+	ok("on the third day it is over", main.game.steps == null)
 
 func _night(sh) -> void:
 	sh._state(12, true)

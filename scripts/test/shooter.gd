@@ -36,6 +36,7 @@ extends Node
 #   hide=<class or name>   take something out of the picture
 #   hud=on|off           size=n  scale the picture is saved at (1 = full)
 #   fort=rod:3:mast@4,…   exactly these defences: kind, level, masterwork, pad
+#   new=1                a new game, with every card a new player is shown
 #   title=1   advice=1   boot=method   the title screen, the Keeper's advice, a page of the menu (open_settings, open_howto)     between=s   a wave can be called, s seconds before it is due
 #   snap=name            save a picture
 
@@ -119,6 +120,13 @@ func _step(key: String, val: String) -> void:
 			await _run_for(1.5)
 		"isle":
 			await _isle(a[0], int(a[1]) if a.size() > 1 else 0)
+		"new":
+			# a new game on its first morning, with nothing seen or closed yet
+			G.start_new()
+			G.state.day = int(val)
+			main.start_game()
+			await _run_for(2.5)
+			game = main.game
 		"home", "night":
 			await _home(int(a[0]), not (a.size() > 1 and a[1] == "none"))
 			if key == "night":

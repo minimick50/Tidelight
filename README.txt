@@ -24,6 +24,8 @@ New: your own keys, a controller, and a better start and finish
     brass and a little sea glass. It used to pile up from day 97 with nothing to buy.
   - Nights 55, 56, 58, 59 and 117 stood out from the ones around them and are a little gentler. The last nights before the end are a little
     tougher, to go with the better defences.
+  - Leaving the game from an island (to the title, to a saved game, or by closing the window) no longer leaves the home island behind in
+    the computer's memory, which could make it fall over as it closed.
   - Some sounds no longer stop with a tick, and "missed" is not the loudest thing in the game any more.
 
 The update before that: everything moves properly, and more help

@@ -36,6 +36,6 @@ sort "$W/table.txt" | tr '|' '\t'
 echo "::notice title=Part $PART of $OF::$((ALL - BAD)) of $ALL tests good, on $SYS"
 # what Windows wrote down about programs that fell over
 if grep -q CRASHED "$W/table.txt"; then
-	powershell -NoProfile -Command "Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000} -ErrorAction SilentlyContinue | ForEach-Object { \$p = \$_.Properties; '{0} {1} code {2} at {3}' -f \$p[0].Value, \$p[3].Value, \$p[6].Value, \$p[7].Value } | Group-Object | ForEach-Object { '{0}x {1}' -f \$_.Count, \$_.Name }" 2> /dev/null | tr -d '\r' | head -8 | while read -r l; do echo "::warning title=Windows says::$l"; done
+	powershell -NoProfile -Command "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -ErrorAction SilentlyContinue | ForEach-Object { \$p = \$_.Properties; '{0} {1} code {2} at {3}' -f \$p[0].Value, \$p[3].Value, \$p[6].Value, \$p[7].Value } | Group-Object | ForEach-Object { '{0}x {1}' -f \$_.Count, \$_.Name }" 2> /dev/null | tr -d '\r' | head -8 | while read -r l; do echo "::warning title=Windows says::$l"; done
 fi
 [ "$BAD" -eq 0 ] && [ "$ALL" -gt 0 ]

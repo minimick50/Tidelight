@@ -59,6 +59,11 @@ const HOME_DIST := 74.0
 
 const BOAT_ZONE_NAMES := {5: "the Quiet Reef", 6: "the Wreck Shallows", 7: "Gull Rocks"}
 
+# While the girl is ashore the home island is not in the scene, and so it does not go by itself when the game is left from there
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(world) and world.get_parent() == null:
+		world.free()
+
 func _ready() -> void:
 	world = World.new()
 	add_child(world)

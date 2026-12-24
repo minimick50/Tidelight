@@ -248,6 +248,10 @@ func _pad(sh) -> void:
 	ok("Y: the map", g.hud.has_dialog() or main.ui_layer.get_child_count() > 0 or not g.find_children("*", "Journal", true, false).is_empty())
 	await _btn(JOY_BUTTON_B)
 	await _wait(1.0)
+	# left from an island: the home island goes too (this one is always "ok" in the game players have: only a debug Godot counts)
+	main.show_title()
+	await _wait(1.5)
+	ok("nothing is left behind when the game is left from an island", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, str(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)))
 
 # the first two days lead somebody by the hand, and let go of it
 func _first(_sh) -> void:

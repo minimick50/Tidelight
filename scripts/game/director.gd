@@ -49,10 +49,11 @@ var stat_tick := 0
 var mods: Array = []
 var stats := {}
 var flares := 0
+var dares: Array = []            # the dark lanterns that hang out tonight (Dares)
 var sky: NightSky
 var strike_t := 0.0
 var sea_strike_t := 0.0
-var flare_zones: Array = []     # [{pos, t}]: flare light that makes creatures flinch
+var flare_zones: Array = []     # [{pos, t, r, kind}]: the light of a flare that is still coming down
 var dark: Array = []            # road lanterns snuffed by moths tonight
 var lantern_epoch := 0          # bumped whenever a lantern goes out or comes back
 var _snuff_turn := 0
@@ -61,7 +62,12 @@ var voices := Voices.new(self)    # what they sound like
 var tough := 1.0                # how tough tonight's creatures are (Settings: Nights)
 var shutters := 0               # creatures the storm shutters will still turn away tonight
 
-const FLARE_LIGHT := 6.0
+# What there is in the lamp room to fire: from which day, how far it reaches (times flare_r), how many seconds it burns
+const FLARES := {
+	"red": {"name": "Red flare", "from": 1, "r": 1.0, "light": 6.0, "col": Color(1.0, 0.55, 0.50), "does": "burns and stuns whatever is under it"},
+	"star": {"name": "Star shell", "from": 17, "r": 1.5, "light": 12.0, "col": Color(1.0, 0.92, 0.70), "does": "nothing hides in its light, and everything hits harder there"},
+	"moon": {"name": "Moon flare", "from": 36, "r": 1.4, "light": 5.0, "col": Color(0.60, 0.86, 1.0), "does": "everything round it stops and stares"},
+}
 const FLARE_R := 4.5
 const DARK_R := 3.6
 const AFLOAT := ["skipper", "buoy", "stalker", "wreckback"]      # what comes by the Landing rather than the roads
@@ -113,6 +119,9 @@ func setup(w: World, f: Fx, c: Cam3D) -> void:
 	sky = NightSky.new()
 	world.add_child(sky)
 	sky.setup(w, c, f)
+
+func dared(k: String) -> bool:
+	return k in dares
 
 func has_mod(m: String) -> bool:
 	return m in mods
@@ -254,11 +263,19 @@ func start_night(d: int) -> void:
 	for tw in towers.values():
 		tw.cd = randf_range(0.2, 0.8)
 	mods = Nights.mods(d).duplicate()
+	mods.append_array(dares.filter(func(k): return k in Nights.MODS))
+	if dared("thick"):
+		tough *= 1.33
+	if dared("many"):
+		_crowd()
+	if dared("candle"):
+		G.state.light = ceili(int(G.state.light) * 0.5)
+		G.changed.emit()
 	stats = {"spawned": 0, "kills": 0, "leaked": 0, "light_lost": 0, "dmg": {}, "flares": 0, "snuffed": 0,
 		"relit": 0, "struck": 0, "brass": 0}
 	finds = 0
 	field.clear()
-	flares = flares_max(d)
+	flares = flares_max(d) if not dared("noflare") else 0
 	shutters = Trader.SHUTTERS if Trader.on("shutters") else 0
 	strike_t = randf_range(4.0, 7.0)
 	sea_strike_t = 1.5
@@ -323,6 +340,8 @@ func _next_wave() -> void:
 	spawn_list.sort_custom(func(a, b): return G.ENEMIES[a].pts < G.ENEMIES[b].pts)
 	if wave == waves.size() - 1 and not Nights.named(day).is_empty():
 		spawn_list.append("named")
+	if wave == waves.size() - 1 and dared("friend"):
+		spawn_list.append("friend")
 	if has_mod("swarm") and wave == 0:
 		Audio.sfx("clatter")
 	if has_mod("shards"):
@@ -356,6 +375,14 @@ func _turn_tide() -> void:
 	for e in enemies.duplicate():
 		if is_instance_valid(e):
 			e.on_tide_changed(low)
+
+# a quarter more of whatever was coming, but not more of the great ones
+func _crowd() -> void:
+	for w in waves:
+		var l: Array = w.filter(func(k): return not AT_ONCE.has(k) and not k in Enemy.BOSSES)
+		if not l.is_empty():
+			for i in ceili(w.size() * 0.25):
+				w.append(l[randi() % l.size()])
 
 # How well creatures still put up with being stunned, netted, frozen, frightened and pushed about: 1 until a good while after the
 # last of them has come, then less and less, so that no night can go on for ever
@@ -398,14 +425,16 @@ func _physics_process(delta: float) -> void:
 			var alive := enemies.size()
 			gap_t -= delta * (2.5 if alive == 0 else 1.0)
 			if gap_t <= 0.0:
-				gap_t = GAP
+				gap_t = GAP if not dared("close") else 0.6
 				_next_wave()
 	else:
 		spawn_t -= delta
 		if spawn_t <= 0.0:
 			var k: String = spawn_list.pop_front()
 			if k == "named":
-				spawn_named()
+				spawn_named(Nights.named(day))
+			elif k == "friend":
+				spawn_named(Dares.friend(day))
 			else:
 				spawn(k)
 			spawn_t = maxf(0.55, 1.35 - day * 0.035)
@@ -420,6 +449,10 @@ func _physics_process(delta: float) -> void:
 	_chapter4(delta)
 	for z in flare_zones.duplicate():
 		z.t -= delta
+		if z.kind == "star" and stat_tick % 20 == 0:
+			for e in around(z.pos, z.r):
+				e.shown = maxf(e.shown, 1.0)
+				e.burn_mist(0.35)
 		if z.t <= 0.0:
 			flare_zones.erase(z)
 	if has_mod("gale"):
@@ -556,8 +589,7 @@ func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
 signal named_came(e)
 signal thrown_back()
 
-func spawn_named() -> Enemy:
-	var n := Nights.named(day)
+func spawn_named(n: Dictionary) -> Enemy:
 	var e := spawn(str(n.k))
 	e.make_named(n)
 	boss_ref = e
@@ -569,9 +601,10 @@ func spawn_named() -> Enemy:
 func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
 	if e.title != "":
-		var gl := int(Nights.named(day).get("glass", 1))
+		var gl := e.gift
 		G.add("glass", gl)
-		stats.named = {"name": e.title, "glass": gl}
+		var too: Dictionary = stats.get("named", {})
+		stats.named = {"name": e.title, "glass": gl} if too.is_empty() else {"name": "%s and %s" % [too.name, e.title], "glass": int(too.glass) + gl, "both": true}
 		if not e.title in G.state.named:
 			G.state.named.append(e.title)
 		fx.ring(e.global_position, 4.0, Color(0.5, 0.95, 0.9, 1.0), 0.8)
@@ -1002,7 +1035,7 @@ func note_dmg(src: String, amount: float) -> void:
 
 # ---------- what slows or speeds a creature tonight ----------
 func speed_k(e: Enemy) -> float:
-	var k := 1.0
+	var k := 1.0 if not dared("quick") else 1.17
 	if hurry > 0.0 and not e.ship and not e.kind in Enemy.BOSSES:
 		k *= 1.6
 	elif e.spurred > 0.0 and not e.ship:
@@ -1025,8 +1058,8 @@ func speed_k(e: Enemy) -> float:
 				k *= 1.25
 				break
 	for z in flare_zones:
-		if Tower.flat_dist(e.position, z.pos) < flare_r() + 1.5:
-			k *= 0.65
+		if z.kind != "star" and Tower.flat_dist(e.position, z.pos) < z.r + (1.5 if z.kind == "red" else 0.0):
+			k *= 0.65 if z.kind == "red" else (0.06 if not e.ship and not e.kind in Enemy.BOSSES else 0.5)
 			break
 	if not e.fly and not e.ship and not field.slicks.is_empty():
 		k *= field.grip(e)
@@ -1068,30 +1101,40 @@ func rate_k(tw: Tower) -> float:
 	return k
 
 # ---------- the signal flare ----------
-func fire_flare(at: Vector3) -> bool:
+static func flare_kinds(d: int) -> Array:
+	return FLARES.keys().filter(func(k): return d >= int(FLARES[k].from))
+
+# in the light of a star shell
+func starlit(at: Vector3) -> bool:
+	return flare_zones.any(func(z): return z.kind == "star" and Tower.flat_dist(at, z.pos) < z.r)
+
+func fire_flare(at: Vector3, kind := "red") -> bool:
 	if flares <= 0 or phase != "night":
 		return false
 	flares -= 1
 	stats.flares = int(stats.get("flares", 0)) + 1
-	sky.launch_flare(world.lamp_pos() + Vector3(0, 0.6, 0), at, _flare_land)
+	sky.launch_flare(world.lamp_pos() + Vector3(0, 0.6, 0), at, kind, _flare_land.bind(kind))
 	return true
 
-func _flare_land(at: Vector3) -> void:
+func _flare_land(at: Vector3, kind: String) -> void:
 	var dmg := 60.0 + 9.0 * day
 	var caught := 0
+	var r := flare_r() * float(FLARES[kind].r)
 	for e in enemies.duplicate():
 		if not is_instance_valid(e) or e.dead or not e.visible:
 			continue
-		if Tower.flat_dist(e.global_position, at) < flare_r():
+		if Tower.flat_dist(e.global_position, at) < r:
 			caught += 1
+			if kind != "red":
+				continue
 			e.hurt(dmg, "flare")
 			if is_instance_valid(e) and not e.dead and not e.fly:
 				e.stagger(1.2)
 	stats.flare_best = maxi(int(stats.get("flare_best", 0)), caught)
 	for s in shards.duplicate():
-		if Tower.flat_dist(s.pos, at) < flare_r():
+		if kind != "moon" and Tower.flat_dist(s.pos, at) < r:
 			break_shard(s)
-	flare_zones.append({"pos": at, "t": FLARE_LIGHT})
+	flare_zones.append({"pos": at, "t": float(FLARES[kind].light), "r": r, "kind": kind})
 	Audio.sfx("pop")
 
 # ---------- lightning on storm nights ----------

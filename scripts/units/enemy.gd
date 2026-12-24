@@ -307,8 +307,10 @@ func make_small() -> void:
 	speed *= 1.2
 	pup.extra_scale = Vector2(0.72, 0.72)
 
+var gift := 1                 # sea glass from somebody with a name
 func make_named(n: Dictionary) -> void:
 	title = str(n.name)
+	gift = int(n.get("glass", 1))
 	maxhp *= float(n.hp)
 	hp = maxhp
 	speed *= 0.85
@@ -620,6 +622,8 @@ func hurt(amount: float, src: String = "") -> void:
 		amount = ways.takes(amount, src)
 		if amount <= 0.0 or dead:
 			return
+	if not dir.flare_zones.is_empty() and dir.starlit(position):
+		amount *= 1.25
 	if dir.noise > 0.0 and src in ["harpoon", "watch", "mortar", "net", "sling", "ice", "thunder"] and randf() < 0.72:
 		if randf() < 0.25:
 			dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "wide", Color(0.95, 0.88, 0.65), 17)

@@ -1,0 +1,211 @@
+extends Node
+# Dark lanterns and the three kinds of flare:   --test-dares
+# Does each do what it says, is it paid for once, is it gone in the morning, and what does the page before the night say about it?
+
+var main
+var g: Game
+var dir: Director
+var bad := 0
+
+func ok(what: String, yes: bool, more := "") -> void:
+	if not yes:
+		bad += 1
+	print("   ", "ok  " if yes else "FAIL", " ", what, "  ", more)
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+func run(m) -> void:
+	main = m
+	var lab = load("res://scripts/test/lab.gd").new()
+	lab.main = main
+	add_child(lab)
+	await lab.start(50)
+	g = lab.game
+	dir = g.dir
+	_offers()
+	await _each()
+	await _flares()
+	await _whole()
+	print("DARES ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
+
+func _offers() -> void:
+	print("what is offered")
+	var seen := {}
+	G.state.named = range(1, 121).map(func(d): return str(Nights.named(d).get("name", "")))
+	for d in range(1, 141):
+		var l := Dares.offers(d)
+		if (d < Dares.FROM or G.is_calm(d) or G.is_boss(d)) != l.is_empty():
+			ok("day %d" % d, false, str(l))
+		elif not l.is_empty():
+			if l.size() != 2 or l[0] == l[1] or l != Dares.offers(d) or l.any(func(k): return k in Nights.mods(d)):
+				ok("day %d" % d, false, str(l))
+			for k in l:
+				seen[k] = int(seen.get(k, 0)) + 1
+	ok("every one of them comes up", seen.size() == Dares.LIST.size(), str(seen))
+	var one := Dares.pays(60, ["quick"])
+	var two := Dares.pays(60, ["quick", "thick"])
+	ok("two pay more than one and one", int(two.brass) > int(one.brass) + int(Dares.pays(60, ["thick"]).brass), "%s %s" % [one, two])
+
+func _night(with: Array, d := 50) -> void:
+	dir.end_night()
+	dir.clear_enemies()
+	G.state.day = d
+	G.state.light = 40
+	G.state.light_max = 40
+	dir.dares = with
+	seed(5)
+	dir.start_night(d)
+
+func _each() -> void:
+	print("what each does")
+	await _night([])
+	var tough := dir.tough
+	var n: int = dir.waves.reduce(func(a, w): return a + w.size(), 0)
+	var e := dir.spawn("crab", "road", 20.0)
+	var k := dir.speed_k(e)
+	ok("(an ordinary night has flares)", dir.flares > 0, str(dir.flares))
+	await _night(["thick"])
+	ok("thick", absf(dir.tough / tough - 1.33) < 0.001)
+	await _night(["many"])
+	var more: int = dir.waves.reduce(func(a, w): return a + w.size(), 0)
+	ok("many", more > n * 1.18 and more < n * 1.35, "%d, then %d" % [n, more])
+	await _night(["quick"])
+	e = dir.spawn("crab", "road", 20.0)
+	ok("quick", absf(dir.speed_k(e) / k - 1.17) < 0.01)
+	await _night(["noflare"])
+	ok("noflare", dir.flares == 0 and not dir.fire_flare(Vector3.ZERO))
+	await _night(["candle"])
+	ok("candle", int(G.state.light) == 20)
+	for q in ["fog", "ironshell", "blackout"]:
+		await _night([q])
+		ok(q, dir.has_mod(q))
+	await _night(["close"])
+	dir.wave = 0
+	dir.spawn_list = []
+	dir.gap_t = 0.01
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ok("close", dir.gap_t < 1.0, "%.1f" % dir.gap_t)
+	await _night(["friend"])
+	dir.wave = dir.waves.size() - 2
+	dir._next_wave()
+	ok("friend", dir.spawn_list.has("friend") and not Dares.friend(50).is_empty(), str(Dares.friend(50).get("name", "")))
+	var who := dir.spawn_named(Dares.friend(50))
+	ok("  and it has its name, and its present", who.title == str(Dares.friend(50).name) and who.gift == int(Dares.friend(50).glass))
+	dir.stats.erase("named")
+	for gone in [who, dir.spawn_named(Nights.named(50))]:
+		gone.dead = true
+		gone.died.emit(gone)
+		gone.queue_free()
+	ok("  two of them on one night are both in the report", str(dir.stats.named.name).contains(" and "), str(dir.stats.named))
+	await _night(["hands"])
+	g.select_pad(4)
+	await _wait(0.2)
+	ok("hands: no pad has anything for sale", g.hud.ctx_box.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion()).is_empty())
+	g.select_pad(-1)
+
+func _flares() -> void:
+	print("flares")
+	ok("one kind, two, three", Director.flare_kinds(5).size() == 1 and Director.flare_kinds(20).size() == 2 and Director.flare_kinds(50).size() == 3)
+	await _night([])
+	dir.waves = [[]]
+	dir.wave = 0
+	dir.spawn_list = ["crab"]
+	dir.spawn_t = 1e9
+	dir.flares = 9
+	var a := dir.spawn("crab", "road", 30.0)
+	a.maxhp = 1e6
+	a.hp = 1e6
+	var at := a.position
+	await _wait(0.1)
+	var was := a.hp
+	a.hurt(100.0, "harpoon")
+	var plain := was - a.hp
+	dir._flare_land(at, "star")
+	was = a.hp
+	a.hurt(100.0, "harpoon")
+	ok("star shell: a quarter harder", absf((was - a.hp) / plain - 1.25) < 0.01, "%.0f, then %.0f" % [plain, was - a.hp])
+	var s := dir.spawn("stalker", "road", 3.0)
+	s.position = at
+	s.dist = 30.0
+	s.sunk = true
+	s.shown = 0.0
+	await _wait(0.5)
+	ok("star shell: it shows what is hiding", s.shown > 0.0)
+	dir.flare_zones.clear()
+	k_ok("moon flare: a crab all but stops", dir.speed_k(a), at, a, 0.1)
+	var b := dir.spawn("moth", "road")
+	b.position = at
+	k_ok("moon flare: a moth too", dir.speed_k(b), at, b, 0.1)
+	var boss := dir.spawn("boss", "road", 30.0)
+	k_ok("moon flare: a great one only slows", dir.speed_k(boss), boss.position, boss, 0.55)
+	dir.flare_zones.clear()
+	was = a.hp
+	dir._flare_land(a.position, "moon")
+	ok("moon flare: hurts nobody", a.hp == was)
+	dir._flare_land(a.position, "red")
+	ok("red flare: does", a.hp < was)
+	# with the keys: F goes round the kinds, and a click fires the one that is showing
+	g.busy = false
+	dir.phase = "night"
+	g.flare_kind = "red"
+	for want in ["red", "star", "moon", "red", "star"]:
+		g.toggle_flare()
+		if g.flare_kind != want or not g.flare_aim or g.aim_ring == null:
+			ok("goes round: " + want, false, g.flare_kind)
+	ok("the hint says which", g.hud.hint.text.begins_with("Star shell"), g.hud.hint.text)
+	var had := dir.flares
+	dir.fire_flare(at, g.flare_kind)
+	g._flare_off()
+	ok("one less in the box", dir.flares == had - 1 and not g.flare_aim and g.aim_ring == null)
+	await _wait(2.0)
+	ok("it burns where it came down", dir.flare_zones.any(func(z): return z.kind == "star"))
+
+func k_ok(what: String, before: float, at: Vector3, e: Enemy, most: float) -> void:
+	dir._flare_land(at, "moon")
+	var now := dir.speed_k(e)
+	ok(what, now < before * most, "%.2f, then %.2f" % [before, now])
+	dir.flare_zones.clear()
+
+# from the page before the night to the morning after
+func _whole() -> void:
+	print("a whole night")
+	dir.end_night()
+	dir.clear_enemies()
+	dir.dares = []
+	dir.night_won.connect(g._on_night_won)
+	dir.phase = "day"
+	G.state.day = 50
+	G.state.light = 40
+	g.busy = false
+	var d := 52
+	while Dares.offers(d).is_empty():
+		d += 1
+	G.state.day = d
+	g._briefing()
+	await _wait(0.3)
+	var cards: Array = g.hud.dialog_layer.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("dare"))
+	ok("two on the page", cards.size() == 2, str(Dares.offers(d)))
+	cards[0].pressed.emit()
+	cards[1].pressed.emit()
+	cards[1].pressed.emit()
+	ok("one is chosen, the other taken back", g.hung == [Dares.offers(d)[0]], str(g.hung))
+	g.hud.close_dialogs()
+	await _wait(0.2)
+	Engine.time_scale = 6.0
+	await g.begin_night()
+	ok("it hangs by the door", g.world.has_node("dark_0") and not g.world.has_node("dark_1") and dir.dared(Dares.offers(d)[0]))
+	var pay := Dares.pays(d, g.hung)
+	var glass := int(G.state.glass)
+	dir.waves = [[]]
+	dir.wave = 0
+	dir.spawn_list = []
+	dir.clear_enemies()
+	var t0 := Time.get_ticks_msec()
+	while not g.hud.has_dialog() and Time.get_ticks_msec() - t0 < 20000:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	ok("paid for in the morning", int(G.state.glass) >= glass + int(pay.glass) and int(G.state.dares) == 1, "%d and %d more" % [glass, int(G.state.glass) - glass])
+	ok("and the lantern is gone", g.hung.is_empty() and dir.dares.is_empty() and not g.world.has_node("dark_0"))
+	g.hud.close_dialogs()

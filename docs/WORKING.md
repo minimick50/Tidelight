@@ -88,6 +88,11 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 Frame cost to stay near, at 1600x900 on Balanced: day 1 0.66M triangles and 670 draws, night 18 0.76M and 660, night 40 with the whole fleet 0.92M and 750.
 On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 247 MB; the game on disk: 281 MB, a quarter of it Godot itself.
 
+### On old graphics cards
+- With neither Vulkan nor DirectX 12 Godot draws with OpenGL. `tools/old_card.sh "home=5;wait=0.5;snap=a"` takes a picture that way (the steps are the shooter's). It says how many times the engine ran out of room ("too many": it must be 0) and shows the errors.
+- `scripts/old_cards.gd` puts every shader right there, before anything is drawn: Godot's OpenGL wants colours as they are on the screen, the shaders here reckon with light. A shader written in a script has to go through `OldCards.put_right(code)`. A new shader needs nothing, unless it reads the depth or the screen: that must stand inside `#if CURRENT_RENDERER != RENDERER_COMPATIBILITY`, with something else for OpenGL (see `sea3d`).
+- Give a piece its own settings only through `ModelLib.set_one` or `set_all`, never `set_instance_shader_parameter`: OpenGL has room for 256 pieces that have any.
+
 ### On real Windows
 Every new build on GitHub is tried out on Windows computers that GitHub lends out (.github/workflows/windows.yml): all of tools/windows/tests.txt in eight parts
 (tools/windows/run.sh), and the game in a real window (window.sh), which says whether a picture is drawn. What failed stands beside the commit and under Actions.
@@ -133,6 +138,12 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 - Esc presses the first button on the page whose words are in `WAYS_OUT` (main.gd). A new page needs one of those words on the button that does nothing but close it.
 - `Director.call_wave()`: a wave called early pays 3 brass in chapter 1 and one more with each chapter.
 - "Size of the writing" makes the whole interface bigger. The row at the bottom (`Hud.fit_row`) and the panels on the left (`Requests._process`) give up words when there is no room.
+
+## Dares, flares, feats and paint
+- **Dares** (`scripts/game/dares.gd`): the dark lanterns on the page before the night. `LIST` has what each is called, says and pays for (`weight`); `offers(d)` gives the same two for a day however often it is tried. What they do is in the Director: `dared("quick")`, in `start_night`, `speed_k` and so on; the ones whose name is also a night rule (`fog`, `ironshell`, `blackout`) simply join `mods`. The weights come from `TL_DARE=thick TL_SAVE=… --test-lab=47,50,54,57,x1,HERE`: how much more Light a real fort loses with it than without. `--test-dares` checks each one. `TL_DARE=2 --test-play=…` plays whole days with them.
+- **Flares**: `Director.FLARES`. A new kind needs a line there (day, reach, how long it burns, colour, a sentence), what it does in `_flare_land`, `speed_k` or `Enemy.hurt`, and a card in `Game.FLARE_CARDS`. The night bot in `--test-play` tries them all.
+- **Feats** (`scripts/game/feats.gd`): counted from what is in the save anyway (`have`), so that old saves have theirs; only `G.state.did` is new. `check()` pays, once for each step. It is asked every second and a half by day.
+- **Paint** (`scripts/game/paint.gd`): nothing is modelled twice. `shaders/model3d.gdshader` knows the number of the material at every point (data/palette.json), and `paint_on` says which numbers take the paint, and whether only the teal or only the amber parts of them. For a new thing to paint, find its numbers and how bright they are, and give it a `Vector4` like the others. No red and white for the lighthouse: that is the False Light.
 
 ## How hard the nights are
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully

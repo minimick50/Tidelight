@@ -9,6 +9,7 @@ var fade: ColorRect
 var test_mode := ""
 
 func _ready() -> void:
+	OldCards.mend()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 20
@@ -29,6 +30,7 @@ func _ready() -> void:
 	var pad := Pad.new()
 	add_child(pad)
 	pad.setup(self)
+	apply_speed()
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--test"):
@@ -52,6 +54,16 @@ func apply_size() -> void:
 
 func apply_sound() -> void:
 	Audio.set_volumes(float(G.settings.music), float(G.settings.sfx))
+
+func apply_speed() -> void:
+	var had := get_node_or_null("speed")
+	if bool(G.settings.speed) and had == null:
+		had = Speed.new()
+		had.name = "speed"
+		add_child(had)
+	elif not bool(G.settings.speed) and had:
+		had.name = "gone"
+		had.queue_free()
 
 # how big the writing is, and everything it stands on
 const SIZES := {"normal": ["Normal", 1.0], "large": ["Large", 1.15], "larger": ["Larger", 1.3]}
@@ -454,4 +466,9 @@ func open_settings() -> void:
 	_setting(v, "Screen", _choices({"window": "In a window", "full": "Full screen (F11)"}, "full" if bool(G.settings.fullscreen) else "window", func(k):
 		G.settings.fullscreen = k == "full"
 		apply_screen()))
+	var sb := _choices({"no": "Hidden", "yes": "Shown"}, "yes" if bool(G.settings.speed) else "no", func(k):
+		G.settings.speed = k == "yes"
+		apply_speed())
+	sb.tooltip_text = "How many pictures a second the game is drawing, in the bottom left corner. Only on this screen: it is not kept or sent anywhere."
+	_setting(v, "Speed counter", sb)
 	_done_with(v)

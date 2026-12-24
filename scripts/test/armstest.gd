@@ -457,7 +457,7 @@ func _mends() -> void:
 	game._on_night_won()
 	await until(func():
 		for b in game.hud.root.get_parent().find_children("*", "Button", true, false):
-			if b.is_visible_in_tree() and b.text in ["A new day", "Take this one"]:
+			if b.is_visible_in_tree() and b.text in ["A new day", "Take this one", "Good"]:
 				b.pressed.emit()
 				break
 		return not G.state.gifts.is_empty() and game.dir.phase == "day" and not game.busy, 60.0)

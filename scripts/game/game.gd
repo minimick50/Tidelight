@@ -30,6 +30,9 @@ var speed := 1
 var busy := false
 var t := 0.0
 var flare_aim := false
+var flare_kind := "red"          # the one that was fired last, until another is picked
+var aim_ring: Fx.Ring            # how far it would reach from where the mouse is
+var hung: Array = []             # the dark lanterns chosen for tonight
 var relight_queue: Array = []
 var relighting := false
 var dark_marks := {}            # lantern pos -> Label3D "!" over a snuffed lantern
@@ -197,6 +200,7 @@ func _refresh_buildings() -> void:
 	_refresh_pim()
 	thanks.refresh()
 	Harbour.refresh(self)
+	Paint.lay_all(self)
 	_refresh_lying()
 	station_node.visible = bool(G.state.station)
 	pool_node.visible = bool(G.state.pool)
@@ -665,6 +669,11 @@ func _snow(k: float) -> void:
 		snowfall.queue_free()
 		snowfall = null
 
+const DARES_CARD := ["Dark Lanterns", "There are two old lanterns in the cellar that burn violet, and I have never liked them. Hang one out by the door before a night, and more trouble comes. But it brings its sea glass with it.\n\nYou will find two of them on the page before the night begins, each with a dare of its own. Take one, or both, or neither. Nobody will think the less of you. I would not.", "keeper_point"]
+const FLARE_CARDS := {
+	"star": ["The Star Shell", "There was a second box behind the first. Star shells. They come down slowly on a little parachute, and light up half the road for twelve seconds.\n\nNothing can hide in that light, mist burns off in it, and everything you have hits a quarter harder there. They come out of the same stock as the red ones. Press {flare} for a flare, and {flare} again to change what is in it.", "keeper_point"],
+	"moon": ["The Moon Flare", "The Navigator has found a tin of something pale in the bottom of her boat, and will not say whose it was. It burns cold and blue, and whatever sees it stops where it is, with its mouth open, for five seconds. The great ones only slow down.\n\nIt does them no harm at all. What you do with the five seconds is up to you. Press {flare} until it is the one you want.", "navigator"],
+}
 func _day_events() -> void:
 	var d := int(G.state.day)
 	busy = true
@@ -734,6 +743,13 @@ func _day_events() -> void:
 	if d == 75 and not G.state.unlock_seen.has("deepway"):
 		G.state.unlock_seen["deepway"] = true
 		await _scene_card("The Deep Way", "north_night", "Some of what lived in the town has legs long enough to walk on the bottom with its back in the air. It wades round from the north by the west side, and climbs onto the West Causeway beside the great round platform.\n\nEverything that can reach that water will be needed. A Watchtower can hit something that tall as if it were flying.")
+	if not Dares.offers(d).is_empty() and not G.state.unlock_seen.has("dares"):
+		G.state.unlock_seen["dares"] = true
+		await _info_card(DARES_CARD[0], DARES_CARD[1], DARES_CARD[2])
+	for k in FLARE_CARDS:
+		if d >= int(Director.FLARES[k].from) and not G.state.unlock_seen.has("flare_" + k):
+			G.state.unlock_seen["flare_" + k] = true
+			await _info_card(FLARE_CARDS[k][0], Keys.say(FLARE_CARDS[k][1]), FLARE_CARDS[k][2])
 	if d == G.AIM_DAY and not G.state.unlock_seen.has("aims"):
 		G.state.unlock_seen["aims"] = true
 		await _info_card("Taking Aim", "The Keeper will tell each defence what to go for, if you ask him. Click a Harpoon, a Beacon Lamp or a Watchtower and press \"Aims at\" to change it: whatever is nearest the door, the toughest, or the weakest.\n\nNearest the door is safe. The toughest is for when one of them worries you.", "keeper_point")
@@ -1065,7 +1081,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if ally_aim:
 			toggle_ally()
 		else:
-			toggle_flare()
+			_flare_off()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if dir.phase == "night":
 			if ally_aim:
@@ -1080,9 +1096,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if flare_aim:
 				var at := ground_pick(e.position)
 				if at != Vector3.INF:
-					flare_aim = false
-					hud.set_hint("")
-					dir.fire_flare(at)
+					_flare_off()
+					dir.fire_flare(at, flare_kind)
 					hud.refresh_night()
 				return
 			var hot := _pick_pad(e.position)
@@ -1153,7 +1168,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if ally_aim:
 				toggle_ally()
 			elif flare_aim:
-				toggle_flare()
+				_flare_off()
 			elif selected >= 0:
 				select_pad(-1)
 			else:
@@ -1224,6 +1239,14 @@ func show_reach(p: Dictionary, k: String) -> void:
 func _build_ctx(p: Dictionary) -> void:
 	hud.clear_ctx()
 	var box := hud.ctx_box
+	if dir.phase == "night" and dir.dared("hands"):
+		box.add_child(UI.title("Hands in Pockets", 24))
+		var l := UI.label("That was the dare. Nothing is built, raised or sold until dawn.", 18)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 290
+		box.add_child(l)
+		hud.show_ctx(true)
+		return
 	if pending.has(int(p.index)):
 		box.add_child(UI.title("Building...", 24))
 		box.add_child(UI.label("The Keeper is on his way.", 18))
@@ -1944,6 +1967,8 @@ func begin_night() -> void:
 		keeper.walk(road_route(keeper.position, KEEPER_HOME + Vector3(-0.8, 0, 0.6)))
 	await tw.finished
 	keeper.set_pose("keeper_point", 2.5)
+	dir.dares = hung.duplicate()
+	Dares.hang(world, hung)
 	dir.start_night(int(G.state.day))
 	_refresh_lying()
 	hud.wave_lbl.text = "Wave 1 / %d" % dir.waves.size()
@@ -1953,6 +1978,8 @@ func begin_night() -> void:
 	hud.refresh_tide()
 	var ni := Nights.info(int(G.state.day))
 	var mn := Nights.mod_names(int(G.state.day))
+	if not hung.is_empty():
+		mn = (mn + ", " if mn != "" else "") + ", ".join(hung.map(func(k): return Dares.LIST[k].name))
 	if likes > 1:
 		_set_speed(likes)
 	hud.show_banner("Night %d: %s" % [int(G.state.day), ni.name], mn if mn != "" else "Keep the light burning", UI.GOLD, 2.0)
@@ -2017,6 +2044,7 @@ func call_wave() -> void:
 		return
 	var pay := dir.call_wave()
 	if pay > 0:
+		Feats.add("early")
 		fx.text(MapData.LH + Vector3(0, 2.4, 1.2), "+%d brass" % pay, Color(1.0, 0.86, 0.5), 26)
 		Audio.sfx("coins")
 		hud.refresh_next()
@@ -2035,6 +2063,7 @@ func _on_night_won() -> void:
 	var d := int(G.state.day)
 	var income := 20 + 2 * d
 	G.state.nights_won = int(G.state.nights_won) + 1
+	Feats.night(d)
 	await get_tree().create_timer(1.2 if not d in [100, 120] else 5.0).timeout
 	if d == 100:
 		G.state.ally = true
@@ -2059,6 +2088,16 @@ func _on_night_won() -> void:
 			await get_tree().process_frame
 	# morning report
 	var gifts: Array = []
+	if not hung.is_empty():
+		var won := Dares.pays(d, hung)
+		G.state.brass = int(G.state.brass) + int(won.brass)
+		G.state.glass = int(G.state.glass) + int(won.glass)
+		G.state.dares = int(G.state.dares) + hung.size()
+		gifts.append(["brass", int(won.brass), "The dark lantern was hung out, and you are still here" if hung.size() == 1 else "Two dark lanterns, and you are still here"])
+		gifts.append(["glass", int(won.glass), "It was full of sea glass" if hung.size() == 1 else "They were full of sea glass"])
+	hung = []
+	dir.dares = []
+	Dares.hang(world, [])
 	G.state.brass = int(G.state.brass) + income
 	gifts.append(["brass", income, "The tide left salvage on the beach" if G.is_calm(d) else "Salvage from the night's wreckage"])
 	if not G.is_calm(d) and int(st.get("leaked", 0)) == 0:
@@ -2363,7 +2402,9 @@ func open_buildings() -> void:
 			add_row.call("lighthouse_%d" % l, "Lighthouse: " + f.name, f.desc, f.cost, int(G.state.lighthouse) >= l, d >= int(f.day), "Day %d" % f.day, _raise_lighthouse.bind(l))
 	if d >= 30:
 		add_row.call("carto_hut", "Cartographer's Hut", "A home for the Navigator. The boat can go out twice a day.", {"brass": 260, "glass": 6}, bool(G.state.get("hut", false)), true, "", func(): G.state.hut = true; G.state.boat_used = int(G.state.get("trips", 0)) >= 2; _built("hut"); _update_actions())
-	hud.button_row(v0, [UI.button("Close", func(): hud.close(v0), true)])
+	var paint := UI.button("Colours", func(): hud.close(v0); Paint.open(self))
+	paint.tooltip_text = "Paint for the lighthouse and the roofs, cloth for the sail."
+	hud.button_row(v0, [paint, UI.button("Close", func(): hud.close(v0), true)])
 
 func _raise_lighthouse(l: int) -> void:
 	G.state.lighthouse = l
@@ -2371,6 +2412,7 @@ func _raise_lighthouse(l: int) -> void:
 	G.state.light_max = int(G.state.light_max) + 10
 	G.state.light = int(G.state.light) + 10
 	world.set_lighthouse_level(l)
+	Paint.lay(self, "tower")
 	fx.build_dust(MapData.LH)
 	G.changed.emit()
 
@@ -2715,6 +2757,19 @@ func _process(delta: float) -> void:
 	if snowfall:
 		snowfall.position = rig.target + Vector3(-1.5, 15.0, 2.0)
 	_hold_beam_there()
+	if dir.phase == "day" and Engine.get_process_frames() % 90 == 0 and not busy and requests.settled() and not hud.has_dialog() and not hud.exploring:
+		var l := Feats.check()
+		if not l.is_empty():
+			var told := Feats.told(l)
+			hud.show_banner(told[0], told[1], UI.GOLD, 3.2)
+			Audio.sfx("chest", 0.8)
+	if aim_ring:
+		if not flare_aim:
+			_flare_off()
+		else:
+			var over := ground_pick(get_viewport().get_mouse_position())
+			if over != Vector3.INF:
+				aim_ring.position = over + Vector3(0, 0.12, 0)
 	if dir.phase == "night" and Engine.get_process_frames() % 8 == 0:
 		hud.refresh_beam()
 		hud.refresh_next()
@@ -2811,6 +2866,8 @@ func _briefing() -> int:
 		var fl := UI.ink(Keys.say("Signal flares tonight: %d  (press {flare}, then click where it should land)") % _flares_tonight(), 16)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(fl)
+	hung = []
+	Dares.show(v, d, hung)
 	var go := [0]
 	var lbl := "Rest" if G.is_calm(d) else "Light the lamps"
 	hud.button_row(v, [UI.button("Not yet", func(): hud.close(v); go[0] = 1), UI.button(lbl, func(): hud.close(v); go[0] = 2, true, 220)])
@@ -2825,15 +2882,30 @@ func _flares_tonight() -> int:
 func toggle_flare() -> void:
 	if dir.phase != "night" or busy:
 		return
-	if flare_aim:
-		flare_aim = false
-		hud.set_hint("")
+	var kinds := Director.flare_kinds(int(G.state.day))
+	if flare_aim and kinds.size() == 1:
+		_flare_off()
 		return
 	if dir.flares <= 0:
-		G.toast.emit("No flares left tonight.")
+		G.toast.emit("No flares left tonight." if not dir.dared("noflare") else "The box is empty. That was the dare.")
 		return
+	if flare_aim or not flare_kind in kinds:
+		flare_kind = kinds[(kinds.find(flare_kind) + 1) % kinds.size()]
+		Audio.sfx("click", 0.7)
 	flare_aim = true
-	hud.set_hint("Click where the flare should land.  Right-click or Esc to cancel.")
+	var q: Dictionary = Director.FLARES[flare_kind]
+	hud.set_hint("%s: %s. Click where it should land.%s" % [q.name, q.does, (Keys.say("  {flare}: another kind.") if kinds.size() > 1 else "") + "  Right-click: never mind."])
+	if aim_ring:
+		aim_ring.queue_free()
+	aim_ring = fx.range_ring(Vector3(0, -50, 0), Director.flare_r() * float(q.r), Color(q.col, 0.9))
+	hud.refresh_night()
+
+func _flare_off() -> void:
+	flare_aim = false
+	hud.set_hint("")
+	if aim_ring:
+		aim_ring.queue_free()
+		aim_ring = null
 
 # the ground under the mouse: step along the ray until it goes below the land or the sea
 func ground_pick(screen: Vector2) -> Vector3:
@@ -2992,7 +3064,7 @@ func _night_report(v: VBoxContainer, d: int, st: Dictionary) -> void:
 	else:
 		lines.append(["light", "%d reached the lighthouse (%d Light lost)." % [leaked, int(st.get("light_lost", 0))]])
 	if st.has("named"):
-		lines.append(["glass", "%s was sent back to the sea: +%d sea glass" % [st.named.name, int(st.named.glass)]])
+		lines.append(["glass", "%s %s sent back to the sea: +%d sea glass" % [st.named.name, "were" if st.named.has("both") else "was", int(st.named.glass)]])
 	if int(st.get("flares", 0)) > 0:
 		lines.append(["sun", "Signal flares fired: %d" % int(st.flares)])
 	if int(st.get("snuffed", 0)) > 0:

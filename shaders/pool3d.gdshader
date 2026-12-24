@@ -3,8 +3,10 @@ render_mode blend_mix, depth_draw_always, cull_disabled, specular_schlick_ggx, s
 // Still water: rock pools, garden basins, wells. Clear enough to see what lies on the floor, teal where it is deep,
 // a pale line where it meets the stone, slow ripples and a little light playing over the bottom.
 
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+#endif
 uniform sampler2D t_water : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D t_fleck : filter_linear_mipmap, repeat_enable;
 uniform vec3 deep : source_color = vec3(0.010, 0.215, 0.245);
@@ -29,6 +31,13 @@ void fragment() {
 	vec3 nw = normalize(vec3(-hx * 0.9, 1.0, -hz * 0.9));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// (see sea3d)
+	float gap = 0.45;
+	float look = exp(-gap * 1.25);
+	vec3 under = vec3(0.16, 0.15, 0.11) * mix(1.0, 0.25, g_night);
+	vec3 fp = p.xyy;
+#else
 	float dz = texture(depth_tex, SCREEN_UV).r;
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dz, 1.0);
 	vp.xyz /= vp.w;
@@ -36,6 +45,7 @@ void fragment() {
 	float look = exp(-gap * 1.25);
 	vec3 under = texture(screen_tex, SCREEN_UV + nw.xz * 0.05 * (1.0 - look)).rgb;
 	vec3 fp = (INV_VIEW_MATRIX * vec4(vp.xyz, 1.0)).xyz;
+#endif
 	float ca = texture(t_water, fp.xz * 0.30 + vec2(t * 0.012, -t * 0.009)).b * texture(t_water, fp.xz * 0.23 - vec2(t * 0.010, t * 0.012)).b;
 	under *= 1.0 + ca * 2.8 * (1.0 - g_night * 0.75) * smoothstep(0.03, 0.4, gap);
 
@@ -55,5 +65,7 @@ void fragment() {
 	ROUGHNESS = 0.10;
 	METALLIC = 0.0;
 	SPECULAR = mix(0.5, 0.4, g_night);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	ALPHA = 1.0;
+#endif
 }

@@ -26,15 +26,40 @@ instance uniform vec4 tint : source_color = vec4(1.0);
 instance uniform float corrupt = 0.0;
 instance uniform float glow_boost = 1.0;
 instance uniform float rim = 0.0;     // creatures: an outline of light so they read against the ground
+// fresh paint (scripts/game/paint.gd): the two materials it goes on, which of their colours (0 all, 1 only teal, 2 only amber) and how bright
+// those are without it; the colour and how well it covers; and a second colour with how that is laid on: 0 not at all, 1 in bands,
+// 2 wound round, 3 a tile here and there, 4 a stripe down
+instance uniform vec4 paint_on = vec4(-1.0);
+instance uniform vec4 paint_a : source_color = vec4(0.0);
+instance uniform vec4 paint_b : source_color = vec4(0.0);
 
 varying flat int number;
 varying flat vec4 plain;
+varying vec3 spot;
 
 void vertex() {
 	float v = UV2.y + 100.0;
 	number = clamp(int(floor(v)), 0, MOST - 1);
 	UV2.y = clamp((v - floor(v) - 0.05) / 0.9, 0.0, 1.0);
 	plain = COLOR;
+	spot = VERTEX;
+}
+
+// the colour at a spot, before the grain of what is underneath
+vec3 painted(vec3 at, vec3 one, vec3 two, int way, vec3 piece) {
+	if (way == 1) {
+		return mix(one, two, step(0.5, fract((at.y - 0.40) / 1.84)));
+	}
+	if (way == 2) {
+		return mix(one, two, step(0.5, fract((at.y - 0.40) / 2.4 - atan(at.x, at.z) / 6.28319)));
+	}
+	if (way == 3) {
+		return mix(one, two, step(0.52, fract(piece.r * 431.7 + piece.g * 977.3)));
+	}
+	if (way == 4) {
+		return mix(one, two, step(0.5, fract(at.x * 1.6)));
+	}
+	return one;
 }
 
 
@@ -75,6 +100,15 @@ void fragment() {
 		gloss = clamp(rough + (0.5 - d.g) * 0.5 * detail_k, 0.08, 1.0);
 		float chip = edge * smoothstep(0.25, 0.60, d.g);
 		c = mix(c, c * (1.0 + a1.y) + a2.rgb * shade, chip);
+	}
+	bool take = paint_a.a > 0.0 && any(lessThan(abs(paint_on.xy - vec2(float(number))), vec2(0.5)));
+	take = take && (paint_on.z < 0.5 || (paint_on.z < 1.5 ? plain.g > plain.r * 1.3 : plain.b < plain.r * 0.2));
+	if (take && (spot.y > 0.36 || a1.x > 0.5)) {
+		float l = dot(c, vec3(0.35, 0.5, 0.15)) / paint_on.w;
+		float old = texture(t_fleck, UV * 0.42).g * 0.62 + texture(t_fleck, UV * 1.55 + 0.31).r * 0.38;
+		// old paint flakes off stone and wood; cloth has been dyed
+		float cover = paint_a.a * (a1.x > 2.5 ? 1.0 : (1.0 - 0.85 * smoothstep(0.585, 0.64, old)) * (1.0 - 0.45 * edge));
+		c = mix(c, painted(spot, paint_a.rgb, paint_b.rgb, int(paint_b.a * 10.0 + 0.5), plain.rgb) * clamp(0.30 + 0.46 * l, 0.20, 0.95), cover);
 	}
 	if (wear_k > 0.0) {
 		vec4 f1 = texture(t_fleck, UV * 0.42);

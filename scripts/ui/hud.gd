@@ -250,7 +250,7 @@ func _bottom() -> void:
 	flare_btn.custom_minimum_size.x = 150
 	flare_btn.icon = Art.tex("ui/icon_sun")
 	flare_btn.add_theme_constant_override("icon_max_width", 24)
-	flare_btn.tooltip_text = "Fire a signal flare from the lamp room: it burns and stuns creatures where it lands,\nand its light makes them flinch and slow down for a few seconds."
+	flare_btn.tooltip_text = Keys.say("Fire a flare from the lamp room. Red burns and stuns whatever is under it. Later there are star shells, in whose light\nnothing can hide and everything hits harder, and moon flares, which stop them in their tracks. {flare} again: another kind.")
 	night_box.add_child(flare_btn)
 	beam_btn = UI.button("", func(): game.toggle_beam())
 	beam_btn.custom_minimum_size.x = 138
@@ -330,12 +330,12 @@ func set_explore(on: bool) -> void:
 
 func refresh_night() -> void:
 	var d := int(G.state.day)
-	mods_lbl.text = Nights.mod_names(d)
+	mods_lbl.text = ", ".join(([Nights.mod_names(d)] if Nights.mod_names(d) != "" else []) + game.dir.dares.map(func(k): return Dares.LIST[k].name))
 	var wen := Trader.helps()
 	if wen != "":
 		mods_lbl.text += ("  |  " if mods_lbl.text != "" else "") + "Wen's " + wen
 	mods_lbl.visible = mods_lbl.text != ""
-	flare_btn.text = "Flare (%s) x%d" % [Keys.called("flare"), game.dir.flares]
+	flare_btn.text = "%s (%s) x%d" % [Director.FLARES[game.flare_kind].name if Director.flare_kinds(d).size() > 1 else "Flare", Keys.called("flare"), game.dir.flares]
 	flare_btn.disabled = game.dir.flares <= 0
 
 # how long the beam can still be held, or how nearly it is ready again
@@ -550,6 +550,10 @@ func show_banner(text: String, sub := "", col := UI.GOLD, hold := 2.2) -> void:
 	# between the panels at the sides, however long it is and however big the writing
 	var wide := UI.font("CinzelDecorative-Bold").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
 	banner.add_theme_font_size_override("font_size", mini(64, int(64.0 * (root.size.x - 560.0) / maxf(wide, 1.0))))
+	var full: int = banner_sub.get_meta("fs", banner_sub.get_theme_font_size("font_size"))
+	banner_sub.set_meta("fs", full)
+	wide = banner_sub.get_theme_font("font").get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, full).x
+	banner_sub.add_theme_font_size_override("font_size", mini(full, int(full * (root.size.x - 560.0) / maxf(wide, 1.0))))
 	if _banner_tw:
 		_banner_tw.kill()
 	_banner_tw = create_tween()

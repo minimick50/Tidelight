@@ -8,6 +8,7 @@ var rng := RandomNumberGenerator.new()
 var bad := 0
 var favours := 0               # done for the people of the islands
 var met: Array = []
+var dared := 0
 const WANT := ["Leave them", "Thank you", "Good day", "Not today", "Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
 
 func problem(t: String) -> void:
@@ -83,6 +84,11 @@ func settle(limit := 90.0) -> bool:
 					done = true
 					favours += 1
 					await hit(b)
+			# TL_DARE=1 or 2: so many dark lanterns every night that has them
+			for b in l:
+				if b.has_meta("dare") and g.hung.size() < int(OS.get_environment("TL_DARE")) and not b.get_meta("dare") in g.hung:
+					await hit(b)
+					dared += 1
 			for w in WANT:
 				for b in l:
 					if not done and is_instance_valid(b) and b.text == w:
@@ -332,6 +338,21 @@ func buildings() -> void:
 	await press("Build")
 	await wait(0.2)
 	await settle()
+	if randf() < 0.3 and await press("Buildings"):
+		await wait(0.2)
+		await press("Colours")
+		await wait(0.3)
+		var g: Game = main.game
+		var pots := buttons(g.hud.dialog_layer).filter(func(b): return b is Paint.Pot)
+		if pots.is_empty():
+			problem("no pots of paint")
+			return
+		await hit(pots.pick_random())
+		await press("Buy it")
+		await press("Done")
+		await wait(0.1)
+		if g.hud.has_dialog() or not g.hud.bottom_wrap.visible:
+			problem("the paint is still out")
 
 # the harbour: flowers for the door or the market, the lenses, and now and then down in the bell
 func harbour() -> void:
@@ -562,7 +583,7 @@ func trip(diving := false) -> String:
 	var place: String = ex.def.name
 	var r := "%s: used %d things, gave up on %s" % [place, did, str(skip.filter(func(q): return not q.get("folk", "") in met).map(func(q): return q.get("id", q.get("folk", q.t))))]
 	if not met.is_empty():
-		r += " (talked to %s, favours so far %d)" % [", ".join(met), favours]
+		r += " (talked to %s, favours so far %d, dark lanterns %d, paint %s)" % [", ".join(met), favours, dared, G.state.paint]
 		met.clear()
 	if did < 3:
 		problem("hardly anything worked on " + place)
@@ -646,7 +667,8 @@ func night() -> void:
 	Engine.time_scale = 8.0
 	while is_instance_valid(g) and g.dir.phase == "night" and Time.get_ticks_msec() - t0 < 200000:
 		if g.dir.flares > 0 and g.dir.enemies.size() > 7 and not g.flare_aim:
-			await _key(KEY_F)
+			for q in randi_range(1, Director.flare_kinds(int(G.state.day)).size()):
+				await _key(KEY_F)
 			var foe = g.dir.enemies[g.dir.enemies.size() / 2]
 			if is_instance_valid(foe):
 				var had: int = g.dir.flares

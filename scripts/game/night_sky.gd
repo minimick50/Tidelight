@@ -269,33 +269,36 @@ func _place_ship() -> void:
 	ship.rotation = Vector3(sin(t * 0.7) * 0.03, atan2(-d.z, d.x), sin(t * 0.9 + 1.0) * 0.05)
 
 # ---------- signal flares ----------
-func launch_flare(from: Vector3, to: Vector3, cb: Callable) -> void:
+func launch_flare(from: Vector3, to: Vector3, kind: String, cb: Callable) -> void:
 	var n := ModelLib.make("flare")
 	n.scale = Vector3.ONE * 1.6
 	add_child(n)
 	n.position = from
 	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.45, 0.35)
+	l.light_color = Director.FLARES[kind].col
 	l.omni_range = 7.0
 	l.light_energy = 3.0
 	l.shadow_enabled = false
 	n.add_child(l)
 	var dur := clampf(from.distance_to(to) / 18.0, 0.7, 1.6)
-	flares.append({"node": n, "from": from, "to": to, "t": 0.0, "dur": dur, "cb": cb})
+	flares.append({"node": n, "from": from, "to": to, "t": 0.0, "dur": dur, "cb": cb, "kind": kind})
 	Audio.sfx("flare")
 
-func _flare_burst(to: Vector3) -> void:
-	fx.ring(to, Director.flare_r(), Color(1.0, 0.55, 0.5, 1.0), 0.5)
-	fx.puff(to + Vector3(0, 0.5, 0), Color(1.0, 0.75, 0.6, 0.85), 18, 1.1)
+func _flare_burst(to: Vector3, kind: String) -> void:
+	var q: Dictionary = Director.FLARES[kind]
+	var c: Color = q.col
+	var pale := c.lerp(Color.WHITE, 0.45)
+	var r: float = Director.flare_r() * float(q.r)
+	fx.ring(to, r, c, 0.5)
+	fx.puff(to + Vector3(0, 0.5, 0), Color(pale, 0.85), 18, 1.1)
 	for k in 3:
-		fx.sparks(to + Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)), Color(1.0, 0.85, 0.7))
-	world.flash_light(to + Vector3(0, 2.0, 0), 14.0, 10.0, Color(1.0, 0.8, 0.7), 0.6)
-	cam.shake = maxf(cam.shake, 0.35)
+		fx.sparks(to + Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)), pale)
+	world.flash_light(to + Vector3(0, 2.0, 0), 14.0, 10.0, pale, 0.6)
+	cam.shake = maxf(cam.shake, 0.35 if kind == "red" else 0.1)
 	# a parachute light that hangs over the spot and drifts down
 	var h := OmniLight3D.new()
-	h.light_color = Color(1.0, 0.86, 0.8)
-	h.omni_range = 11.0
-	h.light_energy = 5.0
+	h.light_color = pale
+	h.omni_range = maxf(11.0, r * 2.4)
 	h.shadow_enabled = false
 	add_child(h)
 	var glow := MeshInstance3D.new()
@@ -305,13 +308,19 @@ func _flare_burst(to: Vector3) -> void:
 	glow.mesh = sm
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.albedo_color = Color(1.0, 0.9, 0.85)
+	gm.albedo_color = pale
 	gm.emission_enabled = true
-	gm.emission = Color(1.0, 0.75, 0.6)
+	gm.emission = c
 	gm.emission_energy_multiplier = 8.0
 	glow.material_override = gm
 	h.add_child(glow)
-	hanging.append({"light": h, "pos": to, "t": 0.0})
+	hanging.append({"light": h, "pos": to, "t": 0.0, "burns": float(q.light), "strong": 5.0 if kind == "red" else 11.0, "high": 6.0 if kind == "red" else 8.0})
+	if kind != "red":
+		# how far it reaches can be seen for as long as it burns
+		var ring := fx.range_ring(to, r, Color(c, 0.75))
+		var tw := ring.create_tween()
+		tw.tween_interval(float(q.light))
+		tw.tween_callback(ring.queue_free)
 
 func _process(delta: float) -> void:
 	t += delta
@@ -373,13 +382,13 @@ func _process(delta: float) -> void:
 		if k >= 1.0:
 			n.queue_free()
 			flares.erase(f)
-			_flare_burst(f.to)
+			_flare_burst(f.to, f.kind)
 			(f.cb as Callable).call(f.to)
 	for h in hanging.duplicate():
 		h.t += delta
 		var l: OmniLight3D = h.light
-		l.position = h.pos + Vector3(sin(h.t * 0.8) * 0.4, 6.0 - h.t * 0.7, 0)
-		l.light_energy = 5.0 * clampf((Director.FLARE_LIGHT - h.t) / 1.5, 0.0, 1.0) * (0.9 + randf() * 0.2)
-		if h.t > Director.FLARE_LIGHT:
+		l.position = h.pos + Vector3(sin(h.t * 0.8) * 0.4, h.high - h.t * h.high * 0.7 / h.burns, 0)
+		l.light_energy = h.strong * clampf((h.burns - h.t) / 1.5, 0.0, 1.0) * (0.9 + randf() * 0.2)
+		if h.t > h.burns:
 			l.queue_free()
 			hanging.erase(h)

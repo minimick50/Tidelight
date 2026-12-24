@@ -151,4 +151,30 @@ static func table() -> PackedVector4Array:
 
 static func set_all(root: Node, param: String, v) -> void:
 	for mi in root.find_children("*", "GeometryInstance3D", true, false):
-		(mi as GeometryInstance3D).set_instance_shader_parameter(param, v)
+		set_one(mi, param, v, root)
+
+# one piece alone, or (root) one of all the pieces of something. With OpenGL (OldCards) nothing has any settings to begin with, and what is
+# given some gets a material of its own, one for all its pieces
+static func set_one(mi: GeometryInstance3D, param: String, v, root: Node = null) -> void:
+	if not OldCards.here:
+		mi.set_instance_shader_parameter(param, v)
+		return
+	if not mi is MeshInstance3D or mi.mesh == null:
+		return
+	var own: ShaderMaterial = mi.get_meta("own") if mi.has_meta("own") else null
+	if own == null or root == null and not mi.has_meta("alone"):
+		var all := _mat("all")
+		var its: Array = range(mi.mesh.get_surface_count()).filter(func(s): return mi.mesh.surface_get_material(s) == all)
+		if its.is_empty():
+			return
+		if root == null:
+			own = (own if own else all).duplicate()
+			mi.set_meta("alone", true)
+		else:
+			if not root.has_meta("shared"):
+				root.set_meta("shared", all.duplicate())
+			own = root.get_meta("shared")
+		mi.set_meta("own", own)
+		for s in its:
+			mi.set_surface_override_material(s, own)
+	own.set_shader_parameter(param, v)

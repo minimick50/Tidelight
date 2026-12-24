@@ -67,8 +67,12 @@ class Herd:
 	func _init(owner: Life, mesh: Mesh, shader: Shader, n: int, order := 0, casts := false) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = OldCards.here      # (with OpenGL what has none is black)
 		mm.mesh = mesh
 		mm.instance_count = n
+		if mm.use_colors:
+			for i in n:
+				mm.set_instance_color(i, Color.WHITE)
 		mm.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 60, 400))
 		mat.shader = shader
 		if order > 0:
@@ -2029,7 +2033,7 @@ static func tops(root: Node3D, spots: Array) -> Array[Vector3]:
 static func shader_of(key: String, code: String) -> Shader:
 	if not _shaders.has(key):
 		var s := Shader.new()
-		s.code = code
+		s.code = OldCards.put_right(code)
 		_shaders[key] = s
 	return _shaders[key]
 

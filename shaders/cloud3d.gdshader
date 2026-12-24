@@ -1,10 +1,17 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+render_mode blend_mix, unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+#else
 render_mode blend_mix, unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
+#endif
 // Billowing sea cloud over unexplored water: soft puffs facing the camera, lit warm at dusk
 // and cool blue-grey at night, with the moon catching their tops. Drawn over the sea and falls without a
 // depth test (they are see-through and would cut it); solid things in front hide it through depth_tex.
+// (With OpenGL, on old computers, there is no depth_tex to be had, so there it is tested like anything else.)
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
+#endif
 uniform float seed = 0.0;
 uniform float alpha = 1.0;
 uniform float night = 0.0;
@@ -27,10 +34,12 @@ void fragment() {
 	float d = shape + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.35 + (n3 - 0.5) * 0.12;
 	float a = smoothstep(0.0, 0.55, d) * (1.0 - smoothstep(0.6, 0.98, max(abs(uv.x), abs(uv.y))));
 	// soften where the cloud passes through rock or water
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	float dz = texture(depth_tex, SCREEN_UV).r;
 	vec4 sp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dz, 1.0);
 	sp.xyz /= sp.w;
 	a *= clamp((VERTEX.z - sp.z) / 4.0, 0.0, 1.0);
+#endif
 	// never a wall of fog right in front of the camera
 	a *= smoothstep(9.0, 24.0, -VERTEX.z);
 	// lighter tops, shaded bellies

@@ -22,6 +22,9 @@ var edge_clouds: Array = []
 var stones: Node3D
 var lanterns: Array = []        # {light, pos, zone, node}
 var lighthouse: Dictionary
+var cottage: Node3D
+var workshop: Node3D
+var flags: Array = []
 var lh_level := 1
 var lamp_light: OmniLight3D
 var beam: MeshInstance3D
@@ -404,23 +407,24 @@ func _buildings() -> void:
 	porch.position = MapData.LH + Vector3(0.7, 2.6, 3.4)
 	add_child(porch)
 	_beam()
-	var cn := ModelLib.make("cottage")
-	cn.position = MapData.COTTAGE
-	add_child(cn)
-	var wn := ModelLib.make("workshop")
-	wn.position = MapData.WORKSHOP
-	wn.rotation_degrees.y = 10
-	add_child(wn)
+	cottage = ModelLib.make("cottage")
+	cottage.position = MapData.COTTAGE
+	add_child(cottage)
+	workshop = ModelLib.make("workshop")
+	workshop.position = MapData.WORKSHOP
+	workshop.rotation_degrees.y = 10
+	add_child(workshop)
 	var fl := OmniLight3D.new()
 	fl.light_color = Color(1.0, 0.5, 0.2)
 	fl.light_energy = 2.0
 	fl.omni_range = 4.5
-	fl.position = wn.position + Vector3(-0.8, 1.2, -0.2)
+	fl.position = workshop.position + Vector3(-0.8, 1.2, -0.2)
 	add_child(fl)
 	for f in [Vector3(-2.8, MapData.PLATEAU, -1.4), Vector3(4.4, MapData.PLATEAU, -1.6)]:
 		var fg := ModelLib.make("flagpole")
 		fg.position = f
 		add_child(fg)
+		flags.append(fg)
 	for p in [Vector3(-1.9, MapData.PLATEAU, 3.6), Vector3(1.5, MapData.PLATEAU, 3.6), Vector3(-7.4, MapData.PLATEAU, -2.4), Vector3(6.4, MapData.PLATEAU, 1.6)]:
 		_lantern(p, 0)
 	for c in [[Vector3(-2.6, MapData.PLATEAU, -5.6), 0.6], [Vector3(-2.0, MapData.PLATEAU, -6.0), 0.45], [Vector3(3.4, MapData.PLATEAU, -5.4), 0.5]]:

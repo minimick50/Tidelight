@@ -61,6 +61,13 @@ static func list(g: Game) -> Array:
 	return out.slice(0, MOST)
 
 # ---------- what is coming, and whether anything here can deal with it ----------
+const UNSEEN := ["stalker", "graveeel", "mistbuoy", "suit", "drillmole", "raiddiver"]
+
+# the last three nights cost next to nothing
+static func _easy() -> bool:
+	var l: Array = G.state.night_log.slice(-3)
+	return l.size() == 3 and l.all(func(e): return int(e.lost) <= 1)
+
 static func _tonight(g: Game, out: Array) -> void:
 	var d := int(G.state.day)
 	var have: Array = g.world.pads.filter(func(p): return p.tower != null).map(func(p): return p.tower)
@@ -100,6 +107,10 @@ static func _tonight(g: Game, out: Array) -> void:
 		if bare.pad >= 0:
 			out[-1]["go"] = "Show me"
 			out[-1]["do"] = _show_pad.bind(g, int(bare.pad))
+	if d >= int(Director.FLARES.star.from) and UNSEEN.any(func(k): return pv.has(k)):
+		out.append({"w": 44, "says": Keys.say("Something is coming tonight that does not care to be seen. Nothing hides from a star shell: {flare}, and {flare} again until it says so on the button.")})
+	if Dares.open(d) and _easy():
+		out.append({"w": 50, "says": "Three nights, and hardly a scratch on us. There are two dark lanterns in the cellar, if you are bored. You will find them on the page before the night. I am only saying."})
 	for m in Nights.mods(d):
 		if NIGHT.has(m) and not kinds.any(func(k): return k in NIGHT[m][0]):
 			out.append(_buy(g, 54, NIGHT[m][1], NIGHT[m][0]))

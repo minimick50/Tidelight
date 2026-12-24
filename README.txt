@@ -14,8 +14,25 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
-New: your own keys, a controller, and a better start and finish
---------------------------------------------------------------
+New: dark lanterns, two more flares, feats, and paint
+----------------------------------------------------
+  - Dark lanterns, if the nights have become too easy. From day 9 there are two on the page before most nights, each with a dare of its own:
+    thicker skins, a bigger crowd, no flares, the great lamp dark, somebody with a name coming back for another try, and six more. Hang out
+    one, or both, or neither. The night is harder, and if you win it there is extra brass and sea glass in the morning.
+  - Two more kinds of flare, out of the same box as the red one. A star shell (from day 17) burns for twelve seconds: nothing can hide in its
+    light, mist burns off, and everything you have hits a quarter harder there. A moon flare (from day 36) stops whatever sees it for five
+    seconds. Press F for a flare and F again for another kind. A ring shows how far it will reach.
+  - Feats: a new part of the Journal, with twenty-five things to be proud of and three steps to each. Every step pays sea glass, and some of
+    them a colour that cannot be bought. An old save has the ones it has earned already.
+  - Paint: Buildings, then Colours. Bands, plain colours or a winding stripe for the lighthouse, new roofs, and new cloth for the boat's sail and the
+    flags. Click one to see it on the island before you buy it with sea glass.
+  - Settings, Speed counter: how many pictures a second the game draws on your computer, in the corner of the screen. Only you can see it.
+  - Mended: with the writing set to Large or Larger the Journal did not fit on the screen.
+  - Old graphics cards: on a computer without Vulkan or DirectX 12 (the game uses OpenGL there) the sea was white, everything was far too dark
+    and some creatures were black. It looks as it should there now.
+
+The update before that: your own keys, a controller, and a better start and finish
+---------------------------------------------------------------------------------
   - Any key can be another one: Settings, Keys and controller. Everything on the screen that names a key says the new one.
   - Play with a controller, if you like. The left stick moves the pointer, and ashore it walks. What each button does is on the same page.
   - The first two days show a new player what to do, one thing at a time, with an arrow over the place that is meant.
@@ -28,8 +45,8 @@ New: your own keys, a controller, and a better start and finish
     the computer's memory, which could make it fall over as it closed.
   - Some sounds no longer stop with a tick, and "missed" is not the loudest thing in the game any more.
 
-The update before that: everything moves properly, and more help
----------------------------------------------------------------
+And before that: everything moves properly, and more help
+--------------------------------------------------------
   - Walking has been put right. Feet stay where they are put down, and on fast screens (75, 120, 144 Hz) creatures walk smoothly:
     they used to stand stiff for half the time and slide along.
   - More life in what happens: defences kick when they fire, creatures topple over when they are beaten, people run when they are
@@ -45,8 +62,8 @@ The update before that: everything moves properly, and more help
   - Mended: moving a volume slider no longer makes the window jump to full size, tunes no longer get stuck at the wrong loudness,
     the rain follows the slider, and what somebody carries stays in their arms.
 
-And before that: the maps gone over
------------------------------------
+Before that: the maps gone over
+-------------------------------
   - Better paving, dock steps you can see, waterfalls that run over their ledges, and no clouds over the island. On the other islands:
     no white sheets on the beaches, better rock and grass, and nothing standing in the middle of a path.
   - A dozen mistakes in the rules put right, among them defences that sold for more than they cost.
@@ -228,6 +245,7 @@ Day:
   - Click the wildlife with a gold sparkle on the rocks to gather brass and sea glass. It comes back every day.
   - Buildings: Pet Station (day 3), Tide Pool (day 8), Lighthouse Lamp Room (day 15),
     Storm Gallery (day 28), Cartographer's Hut (day 30), the Keepers' Lamp (day 66), and the harbour (from day 82).
+  - Buildings, then Colours: paint for the lighthouse and the roofs, and cloth for the sail.
   - Rook's Bench and the Stones have buttons of their own from day 42, or click them on the island.
   - Check "The Tide" and "Tonight" panels on the left, then press Light the Lamps.
 
@@ -247,7 +265,8 @@ Night:
     If the boss reaches the lighthouse, the night is lost.
   - On nights 6, 10, 13, 15, 17 and 19 a creature with a name comes last of all. It is big and tough and drops sea glass.
   - Too easy or too hard? Menu, Settings, Nights: Gentle, Normal or Fierce.
-  - Signal flare: press F, then click where it should land.
+  - Signal flare: press F, then click where it should land. From day 17 there is more than one kind: press F again to change it.
+  - Dark lanterns, from day 9: a harder night, if you want one, for more brass and sea glass. They are on the page before the night.
   - Click a dark lantern to send the girl to relight it. Click a burning defence, or one that is sealed shut, to send the Keeper.
   - You can still build and upgrade at night. Space changes the game speed, and N calls the next wave early for a little brass.
 
@@ -264,7 +283,7 @@ Controls
   Right drag, WASD  move the camera
   Mouse wheel       zoom
   Space             night speed (x1, x2, x3)
-  F                 aim a signal flare (night)
+  F                 aim a signal flare, and again for another kind (night)
   B                 hold the lighthouse beam yourself (night, from the fourth lighthouse)
   C                 call the serpent (night, once she is free)
   N                 call the next wave early (night)

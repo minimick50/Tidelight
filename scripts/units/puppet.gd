@@ -260,7 +260,7 @@ func set_param(p: String, v) -> void:
 func dim(v: float, but := []) -> void:
 	for mi in model.find_children("*", "GeometryInstance3D", true, false) if model else []:
 		if not str(mi.name) in but:
-			(mi as GeometryInstance3D).set_instance_shader_parameter("glow_boost", v)
+			ModelLib.set_one(mi, "glow_boost", v)
 
 func can(a: String) -> bool:
 	return anim != null and anim.has_animation(a)

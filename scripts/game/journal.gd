@@ -42,6 +42,7 @@ static func sections() -> Array:
 		{"id": "islands", "title": "Islands", "icon": "isles", "col": Color(0.25, 0.47, 0.33), "build": func(b: Journal): return b._islands()},
 		{"id": "nights", "title": "Nights", "icon": "nights", "col": Color(0.21, 0.32, 0.47), "build": func(b: Journal): return b._nights()},
 		{"id": "asks", "title": "Requests", "icon": "asks", "col": Color(0.52, 0.22, 0.19), "build": func(b: Journal): return b._asks()},
+		{"id": "feats", "title": "Feats", "icon": "feats", "col": Color(0.58, 0.44, 0.12), "build": func(_b: Journal): return Feats.pages()},
 	] + added
 
 # ---------- opening it from outside ----------
@@ -154,6 +155,7 @@ static func dress(b: Button) -> void:
 # ---------- the book itself ----------
 var game
 var start_at := ""
+var table: Control               # what the book lies on: it is this that is made smaller when there is no room for it
 var stage: Control
 var left_page: Control
 var right_page: Control
@@ -188,10 +190,13 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
+	table = Control.new()
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(table)
 	stage = Control.new()
 	stage.size = BOOK
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	table.add_child(stage)
 	_cover()
 	_list_pages()
 	_ribbons()
@@ -237,9 +242,11 @@ func _gone() -> void:
 		game._update_actions()
 
 func _layout() -> void:
-	var room := size
+	# with the writing set large the screen has less room on it than the book is big
 	var whole := Vector2(BOOK.x + RIBBON.x - 34.0, BOOK.y + 40.0)
-	stage.position = ((room - whole) * 0.5).floor()
+	var k := minf(1.0, minf(size.x / (whole.x + 16.0), size.y / (whole.y + 16.0)))
+	table.scale = Vector2(k, k)
+	stage.position = ((size / k - whole) * 0.5).floor()
 
 func _input(e: InputEvent) -> void:
 	if closing:
@@ -255,7 +262,7 @@ func _input(e: InputEvent) -> void:
 			turn(-1)
 		elif e.keycode == KEY_HOME:
 			go_to(0)
-		elif e.keycode >= KEY_1 and e.keycode < KEY_1 + ribbons.size():
+		elif e.keycode >= KEY_1 and e.keycode < KEY_1 + mini(9, ribbons.size()):
 			go_to_section(str(ribbons[e.keycode - KEY_1].sec.id))
 		elif e.keycode in [KEY_F11, KEY_F12]:
 			return
@@ -2965,6 +2972,7 @@ void fragment() {
 # Line drawings in SVG: size, what is drawn, and for the plain ink icons how thick the pen is. The
 # icons are white here and get their colour where they are used; a 0 is a white drawing with its own pen.
 const ART := {
+	"feats": [Vector2(48, 48), '<path d="M15 4 L24 20 L33 4" /><circle cx="24" cy="30" r="13" fill="#fff" fill-opacity=".28"/><path d="M24 22 l2.6 5.2 5.8 .8 -4.2 4 1 5.7 -5.2 -2.7 -5.2 2.7 1 -5.7 -4.2 -4 5.8 -.8 Z"/>', 2.6],
 	"notes": [Vector2(48, 48), '<path d="M10 40 Q9 24 9 9 Q20 7 31 9 L31 16"/><path d="M14 17 h11 M14 23 h9 M14 29 h6"/><path d="M42 8 C30 12 22 24 19 40 C28 38 38 28 42 8 Z M16 45 Q22 32 33 20" fill="#fff" fill-opacity=".28"/>', 3.0],
 	"relics": [Vector2(48, 48), '<path d="M24 4 L28.5 19.5 L44 24 L28.5 28.5 L24 44 L19.5 28.5 L4 24 L19.5 19.5 Z" fill="#fff" fill-opacity=".28"/><circle cx="24" cy="24" r="4"/><path d="M11 11 l3 3 M37 11 l-3 3 M11 37 l3 -3 M37 37 l-3 -3"/>', 3.0],
 	"beasts": [Vector2(48, 48), '<path d="M12 28 C12 19 18 16 24 16 C30 16 36 19 36 28 C36 34 30 37 24 37 C18 37 12 34 12 28 Z" fill="#fff" fill-opacity=".28"/><path d="M13 23 C6 21 4 15 7 8 C9 12 12 11 13 7 C17 12 16 18 15 21 M35 23 C42 21 44 15 41 8 C39 12 36 11 35 7 C31 12 32 18 33 21"/><path d="M12 31 L5 33 M13 34 L7 39 M36 31 L43 33 M35 34 L41 39"/><path d="M20 24 v2 M28 24 v2"/>', 3.0],

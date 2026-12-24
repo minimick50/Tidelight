@@ -5,7 +5,7 @@ extends Node
 # creatures are made so tough that part of them gets through. Prints how much of all their health reached the door: less is
 # better, and "nothing" (those pads left empty) says how much there is to gain. No beam, no flares, nobody to put out fires.
 #
-# TL_SAVE=<a saved game> --test-lab=<day,day…>,x1.0+x1.2…,HERE   the real fort of that game, with all it owns, against those nights at
+# TL_DARE=thick+many (dark lanterns) TL_SAVE=<a saved game> --test-lab=<day,day…>,x1.0+x1.2…,HERE   the real fort of that game, with all it owns, against those nights at
 # 1, 1.2… times what they are, bosses and beam and all. Says how much of the Light each would have cost.
 
 var main
@@ -85,6 +85,7 @@ func _forts(days: PackedStringArray, by: PackedStringArray) -> void:
 				tw.aims = str(t.get("aims", "front"))
 			G.state.light = 99999
 			G.state.light_max = 99999
+			dir.dares = Array(OS.get_environment("TL_DARE").split("+", false))
 			dir.start_night(d)
 			dir.tough *= float(k.trim_prefix("x"))
 			var n := 0

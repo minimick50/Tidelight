@@ -150,3 +150,5 @@ mk_405|--test-monkey=405,58,70|400
 mk_406|--test-monkey=406,76,70|400
 mk_407|--test-monkey=407,95,70|400
 mk_408|--test-monkey=408,118,70|400
+dares|--test-dares|200
+feats|--test-feats|200

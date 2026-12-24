@@ -328,7 +328,7 @@ const INVENT := [
 ]
 
 var state := {}
-var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal", "shake": 1.0, "text": "normal", "keys": {}}
+var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal", "shake": 1.0, "text": "normal", "speed": false, "keys": {}}
 
 # how hard the nights are, chosen in Settings: how many come, and how tough each one is (many2 and tough2 from chapter 2,
 # whose creatures are tougher to begin with)
@@ -406,7 +406,7 @@ func new_state() -> Dictionary:
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
 		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "built": [], "woken": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
-		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {},
+		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {}, "dares": 0, "paint": {"own": []}, "feats": {}, "did": {},
 	}
 
 func start_new() -> void:
@@ -595,7 +595,7 @@ func load_save(file: String) -> bool:
 	for k in base:
 		if not data.has(k):
 			data[k] = base[k]
-	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses"]:
+	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses", "dares"]:
 		data[k] = int(data[k])
 	var zs: Array = []
 	for z in data.zones:

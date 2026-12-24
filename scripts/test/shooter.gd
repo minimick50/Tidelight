@@ -36,6 +36,7 @@ extends Node
 #   hide=<class or name>   take something out of the picture
 #   hud=on|off           size=n  scale the picture is saved at (1 = full)
 #   fort=rod:3:mast@4,…   exactly these defences: kind, level, masterwork, pad
+#   brief=n  dark=a+b  shell=kind,x,z   the page before the night with n dares chosen; dark lanterns by the door; a flare that has come down
 #   new=1                a new game, with every card a new player is shown
 #   title=1   advice=1   boot=method   the title screen, the Keeper's advice, a page of the menu (open_settings, open_howto)     between=s   a wave can be called, s seconds before it is due
 #   snap=name            save a picture
@@ -436,7 +437,7 @@ func _step(key: String, val: String) -> void:
 		"spawn":
 			game.dir.spawn(a[0], a[1] if a.size() > 1 else "road", float(a[2]) if a.size() > 2 else 0.0)
 		"named":
-			game.dir.spawn_named()
+			game.dir.spawn_named(Nights.named(int(G.state.day)))
 			if val != "1":
 				game.dir.boss_ref.dist = float(val)
 		"flare":
@@ -456,6 +457,66 @@ func _step(key: String, val: String) -> void:
 			game.dir.gap_t = float(val)
 		"advice":
 			Advice.open(game)
+		"brief":
+			game._briefing()
+			await _frames(4)
+			for b in game.hud.dialog_layer.find_children("*", "Button", true, false).filter(func(q): return q.has_meta("dare")).slice(0, int(val)):
+				b.pressed.emit()
+		"fill":
+			# fill=file.json   what is in the book of a saved game (not its towers)
+			var had: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(val))
+			G.state.feats = {}
+			for k in ["levels", "named", "night_log", "catch", "kills", "nights_won", "requests_done", "works", "folk", "relics", "woken", "explored", "journal", "pets", "sent_back"]:
+				if had.has(k):
+					G.state[k] = had[k]
+		"card":
+			# card=star   the page that comes with something new to fire; card=dares
+			if val == "dares":
+				game._info_card(Game.DARES_CARD[0], Game.DARES_CARD[1], Game.DARES_CARD[2])
+			else:
+				game._info_card(Game.FLARE_CARDS[val][0], Keys.say(Game.FLARE_CARDS[val][1]), Game.FLARE_CARDS[val][2])
+		"pieces":
+			# what is drawn with which shader, and does it have settings of its own?
+			var by := {}
+			for mi in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var ms: Array = [mi.material_override]
+				if mi is MeshInstance3D and mi.mesh:
+					for s in mi.mesh.get_surface_count():
+						ms.append(mi.get_active_material(s))
+				elif mi is MultiMeshInstance3D and mi.multimesh and mi.multimesh.mesh:
+					for s in mi.multimesh.mesh.get_surface_count():
+						ms.append(mi.multimesh.mesh.surface_get_material(s))
+				for q in ms.filter(func(z): return z != null):
+					var what: String = q.get_class() if not q is ShaderMaterial else q.shader.resource_path.get_file() + (" OWN" if "instance uniform" in q.shader.code else "")
+					by[what] = int(by.get(what, 0)) + 1
+			print("pieces ", by)
+		"counter":
+			G.settings.speed = true
+			main.apply_speed()
+		"pots":
+			# pots=id   the shelf of colours, with that one clicked
+			Paint.open(game)
+			await _frames(3)
+			for b in game.hud.dialog_layer.find_children("*", "Button", true, false):
+				if b is Paint.Pot and b.id == val:
+					b.pressed.emit()
+		"paint":
+			for id in a:
+				Paint.lay(game, id.get_slice("_", 0), id)
+		"dark":
+			game.hung = Array(val.split("+", false))
+			Dares.hang(game.world, game.hung)
+		"aim":
+			# aim=2,800,500   the flare key pressed so many times, with the mouse there
+			for i in int(a[0]):
+				game.toggle_flare()
+			get_viewport().warp_mouse(Vector2(float(a[1]), float(a[2])))
+		"shell":
+			# shell=kind,x,z   a flare of that kind has just come down there
+			var sp := Vector3(float(a[1]), 0, float(a[2]))
+			sp.y = maxf(game.world.ground_y(sp.x, sp.z), game.world.tide)
+			game.dir.sky._flare_burst(sp, a[0])
+			game.dir._flare_land(sp, a[0])
 		"boot":
 			main.call(val)
 		"call", "exp":
@@ -657,6 +718,9 @@ func _clear_pages() -> void:
 
 func _state(day: int, towers: bool) -> void:
 	G.start_new()
+	# (all paid already: nothing comes in while a test counts the glass)
+	for id in Feats.LIST:
+		G.state.feats[id] = 3
 	G.state.day = day
 	G.state.brass = 900
 	G.state.glass = 6

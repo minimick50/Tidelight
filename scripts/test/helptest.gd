@@ -91,7 +91,25 @@ func _pages(sh) -> void:
 	G.settings.text = "larger"
 	main.apply_size()
 	await _wait(0.1)
-	ok("the writing is bigger", get_viewport().get_visible_rect().size.x < was.size.x * 0.8, str(get_viewport().get_visible_rect().size))
+	var room: Rect2 = get_viewport().get_visible_rect()
+	ok("the writing is bigger", room.size.x < was.size.x * 0.8, str(room.size))
+	for sec in Journal.sections():
+		var j := Journal.open(g, sec.id)
+		await _wait(0.4)
+		var book := j.stage.get_global_transform() * Rect2(Vector2.ZERO, Journal.BOOK)
+		for r in j.ribbons:
+			book = book.merge(r.get_global_rect())
+		ok("the Journal fits: " + sec.id, room.grow(1.0).encloses(book), str(book))
+		j.free()
+	Paint.open(g)
+	await _wait(0.2)
+	var shelf: Control = g.hud.dialog_layer.find_children("*", "PanelContainer", true, false)[0]
+	ok("the paint fits", room.encloses(shelf.get_global_rect()), str(shelf.get_global_rect()))
+	await _key(KEY_ESCAPE)
+	for t in [["12 Feats", "The Keeper has been counting.  +138 sea glass, and a new colour: Midnight and Brass"], ["The Light That Does Not Flicker", "A long, long line of small writing under it that nobody could possibly need, and then some more"]]:
+		g.hud.show_banner(t[0], t[1])
+		var l: Label = g.hud.banner_sub
+		ok("a long line under a banner fits", l.get_theme_font("font").get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x < room.size.x - 550.0)
 	G.settings.text = "normal"
 	main.apply_size()
 

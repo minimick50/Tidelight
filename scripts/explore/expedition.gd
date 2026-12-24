@@ -534,6 +534,7 @@ func _people() -> void:
 		boat.face_moves = false
 	else:
 		boat.setup(null, "boat_sail", 3.0, 0.0)
+		Paint.put(boat, Paint.now("sail"), Paint.SAIL)
 	boat.rotation_degrees.y = float(def.get("boat_yaw", 180.0))
 	var sp: Vector3 = def.start
 	sp.y = height_at(sp.x, sp.z)

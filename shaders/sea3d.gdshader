@@ -4,8 +4,11 @@ render_mode blend_mix, depth_draw_always, cull_disabled, specular_schlick_ggx;
 // of the sea floor (b) and whether the shore is a gentle beach (a). From that come the emerald shallows, lace at the
 // foot of the rocks and the thin white lines that curl round them.
 
+// With OpenGL (old computers) the sea would read back its own picture through these: there it goes by the map alone
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+#endif
 uniform sampler2D shore_map : filter_linear, repeat_disable;
 uniform sampler2D t_water : filter_linear_mipmap_anisotropic, repeat_enable;   // wavelets, foam lace, caustics, ripple height
 uniform sampler2D t_fleck : filter_linear_mipmap, repeat_enable;
@@ -75,6 +78,12 @@ void fragment() {
 	col += mix(mid, bright, 0.45) * smoothstep(0.10, 0.34, strokes + soft * 0.12) * 0.26;
 
 	// through clear water to the sea floor
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	float gap = mix(6.0, depth * 1.35 + 0.06, in_map);
+	float look = exp(-gap * 0.62) * clearness;
+	vec3 under = mix(vec3(0.13, 0.12, 0.09), vec3(0.42, 0.35, 0.24), beach) * mix(1.0, 0.25, g_night);
+	vec3 fp = wpos;
+#else
 	float dz = texture(depth_tex, SCREEN_UV).r;
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dz, 1.0);
 	vp.xyz /= vp.w;
@@ -82,6 +91,7 @@ void fragment() {
 	float look = exp(-gap * 0.62) * clearness;
 	vec3 under = texture(screen_tex, SCREEN_UV + (nw.xz * 0.05) * (1.0 - look) * 0.35).rgb;
 	vec3 fp = (INV_VIEW_MATRIX * vec4(vp.xyz, 1.0)).xyz;
+#endif
 	float ca = texture(t_water, fp.xz * 0.21 + vec2(t * 0.014, -t * 0.010)).b * texture(t_water, fp.xz * 0.17 - vec2(t * 0.011, t * 0.013)).b;
 	under *= 1.0 + ca * 2.6 * (1.0 - g_night * 0.8) * smoothstep(0.05, 0.5, gap);
 	col = mix(col, under * mix(vec3(0.95, 1.0, 0.98), vec3(0.34, 0.86, 0.80), smoothstep(0.0, 1.3, gap)) + shallow * 0.10, look * 0.78);
@@ -141,5 +151,10 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.20, 0.42, g_night), 0.7, foam);
 	METALLIC = 0.0;
 	SPECULAR = mix(mix(0.36, 0.45, g_dusk), 0.30, g_night) * (1.0 - foam * 0.7);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	ALBEDO *= 0.80;
+	EMISSION *= 0.80;
+#else
 	ALPHA = 1.0;
+#endif
 }

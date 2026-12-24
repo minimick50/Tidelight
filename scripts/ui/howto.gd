@@ -9,7 +9,7 @@ const SAYS := [
 ]
 const KEYS := [
 	["At the lighthouse", [["Left click", "Choose, build, talk, send somebody"], ["Right drag  or  {move}", "Move the view"], ["Wheel", "Closer, further away"], ["{advice}", "Ask the Keeper what he would do"], ["{journal}", "The Journal"]]],
-	["At night", [["{speed}", "Time goes faster"], ["{wave}", "Call the next wave early, for brass"], ["{flare}", "A signal flare"], ["{beam}", "Hold the beam, once you can"], ["{ally}", "Call the serpent, once she is a friend"]]],
+	["At night", [["{speed}", "Time goes faster"], ["{wave}", "Call the next wave early, for brass"], ["{flare}", "A signal flare; again, another kind"], ["{beam}", "Hold the beam, once you can"], ["{ally}", "Call the serpent, once she is a friend"]]],
 	["Ashore", [["Left click  or  {move}", "Walk"], ["{use}", "Use whatever is in front of her"], ["{lantern}  or  right button", "Hold up the lantern"], ["{map}", "The map"]]],
 	["Anywhere", [["Esc", "Close a page, or open the menu"], ["F11", "Full screen, on and off"], ["F12", "Keep a picture of it"]]],
 ]

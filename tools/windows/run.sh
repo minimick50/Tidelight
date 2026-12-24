@@ -16,7 +16,8 @@ one() {
 	[ "$(wc -c < "$L")" -gt 200 ] || cat "$d"/Godot/app_userdata/Tidelight/logs/godot.log >> "$L" 2> /dev/null
 	local bad=$(grep -cE "FAIL|PROBLEM|SCRIPT ERROR|Lambda capture|Parse Error|STUCK|DEAD BUTTON" "$L"); bad=$((bad + $(grep "ERROR:" "$L" | grep -vcE "$NOISE")))
 	local why=""; [ $rc -eq 124 ] && why="did not finish in $((t * 2)) seconds"; [ "$(wc -l < "$L")" -gt 3 ] || why="said nothing"
-	[ -n "$why" ] || [ $rc -eq 0 ] || why="ended with $rc"
+	# (it fell over: was that in the middle, or only when it was closing?)
+	[ -n "$why" ] || [ $rc -eq 0 ] || why="CRASHED ($rc) $(grep -qE "ALL GOOD|DONE|FINISHED|finished|END seed|leaked|PLAYED" "$L" && echo "while closing" || echo "in the middle"). Last words: $(tr -d '\r|' < "$L" | grep -v '^ *$' | tail -4 | cut -c1-170 | tr '\n' ';')"
 	[ -n "$why" ] || [ $bad -eq 0 ] || why="$(grep -E "FAIL|PROBLEM|ERROR:|Lambda capture|Parse Error|STUCK|DEAD BUTTON" "$L" | grep -vE "$NOISE" | head -3 | cut -c1-220 | tr -d '\r|' | tr '\n' ';')"
 	echo "$k|$([ -z "$why" ] && echo ok || echo FAILED)|$((SECONDS - t0))|$why" >> "$W/table.txt"
 	[ -z "$why" ] || echo "::error title=$k::$why"
@@ -33,4 +34,8 @@ SYS=$(powershell -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).Ca
 sort "$W/table.txt" | tr '|' '\t'
 { echo "### Part $PART of $OF: $((ALL - BAD)) of $ALL good, on $SYS"; echo; echo "| test | | seconds | |"; echo "|---|---|---|---|"; sort "$W/table.txt" | sed 's/^/| /; s/|/ | /g; s/$/ |/'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "::notice title=Part $PART of $OF::$((ALL - BAD)) of $ALL tests good, on $SYS"
+# what Windows wrote down about programs that fell over
+if grep -q CRASHED "$W/table.txt"; then
+	powershell -NoProfile -Command "Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000} -ErrorAction SilentlyContinue | ForEach-Object { \$p = \$_.Properties; '{0} {1} code {2} at {3}' -f \$p[0].Value, \$p[3].Value, \$p[6].Value, \$p[7].Value } | Group-Object | ForEach-Object { '{0}x {1}' -f \$_.Count, \$_.Name }" 2> /dev/null | tr -d '\r' | head -8 | while read -r l; do echo "::warning title=Windows says::$l"; done
+fi
 [ "$BAD" -eq 0 ] && [ "$ALL" -gt 0 ]

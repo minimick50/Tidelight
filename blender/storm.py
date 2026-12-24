@@ -325,7 +325,7 @@ def saltback():
 		pincer(cn, "body", (side * 0.72, -0.60, 0.92), (side * 0.98, -1.14, 0.68), side, s, yaw=side * -10, tilt=-4, mats=("shell_plum", "shell_teal"), rim="shell_bone", teeth=5, armour=20, seg=12, core="vein")
 		claws.append((cn, side))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, bob=0.05, step=12, lift=13))
+	anims(crab_walk_spec("saltback", legs, claws, bob=0.05, step=12, lift=13), n=16)
 	export("saltback", ao_dist=0.5)
 
 

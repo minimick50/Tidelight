@@ -281,7 +281,7 @@ func _thief() -> void:
 	sack = ModelLib.make("it_glass")
 	sack.scale = Vector3.ONE * 0.85
 	sack.position = Vector3(0, 0.55, 0)
-	crab.add_child(sack)
+	crab.ride.add_child(sack)
 	glints.append(_spark(Vector3.ZERO, Color(0.55, 1.0, 0.92, 0.9), 0.012))
 
 func _thief_run(delta: float) -> void:
@@ -358,6 +358,7 @@ func _lift(it: Dictionary) -> void:
 	pup.rotation = Vector3(-0.15, PI * 0.42, 0)
 	pup.shadow_size = 0.0
 	pup.face_moves = false
+	pup.carried(true)
 	it.node.queue_free()
 	glints[0].queue_free()
 	glints.clear()
@@ -388,6 +389,7 @@ func _carry(delta: float) -> void:
 	pup.position = Vector3(g.x + fwd.x, ex.tide - 0.18, g.z + fwd.z)
 	pup.rotation = Vector3.ZERO
 	pup.face_moves = true
+	pup.carried(false)
 	pup.set_sprite("pup_float")
 	ex.fx.splash(pup.position)
 	Audio.sfx("splash")
@@ -793,13 +795,13 @@ func _parade() -> void:
 	var lamp := ModelLib.make("flot_lantern")
 	lamp.scale = Vector3.ONE * 0.72
 	lamp.position = Vector3(0, 0.62, 0)
-	crabs[0].add_child(lamp)
+	crabs[0].ride.add_child(lamp)
 	var ol := OmniLight3D.new()
 	ol.light_color = Color(1.0, 0.72, 0.4)
 	ol.omni_range = 4.5
 	ol.light_energy = 1.5
 	ol.position.y = 1.2
-	crabs[0].add_child(ol)
+	crabs[0].ride.add_child(ol)
 	glints.append(_spark(road[0] + Vector3(0, 1.7, 0), Color(1.0, 0.85, 0.5, 0.8), 0.011))
 	gone = 3.4
 	var l := _long()

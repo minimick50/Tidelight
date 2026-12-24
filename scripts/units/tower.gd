@@ -31,7 +31,6 @@ var echo_t := -1.0
 var shots := 0
 var ring: Fx.Ring
 var t := 0.0
-var recoil := 0.0
 var lamp_tick := 0.0
 var alt := false
 
@@ -354,9 +353,7 @@ func douse(by_hand: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	t += delta
-	recoil = maxf(0.0, recoil - delta * 4.0)
 	wet = maxf(0.0, wet - delta)
-	pup.extra_scale = Vector2(1.0 + recoil * 0.03, 1.0 - recoil * 0.04)
 	if pennant:
 		pennant.rotation.y = sin(t * 1.7 + position.x) * 0.22
 	if burning > 0.0:
@@ -427,7 +424,7 @@ func _physics_process(delta: float) -> void:
 		return
 	pup.aim_at(aim.global_position)
 	cd = reload()
-	recoil = 1.0
+	pup.kick = 1.0
 	shots += 1
 	match kind:
 		"harpoon":
@@ -451,7 +448,7 @@ func _physics_process(delta: float) -> void:
 			_throw_wave(aim)
 
 func _ring_out(k: float) -> void:
-	recoil = 1.0
+	pup.kick = 1.0
 	pup.play_once("ring")
 	dir.fx.ring(position, range_now(), Color(0.55, 0.85, 1.0, 0.9 * (0.4 + 0.6 * k)), 0.55)
 	world.flash_light(position + Vector3(0, 1.0, 0), range_now() * 1.2, 3.0 * k, Color(0.5, 0.85, 1.0), 0.4)

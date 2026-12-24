@@ -37,7 +37,7 @@ func snap() -> void:
 
 func _place() -> void:
 	var back := Vector3(0, sin(deg_to_rad(-PITCH)), cos(deg_to_rad(-PITCH))) * dist
-	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.3
+	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.3 * float(G.settings.shake)
 	position = target + back + sh
 	Gfx.fit_shadows(dist)
 
@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 			mv.z += 1
 		target_goal += mv * delta * dist * 0.7
 	if follow and is_instance_valid(follow):
-		target_goal = follow.global_position
+		target_goal = follow.seen() if follow is Puppet else follow.global_position
 	target_goal.x = clampf(target_goal.x, bounds.position.x, bounds.end.x)
 	target_goal.z = clampf(target_goal.z, bounds.position.y, bounds.end.y)
 	target = target.lerp(target_goal, 1.0 - exp(-delta * 8.0))

@@ -5,7 +5,7 @@ from kit import *
 import kit
 import critter
 from critter import *
-from creatures import crab_walk_spec
+from creatures import crab_walk_spec, feet
 from towers import beam, bolt, wave, lashing, around, star
 from towers2 import anchor
 from deep import dead_lantern, ribbons, stalk
@@ -247,11 +247,12 @@ def ramhead():
 			out = leg(nm, "body", (side * 0.56, 0.18 + i * 0.26, 0.76), side, ang, reach, r, 0.40, mats=("shell_red", "shell_teal"), rim="shell_gold")
 			legs.append((nm, side, out))
 	build_objects()
-	sp = crab_walk_spec(legs, [], bob=0.05, step=16, lift=16)
+	sp = crab_walk_spec("ramhead", legs, [], bob=0.05, step=16, lift=16)
 	for nm in ("walk", "idle"):
 		sp[nm][1]["bow"] = lambda ph: (None, (S(ph, 2.0, 0.1), S(ph, 1.6), 0), None)
 	run = dict(sp["walk"][1])
 	run["body"] = lambda ph: ((0, 0, abs(S(ph * 2, 0.07))), (7 + S(ph * 2, 3), S(ph, 4), 0), None)
+	run.update(feet(legs, run["body"], 22, 24))
 	run["bow"] = lambda ph: (None, (15 + S(ph * 2, 2), 0, 0), None)
 	rear = {nm: (lambda ph: (None, None, None)) for nm, _, _ in legs}
 	rear["body"] = lambda ph: ((0, 0.10, 0.10), (-15 + S(ph * 2, 2.5), S(ph * 3, 2), 0), None)
@@ -307,7 +308,7 @@ def glassback():
 		pincer(cn, "body", (side * 0.32, -0.46, 0.52), (side * 0.52, -0.86, 0.36), side, s, yaw=side * -8, tilt=-5, mats=("shell_plum", "crystal_dark"), rim="shell_bone", teeth=4, armour=12, seg=9, core="fissure")
 		claws.append((cn, side))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, bob=0.035, step=16, lift=18))
+	anims(crab_walk_spec("glassback", legs, claws, bob=0.035, step=16, lift=18), n=16)
 	export("glassback", ao_dist=0.35)
 
 
@@ -331,7 +332,7 @@ def splinter():
 			out = leg(nm, "body", (side * 0.12, -0.04 + i * 0.12, 0.34), side, ang, reach, r, 0.20, mats=("shell_plum", "crystal_dark"), plate=False)
 			legs.append((nm, side, out))
 	build_objects()
-	anims(crab_walk_spec(legs, [], bob=0.05, step=24, lift=26))
+	anims(crab_walk_spec("splinter", legs, [], bob=0.05, step=24, lift=26), n=16)
 	export("splinter", ao_dist=0.2)
 
 
@@ -452,7 +453,7 @@ def suit():
 	chain("fore_L", [hl + V(0, 0, -0.02), hl + V(0, 0, -0.14)], 0.032, 0.010, "bronze")
 	dead_lantern("fore_L", hl + V(0, 0, -0.10), 1.0, "glass_dead")
 	build_objects()
-	w, i = walk_spec(step=20, knee=26, swing=10, elbow=22, bob=0.03, sway=6.0,
+	w, i = walk_spec(step=30, knee=38, swing=10, elbow=22, bob=0.03, sway=6.0,
 		extra_walk={"arm_R": lambda ph: (None, (6 + S(ph, 5), 0, 0), None), "fore_R": lambda ph: (None, (10, 0, 0), None), "head": lambda ph: (None, (8 + S(ph * 2, 3), S(ph, 5), 0), None)},
 		extra_idle={"head": lambda ph: (None, (8, S(ph, 7), S(ph, 10, 0.2)), None)})
 	# in a heap: knees gone, helmet forward on the ground

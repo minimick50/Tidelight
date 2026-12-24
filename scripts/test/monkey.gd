@@ -65,7 +65,7 @@ func run(m, arg: String) -> void:
 		if int(G.ZONE_REVEAL_DAY[z]) < int(a[1]):
 			G.state.zones.append(z)
 	G.save_point("dawn")
-	await main.start_game(false)
+	await main.start_game()
 	var t_end := Time.get_ticks_msec() + int(a[2]) * 1000
 	var seen := {}
 	var last_state := ""
@@ -122,7 +122,7 @@ func run(m, arg: String) -> void:
 			note("map")
 			await click(at, MOUSE_BUTTON_RIGHT if rng.randf() < 0.08 else MOUSE_BUTTON_LEFT)
 		else:
-			var ks := [KEY_ESCAPE, KEY_SPACE, KEY_F, KEY_J, KEY_E, KEY_E, KEY_Q, KEY_W]
+			var ks := [KEY_ESCAPE, KEY_SPACE, KEY_F, KEY_J, KEY_E, KEY_E, KEY_Q, KEY_W, KEY_H, KEY_N, KEY_B, KEY_C, KEY_M]
 			var k: Key = ks[rng.randi() % ks.size()]
 			note(OS.get_keycode_string(k))
 			await key(k)

@@ -1,6 +1,7 @@
-import sys, os, math
+import sys, os, math, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+import kit
 import critter
 from critter import *
 
@@ -16,12 +17,6 @@ def lens_eye(p, loc, r, look=(0, -1, 0), mat="eye", rim="brass_old"):
 	sphere(p, mat, r, loc, seg=14, rings=10)
 	sphere(p, "eye_dark", r * 0.42, loc + d * r * 0.72, scale=(1, 1, 0.6), rot=rot, seg=10, rings=6)
 	torus(p, rim, r * 1.02, r * 0.16, loc + d * r * 0.35, rot=rot, seg=18, segr=5)
-
-
-def stalk_eye(p, base, top, r=0.05, mat="eye"):
-	tube(p, "shell_rust", [base, top], [r * 0.6, r * 0.45], n=6)
-	sphere(p, mat, r, top, seg=10, rings=7)
-	sphere(p, "eye_dark", r * 0.45, Vector(top) + Vector((0, -r * 0.8, 0)), seg=8, rings=5)
 
 
 def kelp(p, start, length=0.4, sway=0.1, w=0.035, drop=True):
@@ -73,28 +68,74 @@ def claw(name, parent, shoulder, side, size=1.0, mat="shell_rust", reach=(0.25, 
 	return hand
 
 
-def crab_walk_spec(legs, claws, body="body", bob=0.04, step=14, lift=16, extra=None):
+def sidle(name):
+	"""how far round from the way it goes this one's face is turned: the game's own number (scripts/units/puppet.gd)"""
+	src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "units", "puppet.gd")).read()
+	return float(dict(re.findall(r'"(\w+)": ([\d.]+)', re.search(r"const SIDLE := \{(.*?)\}", src)[1])).get(name, 0.0))
+
+
+def feet(legs, body, step=0.0, lift=0.0, way=(0, -1), stand=0.55):
+	"""legs in alternating pairs whose feet stay where they were put down: each is pushed straight back, away from the way it goes, and carried
+	forward again through the air. body = how the body moves meanwhile, so that it can rock on feet that do not. step and lift in degrees of a
+	leg's reach; without them everything stands still"""
+	out_, count = {}, {-1: 0, 1: 0}
+	way = Vector((way[0], way[1], 0.0)).normalized()
+	for leg_ in legs:
+		ln = leg_[0] if isinstance(leg_, tuple) else leg_
+		ob = kit.P(ln).obj
+		# with whatever is jointed on below it
+		vs = [v.co.copy() for v in ob.data.vertices] + [v.co + c.location for c in ob.children if c.type == "MESH" for v in c.data.vertices]
+		side = 1 if ob.location.x > 0 else -1
+		off = 0.5 * ((count[side] + (side > 0)) % 2)
+		count[side] += 1
+		low = min(v.z for v in vs)
+		tip = [v for v in vs if v.z < low + 0.05 * (max(v.z for v in vs) - low)]
+		tip = sum(tip, Vector()) / len(tip)
+		hip = ob.location.copy()
+		out = Vector((tip.x, tip.y, 0.0)).normalized()
+		tall, across = max(0.05, -tip.z), Vector((-out.y, out.x, 0.0))
+		reach = max(Vector((tip.x, tip.y)).length, 0.5 * tall)
+		def fn(ph, off=off, tip=tip, hip=hip, out=out, reach=reach, tall=tall, across=across):
+			p = (ph + off) % 1.0
+			if p < stand:
+				s, up = 1.0 - 2.0 * p / stand, 0.0
+			else:
+				q = (p - stand) / (1.0 - stand)
+				s, up = -math.cos(math.pi * q), math.sin(math.pi * q)
+			d = way * s * reach * math.radians(step)
+			h = up * reach * math.radians(lift) * 0.55
+			turn = Matrix.Rotation(d.dot(across) / reach, 3, "Z") @ Matrix.Rotation(-d.dot(out) / tall * 0.35 - h / reach, 3, across)
+			lo, ro, _sc = body(ph)
+			back = Euler([math.radians(a) for a in (ro or (0, 0, 0))]).to_matrix().inverted()
+			turn = back @ turn
+			at = back @ (hip + tip + d + Vector((0, 0, h)) - Vector(lo or (0, 0, 0))) - turn @ tip - hip
+			return (tuple(at), tuple(math.degrees(a) for a in turn.to_euler("XYZ")), None)
+		out_[ln] = fn
+	return out_
+
+
+def gaits(name, legs, walk, body, step, lift):
+	"""the walk of something with a face turned away from the way it goes needs doing twice: once for each side it can turn it to"""
+	off = sidle(name)
+	acts = {"walk": {**walk, **feet(legs, body, step, lift, (-math.sin(off), -math.cos(off)))}}
+	if off:
+		acts["walk_b"] = {**walk, **feet(legs, body, step, lift, (math.sin(off), -math.cos(off)))}
+	return acts
+
+
+def crab_walk_spec(name, legs, claws, body="body", bob=0.04, step=14, lift=16, extra=None):
 	"""walk + idle for any crab: legs in alternating pairs, body bobbing, claws swaying and snapping"""
 	walk, idle = {}, {}
-	for i, (ln, side, out) in enumerate(legs):
-		ph0 = 0.5 * ((i + (1 if side > 0 else 0)) % 2)
-		ax = Vector((-out.y, out.x, 0))
-		def wf(ph, ph0=ph0, ax=ax, side=side):
-			up = max(0.0, S(ph, 1.0, ph0)) * lift
-			sw = C(ph, step * 0.6, ph0)
-			return (None, (ax.x * up * side, ax.y * up * side, sw), None)
-		def idf(ph, ph0=ph0, ax=ax, side=side):
-			return (None, (0, 0, S(ph, 2.0, ph0)), None)
-		walk[ln] = wf
-		idle[ln] = idf
 	walk[body] = lambda ph: ((0, 0, abs(S(ph * 2, bob))), (S(ph * 2, 2.5), S(ph, 3), 0), None)
 	idle[body] = lambda ph: ((0, 0, S(ph, bob * 0.4)), (S(ph, 1.2), 0, 0), None)
+	idle.update(feet(legs, idle[body]))
 	for cn, side in claws:
 		walk[cn] = lambda ph, side=side: (None, (S(ph, 8, 0.25 * side), 0, S(ph, 6) * side), None)
 		idle[cn] = lambda ph, side=side: (None, (S(ph, 10, 0.1 * side), 0, S(ph, 4) * side), None)
 		walk[cn + "_f"] = lambda ph: (None, (max(0, S(ph * 2, 22)), 0, 0), None)
 		idle[cn + "_f"] = lambda ph: (None, (max(0, S(ph * 2, 26)), 0, 0), None)
-	spec = {"walk": (16, walk), "idle": (40, idle)}
+	spec = {k: (16, w) for k, w in gaits(name, legs, walk, walk[body], step, lift).items()}
+	spec["idle"] = (40, idle)
 	if extra:
 		spec.update(extra)
 	return spec
@@ -153,7 +194,7 @@ def crab():
 		pincer(cn, "body", (side * 0.32, -0.34, 0.48), (side * 0.42, -0.66, 0.30), side, 0.36, yaw=side * -6, tilt=-6, teeth=2, armour=6, seg=8)
 		claws.append((cn, side))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, step=18, lift=20))
+	anims(crab_walk_spec("crab", legs, claws, step=18, lift=20), n=16)
 	export("crab", ao_dist=0.35)
 
 
@@ -202,36 +243,17 @@ def urchin():
 		legs.append((nm, a))
 	build_objects()
 	walk = {"body": lambda ph: ((0, 0, abs(S(ph * 2, 0.06))), (S(ph * 2, 7), S(ph, 5), S(ph, 6)), None)}
-	for i, (nm, a) in enumerate(legs):
-		walk[nm] = lambda ph, i=i: (None, (S(ph, 24, 0.5 * (i % 2)), 0, C(ph, 8, 0.5 * (i % 2))), None)
+	on = [nm for nm, a in legs]
 	idle = {"body": lambda ph: ((0, 0, S(ph, 0.02)), (S(ph, 2), 0, S(ph, 5)), None)}
 	roll = {"body": lambda ph: ((0, 0, 0.02), (360 * ph, 0, 0), None)}
 	for nm, a in legs:
 		roll[nm] = lambda ph: (None, None, (0.6, 0.6, 0.6))
-	anims({"walk": (16, walk), "idle": (40, idle), "roll": (14, roll)}, n=16)
+	idle.update(feet(on, idle["body"]))
+	anims({**{k: (16, w) for k, w in gaits("urchin", on, walk, walk["body"], 34, 30).items()}, "idle": (40, idle), "roll": (14, roll)}, n=16)
 	export("urchin", ao_dist=0.3)
 
 
 # ------------------------------------------------------------------ armoured bell crab
-def patchy_lathe(p, mats, prof, X, n=40, cut=0.0, freq=2.2):
-	"""a turned shape painted with ragged patches of two metals: mats[1] shows where the noise is high"""
-	off = V(rnd(0, 50), rnd(0, 50), rnd(0, 50))
-	for which in (0, 1):
-		bm = bmesh.new()
-		rings = [[bm.verts.new((math.cos(2 * math.pi * j / n) * r_, math.sin(2 * math.pi * j / n) * r_, z)) for j in range(n)] for r_, z in prof]
-		for i in range(len(rings) - 1):
-			for j in range(n):
-				k = (j + 1) % n
-				q = [rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]]
-				mid = (q[0].co + q[2].co) * 0.5
-				hi = noise.noise(mid * freq + off) + 0.5 * noise.noise(mid * freq * 2.7 + off) > cut
-				if hi == (which == 1):
-					bm.faces.new(q)
-		bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-		bmesh.ops.transform(bm, matrix=X, verts=bm.verts)
-		critter.kit._put(p, bm, mats[which], (0, 0, 0), (0, 0, 0), 1.0 if which == 0 else 0.95, True)
-
-
 def bellcrab():
 	"""a ship's bell gone green, worn like a shell by a stout orange crab"""
 	reset(320)
@@ -330,7 +352,7 @@ def bellcrab():
 	for cn, side in claws:
 		hide[cn] = lambda ph, side=side: ((0, 0.30 * k4(ph), 0.05), None, (1 - 0.6 * k4(ph),) * 3)
 	hide["body"] = lambda ph: ((0, 0, -0.10 * k4(ph)), None, None)
-	anims(crab_walk_spec(legs, claws, bob=0.03, step=16, lift=18, extra={"hide": (24, hide)}))
+	anims(crab_walk_spec("bellcrab", legs, claws, bob=0.03, step=16, lift=18, extra={"hide": (24, hide)}), n=16)
 	export("bellcrab", ao_dist=0.4)
 
 
@@ -560,7 +582,7 @@ def boss():
 	part("claw_R_f", "claw_R", el)
 	claws.append(("claw_R", 1))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, bob=0.09, step=12, lift=14))
+	anims(crab_walk_spec("boss", legs, claws, bob=0.09, step=12, lift=14), n=16)
 	export("boss", ao_dist=0.8, ao_rays=16)
 
 

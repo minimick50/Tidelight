@@ -36,6 +36,7 @@ extends Node
 #   hide=<class or name>   take something out of the picture
 #   hud=on|off           size=n  scale the picture is saved at (1 = full)
 #   fort=rod:3:mast@4,…   exactly these defences: kind, level, masterwork, pad
+#   title=1   advice=1   boot=method   the title screen, the Keeper's advice, a page of the menu (open_settings, open_howto)     between=s   a wave can be called, s seconds before it is due
 #   snap=name            save a picture
 
 var main
@@ -440,6 +441,15 @@ func _step(key: String, val: String) -> void:
 			for i in int(val):
 				var l = game.dir._lantern_for(game.world.lanterns[i].pos) if game.dir.has_method("_lantern_for") else null
 				game.dir.snuff_lantern(game.world.lanterns[(i * 5 + 2) % game.world.lanterns.size()] if l == null else l)
+		"between":
+			# the last of one wave is ashore, and the next is not due yet
+			game.dir.wave = maxi(0, game.dir.wave)
+			game.dir.spawn_list = []
+			game.dir.gap_t = float(val)
+		"advice":
+			Advice.open(game)
+		"boot":
+			main.call(val)
 		"call", "exp":
 			var tgt = game if key == "call" else _ex()
 			var args: Array = []
@@ -678,7 +688,7 @@ func _state(day: int, towers: bool) -> void:
 				"master": G.MASTER[kind][i / 2 % 2].id if full and i % 3 != 0 else ""})
 
 func _begin() -> void:
-	main.start_game(false)
+	main.start_game()
 	var g := 0
 	while (main.game == null or not is_instance_valid(main.game) or main.game.hud == null) and g < 600:
 		await get_tree().process_frame

@@ -121,7 +121,7 @@ static func make_sky(parent: Node) -> Dictionary:
 	mo.light_color = Color(0.60, 0.78, 0.96)
 	parent.add_child(mo)
 	Gfx.watch(e, [su, mo])
-	return {"env": e, "sky": sm, "sun": su, "moon": mo, "we": we}
+	return {"env": e, "sky": sm, "sun": su, "moon": mo}
 
 static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0, fog_low := false) -> void:
 	RenderingServer.global_shader_parameter_set("g_night", n)

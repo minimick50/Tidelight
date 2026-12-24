@@ -900,6 +900,7 @@ var slim_pips: Pips
 var party := false              # the happy moment is going on
 var shown_for := -1             # the day the card was last filled in for
 var fitted := Vector2.ZERO
+var squeezed := false           # there is no room for the card by day: the slim line stands there
 var bend_mark: MeshInstance3D
 
 func _build_card() -> void:
@@ -917,6 +918,11 @@ func _build_card() -> void:
 	v.add_child(h)
 	face = Portrait.new()
 	face.custom_minimum_size = Vector2(56, 56)
+	face.tooltip_text = "Ask him what he would do (H)"
+	face.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	face.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			Advice.open(game))
 	h.add_child(face)
 	var t := UI.title("The Keeper Asks", 21)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1005,29 +1011,39 @@ func _process(_delta: float) -> void:
 	var q: Dictionary = G.state.request
 	var on := LIST.has(q.get("id", "")) and int(q.d) == int(G.state.day) and shown_for == int(G.state.day)
 	var home: bool = not hud.exploring
-	card.visible = on and home and game.dir.phase == "day"
-	if card.visible:
+	var by_day: bool = on and home and game.dir.phase == "day"
+	var under := 0.0
+	if by_day:
 		var above: Control = hud.preview if hud.preview.visible else hud.tide_panel
 		above.reset_size()
 		var y := above.position.y + above.size.y + 10.0
 		var room := hud.root.size.y - 100.0 - y
 		if fitted != Vector2(y, room):
-			# his words make way when the panels above are tall
+			# his words make way when the panels above are tall, then the longer words in those, and at last most of the card
 			fitted = Vector2(y, room)
 			words.visible = true
 			if card.get_combined_minimum_size().y > room:
 				words.visible = false
-			if card.get_combined_minimum_size().y > room and hud.lanes_lbl and is_instance_valid(hud.lanes_lbl):
-				hud.lanes_lbl.visible = false
+			squeezed = card.get_combined_minimum_size().y > room
+			for l in [hud.lanes_lbl, hud.tide_tip]:
+				if squeezed and l and is_instance_valid(l) and l.visible:
+					l.visible = false
+					squeezed = false
 		card.reset_size()
 		card.position.y = y
+		under = y
+	card.visible = by_day and not squeezed
 	var here := false
 	if on and home:
 		here = night and game.dir.phase != "day" and (LIST[q.id].when == "night" or (q.id in AT_NIGHT and not q.done) or party)
 	elif on:
 		here = is_instance_valid(trip) and not trip.ended and (LIST[q.id].when == "trip" or q.id in ON_TRIPS or party)
-	slim.visible = here
-	if here:
+	slim.visible = here or (by_day and squeezed)
+	if by_day and squeezed:
+		slim.custom_minimum_size.x = WIDE
+		slim.reset_size()
+		slim.position = Vector2(14.0, under)
+	elif here:
 		var above: Control = hud.tide_panel if home else trip.ui.bag_box.get_parent()
 		slim.custom_minimum_size.x = maxf(above.size.x, 250.0)
 		slim.reset_size()

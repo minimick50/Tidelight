@@ -826,12 +826,12 @@ def new_action(name):
 
 
 def cycle(n, fn, frames=24):
-	"""keyframe list from a function of phase 0..1 -> (loc, rot, scale)"""
+	"""keyframe list from a function of phase 0..1 -> (loc, rot, scale). It begins at frame 0: from frame 1 every loop would stand still for a moment"""
 	out = []
 	for i in range(n + 1):
 		ph = i / n
 		lo, ro, sc = fn(ph)
-		out.append((1 + round(ph * frames), lo, ro, sc))
+		out.append((round(ph * frames), lo, ro, sc))
 	return out
 
 
@@ -847,7 +847,7 @@ def export(name, ao=True, **kw):
 		for act, slot in lst:
 			tr = ad.nla_tracks.new()
 			tr.name = act.name
-			st = tr.strips.new(act.name, 1, act)
+			st = tr.strips.new(act.name, 0, act)
 			try:
 				st.action_slot = slot
 			except Exception as e:

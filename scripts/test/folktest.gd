@@ -55,7 +55,7 @@ func run(m, only := "") -> void:
 			G.state.unlock_seen[k] = true
 		for k in G.ENEMY_UNLOCK:
 			G.state.unlock_seen["e_" + k] = true
-		main.start_game(false)
+		main.start_game()
 		await t._wait(1.0)
 		while main.game == null or main.game.life == null:
 			await get_tree().process_frame

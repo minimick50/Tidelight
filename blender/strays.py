@@ -3,7 +3,7 @@ digger, the purse, the mine and the wick thief; two fish for the pool; and the l
 from kit import *
 import kit
 from critter import *
-from creatures import crab_walk_spec
+from creatures import crab_walk_spec, feet
 from skin import *
 from towers import beam, bolt, lashing, around, wave
 from people import fist, buckle, pouch, walk_spec, limbs
@@ -115,8 +115,8 @@ def treelobster():
 		coral_fan(b, q, (0.1, -0.1, 1), 0.30, "coral_red", 5)
 		barn_patch(b, Dome(V(*q) - V(0, 0, 0.12), (0.25, 0.25, 0.12)), (0.3, -0.2, 1), 5, 0.06, 0.5)
 	build_objects()
-	sp = crab_walk_spec(legs, [("clawL", -1), ("clawR", 1)], bob=0.045, step=14, lift=16)
-	for nm_, fr, k in (("walk", 24, 1.0), ("idle", 44, 0.6)):
+	sp = crab_walk_spec("treelobster", legs, [("clawL", -1), ("clawR", 1)], bob=0.045, step=14, lift=16)
+	for nm_, fr, k in (("walk", 24, 1.0), ("walk_b", 24, 1.0), ("idle", 44, 0.6)):
 		d = sp[nm_][1]
 		d["tail1"] = lambda ph, k=k: (None, (S(ph * 2, 5 * k), 0, S(ph, 7 * k)), None)
 		d["tail2"] = lambda ph, k=k: (None, (S(ph * 2, 9 * k, -0.1), 0, S(ph, 10 * k, -0.1)), None)
@@ -282,8 +282,8 @@ def waxseal():
 		f = Fin([e, e + V(sx * 0.14, -0.20, 0.12), e + V(sx * 0.42, -0.50, 0.05)], [e + V(0, -0.10, -0.03), e + V(sx * 0.08, -0.30, -0.02), e + V(sx * 0.38, -0.52, 0.03)], 0.04, up=(0, 0, 1), ragged=0.35, seed=sx + 3)
 		f.lay("tail2", "shell_skin", lambda q, u, v, s: mix((0.20, 0.030, 0.13), (0.34, 0.07, 0.20), v), 14, 8)
 	build_objects()
-	sp = crab_walk_spec(legs, [], bob=0.035, step=16, lift=18)
-	for nm_, fr, k in (("walk", 18, 1.0), ("idle", 40, 0.6)):
+	sp = crab_walk_spec("waxseal", legs, [], bob=0.035, step=16, lift=18)
+	for nm_, fr, k in (("walk", 18, 1.0), ("walk_b", 18, 1.0), ("idle", 40, 0.6)):
 		d = sp[nm_][1]
 		for i, nt in enumerate(names):
 			d[nt] = lambda ph, i=i, k=k: (None, (S(ph, 6 * k, i * 0.12), 0, S(ph, 10 * k, 0.2 + i * 0.12)), None)
@@ -400,8 +400,10 @@ def drillmole():
 	barn_patch(b, Dome((0.30, 0.20, z + 0.36), (0.22, 0.22, 0.14)), (0.6, 0, 1), 4, 0.08, 0.5)
 	build_objects()
 	def go(k, dig=0.0):
-		return {b: lambda ph: ((0, 0, 0.05 * k * abs(S(ph))), (S(ph * 2, 2 * k) + 12 * dig, S(ph, 4 * k), S(ph, 5 * k)), None), "drill": lambda ph: (None, (0, 720 * ph if k > 0.7 else 360 * ph, 0), None),
-			"armL": lambda ph: (None, (S(ph, 24 * k + 26 * dig), 0, S(ph, 14 * k, 0.25)), None), "armR": lambda ph: (None, (S(ph, 24 * k + 26 * dig, 0.5), 0, S(ph, 14 * k, 0.75)), None), "legL": lambda ph: (None, (S(ph, 20 * k, 0.5), 0, 0), None), "legR": lambda ph: (None, (S(ph, 20 * k), 0, 0), None)}
+		d = {b: lambda ph: ((0, 0, 0.05 * k * abs(S(ph))), (S(ph * 2, 2 * k) + 12 * dig, S(ph, 4 * k), S(ph, 5 * k)), None), "drill": lambda ph: (None, (0, 720 * ph if k > 0.7 else 360 * ph, 0), None),
+			"armL": lambda ph: (None, (S(ph, 24 * k + 26 * dig), 0, S(ph, 14 * k, 0.25)), None), "armR": lambda ph: (None, (S(ph, 24 * k + 26 * dig, 0.5), 0, S(ph, 14 * k, 0.75)), None)}
+		d.update(feet(["legL", "legR"], d[b], 40 if k > 0.9 else 0, 40 if k > 0.9 else 0))
+		return d
 	anims({"walk": (26, go(1.0)), "idle": (52, go(0.4)), "dig": (16, go(0.9, 1.0))}, n=16)
 	export("drillmole", ao_dist=0.3)
 
@@ -508,13 +510,12 @@ def pursebeast():
 	build_objects()
 	def go(k, st):
 		d = {b: lambda ph: ((0, 0, 0.09 * st * abs(S(ph * 2))), (S(ph * 2, 4 * k), 0, S(ph, 4 * k)), (1 + 0.02 * S(ph * 2), 1, 1 - 0.03 * S(ph * 2))), "tail": lambda ph: (None, (S(ph * 2, 8 * k), 0, S(ph, 18 * k)), None), "lamp_L": lambda ph: (None, (S(ph * 2, 14 * k), 0, 0), None), "lamp_R": lambda ph: (None, (S(ph * 2, 14 * k, 0.3), 0, 0), None)}
-		for i, nm in enumerate(legs):
-			ph0 = (0, 0.5, 0.5, 0)[i]
-			d[nm] = lambda ph, ph0=ph0: (None, (S(ph, 24 * st, ph0), 0, 0), None)
+		d.update(feet(legs, d[b], 26 * st, 34 * st))
 		return d
 	gulp = go(0.4, 0)
 	e_ = lambda ph: math.sin(math.pi * ph)
 	gulp[b] = lambda ph: ((0, -0.12 * e_(ph), 0.06 * e_(ph)), (-18 * e_(ph), 0, 0), (1 + 0.10 * e_(ph), 1, 1 + 0.12 * e_(ph)))
+	gulp.update(feet(legs, gulp[b]))
 	anims({"walk": (22, go(1.0, 1.0)), "idle": (48, go(0.6, 0.0)), "gulp": (22, gulp)}, n=14)
 	export("pursebeast", ao_dist=0.25)
 

@@ -139,6 +139,7 @@ func start(g, level_id: String) -> void:
 	fx.setup(self)
 	_environment()
 	_ground()
+	_decks()
 	_grid()
 	_people()
 	_items()
@@ -221,6 +222,17 @@ func _cloud(p: Vector3, size: float, sh: Shader, r: RandomNumberGenerator) -> vo
 	var mi := Models.mi(q, m, p, self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ambient.append({"cloud": mi})
+
+# the landing stage is walked on, not the sand under it (blender/pieces5.py, pc_dock)
+func _decks() -> void:
+	var h: PackedFloat32Array = ground.h
+	for pc in def.pieces:
+		if str(pc.k) == "dock":
+			for j in nz:
+				for i in nx:
+					if absf(org.x + i * Levels.STEP - pc.p.x) < 1.25 and absf(org.y + j * Levels.STEP - pc.p.z) < 3.05:
+						h[j * nx + i] = maxf(h[j * nx + i], 0.845)
+	ground.h = h
 
 func _ground() -> void:
 	ground = Levels.terrain(def)
@@ -1739,19 +1751,19 @@ func ask_home() -> void:
 	if tday < 0.6:
 		txt += " There is still plenty of daylight." if not under else " There is still plenty of air."
 	v.add_child(UI.ink(txt, 20))
-	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home" if not under else "Go up", func(): hud.close(v); end_trip("chose"), true)])
+	hud.button_row(v, [UI.button("Keep exploring", func(): hud.close(v)), UI.button("Sail home" if not under else "Go up", func(): hud.close(v); end_trip(), true)])
 
 static func feather_k() -> float:
 	return (1.0 if not G.has_relic("feather") else (1.4 if G.woken("feather") else 1.15)) + (0.1 if Places.kit("jam") else 0.0)
 
-func end_trip(reason: String) -> void:
+func end_trip() -> void:
 	if ended:
 		return
 	ended = true
 	_cancel_action()
 	var mult := 1.2 * feather_k()
 	var brass := int(round(int(bag.brass) * mult))
-	var result := {"brass": brass, "glass": int(bag.glass), "charts": int(bag.charts), "got": got, "reason": reason,
+	var result := {"brass": brass, "glass": int(bag.glass), "charts": int(bag.charts), "got": got,
 		"raw_brass": int(bag.brass), "place": def.name}
 	finished.emit(result)
 
@@ -1762,6 +1774,8 @@ func _process(delta: float) -> void:
 	t += delta
 	if not under:
 		boat.position.y = tide + 0.05 + sin(t * 1.6) * 0.05
+	if puzzle:
+		puzzle.carry()
 	if Engine.get_process_frames() % 12 == 0:
 		life.set_walkers([girl.position, seal.position])
 	for it in items:
@@ -2066,7 +2080,7 @@ func _warnings() -> void:
 		_cancel_action()
 		var v := hud.dialog("The Light Is Going" if not under else "Up We Come", 520)
 		v.add_child(UI.ink("The sun touches the sea. The girl whistles for the seal, and they row back to the boat with whatever is in the bag." if not under else "Pell tugs the line three times, which means now. The girl holds on to the seal, and the bell carries them up into the light with whatever is in the bag.", 20))
-		hud.button_row(v, [UI.button("Sail home" if not under else "Up", func(): hud.close(v); ended = false; end_trip("dusk"), true)])
+		hud.button_row(v, [UI.button("Sail home" if not under else "Up", func(): hud.close(v); ended = false; end_trip(), true)])
 	# a warning when the rising tide is about to cut her off
 	if not in_room and not tide_warned and tide_b > tide_a and tday > 0.33 and tday < 0.6:
 		var gy := height_at(girl.position.x, girl.position.z)

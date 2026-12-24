@@ -21,7 +21,7 @@ const PEOPLE := {
 			"The seal has learned to open the jar. I am not proud, I am only telling you.", "Somebody came. From the ferry! He stayed for a week and he fixed the door. I had been going to fix that door for eleven winters."]},
 	"bertram": {"name": "Bertram", "of": "the Mangrove Lookout", "isle": "mangrove", "from": 90, "at": Vector2(3.4, 2.6), "yaw": -10.0, "h": 1.92,
 		"hello": "Stop there, please. Hold still. Girl, one. Seal, one. Time: just now.\n\nThank you. I am Bertram. I write down everything I see. I did miss a Friday once. I would like to tell you about that Friday some day, but not up here, because you can see the west from up here.\n\nThis was in the mud. I have written it down, so you can have it.",
-		"gift": {"brass": 90, "wood": 0, "glass": 4}, "treat": {"brass": 45},
+		"gift": {"brass": 90, "glass": 4}, "treat": {"brass": 45},
 		"favours": [
 			{"ask": "It is the glass. It has a scratch across it, so everything that I see has a scratch across it, and I have to write that down as well. If I had a good one, I could tell you what is coming and which way it is walking. I am quite reliable. Apart from the Friday.", "cost": {"brass": 500, "glass": 30},
 				"name": "Bertram's Good Glass", "desc": "Every defence reaches 3% further. For good.", "thanks": "Oh! There are leaves on it. There are leaves on EVERYTHING. I shall need another notebook."},

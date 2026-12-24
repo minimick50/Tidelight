@@ -74,6 +74,14 @@ static func theme() -> Theme:
 	t.set_stylebox("slider", "HSlider", track)
 	t.set_stylebox("grabber_area", "HSlider", grab)
 	t.set_stylebox("grabber_area_highlight", "HSlider", grab)
+	var knob := _knob(GOLD, INK)
+	t.set_icon("grabber", "HSlider", knob)
+	t.set_icon("grabber_highlight", "HSlider", _knob(Color(1.0, 0.92, 0.70), INK))
+	t.set_icon("grabber_disabled", "HSlider", knob)
+	# a list to choose from looks like the buttons, with its arrow well inside the brass
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		t.set_stylebox(st, "OptionButton", t.get_stylebox(st, "Button"))
+	t.set_constant("arrow_margin", "OptionButton", 14)
 	var sc := StyleBoxFlat.new()
 	sc.bg_color = Color(0.6, 0.45, 0.2, 0.7)
 	sc.set_corner_radius_all(4)
@@ -86,6 +94,16 @@ static func theme() -> Theme:
 	t.set_stylebox("scroll", "VScrollBar", scb)
 	_theme = t
 	return t
+
+# what is dragged along a slider: a round brass stud
+static func _knob(c: Color, edge: Color) -> ImageTexture:
+	var im := Image.create(26, 26, false, Image.FORMAT_RGBA8)
+	for y in 26:
+		for x in 26:
+			var r := Vector2(x - 12.5, y - 12.5).length()
+			var q := c.lightened(clampf((12.5 - y) * 0.03, 0.0, 0.35)).lerp(edge, clampf(r - 9.5, 0.0, 1.0))
+			im.set_pixel(x, y, Color(q, clampf(12.0 - r, 0.0, 1.0)))
+	return ImageTexture.create_from_image(im)
 
 static func parchment_box() -> StyleBoxTexture:
 	return sb_tex("ui/parchment", 40, Vector4(34, 30, 34, 30))

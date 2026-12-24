@@ -21,7 +21,9 @@ func _ready() -> void:
 	fl.layer = 50
 	add_child(fl)
 	fl.add_child(fade)
-	apply_settings()
+	apply_screen()
+	apply_size()
+	apply_sound()
 	gfx = Gfx.new()
 	add_child(gfx)
 	var args := OS.get_cmdline_user_args()
@@ -38,11 +40,50 @@ func _ready() -> void:
 		return
 	show_title()
 
-func apply_settings() -> void:
-	var fs: bool = G.settings.get("fullscreen", false)
+func apply_screen() -> void:
 	if test_mode == "" and DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_MAXIMIZED)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if bool(G.settings.fullscreen) else DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+func apply_size() -> void:
+	get_window().content_scale_factor = SIZES[_size()][1]
+
+func apply_sound() -> void:
 	Audio.set_volumes(float(G.settings.music), float(G.settings.sfx))
+
+# how big the writing is, and everything it stands on
+const SIZES := {"normal": ["Normal", 1.0], "large": ["Large", 1.15], "larger": ["Larger", 1.3]}
+func _size() -> String:
+	return str(G.settings.text) if SIZES.has(str(G.settings.text)) else "normal"
+
+# Esc closes whatever page is open, if it has a button that does no more than that; F11 is full screen
+const WAYS_OUT := ["Close", "Back", "Cancel", "Done", "Resume", "Good", "Good day", "Goodbye, Wen", "Not today", "Not yet", "Go back", "Understood", "Keep exploring", "Thank you"]
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	if e.keycode == KEY_F11:
+		G.settings.fullscreen = not bool(G.settings.fullscreen)
+		apply_screen()
+		G.save_settings()
+		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_ESCAPE:
+		var b := _way_out()
+		if b:
+			b.pressed.emit()
+			get_viewport().set_input_as_handled()
+
+func _way_out() -> Button:
+	for l in [ui_layer, game.hud.dialog_layer if game and is_instance_valid(game) and game.hud else null]:
+		if l == null:
+			continue
+		for i in range(l.get_child_count() - 1, -1, -1):
+			var page: Node = l.get_child(i)
+			if page == title or page.is_queued_for_deletion():
+				continue
+			for b: Button in page.find_children("*", "Button", true, false):
+				if b.text in WAYS_OUT and b.is_visible_in_tree() and not b.disabled:
+					return b
+			return null
+	return null
 
 func _fade(to: float, dur := 0.5) -> void:
 	var tw := create_tween()
@@ -114,7 +155,8 @@ func show_title() -> void:
 	mk.call("New Game", func(): _new_game(has_save), not has_save)
 	if has_save:
 		mk.call("Save Points", func(): _title_saves())
-	mk.call("Settings", func(): open_settings(null))
+	mk.call("How to Play", func(): open_howto())
+	mk.call("Settings", func(): open_settings())
 	mk.call("Quit", func(): get_tree().quit())
 	var ver := UI.label("Six chapters, %d days, and the Long Watch" % G.LAST_DAY, 16, Color(0.8, 0.8, 0.8))
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -125,6 +167,17 @@ func show_title() -> void:
 	ver.offset_top = -12
 	ver.offset_bottom = -12
 	title.add_child(ver)
+	# a low window, or big writing: everything in the column is a little smaller
+	var fit := func():
+		var k := clampf(title.size.y / 830.0, 0.55, 1.0)
+		col.add_theme_constant_override("separation", int(14 * k))
+		logo.custom_minimum_size.y = 250 * k
+		sp.custom_minimum_size.y = 20 * k
+		for b in col.get_children():
+			if b is Button:
+				b.custom_minimum_size.y = 54 * k
+	title.resized.connect(fit)
+	fit.call_deferred()
 	Audio.play_music("title")
 	await _fade(0.0, 1.0)
 	if not G.packs_missing.is_empty():
@@ -143,7 +196,7 @@ func _process(_delta: float) -> void:
 func _continue() -> void:
 	var f := G.latest_save()
 	if f != "" and G.load_save(f):
-		start_game(false)
+		start_game()
 
 func _new_game(confirm: bool) -> void:
 	if confirm:
@@ -170,7 +223,7 @@ func _begin_new() -> void:
 	cs.play("intro")
 	await cs.done
 	G.save_point("chapter")
-	start_game(false)
+	start_game()
 
 func _title_saves() -> void:
 	var v := _title_dialog("Save Points", 560)
@@ -182,7 +235,7 @@ func _title_saves() -> void:
 		h.add_child(l)
 		h.add_child(UI.ink(s.at.replace("T", "  "), 15))
 		var f: String = s.file
-		h.add_child(UI.button("Load", func(): v.get_meta("holder").queue_free(); if G.load_save(f): start_game(false)))
+		h.add_child(UI.button("Load", func(): v.get_meta("holder").queue_free(); if G.load_save(f): start_game()))
 		v.add_child(h)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -224,7 +277,7 @@ func _title_dialog(t: String, w: int) -> VBoxContainer:
 
 # ---------- game ----------
 var starting := false
-func start_game(_fresh: bool) -> void:
+func start_game() -> void:
 	if starting:
 		return      # a second click on the same button
 	starting = true
@@ -256,74 +309,74 @@ func _cutscene(id: String, cb: Callable) -> void:
 	cb.call()
 
 # ---------- settings ----------
-func open_settings(_hud) -> void:
-	var v := _title_dialog("Settings", 520)
+func open_howto() -> void:
+	var v := _title_dialog("How to Play", 1000)
+	HowTo.fill(v)
+	_done_with(v)
+
+# the button at the bottom of a page that may have been opened from the menu: the game goes on when it is closed
+func _done_with(v: VBoxContainer) -> void:
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
-	for k in ["music", "sfx"]:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 12)
-		var l := UI.ink("Music" if k == "music" else "Sound effects", 21, "AlegreyaSans-Bold")
-		l.custom_minimum_size.x = 170
-		h.add_child(l)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(UI.button("Done", func(): G.save_settings(); get_tree().paused = false; v.get_meta("holder").queue_free(), true, 160))
+	v.add_child(hb)
+
+# one line of the settings: what it is, and then whatever changes it
+func _setting(v: VBoxContainer, what: String, c: Control) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	var l := UI.ink(what, 21, "AlegreyaSans-Bold")
+	l.custom_minimum_size.x = 190
+	h.add_child(l)
+	c.custom_minimum_size.x = 250
+	h.add_child(c)
+	v.add_child(h)
+
+# a list to choose from: names by key, which one it is now, and what happens when another is picked
+func _choices(names: Dictionary, now: String, picked: Callable) -> OptionButton:
+	var b := OptionButton.new()
+	b.focus_mode = Control.FOCUS_NONE
+	for k in names:
+		b.add_item(names[k])
+		b.set_item_metadata(b.item_count - 1, k)
+		if k == now:
+			b.select(b.item_count - 1)
+	b.item_selected.connect(func(i): picked.call(b.get_item_metadata(i)))
+	return b
+
+func open_settings() -> void:
+	var v := _title_dialog("Settings", 540)
+	for k in ["music", "sfx", "shake"]:
 		var s := HSlider.new()
 		s.min_value = 0.0
 		s.max_value = 1.0
 		s.step = 0.05
 		s.value = float(G.settings[k])
-		s.custom_minimum_size.x = 240
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var key: String = k
-		s.value_changed.connect(func(val): G.settings[key] = val; apply_settings())
-		h.add_child(s)
-		v.add_child(h)
-	var fsb := CheckButton.new()
-	fsb.text = "Full screen"
-	fsb.button_pressed = bool(G.settings.fullscreen)
-	fsb.add_theme_font_size_override("font_size", 21)
-	fsb.toggled.connect(func(on): G.settings.fullscreen = on; apply_settings())
-	v.add_child(fsb)
-	var gh := HBoxContainer.new()
-	gh.add_theme_constant_override("separation", 12)
-	var gl := UI.ink("Graphics", 21, "AlegreyaSans-Bold")
-	gl.custom_minimum_size.x = 170
-	gh.add_child(gl)
-	var gb := OptionButton.new()
-	gb.focus_mode = Control.FOCUS_NONE
-	gb.custom_minimum_size.x = 240
-	for k in Gfx.NAMES:
-		gb.add_item(Gfx.NAMES[k])
-		gb.set_item_metadata(gb.item_count - 1, k)
-		if k == str(G.settings.get("graphics", "auto")):
-			gb.select(gb.item_count - 1)
-	gb.item_selected.connect(func(i):
-		G.settings["graphics"] = gb.get_item_metadata(i)
-		if i == 0:
+		s.value_changed.connect(func(val): G.settings[key] = val; apply_sound())
+		if k == "shake":
+			s.tooltip_text = "How much the picture shakes when something heavy lands, and how bright lightning is."
+		_setting(v, {"music": "Music", "sfx": "Sound effects", "shake": "Shaking and flashes"}[k], s)
+	_setting(v, "Size of the writing", _choices({"normal": SIZES.normal[0], "large": SIZES.large[0], "larger": SIZES.larger[0]}, _size(), func(k):
+		G.settings.text = k
+		apply_size()))
+	_setting(v, "Graphics", _choices(Gfx.NAMES, str(G.settings.get("graphics", "auto")), func(k):
+		G.settings["graphics"] = k
+		if k == "auto":
 			G.settings["graphics_auto"] = 2
-		gfx.choose())
-	gh.add_child(gb)
-	v.add_child(gh)
-	var nh := HBoxContainer.new()
-	nh.add_theme_constant_override("separation", 12)
-	var nl := UI.ink("Nights", 21, "AlegreyaSans-Bold")
-	nl.custom_minimum_size.x = 170
-	nh.add_child(nl)
-	var nb := OptionButton.new()
-	nb.focus_mode = Control.FOCUS_NONE
-	nb.custom_minimum_size.x = 240
-	nb.tooltip_text = "Gentle: fewer and weaker creatures. Fierce: more of them, and tougher.\nCounts from the next night. You can change it whenever you like."
+		gfx.choose()))
+	var levels := {}
 	for k in G.NIGHT_LEVELS:
-		nb.add_item(G.NIGHT_LEVELS[k].name)
-		nb.set_item_metadata(nb.item_count - 1, k)
-		if k == str(G.settings.get("nights", "normal")):
-			nb.select(nb.item_count - 1)
-	nb.item_selected.connect(func(i):
-		G.settings["nights"] = nb.get_item_metadata(i)
+		levels[k] = G.NIGHT_LEVELS[k].name
+	var nb := _choices(levels, str(G.settings.nights), func(k):
+		G.settings["nights"] = k
 		if game and is_instance_valid(game) and game.hud and game.dir.phase == "day":
 			game.hud.refresh_preview())
-	nh.add_child(nb)
-	v.add_child(nh)
-	v.add_child(UI.ink("Controls: left-click to select and build. Right-drag or WASD to move the camera, mouse wheel to zoom. Space changes night speed. F aims a signal flare at night. On an island: click or WASD to walk, E to use things, hold Q or the right mouse button to raise the lantern. Esc opens the menu. F12 saves a screenshot.", 17))
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_child(UI.button("Done", func(): G.save_settings(); get_tree().paused = false; v.get_meta("holder").queue_free(), true))
-	v.add_child(hb)
+	nb.tooltip_text = "Gentle: fewer and weaker creatures. Fierce: more of them, and tougher.\nCounts from the next night. You can change it whenever you like."
+	_setting(v, "Nights", nb)
+	_setting(v, "Screen", _choices({"window": "In a window", "full": "Full screen (F11)"}, "full" if bool(G.settings.fullscreen) else "window", func(k):
+		G.settings.fullscreen = k == "full"
+		apply_screen()))
+	_done_with(v)

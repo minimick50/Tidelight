@@ -18,7 +18,7 @@ const OLDER := {
 static func note(k: String) -> String:
 	return str(G.TOWERS[k].get("note", OLDER.get(k, "")))
 
-static func pages(b: Journal) -> Array:
+static func pages() -> Array:
 	var out: Array = [_all]
 	for k in BuildPanel.known():
 		if G.tower_unlocked(k):

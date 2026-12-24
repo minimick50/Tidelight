@@ -224,10 +224,10 @@ func setup(k: String, director: Director, day: int) -> void:
 	aura.mesh = pm
 	aura.material_override = aura_mat()
 	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(aura)
 	pup = Puppet.new()
 	add_child(pup)
 	pup.setup(world, k, h, 0.0 if ship or k == "squid" or k in AFLOAT else (0.9 if not fly else 0.6))
+	pup.ride.add_child(aura)
 	# the creatures of the last chapters are painted with their own darkness: they need only a little of the common kind
 	pup.set_param("corrupt", 0.0 if human or kind == "falselight" else (0.22 if ways else 1.0))
 	if ways:
@@ -253,7 +253,7 @@ func setup(k: String, director: Director, day: int) -> void:
 	if k == "mistbuoy":
 		mist = MIST
 		mist_node = dir.fx.mist(Director.MIST_R)
-		add_child(mist_node)
+		pup.ride.add_child(mist_node)
 	elif k == "hollow":
 		var hl := OmniLight3D.new()
 		hl.light_color = Color(0.35, 0.95, 0.88)
@@ -264,7 +264,7 @@ func setup(k: String, director: Director, day: int) -> void:
 		pup.body.add_child(hl)
 	bar = Fx.make_bar(0.9 + girth * 0.5, 0.11)
 	bar.visible = false
-	add_child(bar)
+	pup.ride.add_child(bar)
 	t = randf() * 10.0
 
 # its own colour, which it goes back to after anything that changes it for a while
@@ -374,7 +374,7 @@ func net(secs: float, tar: bool, with := "net_drape") -> void:
 		return
 	if held <= 0.0 and drape == null:
 		drape = ModelLib.make(with)
-		add_child(drape)
+		pup.ride.add_child(drape)
 		var m := pup.metres()
 		var w: float = m * {"skipper": 1.05, "crab": 0.95, "raider": 0.42, "moth": 0.8, "stalker": 1.5, "wreckback": 0.75, "stormwing": 1.5, "ragwing": 1.5, "graveeel": 1.7, "ramhead": 1.05, "glassback": 0.95, "suit": 0.5, "tern": 1.6, "kelpwife": 0.55, "sealserpent": 1.9, "pipecroc": 1.2, "bellowfish": 1.5, "lacemoth": 1.9, "brollybat": 1.5, "whistlebird": 2.4, "kingfisher": 1.7, "treelobster": 1.0, "drillmole": 1.0, "waxseal": 1.0, "cook": 0.5, "raiddiver": 0.5, "wickrat": 0.6, "jestercrab": 1.4}.get(kind, 0.85)
 		drape.scale = Vector3(w, m * 1.06, w) if with == "net_drape" else Vector3(w * 2.3, m * 2.6, w * 1.9)
@@ -499,7 +499,7 @@ func cool(bit: float, secs: float, burst: float) -> void:
 	dir.stats.iced = int(dir.stats.get("iced", 0)) + 1
 	if ice_node == null:
 		ice_node = ModelLib.make("ice_block")
-		add_child(ice_node)
+		pup.ride.add_child(ice_node)
 	var w := clampf(pup.metres() * 0.62 + girth * 0.8, 0.55, 3.2)
 	ice_node.scale = Vector3(w, clampf(pup.metres() * 0.95, 0.6, 3.4), w)
 	pup.set_param("tint", tint * Color(0.62, 0.86, 1.0, 1.0))
@@ -516,7 +516,7 @@ func settle(tw, dps: float, last: float) -> void:
 	if dead or not bugs.is_empty():
 		return
 	var n: CPUParticles3D = dir.fx.swarm(clampf(pup.metres() * 0.42 + girth * 0.4, 0.35, 2.2), 18 if girth < 1.0 else 30)
-	add_child(n)
+	pup.ride.add_child(n)
 	bugs = {"t": last, "dps": dps, "last": last, "tw": tw, "tick": 0.0, "node": n}
 
 func _bugs(delta: float) -> void:
@@ -980,7 +980,7 @@ func _physics_process(delta: float) -> void:
 	elif kind == "firstkeeper" and _keeper_acts(delta):
 		return
 	if over_lane:
-		if ways and ways.hover(delta):
+		if ways and ways.hover():
 			pup.alt = move_toward(pup.alt, (1.9 if low else high) + 0.4 + sin(t * 1.1) * 0.22, delta * 2.6)
 			_face()
 			return
@@ -1010,6 +1010,8 @@ func _physics_process(delta: float) -> void:
 		if fight > 0.0:
 			fight -= delta
 			sp = 0.0
+			if pup.peck <= 0.0 and not pup.can("bite"):
+				pup.peck = 0.7
 			if ram_run > 0.0:
 				_ram_off(5.0)
 		dist += sp * delta
@@ -1053,6 +1055,10 @@ func _physics_process(delta: float) -> void:
 		if pup.shadow:
 			pup.shadow.visible = in_water < 0.1
 		aura.visible = in_water < 0.1 and not human and not sunk
+		if fight > 0.0 and pup.can("bite"):
+			pup.hold_pose = "bite"
+		elif pup.hold_pose == "bite":
+			pup.hold_pose = ""
 		if in_water > 0.15 and randf() < delta * 2.0:
 			dir.fx.ring(Vector3(position.x, world.tide, position.z), 0.7, Color(0.75, 0.95, 1.0, 0.7), 0.6)
 	_face()
@@ -1285,7 +1291,7 @@ func _ram(delta: float) -> bool:
 	if prey == null:
 		return false
 	ram_wind = 1.25
-	pup.hold_pose = "rear"
+	pup.act("rear", ram_wind)
 	dir.fx.text(hit_point() + Vector3(0, 1.0, 0), "!", Color(1.0, 0.5, 0.3), 34)
 	Audio.sfx("roar", 0.45)
 	return true
@@ -1330,12 +1336,12 @@ func _keeper_acts(delta: float) -> bool:
 		slam_t = 9.0
 		still_for = 1.85
 		slam_at = 1.02
-		pup.hold_pose = "slam"
+		pup.act("slam", still_for)
 		return true
 	if lamp_t <= 0.0:
 		lamp_t = 17.0
 		still_for = 2.6
-		pup.hold_pose = "look"
+		pup.act("look", still_for)
 		dir.dark_lamp(self)
 		return true
 	return false
@@ -1378,7 +1384,10 @@ func _reaches_defence() -> bool:
 	for tw in dir.towers.values():
 		if tw.disabled <= 0.0 and Tower.flat_dist(tw.position, position) < 2.3:
 			fuse = 1.6
-			pup.play_once("hide")
+			if kind == "spikemine":
+				pup.hold_pose = "fuse"
+			else:
+				pup.play_once("hide")
 			Audio.sfx("fuse")
 			return true
 	return false

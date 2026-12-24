@@ -371,7 +371,7 @@ def falselight():
 	streamer(t1, gc + V(0.46, 0.22, 1.88), (1, 0.2, -0.1), 0.75, 0.20, ((0.42, 0.13, 0.05), (0.62, 0.24, 0.08)), 9, 0.10, 1.0, "cloth_skin", (0, 0, 1), True, 0.2)
 	marker("lamp", tuple(gc + V(0, 0, 0.6)), t1)
 	build_objects()
-	sp = crab_walk_spec(legs, [("clawL", -1), ("clawR", 1)], bob=0.09, step=13, lift=16)
+	sp = crab_walk_spec("falselight", legs, [("clawL", -1), ("clawR", 1)], bob=0.09, step=13, lift=16)
 	for nm_ in ("walk", "idle"):
 		fr, d = sp[nm_]
 		k = 1.0 if nm_ == "walk" else 0.5

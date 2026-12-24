@@ -333,7 +333,7 @@ func _process(delta: float) -> void:
 	# lightning flash on the whole scene
 	if flash > 0.0:
 		flash = maxf(0.0, flash - delta * 3.5)
-		world.env.adjustment_brightness = 1.08 + flash * 0.9 * (0.6 + 0.4 * sin(t * 60.0))
+		world.env.adjustment_brightness = 1.08 + flash * float(G.settings.shake) * 0.9 * (0.6 + 0.4 * sin(t * 60.0))
 		if flash <= 0.0:
 			world.set_daylight(world.night, world.dusk)
 	for b in bolts.duplicate():
@@ -368,7 +368,7 @@ func _process(delta: float) -> void:
 		n.position = p
 		if p.distance_to(last) > 0.01:
 			n.look_at(p + (p - last), Vector3.UP if absf((p - last).normalized().y) < 0.95 else Vector3.RIGHT)
-		if randf() < 0.7:
+		if randf() < delta * 40.0:
 			fx.sparks(p, Color(1.0, 0.55, 0.4))
 		if k >= 1.0:
 			n.queue_free()

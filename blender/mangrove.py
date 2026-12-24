@@ -5,6 +5,7 @@ from critter import *
 from skin import *
 from towers import beam, bolt
 from ice import rusty
+from creatures import feet
 
 RUST = [(0.44, 0.135, 0.045), (0.52, 0.190, 0.065), (0.36, 0.085, 0.040), (0.30, 0.060, 0.045), (0.50, 0.235, 0.085)]
 
@@ -208,11 +209,7 @@ def walkingtree():
 			"arm": lambda ph: (None, (S(ph, 5 * k), S(ph, 5 * k, 0.2), 0), None), "fore": lambda ph: (None, (S(ph, 6 * k, 0.15), S(ph, 6 * k, 0.3), 0), None), "heron": lambda ph: (None, (0, S(ph * 2, 3 * k), 14 * math.sin(math.tau * ph) ** 3), None)}
 		for i, nm in enumerate(lamps):
 			d[nm] = lambda ph, i=i: (None, (S(ph * 2, 9 * k, i * 0.2), S(ph * 2, 7 * k, i * 0.3), 0), None)
-		for i, (u, l, o) in enumerate(legs):
-			ph0 = (0.0, 0.5, 0.5, 0.0, 0.17, 0.67)[i]
-			axis = V(-o.y, o.x, 0)
-			d[u] = lambda ph, ph0=ph0, ax_=axis: (None, (-ax_.x * max(0, S(ph, 1, ph0)) * 15 * st, -ax_.y * max(0, S(ph, 1, ph0)) * 15 * st, C(ph, 10 * st, ph0)), None)
-			d[l] = lambda ph, ph0=ph0, ax_=axis: (None, (ax_.x * max(0, S(ph, 1, ph0)) * 10 * st, ax_.y * max(0, S(ph, 1, ph0)) * 10 * st, 0), None)
+		d.update(feet(legs, d[b], 17 * st, 17 * st))
 		return d
 	ss = lambda x: max(0.0, min(1.0, x)) ** 2 * (3 - 2 * max(0.0, min(1.0, x)))
 	up = lambda ph: ss(ph / 0.42) * (1 - ss((ph - 0.48) / 0.12))
@@ -221,6 +218,7 @@ def walkingtree():
 	slam["arm"] = lambda ph: (None, (-30 * up(ph) + 62 * hit(ph), 24 * up(ph) - 10 * hit(ph), 0), None)
 	slam["fore"] = lambda ph: (None, (-22 * up(ph) + 70 * hit(ph), 0, 0), None)
 	slam[b] = lambda ph: ((0, 0, 0.18 * up(ph) - 0.22 * hit(ph)), (-7 * up(ph) + 13 * hit(ph), 0, 10 * up(ph) - 10 * hit(ph)), None)
+	slam.update(feet(legs, slam[b]))
 	slam["jaw"] = lambda ph: (None, (22 * max(up(ph), hit(ph)), 0, 0), None)
 	anims({"walk": (56, go(1.0, 1.0)), "idle": (84, go(0.7, 0.0)), "slam": (46, slam)}, n=16)
 	export("walkingtree", ao_dist=0.5)
@@ -353,10 +351,14 @@ def pipecroc():
 			ph0 = (0.0, 0.5, 0.5, 0.0)[i]
 			sx = -1 if i % 2 == 0 else 1
 			d[nm] = lambda ph, ph0=ph0, sx=sx: (None, (0, -sx * max(0, S(ph, 16 * st, ph0)), sx * C(ph, 17 * st, ph0)), None)
+		if st in (0.0, 1.0):
+			# on land
+			d.update(feet(legs, d["body"], 28 * st, 26 * st))
 		return d
 	pl_ = go(0.5, 0.0, 6)
 	pl_["head"] = lambda ph: (None, (-14 + S(ph * 2, 4), 0, S(ph, 8)), None)
 	pl_["body"] = lambda ph: ((0, 0, 0.03), (S(ph * 4, 2), S(ph * 2, 3), 0), (1, 1, 1 + 0.03 * S(ph * 4)))
+	pl_.update(feet(legs, pl_["body"]))
 	anims({"walk": (28, go(1.0, 1.0, 10)), "swim": (26, go(1.2, 0.3, 8)), "idle": (60, go(0.5, 0.0, 6)), "play": (36, pl_), "bite": (14, go(0.8, 0.2, 26))}, n=14)
 	export("pipecroc", ao_dist=0.35)
 

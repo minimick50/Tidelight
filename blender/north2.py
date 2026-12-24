@@ -406,7 +406,7 @@ def bellguard():
 		pincer(cn, "body", (sd * 0.18, -0.16, 0.30), (sd * 0.28, -0.38, 0.20), sd, 0.32, yaw=sd * -12, tilt=-6, mats=("shell_rust", "shell_teal"), rim="brass", teeth=3, armour=8)
 		claws.append((cn, sd))
 	build_objects()
-	sp = crab_walk_spec(legs, claws, bob=0.020, step=18, lift=20)
+	sp = crab_walk_spec("bellguard", legs, claws, bob=0.020, step=18, lift=20)
 	sp["guard"] = (24, {**{cn: (lambda ph, side=side: (None, (34 + S(ph * 2, 5), 0, side * -10), None)) for cn, side in claws},
 		**{cn + "_f": (lambda ph: (None, (max(0, S(ph * 2, 30)), 0, 0), None)) for cn, side in claws}, "body": lambda ph: ((0, 0, 0.03 + S(ph * 2, 0.012)), (-8, S(ph * 2, 2), 0), None)})
 	anims(sp)

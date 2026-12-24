@@ -223,7 +223,16 @@ func _img() -> TextureRect:
 	add_child(r)
 	return r
 
+# the whole of what is written first, and then the next picture
+func _on() -> void:
+	if caption.visible_ratio < 1.0:
+		t = maxf(t, caption.text.length() * 0.035 + 0.01)
+	else:
+		_next()
+
 func _next() -> void:
+	if finished:
+		return
 	idx += 1
 	if idx >= slides.size():
 		_end()
@@ -270,17 +279,14 @@ func _process(delta: float) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		if caption.visible_ratio < 1.0:
-			t = maxf(t, caption.text.length() * 0.035 + 0.01)
-		else:
-			_next()
+		_on()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ESCAPE:
 			_end()
 		elif e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
-			_next()
+			_on()
 
 func _end() -> void:
 	if finished:

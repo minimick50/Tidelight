@@ -13,6 +13,9 @@ const COATS := {"whale": ["ice1", "ice2", "ice3"], "serpent": ["net1", "net2", "
 # where the ones that stay in the water stop
 const POSTS := {"whale": [Vector3(-20.0, 0, 12.0)], "serpent": [Vector3(-21.0, 0, 12.0), Vector3(19.0, 0, 16.0)], "steamer": [Vector3(18.4, 0, 16.0)]}
 
+# poses with a beginning and an end: they take just as long as it stands there. The others go round and round
+const WHOLE := ["spit", "press", "snuff", "call", "slam", "ram", "roar", "lash", "drop", "pull", "throw"]
+
 var e: Enemy
 var d: Director
 var cd := 0.0                # until it does its trick again
@@ -95,7 +98,10 @@ func _stand(pose: String, secs: float, when: float, then: Callable) -> void:
 	busy = secs
 	due = when
 	todo = then
-	e.pup.hold_pose = pose
+	if pose in WHOLE:
+		e.pup.act(pose, secs)
+	else:
+		e.pup.hold_pose = pose
 
 func _standing(delta: float) -> bool:
 	if busy <= 0.0:
@@ -204,8 +210,8 @@ func act(delta: float) -> bool:
 				cd = 0.25
 				if tw:
 					cd = 2.8
-					e.pup.play_once("throw")
-					d.throw_fire(e, tw)
+					_face(tw.position)
+					_stand("throw", 0.8, 0.44, func(): if is_instance_valid(tw): d.throw_fire(e, tw))
 		"raiddiver":
 			return _hook(delta)
 		"drillmole":
@@ -216,6 +222,7 @@ func act(delta: float) -> bool:
 		"bellowfish":
 			if cd <= 0.0:
 				cd = 6.5
+				e.pup.play_once("hum")
 				_puffs()
 		"lacemoth":
 			if cd <= 0.0:
@@ -240,7 +247,7 @@ func act(delta: float) -> bool:
 		"walkingtree":
 			return _tree()
 		"organfish":
-			return _organ(delta)
+			return _organ()
 		"moonammonite":
 			if cd <= 0.0 and coats > 0:
 				cd = 13.0
@@ -290,6 +297,7 @@ func takes(amount: float, src: String) -> float:
 				var tw := _nearest(15.0, func(q): return q.kind == src and q.disabled <= 0.0)
 				if tw:
 					cd = 3.6
+					e.pup.play_once("butt")
 					d.fx.ray(e.hit_point() + Vector3(0, 0.6, 0), tw.top(), Color(0.72, 0.80, 1.0, 0.9), 0.35)
 					e.world.flash_light(e.hit_point(), 8.0, 6.0, Color(0.7, 0.8, 1.0), 0.25)
 					tw.stun(1.7)
@@ -515,12 +523,14 @@ func _hook(delta: float) -> bool:
 	if tw == null:
 		return false
 	dives += 1
-	e.prey = tw
-	e.hold_t = 9.0
-	tw.grabbed = e
-	e.pup.play_once("throw")
-	d.fx.ray(e.hit_point(), tw.position + Vector3(0, 1.0, 0), Color(0.72, 0.58, 0.40, 0.95), 0.4)
-	d.squid_holds(e, tw)
+	_face(tw.position)
+	_stand("throw", 1.0, 0.54, func():
+		if is_instance_valid(tw) and not tw.is_queued_for_deletion() and tw.grabbed == null:
+			e.prey = tw
+			e.hold_t = 9.0
+			tw.grabbed = e
+			d.fx.ray(e.hit_point(), tw.position + Vector3(0, 1.0, 0), Color(0.72, 0.58, 0.40, 0.95), 0.4)
+			d.squid_holds(e, tw))
 	return true
 
 # ---------- the bosses that walk or fly ----------
@@ -568,7 +578,7 @@ func _tree() -> bool:
 		d.spill(e)
 	return false
 
-func _organ(delta: float) -> bool:
+func _organ() -> bool:
 	if open:
 		# out of breath
 		if cd <= 0.0:
@@ -615,7 +625,7 @@ func _false_light() -> bool:
 
 # ---------- the bosses of the air ----------
 # true if it stays where it is
-func hover(delta: float) -> bool:
+func hover() -> bool:
 	match e.kind:
 		"kingfisher":
 			return false

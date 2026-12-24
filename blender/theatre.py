@@ -250,12 +250,6 @@ def puppeteer():
 
 
 # ------------------------------------------------------------------ the jester crab
-def harle(u, v, a=(0.46, 0.055, 0.050), b=(0.66, 0.56, 0.40)):
-	"""harlequin diamonds: u across, v along, one diamond per whole number"""
-	k = (math.floor(u + v) + math.floor(u - v)) % 2
-	return tuple(x * rnd(0.86, 1.12) for x in (a if k else b))
-
-
 def jestercrab():
 	reset(860)
 	part("root")
@@ -387,7 +381,7 @@ def jestercrab():
 		claws.append((nm, sx))
 	build_objects()
 	hop = {b: lambda ph: ((0, 0, 0.55 * math.sin(math.pi * ph)), (0, 0, 360 * ph), None)}
-	anims(crab_walk_spec(legs, claws, bob=0.06, step=18, lift=22, extra={"hop": (18, hop)}))
+	anims(crab_walk_spec("jestercrab", legs, claws, bob=0.06, step=18, lift=22, extra={"hop": (18, hop)}), n=16)
 	export("jestercrab", ao_dist=0.25)
 
 

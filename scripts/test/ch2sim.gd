@@ -99,7 +99,7 @@ func run(m, arg: String) -> void:
 	G.state.towers = t
 	G.state.light_max = G.light_full()
 	G.save_point("dawn")
-	main.start_game(false)
+	main.start_game()
 	await _wait(1.0)
 	while main.game == null or main.game.life == null:
 		await _frames(2)

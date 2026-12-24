@@ -367,7 +367,7 @@ def helmcrab():
 		pincer(cn, "body", (sd * 0.13, -0.10, 0.22), (sd * 0.19, -0.25, 0.15), sd, 0.21, yaw=sd * -12, tilt=-6, mats=("shell_rust", "shell_rust"), teeth=3, armour=6)
 		claws.append((cn, sd))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, bob=0.018, step=18, lift=20))
+	anims(crab_walk_spec("helmcrab", legs, claws, bob=0.018, step=18, lift=20))
 	export("helmcrab", ao_dist=0.12)
 
 

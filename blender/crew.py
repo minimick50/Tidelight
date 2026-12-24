@@ -7,6 +7,7 @@ import kit
 from critter import *
 from people import cloth, lock, curl, boots, fist, goggles, lantern_big, pouch, buckle, walk_spec, limbs
 from pets import glow_eye
+from creatures import feet
 from towers import wave, star, around, beam, bolt, hang, arch_window, foot_lantern
 from buildings import ashlar, door_arch, tile_roof, barrel_on, crate_on, coil
 
@@ -332,8 +333,8 @@ def otter():
 	build_objects()
 	lope = {"body": lambda ph: ((0, 0, abs(S(ph, 0.055))), (S(ph, 9, 0.1), 0, S(ph, 3)), None), "head": lambda ph: (None, (-S(ph, 9, 0.1) - 4, 0, -S(ph, 3)), None),
 		"tail": lambda ph: (None, (S(ph, 16, 0.35), 0, S(ph, 10)), None),
-		"leg_FL": lambda ph: (None, (S(ph, 38), 0, 0), None), "leg_FR": lambda ph: (None, (S(ph, 38, 0.12), 0, 0), None),
-		"leg_BL": lambda ph: (None, (-S(ph, 38, 0.05), 0, 0), None), "leg_BR": lambda ph: (None, (-S(ph, 38, 0.17), 0, 0), None)}
+		}
+	lope.update(feet(["leg_FL", "leg_FR", "leg_BL", "leg_BR"], lope["body"], 34, 40))
 	idle = {"body": lambda ph: ((0, 0, S(ph, 0.006)), None, None), "head": lambda ph: (None, (-8 + S(ph, 5, 0.1), S(ph, 6), S(ph, 20, 0.2)), None), "tail": lambda ph: (None, (0, 0, S(ph, 16)), None),
 		"leg_FR": lambda ph: (None, (-26 + S(ph, 4), 0, 0), None)}
 	anims({"walk": (15, lope), "idle": (60, idle)}, n=14)

@@ -130,3 +130,27 @@ const PELL := {
 	119: "The names on the plinth. I read them all out loud, today. It took till dinner. I thought somebody ought to, before.",
 	120: "I'll be underneath, with a lamp. If anyone goes the wrong way tonight they'll have me to get past. Good luck, lass. In for four. Out for six.",
 }
+
+# what a pet says when somebody clicks on it: its sound, how high, and the words
+const PETS := {
+	"seal": ["seal", 1.0, "Arf!", "It shows you its best side", "It would like a fish", "Arf arf"],
+	"gull": ["screech", 1.5, "It is looking at your sandwich", "Kyow!", "It has seen the whole coast this morning"],
+	"hermit": ["claws", 1.4, "It turns its lamp up for you", "It waves one claw", "Click click"],
+	"wavecrab": ["claws", 1.2, "It gives you a pebble, and takes it back", "Click!", "It does a small dance"],
+	"puffer": ["bubbles", 1.2, "Pop!", "It glows a bit more", "It goes round, twice"],
+	"kelpeel": ["bubbles", 0.9, "It ties itself in a bow", "Blub", "It hides behind itself"],
+	"puffin": ["pop", 1.4, "It bows. It nearly falls over", "Arr", "It polishes its lantern"],
+	"heron": ["creak", 1.6, "It looks at you down its beak", "It allows it, this once", "It moves one foot"],
+	"spearcrab": ["claws", 0.9, "En garde!", "It salutes", "Clack"],
+	"tideeel": ["bubbles", 1.1, "Fzzt", "It lights up from end to end", "Blub"],
+	"otter": ["pup", 1.3, "It checks its bags for you", "Eek!", "It holds your hand"],
+	"jelly": ["shimmer", 1.1, "It wobbles", "It hums a little", "It is very soft"],
+	"helmcrab": ["clatter", 1.5, "Clonk", "It knocks on its own helmet", "Nobody in, it says"],
+	"bellguard": ["bell", 1.6, "Ding", "At ease", "It stands up straighter"],
+	"ray": ["bubbles", 0.8, "It flies once round the pool", "It shows you its spots", "Swish"],
+	"angler": ["bubbles", 1.4, "Grr. Very small grr", "It bites the air at you, kindly", "It turns its lamp on you"],
+	"jumperfish": ["bubbles", 1.3, "It has dropped a stitch", "Warm!", "It wants its scarf done up"],
+	"pearpuffer": ["pop", 1.1, "It smells of pears", "Plop", "It rolls over"],
+	"glassray": ["shimmer", 1.3, "There are colours all over your hands", "It holds still for the sun", "Ting"],
+	"tentfish": ["flap", 1.4, "Ladies and gentlemen!", "It does its best trick", "Ta-daa"],
+}

@@ -3,6 +3,7 @@ extends Node
 
 var music_a: AudioStreamPlayer
 var music_b: AudioStreamPlayer
+var up: AudioStreamPlayer        # the one of the two that is meant to be heard
 var current := ""
 var music_vol := 0.7
 var sfx_vol := 0.8
@@ -66,20 +67,30 @@ func _load(path: String) -> AudioStream:
 func set_volumes(m: float, s: float) -> void:
 	music_vol = m
 	sfx_vol = s
-	var cur := music_a if music_a.playing and music_a.volume_db > -40 else music_b
-	if cur.playing:
-		cur.volume_db = linear_to_db(maxf(0.0001, music_vol))
+	if up and up.playing:
+		_slide(up, linear_to_db(maxf(0.0001, music_vol)), 0.05)
+	for n in amb:
+		if amb[n].playing and amb[n].get_meta("on"):
+			_slide(amb[n], linear_to_db(maxf(0.0001, float(amb[n].get_meta("v")) * sfx_vol)), 0.05)
+
+# a player's loudness goes one way at a time: whatever was being done to it before is dropped
+func _slide(p: AudioStreamPlayer, to: float, secs: float, then_stop := false) -> void:
+	if p.has_meta("tw") and p.get_meta("tw").is_valid():
+		p.get_meta("tw").kill()
+	var tw := create_tween()
+	p.set_meta("tw", tw)
+	tw.tween_property(p, "volume_db", to, secs)
+	if then_stop:
+		tw.tween_callback(p.stop)
 
 func play_music(n: String) -> void:
 	if n == current:
 		return
 	current = n
-	var old := music_a if music_a.playing else music_b
-	var nxt := music_b if old == music_a else music_a
-	if old.playing:
-		var tw := create_tween()
-		tw.tween_property(old, "volume_db", -60.0, 1.6)
-		tw.tween_callback(old.stop)
+	var nxt := music_b if up == music_a else music_a
+	if up and up.playing:
+		_slide(up, -60.0, 1.6, true)
+	up = null
 	if n == "":
 		return
 	var s := _load("music_%s.ogg" % n)
@@ -90,8 +101,8 @@ func play_music(n: String) -> void:
 	nxt.stream = s
 	nxt.volume_db = -50.0
 	nxt.play()
-	var tw2 := create_tween()
-	tw2.tween_property(nxt, "volume_db", linear_to_db(maxf(0.0001, music_vol)), 2.0)
+	up = nxt
+	_slide(nxt, linear_to_db(maxf(0.0001, music_vol)), 2.0)
 
 # pitch: how high, for things that play a tune; left out, every sound is a little different each time
 func sfx(n: String, v: float = 1.0, pitch := 0.0) -> void:
@@ -142,12 +153,12 @@ func ambient(n: String, on: bool, v := 0.6) -> void:
 		if not p.playing:
 			p.volume_db = -50.0
 			p.play()
-		var tw := create_tween()
-		tw.tween_property(p, "volume_db", linear_to_db(maxf(0.0001, v * sfx_vol)), 2.0)
+		p.set_meta("on", true)
+		p.set_meta("v", v)
+		_slide(p, linear_to_db(maxf(0.0001, v * sfx_vol)), 2.0)
 	elif p and p.playing:
-		var tw := create_tween()
-		tw.tween_property(p, "volume_db", -60.0, 2.0)
-		tw.tween_callback(p.stop)
+		p.set_meta("on", false)
+		_slide(p, -60.0, 2.0, true)
 
 func ambient_off() -> void:
 	for n in amb:

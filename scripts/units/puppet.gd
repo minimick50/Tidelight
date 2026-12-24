@@ -17,27 +17,53 @@ const NATIVE := {"harpoon": 1.1, "bell": 1.1, "lamp": 1.1, "watch": 1.1, "mortar
 const SIDLE := {"crab": 2.3, "bellcrab": 2.25, "boss": 2.2, "urchin": 2.0, "skipper": 1.1, "buoy": 1.2, "wreckback": 0.7, "saltback": 0.9, "mistbuoy": 1.2, "glassback": 1.0, "splinter": 0.9, "jestercrab": 1.1, "waxseal": 1.0, "treelobster": 0.5}
 # ships are built bow to the left
 const BOW := {"rowboat": PI * 0.5, "brig": PI * 0.5, "flagship": PI * 0.5}
-const ONCE := ["ring", "hide", "throw", "fire", "hop", "gulp"]
+const ONCE := ["ring", "hide", "throw", "fire", "hop", "gulp"]      # these stay as they end
+# how far a defence jumps back when it fires, in metres
+const KICK := {"harpoon": 0.17, "watch": 0.13, "mortar": 0.16, "net": 0.12, "ice": 0.08, "lance": 0.12, "thunder": 0.32, "sling": 0.05}
+const RUN := 1.75                # this many times faster than it walks, and it runs, if it knows how
+const JUMP := 0.7                # metres: further than this in one step and it has been put somewhere, not walked there
+
+# how fast the feet of each model go over the ground at the size it was built (tools: scripts/test/strides.tscn measures them)
+static var _strides := {}
+static func stride(n: String, a: String) -> float:
+	if _strides.is_empty():
+		_strides = JSON.parse_string(FileAccess.get_file_as_string("res://data/strides.json"))
+	return float(_strides.get(n, {}).get(a, 0.0))
 
 var body: Node3D
 var model: Node3D
 var anim: AnimationPlayer
 var turret: Node3D
+var turret_at := Vector3.ZERO    # where it sits
+var aim_to := INF                # and which way it is to point
+var kick := 0.0                  # it has just fired: 1, and quickly back to nothing
+var peck := 0.0                  # how much longer it goes at whatever is in its way
 var model_name := ""
 var model_h := 1.0
 var fit := 1.0
 var pose := ""
-var hold_pose := ""             # an animation that takes the place of walking (swimming)
+var hold_pose := "":            # an animation that takes the place of walking (swimming)
+	set(v):
+		hold_pose = v
+		fill = 0.0
+var fill := 0.0                  # how long the held pose is to take from beginning to end, if that matters
+var once_t := 0.0                # how much longer something played once goes on
 var cur_anim := ""
 var yaw := 0.0
 var yaw_target := 0.0
 var still_t := 0.0
-var last_gp := Vector3.INF
+# where it was at the last two steps of the clock that moves things. The clock keeps its own time, sixty to the second, and the screen another:
+# what is seen is always somewhere between those two places, or everything stutters on a fast screen
+var gp0 := Vector3.INF
+var gp1 := Vector3.INF
+var alt0 := 0.0
+var alt1 := 0.0
+var going := 0.0                 # metres a second over the ground
 var face_moves := true
 var face_idle := true            # turn a little towards the camera when standing still
-var walk_ref := 1.4
 var sidle := 1.0 if randf() < 0.5 else -1.0
 
+var ride: Node3D                 # goes where the model is seen to be, but does not turn with it: shadow, health bar, nets
 var shadow: MeshInstance3D
 var tex_name := ""
 var height := 1.0                # sprite height units (G.SPRITE_H); metres = height * SCALE
@@ -90,6 +116,8 @@ func setup(w: World, sprite_name: String, h: float, shadow_k: float = 0.8) -> Pu
 	shadow_size = shadow_k
 	body = Node3D.new()
 	add_child(body)
+	ride = Node3D.new()
+	add_child(ride)
 	if shadow_k > 0.0:
 		shadow = MeshInstance3D.new()
 		var pm := PlaneMesh.new()
@@ -97,7 +125,7 @@ func setup(w: World, sprite_name: String, h: float, shadow_k: float = 0.8) -> Pu
 		shadow.mesh = pm
 		shadow.material_override = shadow_mat()
 		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(shadow)
+		ride.add_child(shadow)
 	set_sprite(sprite_name)
 	return self
 
@@ -131,7 +159,8 @@ func _load_model(n: String) -> void:
 		fit = height * SCALE / model_h
 		face_moves = true
 	model.scale = Vector3.ONE * fit
-	walk_ref = 1.4 * fit
+	# defences stay where they are
+	set_physics_process(face_moves or fam == "tincrab")
 	anim = null
 	for ap in model.find_children("*", "AnimationPlayer", true, false):
 		anim = ap
@@ -140,14 +169,17 @@ func _load_model(n: String) -> void:
 			a.loop_mode = Animation.LOOP_NONE if an in ONCE else Animation.LOOP_LINEAR
 		break
 	turret = model.find_child("turret", true, false)
-	if turret and fam == "harpoon":
-		turret.rotation.y = PI * 0.5
+	aim_to = INF
+	if turret:
+		turret_at = turret.position
+		if fam == "harpoon":
+			turret.rotation.y = PI * 0.5
 	cur_anim = ""
 	ModelLib.set_all(model, "rim", 0.45 if NATIVE.has(fam) else 1.0)
 	for p in params:
 		ModelLib.set_all(model, p, params[p])
 	_layout()
-	_update_anim(0.0)
+	_update_anim()
 
 static func _aabb(n: Node3D) -> AABB:
 	var bb := AABB()
@@ -174,11 +206,37 @@ func metres() -> float:
 		return model_h * fit * extra_scale.y
 	return height * SCALE * extra_scale.y
 
+# how far from where it stands it is to be seen just now
+func _slip() -> Vector3:
+	if gp0 == gp1 and alt0 == alt1 or gp1 == Vector3.INF:
+		return Vector3.ZERO
+	var at := global_position
+	if at.distance_to(gp1) > JUMP:
+		return Vector3.ZERO
+	var k := Engine.get_physics_interpolation_fraction()
+	var by := global_basis.inverse() * (gp0.lerp(gp1, k) - at)
+	return by + Vector3(0, lerpf(alt0, alt1, k) - alt, 0)
+
+# sitting in or on something that moves: it goes exactly where that goes
+func carried(on: bool) -> void:
+	gp0 = Vector3.INF
+	gp1 = Vector3.INF
+	going = 0.0
+	set_physics_process(not on)
+
+# where it is seen to be standing
+func seen() -> Vector3:
+	return ride.global_position
+
 func _layout() -> void:
-	body.position.y = alt
+	var slip := _slip()
+	ride.position = Vector3(slip.x, 0, slip.z)
+	body.position = Vector3(slip.x, alt + slip.y, slip.z)
 	var w := 1.0
+	if peck > 0.0:
+		body.position += Vector3(sin(yaw), 0, cos(yaw)) * absf(sin(peck * 9.0)) * 0.16
 	if model:
-		model.scale = Vector3(fit * extra_scale.x, fit * extra_scale.y, fit * extra_scale.x)
+		model.scale = Vector3(fit * extra_scale.x * (1.0 + kick * 0.03), fit * extra_scale.y * (1.0 - kick * 0.04), fit * extra_scale.x * (1.0 + kick * 0.03))
 		w = metres() * 0.8
 	if shadow:
 		var sw := w * shadow_size * 0.9
@@ -204,46 +262,81 @@ func dim(v: float, but := []) -> void:
 		if not str(mi.name) in but:
 			(mi as GeometryInstance3D).set_instance_shader_parameter("glow_boost", v)
 
+func can(a: String) -> bool:
+	return anim != null and anim.has_animation(a)
+
 func play_once(a: String) -> void:
-	if anim and anim.has_animation(a):
-		anim.stop()
-		anim.play(a)
+	if can(a):
+		anim.speed_scale = 1.0
+		anim.play(a, 0.08)
+		anim.seek(0.0)
 		cur_anim = a
+		once_t = anim.get_animation(a).length
+
+# only the model from here on: its health bar and whatever hung on it go
+func alone() -> void:
+	for c in ride.get_children():
+		if c != shadow:
+			c.queue_free()
+
+# holds a pose that has a beginning and an end, and is to last just so long
+func act(a: String, secs: float) -> void:
+	hold_pose = a
+	fill = secs
 
 # turn the defence's turret towards a point in the world
 func aim_at(p: Vector3) -> void:
 	if turret == null:
 		return
 	var d := p - global_position
-	var target := atan2(d.x, d.z) - body.rotation.y
-	turret.rotation.y = lerp_angle(turret.rotation.y, target, 0.35)
+	aim_to = atan2(d.x, d.z) - body.rotation.y
+
+func _turrets(delta: float) -> void:
+	if aim_to != INF:
+		turret.rotation.y = lerp_angle(turret.rotation.y, aim_to, 1.0 - exp(-26.0 * delta))
+	var back := kick * kick * float(KICK.get(model_name.get_slice("_", 0), 0.0))
+	if back > 0.0 or turret.position != turret_at:
+		turret.position = turret_at - Vector3(sin(turret.rotation.y), 0, cos(turret.rotation.y)) * back
+		turret.rotation.x = -back * 0.5
 
 func top_point() -> Vector3:
 	return global_position + Vector3(0, alt + metres() * 0.72, 0)
 
-func _update_anim(speed: float) -> void:
-	if anim == null:
+func _update_anim() -> void:
+	if anim == null or once_t > 0.0:
 		return
 	var want := ""
-	if pose != "" and anim.has_animation(pose):
+	if pose != "" and can(pose):
 		want = pose
-	elif hold_pose != "" and anim.has_animation(hold_pose):
+	elif hold_pose != "" and can(hold_pose):
 		want = hold_pose
-	elif speed > 0.12 and anim.has_animation("walk"):
+	elif going > 0.12 and can("walk"):
 		want = "walk"
-	elif anim.has_animation("idle"):
+		if can("run") and going > _pace("walk") * RUN * (0.85 if cur_anim == "run" else 1.0):
+			want = "run"
+	elif can("idle"):
 		want = "idle"
-	elif anim.has_animation("fly"):
+	elif can("fly"):
 		want = "fly"
-	if want == "" or (cur_anim in ONCE and anim.is_playing()):
+	if want == "":
 		return
+	if want == "walk" and sidle < 0.0 and can("walk_b"):
+		want = "walk_b"
 	if want != cur_anim:
 		anim.play(want, 0.15)
 		cur_anim = want
-	if want == "walk":
-		anim.speed_scale = clampf(speed / walk_ref, 0.5, 2.6)
-	else:
-		anim.speed_scale = 1.0
+	# feet go as fast as the ground does
+	var k := 1.0
+	if fill > 0.0 and want == hold_pose:
+		k = anim.get_animation(want).length / fill
+	elif want in ["walk", "walk_b", "run", "charge"] and going > 0.12:
+		k = clampf(going / _pace(want), 0.3, 3.2)
+	anim.speed_scale = k
+
+# how fast it goes when an animation runs at its own speed
+func _pace(a: String) -> float:
+	var v := stride(model_name, a)
+	return (v if v > 0.0 else 1.4) * fit * extra_scale.x
 
 # which way to face when moving that way (0 = towards the camera)
 func _heading(way: float) -> float:
@@ -258,19 +351,30 @@ func _heading(way: float) -> float:
 		sidle = -sidle
 	return way + off * sidle
 
-func _process(delta: float) -> void:
-	_layout()
-	var gp := global_position
-	var speed := 0.0
-	if last_gp != Vector3.INF and delta > 0.0:
-		var v := gp - last_gp
-		v.y = 0.0
-		speed = v.length() / delta
-		if face_moves and speed > 0.12:
+func _physics_process(delta: float) -> void:
+	gp0 = gp1
+	alt0 = alt1
+	gp1 = global_position
+	alt1 = alt
+	if gp0 == Vector3.INF or gp0.distance_to(gp1) > JUMP:
+		gp0 = gp1
+		alt0 = alt1
+	var v := gp1 - gp0
+	v.y = 0.0
+	going = v.length() / delta
+	if going > 0.12:
+		if face_moves:
 			yaw_target = _heading(atan2(v.x, v.z))
-			still_t = 0.0
-	last_gp = gp
-	if speed <= 0.12:
+		still_t = 0.0
+
+func _process(delta: float) -> void:
+	once_t -= delta
+	kick = maxf(0.0, kick - delta * 4.0)
+	peck = maxf(0.0, peck - delta)
+	if turret:
+		_turrets(delta)
+	_layout()
+	if going <= 0.12:
 		still_t += delta
 		if face_moves and face_idle and still_t > 0.8 and not BOW.has(model_name) and pose != "swim" and pose != "sleep":
 			yaw_target = 0.35 if flip else -0.35
@@ -279,4 +383,4 @@ func _process(delta: float) -> void:
 	if face_moves:
 		yaw = lerp_angle(yaw, yaw_target, 1.0 - exp(-10.0 * delta))
 		body.rotation.y = yaw
-	_update_anim(speed)
+	_update_anim()

@@ -324,7 +324,7 @@ const INVENT := [
 ]
 
 var state := {}
-var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal"}
+var settings := {"music": 0.7, "sfx": 0.8, "fullscreen": false, "nights": "normal", "shake": 1.0, "text": "normal"}
 
 # how hard the nights are, chosen in Settings: how many come, and how tough each one is (many2 and tough2 from chapter 2,
 # whose creatures are tougher to begin with)

@@ -8,6 +8,10 @@ var log_lines: Array = []
 func run(m, mode: String) -> void:
 	main = m
 	DirAccess.make_dir_recursive_absolute(shots_dir)
+	# any test can be run with the writing bigger: TEXT_SIZE=larger
+	if OS.has_environment("TEXT_SIZE"):
+		G.settings.text = OS.get_environment("TEXT_SIZE")
+		main.apply_size()
 	if mode.begins_with("--test-sim2="):
 		var s2 = load("res://scripts/test/ch2sim.gd").new()
 		add_child(s2)
@@ -113,6 +117,10 @@ func run(m, mode: String) -> void:
 		var rdl = load("res://scripts/test/playtest.gd").new()
 		add_child(rdl)
 		await rdl.riddles_of(main, mode.get_slice("=", 1))
+	elif mode.begins_with("--test-helps"):
+		var he = load("res://scripts/test/helptest.gd").new()
+		add_child(he)
+		await he.run(main, mode.get_slice("=", 1) if "=" in mode else "")
 	elif mode.begins_with("--test-arms"):
 		var at = load("res://scripts/test/armstest.gd").new()
 		add_child(at)
@@ -190,7 +198,7 @@ func _collect(n: Node, out: Array) -> void:
 func _sim() -> void:
 	G.start_new()
 	G.delete_all_saves()
-	main.start_game(true)
+	main.start_game()
 	await _wait(1.0)
 	while main.game == null or main.game.life == null:
 		await _frames(2)
@@ -345,7 +353,7 @@ func _shots(mode: String) -> void:
 		G.state.unlock_seen[k] = true
 	for k in G.ENEMY_UNLOCK:
 		G.state.unlock_seen["e_" + k] = true
-	main.start_game(false)
+	main.start_game()
 	await _wait(2.5)
 	while main.game == null or main.game.life == null:
 		await _frames(2)
@@ -413,7 +421,7 @@ func _boss_shot() -> void:
 		G.state.unlock_seen[k] = true
 	for k in G.ENEMY_UNLOCK:
 		G.state.unlock_seen["e_" + k] = true
-	main.start_game(false)
+	main.start_game()
 	await _wait(2.5)
 	while main.game == null or main.game.life == null:
 		await _frames(2)
@@ -434,7 +442,7 @@ func _boss_shot() -> void:
 	await _snap("boss_night")
 
 func _fresh_day1() -> void:
-	main.start_game(false)
+	main.start_game()
 	await _wait(2.5)
 	while main.game == null or main.game.life == null:
 		await _frames(2)
@@ -502,7 +510,7 @@ func _flows(shots: bool) -> void:
 	G.state.brass = 600
 	G.state.glass = 5
 	G.state.charts = 3
-	main.start_game(false)
+	main.start_game()
 	await _wait(2.0)
 	while main.game == null or main.game.life == null:
 		await _frames(2)
@@ -560,10 +568,12 @@ func _flows(shots: bool) -> void:
 			_press_dialogs(game)
 		await _frames(1)
 		g += 1
+	_must("a trip brings something home", int(G.state.brass) > 480)
 	print("after trip: zones ", G.state.zones, " pets ", G.state.pets, " brass ", G.state.brass, " glass ", G.state.glass, " charts ", G.state.charts)
 	for i in 3:
 		game.open_fishing()
 		await _settle(game, false)
+	_must("three casts, and then no more", int(G.state.casts) == 0)
 	print("after fishing: brass ", G.state.brass, " glass ", G.state.glass, " casts ", G.state.casts)
 	game.open_pets()
 	await _frames(5)
@@ -607,13 +617,33 @@ func _flows(shots: bool) -> void:
 	if shots:
 		await _snap("f_lost")
 	print("lost flow phase ", game.dir.phase, " dialog ", game.hud.has_dialog())
+	_must("a lost night says so", game.dir.phase == "lost" and game.hud.has_dialog())
+	var day_was := int(G.state.day)
 	btns.clear()
 	_collect(game.hud.dialog_layer, btns)
 	for b in btns:
 		if b.text == "Try again from this morning":
 			b.pressed.emit()
 	await _wait(8.0)
-	print("after retry day ", G.state.day, " light ", G.state.light, " game ", main.game != game)
+	_must("and the morning can be had again", is_instance_valid(main.game) and not is_same(main.game, game) and main.game.dir.phase == "day" and int(G.state.day) == day_was)
+	# from the beginning, too
+	var second: Game = main.game
+	await _settle(second, false)
+	second._confirm_restart()
+	await _frames(5)
+	btns.clear()
+	_collect(second.hud.dialog_layer, btns)
+	for b in btns:
+		if b.text == "Restart":
+			b.pressed.emit()
+	await _wait(5.0)
+	_must("a full restart starts on day 1", is_instance_valid(main.game) and main.game != second and int(G.state.day) == 1)
+	print("FLOWS ", "ALL GOOD" if missed == 0 else "FAILURES %d" % missed)
+
+var missed := 0
+func _must(what: String, yes: bool) -> void:
+	print("   ", "ok   " if yes else "FAIL ", what)
+	missed += int(not yes)
 
 # ---------- expeditions ----------
 func _wait_expedition(game):
@@ -736,7 +766,7 @@ func _explore_bot(game, ex, shots: bool, prefix: String, budget_s: float) -> Dic
 	var res := {"done": done, "skipped": skipped, "left": ex.items.size(), "bag": ex.bag.duplicate(), "tday": snappedf(ex.tday, 0.01)}
 	print("bot: ", ex.id, " ", res)
 	if ex.live and not ex.ended:
-		ex.end_trip("chose")
+		ex.end_trip()
 	return res
 
 # everything the puzzle of the place wants, one thing after another, with the same clicks a player has
@@ -851,7 +881,7 @@ func _explore_test(mode: String) -> void:
 		G.state.unlock_seen[k] = true
 	for k in G.ENEMY_UNLOCK:
 		G.state.unlock_seen["e_" + k] = true
-	main.start_game(false)
+	main.start_game()
 	await _wait(2.0)
 	while main.game == null or main.game.life == null:
 		await _frames(2)
@@ -907,7 +937,7 @@ func _explore_test(mode: String) -> void:
 func _last_night(hp: float) -> void:
 	G.load_save(G.latest_save())
 	G.state.day = 20
-	main.start_game(false)
+	main.start_game()
 	await _wait(1.0)
 	while main.game == null or main.game.life == null:
 		await _frames(2)

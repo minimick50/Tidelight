@@ -365,6 +365,9 @@ func _mercy() -> void:
 func _mends() -> void:
 	print("things that have been wrong once")
 	var keep := G.state.duplicate(true)
+	await _screens()
+	await _in_arms()
+	await _loudness()
 	# buying and selling again never pays, whatever makes it cheaper
 	G.state.relics = ["goldpear"]
 	G.state.woken = ["goldpear"]
@@ -467,6 +470,81 @@ func _mends() -> void:
 	ok("the later one is the one that counts", pick == "dawn_141.json", pick)
 	game.hud.close_dialogs()
 	G.state = keep
+
+# on a screen of any speed something that walks keeps walking, and is somewhere else in every picture
+func _screens() -> void:
+	var was := [Engine.max_fps, Engine.time_scale]
+	Engine.time_scale = 1.0
+	for fps in [30, 60, 75, 144]:
+		Engine.max_fps = fps
+		var by := Node3D.new()
+		add_child(by)
+		var p := Puppet.new()
+		by.add_child(p)
+		p.setup(null, "crab", 1.2)
+		var on := func(): by.position.x += 1.5 / 60.0
+		get_tree().physics_frame.connect(on)
+		await get_tree().create_timer(0.4).timeout
+		var n := [0, 0, 0]
+		var a := p.cur_anim
+		var x := p.model.global_position.x
+		var from := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - from < 900:
+			await get_tree().process_frame
+			n[0] += 1
+			n[1] += int(p.cur_anim != a)
+			n[2] += int(absf(p.model.global_position.x - x) < 1e-5)
+			a = p.cur_anim
+			x = p.model.global_position.x
+		get_tree().physics_frame.disconnect(on)
+		by.free()
+		ok("walks smoothly at %d pictures a second" % fps, a.begins_with("walk") and n[1] == 0 and n[2] <= 2, "%d pictures, %d changes, still in %d" % n)
+	Engine.max_fps = was[0]
+	Engine.time_scale = was[1]
+
+# what somebody carries is exactly where they are, however fast they go: it does not trail behind or swing about
+func _in_arms() -> void:
+	Engine.time_scale = 1.0
+	var by := Node3D.new()
+	add_child(by)
+	var p := Puppet.new()
+	by.add_child(p)
+	p.setup(null, "pup_34", 0.7)
+	p.carried(true)
+	var worst := 0.0
+	for i in 40:
+		by.position.x += 0.4
+		await get_tree().process_frame
+		worst = maxf(worst, absf(p.seen().x - by.position.x))
+	ok("what is carried stays in the arms", worst < 0.001, "off by %.3f" % worst)
+	by.free()
+	Engine.time_scale = 3.0
+
+# the tunes change over, and the sliders are moved, in any order: in the end there is one tune, as loud as it was set, and the rain with it
+func _loudness() -> void:
+	Engine.time_scale = 1.0
+	var had := [Audio.current, Audio.music_vol, Audio.sfx_vol]
+	Audio.set_volumes(0.7, 0.8)
+	Audio.play_music("day")
+	await secs(0.3)
+	Audio.play_music("title")
+	Audio.ambient("rain", true, 0.5)
+	await secs(0.5)
+	Audio.set_volumes(0.2, 0.3)
+	await secs(0.4)
+	Audio.play_music("day")
+	await secs(2.6)
+	var on: Array = [Audio.music_a, Audio.music_b].filter(func(q): return q.playing)
+	ok("one tune, as loud as it was set", on.size() == 1 and on[0] == Audio.up and absf(on[0].volume_db - linear_to_db(0.2)) < 0.5, "%d playing, %.1f dB" % [on.size(), on[0].volume_db if on.size() > 0 else 0.0])
+	ok("the rain follows the slider", absf(Audio.amb.rain.volume_db - linear_to_db(0.5 * 0.3)) < 0.5, "%.1f dB" % Audio.amb.rain.volume_db)
+	Audio.ambient("rain", false)
+	await secs(2.3)
+	Audio.set_volumes(0.2, 1.0)
+	await secs(0.2)
+	ok("and stays off when it is off", not Audio.amb.rain.playing)
+	Audio.set_volumes(had[1], had[2])
+	Audio.play_music(had[0])
+	Engine.time_scale = 3.0
 
 # where each of them is no use, for the panel at a pad to say so
 func _pads() -> void:

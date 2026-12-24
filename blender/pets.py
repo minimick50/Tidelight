@@ -3,7 +3,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
 from critter import *
-from creatures import crab_walk_spec
+from creatures import crab_walk_spec, feet
 from people import lantern_big, pouch, goggles
 from towers import star, wave
 
@@ -133,7 +133,7 @@ def hermit():
 		claws.append((cn, sd))
 	build_objects()
 	sway = {"lamp": lambda ph: (None, (S(ph, 3), S(ph, 4, 0.25), 0), None)}
-	spec = crab_walk_spec(legs, claws, bob=0.012, step=18, lift=20)
+	spec = crab_walk_spec("wild_hermit", legs, claws, bob=0.012, step=18, lift=20)
 	for k in spec:
 		spec[k][1].update(sway)
 	anims(spec)
@@ -176,7 +176,7 @@ def wavecrab():
 			out = leg(nm, "body", (sd * 0.14, -0.06 + i * 0.065, 0.275), sd, ang, reach, 0.030, 0.13, ("brass_dull", "shell_rust"), plate=False)
 			legs.append((nm, sd, out))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, bob=0.020, step=18, lift=20))
+	anims(crab_walk_spec("wavecrab", legs, claws, bob=0.020, step=18, lift=20))
 	export("wavecrab", ao_dist=0.12)
 
 
@@ -218,7 +218,7 @@ def spearcrab():
 			out = leg(nm, "body", (sd * 0.20, -0.09 + i * 0.09, 0.105), sd, ang, reach, 0.030, 0.045, ("shell_rust", "shell_tip"), plate=False)
 			legs.append((nm, sd, out))
 	build_objects()
-	anims(crab_walk_spec(legs, claws, bob=0.012, step=18, lift=20))
+	anims(crab_walk_spec("wild_spearcrab", legs, claws, bob=0.012, step=18, lift=20))
 	export("wild_spearcrab", ao_dist=0.12)
 
 
@@ -278,8 +278,9 @@ def heron():
 		lathe(wn, "brass", [(0.0, 0.03), (0.022, 0.03), (0.040, 0.015), (0.044, 0.0), (0.0, 0.0)], hg + V(sx * 0.03, 0.03, 0.0), n=12, rot=(0, 90 * sx, 0), smooth=False)
 	build_objects()
 	idle = {"neck": lambda ph: (None, (S(ph, 7, 0.1), 0, S(ph, 16)), None), "body": lambda ph: ((0, 0, S(ph, 0.008)), None, None), "wing_L": lambda ph: (None, (0, max(0, S(ph, 6)), 0), None), "wing_R": lambda ph: (None, (0, -max(0, S(ph, 6)), 0), None)}
-	walk = {"leg_L": lambda ph: (None, (S(ph, 24), 0, 0), None), "leg_R": lambda ph: (None, (-S(ph, 24), 0, 0), None), "neck": lambda ph: ((0, S(ph * 2, 0.02), 0), (S(ph * 2, 9), 0, 0), None),
+	walk = {"neck": lambda ph: ((0, S(ph * 2, 0.02), 0), (S(ph * 2, 9), 0, 0), None),
 		"body": lambda ph: ((0, 0, abs(S(ph, 0.02))), (S(ph * 2, 2), 0, 0), None)}
+	walk.update(feet(["leg_L", "leg_R"], walk["body"], 45, 50))
 	anims({"idle": (80, idle), "walk": (24, walk)}, n=14)
 	export("wild_heron", ao_dist=0.14)
 

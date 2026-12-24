@@ -4,6 +4,7 @@ from towers import *
 import kit
 from kit import rnd
 from critter import barn_patch, weed, Dome, tilt, bez, chain
+from creatures import feet
 from buildings import coil, barrel_on, tile_roof
 from towers2 import anchor, wheel, rope_rail, swag, hanging_flag
 from north2 import cluster, crystal, CLEAR
@@ -1898,19 +1899,18 @@ def walking_tin_crab():
 	part("body", "root", (0, 0, 0.14))
 	tin_crab("body", (0, 0, 0), 1.0, 0, legs=False)
 	n = 0
-	spec = {}
+	legs = []
 	for sx in (-1, 1):
 		for j, y in enumerate((-0.08, 0.02, 0.12)):
 			nm = "leg%d" % n
 			part(nm, "body", (sx * 0.19, y, 0.14))
 			tube(nm, "brass_old", [(sx * 0.18, y, 0.13), (sx * 0.31, y * 1.2, 0.18), (sx * 0.36, y * 1.3, 0.0)], [0.018, 0.016, 0.011], n=6)
 			sphere(nm, "brass", 0.022, (sx * 0.31, y * 1.2, 0.18), seg=7, rings=5)
-			off = (j * 0.33 + (0.5 if sx > 0 else 0)) % 1.0
-			spec[nm] = (lambda o_, sx_: lambda ph: (None, (S(ph, 20.0, o_), -sx_ * max(0.0, C(ph, 16.0, o_)), S(ph, 14.0, o_)), None))(off, sx)
+			legs.append((nm, sx, None))
 			n += 1
 	build_objects()
-	walk = dict(spec)
-	walk["body"] = lambda ph: ((0, 0, 0.012 * abs(S(ph * 2, 1.0))), (0, S(ph, 4.0), 0), None)
+	walk = {"body": lambda ph: ((0, 0, 0.012 * abs(S(ph * 2, 1.0))), (0, S(ph, 4.0), 0), None)}
+	walk.update(feet(legs, walk["body"], 24, 26))
 	anims({"walk": (12, walk), "fight": (12, {"body": lambda ph: ((0, -0.05 * max(0.0, S(ph, 1.0)), 0.02 * abs(S(ph, 1.0))), (S(ph, 9.0), 0, S(ph, 8.0, 0.25)), None)}),
 		"idle": (50, {"body": lambda ph: ((0, 0, 0.006 * S(ph, 1.0)), None, None)})}, n=12)
 	export("tincrab", ao_dist=0.12)

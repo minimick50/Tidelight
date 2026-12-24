@@ -309,7 +309,7 @@ static func draw(q: Dictionary, seed_no: int) -> String:
 	under.reverse()
 	rim.append_array(under)
 	out += '<path d="%s" fill="url(#g)" %s/>' % [_poly(rim), ink]
-	out += _pattern(str(q.pat), top, low, x0, l, y0, h, r, back, belly)
+	out += _pattern(str(q.pat), top, low, x0, l, y0, h, r, belly)
 	# the light along its back, the eye, the gill and the mouth
 	var ex := x0 + l * (0.135 if shape != "eel" else 0.045) + float(q.get("beak", 0.0)) * 0.9
 	var ey := y0 - h * 0.28
@@ -361,7 +361,7 @@ static func _at(edge: Array, x: float) -> float:
 			return lerpf(a.y, b.y, clampf((x - a.x) / (b.x - a.x) if absf(b.x - a.x) > 0.01 else 0.0, 0.0, 1.0))
 	return edge[-1].y if x > edge[-1].x else edge[0].y
 
-static func _pattern(pat: String, top: Array, low: Array, x0: float, l: float, y0: float, h: float, r: RandomNumberGenerator, back: String, belly: String) -> String:
+static func _pattern(pat: String, top: Array, low: Array, x0: float, l: float, y0: float, h: float, r: RandomNumberGenerator, belly: String) -> String:
 	var out := ""
 	var from := x0 + l * 0.30
 	var to: float = x0 + l * (0.78 if top[-1].x > x0 + l * 0.70 else (top[-1].x - x0) / l - 0.10)

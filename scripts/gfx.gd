@@ -18,9 +18,12 @@ var frames := 0
 var secs := 0.0
 var settle := 4.0
 var slow_runs := 0
+var easy_runs := 0
+var climbed := false             # it has tried a better picture already since the game was started
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	choose()
 	get_window().size_changed.connect(apply)
 
@@ -93,10 +96,20 @@ func _process(delta: float) -> void:
 	frames = 0
 	secs = 0.0
 	slow_runs = slow_runs + 1 if fps < 48.0 else 0
+	# with a great deal of time to spare for a good while, one step up again: something else may have been keeping the computer busy that day
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	easy_runs = easy_runs + 1 if gpu > 0.05 and gpu < 5.5 and fps > 55.0 else 0
+	if easy_runs >= 10 and level < 2 and not climbed:
+		climbed = true
+		easy_runs = 0
+		_go(level + 1)
 	if slow_runs >= 2 and level > 0:
-		slow_runs = 0
-		settle = 1.5
-		level -= 1
-		G.settings["graphics_auto"] = level
-		G.save_settings()
-		apply()
+		_go(level - 1)
+
+func _go(l: int) -> void:
+	slow_runs = 0
+	settle = 1.5
+	level = l
+	G.settings["graphics_auto"] = level
+	G.save_settings()
+	apply()

@@ -78,6 +78,10 @@ func _ready() -> void:
 	dir.setup(world, fx, rig)
 	dir.night_won.connect(_on_night_won)
 	dir.night_lost.connect(_on_night_lost)
+	dir.thrown_back.connect(func():
+		for b in pet_nodes:
+			if b.get_meta("post"):
+				b.play_once("guard"))
 	dir.wave_started.connect(_on_wave)
 	dir.midnight.connect(_on_midnight)
 	dir.lantern_snuffed.connect(_on_snuffed)
@@ -213,7 +217,24 @@ func _refresh_buildings() -> void:
 		b.set_meta("home", home)
 		b.set_meta("pool", in_pool)
 		b.set_meta("tgt", b.position)
+		b.set_meta("pet", p)
 		pet_nodes.append(b)
+
+# somebody has clicked on one of them, and it is very pleased about that
+func _pet(b: Puppet, p: String) -> void:
+	var v: Array = Says.PETS[p]
+	if b.can("happy"):
+		b.play_once("happy")
+	elif b.can("cheer"):
+		b.play_once("cheer")
+	else:
+		var tw := b.create_tween()
+		for h in [0.45, 0.25]:
+			tw.tween_property(b, "alt", h, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(b, "alt", 0.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fx.sparks(b.position + Vector3(0, b.metres(), 0), Color(1.0, 0.86, 0.5))
+	fx.text(b.position + Vector3(0, b.metres() + 0.5, 0), str(v[2 + randi() % (v.size() - 2)]), Color(1.0, 0.94, 0.78), 22)
+	Audio.sfx(str(v[0]), 0.55, float(v[1]))
 
 # ---------- the Navigator ----------
 const NAV_SAYS := {
@@ -599,7 +620,7 @@ func start_day(fresh: bool) -> void:
 	if G.is_boss(d):
 		hud.set_hint(str(Nights.boss(d).hint))
 	elif d == 1:
-		hud.set_hint("Click a glowing pad to build a defence, then light the lamps.")
+		hud.set_hint("Click a glowing pad to build a defence, then light the lamps. If you want advice, click the Keeper.")
 	else:
 		hud.set_hint("")
 
@@ -1093,6 +1114,17 @@ func _unhandled_input(e: InputEvent) -> void:
 				if _sprite_rect(world.stones.global_position + Vector3(0, 0, 1.6), 2.6, 0.75).has_point(e.position):
 					open_stones()
 					return
+			if _pick_pad(e.position) < 0:
+				for b: Puppet in pet_nodes:
+					if _sprite_rect(b.global_position, maxf(b.metres(), 0.5), 0.6).has_point(e.position):
+						_pet(b, str(b.get_meta("pet")))
+						return
+				if _sprite_rect(seal.position, seal.pup.metres(), 0.5).has_point(e.position) and not seal.walking:
+					_pet(seal.pup, "seal")
+					return
+				if not keeper.walking and _sprite_rect(keeper.position, keeper.pup.metres(), 0.4).has_point(e.position):
+					Advice.open(self)
+					return
 			for w in wild:
 				if not is_instance_valid(w.node):
 					continue
@@ -1120,6 +1152,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			toggle_beam()
 		elif e.keycode == KEY_C and dir.phase == "night":
 			toggle_ally()
+		elif e.keycode == KEY_N and dir.phase == "night":
+			call_wave()
+		elif e.keycode == KEY_H and dir.phase == "day":
+			Advice.open(self)
 
 # a screen rectangle around a sprite standing at a ground point, for clicking on it
 func _sprite_rect(at: Vector3, h_m: float, wk: float) -> Rect2:
@@ -1903,6 +1939,8 @@ func begin_night() -> void:
 	hud.refresh_tide()
 	var ni := Nights.info(int(G.state.day))
 	var mn := Nights.mod_names(int(G.state.day))
+	if likes > 1:
+		_set_speed(likes)
 	hud.show_banner("Night %d: %s" % [int(G.state.day), ni.name], mn if mn != "" else "Keep the light burning", UI.GOLD, 2.0)
 	hud.refresh_night()
 	_update_pads()
@@ -1949,10 +1987,25 @@ func _on_midnight() -> void:
 	hud.refresh_tide()
 	Audio.sfx("tide")
 
+var likes := 1                   # how fast somebody last had the night go; the next one begins like that
 func toggle_speed() -> void:
-	speed = 2 if speed == 1 else (3 if speed == 2 else 1)
-	Engine.time_scale = float(speed)
-	hud.speed_btn.text = "Speed x%d" % speed
+	likes = 2 if speed == 1 else (3 if speed == 2 else 1)
+	_set_speed(likes)
+
+func _set_speed(n: int) -> void:
+	speed = n
+	Engine.time_scale = float(n)
+	hud.speed_btn.text = "Speed x%d" % n
+
+# nobody wants to stand about: bring them on now, for a little brass
+func call_wave() -> void:
+	if busy:
+		return
+	var pay := dir.call_wave()
+	if pay > 0:
+		fx.text(MapData.LH + Vector3(0, 2.4, 1.2), "+%d brass" % pay, Color(1.0, 0.86, 0.5), 26)
+		Audio.sfx("coins")
+		hud.refresh_next()
 
 func _on_night_won() -> void:
 	busy = true
@@ -1961,9 +2014,8 @@ func _on_night_won() -> void:
 	var st := dir.stats.duplicate(true)
 	dir.end_night()
 	_clear_dark_marks()
-	Engine.time_scale = 1.0
-	speed = 1
-	hud.speed_btn.text = "Speed x1"
+	_set_speed(1)
+	hud.set_hint("")
 	hud.set_night(true)
 	hud.night_box.visible = false
 	var d := int(G.state.day)
@@ -2073,10 +2125,11 @@ var eased_last := false
 func _on_night_lost() -> void:
 	busy = true
 	flare_aim = false
+	ally_aim = false
+	hud.set_hint("")
 	dir.end_night()
 	_clear_dark_marks()
-	Engine.time_scale = 1.0
-	speed = 1
+	_set_speed(1)
 	await get_tree().create_timer(0.6, false).timeout
 	dir.clear_enemies()
 	G.state.stats.lost = int(G.state.stats.get("lost", 0)) + 1
@@ -2140,12 +2193,12 @@ func _retry_dawn() -> void:
 
 func reload() -> void:
 	Engine.time_scale = 1.0
-	get_parent().call_deferred("start_game", false)
+	get_parent().start_game.call_deferred()
 
 func _confirm_restart() -> void:
 	var v := hud.dialog("Full Restart", 520)
 	v.add_child(UI.ink("Start again from day 1? Your save points stay, but the game starts fresh.", 20))
-	hud.button_row(v, [UI.button("Cancel", func(): hud.close(v); get_tree().paused = false; if dir.phase == "lost": _lost_page(eased_last)), UI.button("Restart", func(): hud.close(v); G.start_new(); get_parent().call_deferred("start_game", true), true)])
+	hud.button_row(v, [UI.button("Cancel", func(): hud.close(v); get_tree().paused = false; if dir.phase == "lost": _lost_page(eased_last)), UI.button("Restart", func(): hud.close(v); G.start_new(); get_parent().start_game.call_deferred(), true)])
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
 
 # ---------- menus ----------
@@ -2169,7 +2222,8 @@ func open_menu() -> void:
 	if dir.phase == "day" and not hud.exploring:
 		add.call("The story so far", func(): hud.close(v); get_tree().paused = false; open_story())
 	add.call("Save points", func(): hud.close(v); open_saves(false))
-	add.call("Settings", func(): hud.close(v); get_parent().open_settings(hud))
+	add.call("Settings", func(): hud.close(v); get_parent().open_settings())
+	add.call("How to play", func(): hud.close(v); get_parent().open_howto())
 	add.call("Full restart", func(): hud.close(v); _confirm_restart())
 	add.call("Quit to title", func(): hud.close(v); get_tree().paused = false; quit_to_title.emit())
 	v.get_meta("holder").process_mode = Node.PROCESS_MODE_ALWAYS
@@ -2256,6 +2310,12 @@ func open_pets() -> void:
 const BOSS_GIFTS := {84: "A whale has left a great deal of ice on the beach, and there is glass in it", 88: "Mr Pym has paid for the damage, in sequins", 92: "Everything that was ever tied to that tree", 96: "Two of the pipes were made of glass",
 	100: "She has been keeping these for thirty years. They are all lamps", 104: "Pieces of moon", 108: "Everything that was ever blown away has come back at once", 112: "The balloon came down in one very large piece", 116: "Pell has been through the wreck. Everybody has their spoons back"}
 
+# the floors that can be put on the lighthouse; shown = the day after which there is a row for it
+const FLOORS := {
+	2: {"name": "Lamp Room", "desc": "A stronger, longer beam and +10 Light.", "cost": {"brass": 250, "glass": 4}, "day": 15, "shown": 0},
+	3: {"name": "Storm Gallery", "desc": "A stronger, longer beam and +10 Light.", "cost": {"brass": 520, "glass": 9}, "day": 28, "shown": G.CHAPTER_DAYS},
+	4: {"name": "the Keepers' Lamp", "desc": "+10 Light, a stronger beam, and at night you can hold it yourself (B).", "cost": {"brass": 1600, "glass": 20}, "day": 66, "shown": 3 * G.CHAPTER_DAYS},
+}
 func open_buildings() -> void:
 	var v0 := hud.dialog("Buildings", 660)
 	var v := hud.roll(v0, 560.0)
@@ -2283,11 +2343,10 @@ func open_buildings() -> void:
 	Harbour.rows(add_row, self)
 	add_row.call("shed_1", "Pet Station", "A home for the creatures you befriend. They roam around it.", {"brass": 120, "glass": 2}, bool(G.state.station), d >= 3, "Day 3", func(): G.state.station = true; _built("station"))
 	add_row.call("prop_tidepool", "Tide Pool", "Fish you hook can live here.", {"brass": 80, "glass": 1}, bool(G.state.pool), d >= 8 and bool(G.state.station), "Day 8, after the Pet Station", func(): G.state.pool = true; _built("pool"))
-	add_row.call("lighthouse_2", "Lighthouse: Lamp Room", "A stronger, longer beam and +10 Light.", {"brass": 250, "glass": 4}, int(G.state.lighthouse) >= 2, d >= 15, "Day 15", _raise_lighthouse.bind(2))
-	if d > G.CHAPTER_DAYS and int(G.state.lighthouse) >= 2:
-		add_row.call("lighthouse_3", "Lighthouse: Storm Gallery", "A stronger, longer beam and +10 Light.", {"brass": 520, "glass": 9}, int(G.state.lighthouse) >= 3, d >= 28, "Day 28", _raise_lighthouse.bind(3))
-	if d > 3 * G.CHAPTER_DAYS and int(G.state.lighthouse) >= 3:
-		add_row.call("lighthouse_4", "Lighthouse: the Keepers' Lamp", "+10 Light, a stronger beam, and at night you can hold it yourself (B).", {"brass": 1600, "glass": 20}, int(G.state.lighthouse) >= 4, d >= 66, "Day 66", _raise_lighthouse.bind(4))
+	for l in FLOORS:
+		var f: Dictionary = FLOORS[l]
+		if l == 2 or (d > int(f.shown) and int(G.state.lighthouse) >= l - 1):
+			add_row.call("lighthouse_%d" % l, "Lighthouse: " + f.name, f.desc, f.cost, int(G.state.lighthouse) >= l, d >= int(f.day), "Day %d" % f.day, _raise_lighthouse.bind(l))
 	if d >= 30:
 		add_row.call("carto_hut", "Cartographer's Hut", "A home for the Navigator. The boat can go out twice a day.", {"brass": 260, "glass": 6}, bool(G.state.get("hut", false)), true, "", func(): G.state.hut = true; G.state.boat_used = int(G.state.get("trips", 0)) >= 2; _built("hut"); _update_actions())
 	hud.button_row(v0, [UI.button("Close", func(): hud.close(v0), true)])
@@ -2498,9 +2557,7 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 	else:
 		hud.show_banner(str(info.name), "", UI.TEAL, 1.6)
 		if ex.happening:
-			get_tree().create_timer(2.6).timeout.connect(func():
-				if is_instance_valid(ex) and ex.happening:
-					ex.happening.hello())
+			get_tree().create_timer(2.6).timeout.connect(ex.happening.hello)
 	main._fade(0.0, 0.6)
 	if explore:
 		ex.busy = true
@@ -2575,7 +2632,9 @@ func _trip_summary(res: Dictionary) -> void:
 		await get_tree().process_frame
 
 # speed in metres a second; with: someone sitting in the boat
-func _sail(pts: Array, going := 6.0, with: Node3D = null) -> void:
+func _sail(pts: Array, going := 6.0, with: Walker = null) -> void:
+	if with:
+		with.pup.carried(true)
 	for i in range(1, pts.size()):
 		var a: Vector3 = pts[i - 1]
 		var b: Vector3 = pts[i]
@@ -2588,6 +2647,8 @@ func _sail(pts: Array, going := 6.0, with: Node3D = null) -> void:
 			if with:
 				with.position = boat.position + Vector3(0, world.tide + 0.55, 0) + d.normalized() * 0.5, 0.0, 1.0, dur)
 		await tw.finished
+	if with:
+		with.pup.carried(false)
 
 func _catch(p: String) -> void:
 	var pd: Dictionary = G.PETS[p]
@@ -2642,6 +2703,7 @@ func _process(delta: float) -> void:
 	_hold_beam_there()
 	if dir.phase == "night" and Engine.get_process_frames() % 8 == 0:
 		hud.refresh_beam()
+		hud.refresh_next()
 	if not hold_marks.is_empty():
 		_watch_holds()
 	life.set_light(world.night, world.dusk)

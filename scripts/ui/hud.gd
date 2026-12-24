@@ -11,9 +11,11 @@ var res_lbls := {}
 var light_bar: ProgressBar
 var tide_panel: PanelContainer
 var tide_box: VBoxContainer
+var tide_tip: Label              # which roads the tide opens: gives up its place in the same way
 var actions: HBoxContainer
 var main_btn: Button
 var night_box: HBoxContainer
+var next_btn: Button             # over the bottom row, while there is a wave to be called
 var wave_lbl: Label
 var flare_btn: Button
 var mods_lbl: Label
@@ -59,6 +61,9 @@ func _ready() -> void:
 	add_child(dialog_layer)
 	G.changed.connect(refresh)
 	G.toast.connect(toast)
+	root.resized.connect(func():
+		if game and is_instance_valid(game.trader) and game.dir.phase == "day":
+			game._update_actions.call_deferred())
 
 # ---------- top bar ----------
 func _top_bar() -> void:
@@ -137,6 +142,8 @@ func _tide_panel() -> void:
 	tide_panel.add_child(tide_box)
 
 func refresh_tide() -> void:
+	tide_tip = null
+	tide_panel.tooltip_text = ""
 	for c in tide_box.get_children():
 		c.queue_free()
 	var d := int(G.state.day)
@@ -173,6 +180,8 @@ func refresh_tide() -> void:
 	var l := UI.label(tip, 15, Color(0.82, 0.9, 0.9))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 250
+	tide_tip = l
+	tide_panel.tooltip_text = tip.replace(". ", ".\n")
 	tide_box.add_child(l)
 
 func _tide_row(when: String, low: bool, now: bool) -> HBoxContainer:
@@ -206,6 +215,11 @@ func _bottom() -> void:
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	hint.add_theme_constant_override("outline_size", 6)
 	wrap.add_child(hint)
+	next_btn = UI.button("", func(): game.call_wave(), false, 330)
+	next_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	next_btn.tooltip_text = "Do not wait for them: bring the next wave on now, and there is a little brass in it."
+	next_btn.visible = false
+	wrap.add_child(next_btn)
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	wrap.add_child(p)
@@ -273,10 +287,11 @@ func set_actions(list: Array) -> void:
 # The bottom row is never wider than the screen: first everything in it is drawn a little closer together, then the plainest buttons
 # keep only their picture. What they are called is still there when the mouse is on them.
 const PLAIN := ["Pets", "Journal", "Stones"]
+const NEXT := ["Buildings", "Old Wen", "Boat Trip"]
 func fit_row() -> void:
 	var room := root.size.x - 16.0
 	var row: Control = actions.get_parent().get_parent()
-	for step in 4:
+	for step in 6:
 		actions.add_theme_constant_override("separation", 8 if step == 0 else 4)
 		main_btn.custom_minimum_size.x = 230 if step < 2 else 200
 		main_btn.add_theme_font_size_override("font_size", 24 if step < 2 else 21)
@@ -288,11 +303,11 @@ func fit_row() -> void:
 				b.add_theme_constant_override("icon_max_width", 24)
 			else:
 				b.remove_theme_font_size_override("font_size")
-			if step > 1 and b.text in PLAIN:
+			if (step > 1 and b.text in PLAIN) or (step > 3 and b.text in NEXT) or (step > 4 and b.icon and b.text != ""):
 				b.tooltip_text = b.text + "\n" + b.tooltip_text
 				b.text = ""
 		if step > 0:
-			mods_lbl.add_theme_font_size_override("font_size", 17 - step)
+			mods_lbl.add_theme_font_size_override("font_size", 17 - mini(step, 3))
 		if row.get_combined_minimum_size().x <= room:
 			return
 
@@ -332,6 +347,13 @@ func refresh_beam() -> void:
 		beam_btn.text = s
 	beam_btn.disabled = not dir.holding and dir.beam_rest > 0.0
 
+# how long until the next wave, and what there is in it for somebody who will not wait
+func refresh_next() -> void:
+	var dir: Director = game.dir
+	next_btn.visible = dir.can_call() and not game.busy
+	if next_btn.visible:
+		next_btn.text = "Next wave in %d.  Call it now (N): +%d brass" % [ceili(dir.gap_t), Director.call_pay(dir.day)]
+
 # a column inside a dialog that scrolls once it is taller than it should be
 func roll(v: VBoxContainer, most: float) -> VBoxContainer:
 	var sc := ScrollContainer.new()
@@ -350,6 +372,7 @@ func set_night(on: bool) -> void:
 	preview.visible = not on
 	actions.visible = not on
 	night_box.visible = on
+	next_btn.visible = false
 	main_btn.visible = not on
 
 # ---------- context (selected pad) ----------
@@ -457,6 +480,7 @@ func refresh_preview() -> void:
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l2.custom_minimum_size.x = 250
 	lanes_lbl = l2
+	preview.tooltip_text = "They come by %s." % lanes_txt.replace(", ", ",\n")
 	preview_box.add_child(l2)
 
 # ---------- boss bar ----------
@@ -514,6 +538,9 @@ func show_banner(text: String, sub := "", col := UI.GOLD, hold := 2.2) -> void:
 	banner.text = text
 	banner_sub.text = sub
 	banner.add_theme_color_override("font_color", col)
+	# between the panels at the sides, however long it is and however big the writing
+	var wide := UI.font("CinzelDecorative-Bold").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+	banner.add_theme_font_size_override("font_size", mini(64, int(64.0 * (root.size.x - 560.0) / maxf(wide, 1.0))))
 	if _banner_tw:
 		_banner_tw.kill()
 	_banner_tw = create_tween()

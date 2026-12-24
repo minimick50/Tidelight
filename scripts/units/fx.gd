@@ -262,6 +262,7 @@ func blaze(size: float) -> Node3D:
 func sink(p: Puppet, at: Vector3, big: float) -> void:
 	p.get_parent().remove_child(p)
 	world.fx_root.add_child(p)
+	p.alone()
 	p.position = at
 	p.face_moves = false
 	p.hold_pose = "idle"
@@ -273,6 +274,31 @@ func sink(p: Puppet, at: Vector3, big: float) -> void:
 		tw.tween_callback(func():
 			splash(at + Vector3(randf_range(-2.0, 2.0) * big, 0, randf_range(-1.0, 1.0) * big))).set_delay(0.6 * i)
 	tw.chain().tween_callback(p.queue_free)
+
+# something has been beaten: over it goes, and the light takes it. Raiders are not hurt, they are gone in a cloud of dust
+func fall(p: Puppet, at: Vector3, human: bool, down: bool) -> void:
+	p.get_parent().remove_child(p)
+	world.fx_root.add_child(p)
+	p.alone()
+	p.position = at
+	p.face_moves = false
+	p.hold_pose = ""
+	p.set_param("flash", 0.0)
+	var tw := p.create_tween()
+	if human:
+		tw.tween_property(p, "alt", p.alt + 0.7, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		var drop := 0.30 + 0.10 * p.alt
+		tw.set_parallel(true)
+		if not down:
+			tw.tween_property(p, "rotation:z", 1.25 if randf() < 0.5 else -1.25, drop + 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if p.alt > 0.5:
+			tw.tween_property(p, "rotation:y", 2.5, drop)
+		tw.tween_property(p, "alt", 0.05, drop).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.set_parallel(false)
+		tw.tween_interval(0.10)
+	tw.tween_property(p, "scale", Vector3.ONE * 0.03, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(p.queue_free)
 
 # the mist that hangs round a Mist Buoy
 func mist(r: float) -> Node3D:

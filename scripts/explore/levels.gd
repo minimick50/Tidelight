@@ -147,7 +147,7 @@ const DEFS := {
 				"loot": {"brass": 60, "glass": 1, "charts": 1}, "relic": "compass"},
 			{"id": "wreck_log1", "t": "note", "p": Vector2(-3.4, 12.6), "model": "it_barrel_note", "note": "wreck_log1"},
 			{"id": "wreck_log2", "t": "note", "p": Vector2(-1.4, -2.6), "model": "it_bottle", "note": "wreck_log2"},
-			{"id": "wreck_log3", "t": "note", "p": Vector2(-14.2, -4.0), "model": "it_bottle", "note": "wreck_log3"},
+			{"id": "wreck_log3", "t": "note", "p": Vector2(-13.5, -1.3), "model": "it_bottle", "note": "wreck_log3"},
 			{"id": "wreck_l1", "t": "lantern", "p": Vector2(14.0, 5.6)},
 			{"id": "wreck_l2", "t": "lantern", "p": Vector2(-16.0, -7.4)},
 			{"id": "wreck_l3", "t": "lantern", "p": Vector2(4.6, 8.6)},
@@ -162,8 +162,8 @@ const DEFS := {
 			{"t": "salvage", "p": Vector2(11.4, 1.0)},
 			{"t": "fish", "p": Vector2(19.6, 3.8), "face": Vector2(1, 0)},
 		],
-		"random": {"glass": [[-1.0, -5.6], [3.4, -2.2], [-18.0, -4.4], [15.0, 0.0], [-8.0, 15.4], [7.0, 14.0], [-11.0, 3.0]], "glass_n": 3,
-			"dig": [[-5.0, 12.0], [6.0, 12.6], [14.0, 3.6], [-16.0, -5.6], [1.0, 3.0]], "dig_n": 2},
+		"random": {"glass": [[-0.6, -5.3], [3.4, -2.2], [-18.0, -4.4], [15.0, 0.0], [-8.0, 15.4], [7.0, 14.0], [-11.0, 3.0]], "glass_n": 3,
+			"dig": [[-5.0, 12.0], [6.0, 12.6], [14.0, 3.6], [1.0, 3.0]], "dig_n": 2},
 	},
 
 	"gulls": {
@@ -220,12 +220,12 @@ const DEFS := {
 			{"t": "gather", "p": Vector2(-3.0, -12.4), "model": "it_nest_glass", "what": "nest"},
 			{"t": "gather", "p": Vector2(5.0, 12.0), "model": "wild_urchin"},
 			{"t": "gather", "p": Vector2(-19.6, -1.4), "model": "wild_spearcrab"},
-			{"t": "salvage", "p": Vector2(7.0, 14.4)}, {"t": "salvage", "p": Vector2(-8.0, 12.4)},
+			{"t": "salvage", "p": Vector2(7.0, 14.4)}, {"t": "salvage", "p": Vector2(-6.6, 13.8)},
 			{"t": "salvage", "p": Vector2(3.0, 1.0)}, {"t": "salvage", "p": Vector2(-21.6, -0.6)},
 			{"t": "fish", "p": Vector2(-8.8, 17.2), "face": Vector2(0, 1)},
 		],
 		"random": {"glass": [[-11.6, -2.6], [10.2, -6.6], [0.0, -13.6], [-6.0, 4.0], [6.0, 5.0], [-20.0, -3.6], [-15.6, 4.0]], "glass_n": 3,
-			"dig": [[-3.0, 14.0], [4.0, 15.5], [-2.0, 4.0], [3.0, 8.0], [-19.0, -2.4]], "dig_n": 2},
+			"dig": [[-3.0, 14.0], [4.0, 15.5], [-2.0, 4.0], [3.0, 8.0], [-17.5, -2.4]], "dig_n": 2},
 	},
 
 	"garden": {
@@ -301,10 +301,10 @@ const DEFS := {
 		"hazards": [
 			{"k": "crab", "pts": [Vector2(-9.0, -2.0), Vector2(-4.0, -4.0), Vector2(-8.0, 3.0)]},
 			{"k": "crab", "pts": [Vector2(9.0, -2.0), Vector2(5.0, -3.5), Vector2(8.0, 3.5)]},
-			{"k": "crab", "pts": [Vector2(-5.0, 7.0), Vector2(5.0, 7.0)]},
+			{"k": "crab", "pts": [Vector2(-5.7, 7.6), Vector2(5.0, 7.8)]},
 			{"k": "urchin", "pts": [Vector2(-3.0, -8.0), Vector2(3.0, -8.0)]},
 		],
-		"random": {"glass": [[-12.0, -2.0], [12.0, -2.0], [0.0, 4.8], [-6.0, 0.0], [6.0, 0.0], [-3.0, 12.0], [3.0, -4.0], [8.0, -8.0]], "glass_n": 4,
+		"random": {"glass": [[-12.0, -2.0], [12.0, -2.0], [0.0, 4.8], [-6.0, 0.0], [6.0, 0.0], [-2.4, 13.1], [3.0, -4.0], [8.0, -8.0]], "glass_n": 4,
 			"dig": [[-4.0, 13.0], [5.0, 16.0], [-12.0, 5.0], [12.0, 5.0]], "dig_n": 2},
 	},
 
@@ -346,9 +346,9 @@ const DEFS := {
 			{"id": "drowned_n1", "t": "note", "p": Vector2(-1.4, 6.0), "model": "it_carving", "note": "drowned_1"},
 			{"id": "drowned_n2", "t": "note", "p": Vector2(3.6, -8.6), "model": "it_bottle", "note": "drowned_2"},
 			{"id": "drowned_oar", "t": "note", "p": Vector2(14.0, 9.6), "model": "it_oar", "note": "drowned_boat"},
-			{"id": "drowned_l1", "t": "lantern", "p": Vector2(1.8, 9.0)},
+			{"id": "drowned_l1", "t": "lantern", "p": Vector2(1.7, 8.5)},
 			{"id": "drowned_l2", "t": "lantern", "p": Vector2(-1.8, 0.0)},
-			{"id": "drowned_l3", "t": "lantern", "p": Vector2(2.2, -5.2)},
+			{"id": "drowned_l3", "t": "lantern", "p": Vector2(1.5, -3.9)},
 			{"id": "drowned_door", "t": "chest", "p": Vector2(1.4, -8.6), "model": "it_tower_door", "needs_lit": ["drowned_l1", "drowned_l2", "drowned_l3"],
 				"locked": "The tower door is jammed. Inside it is pitch black, and something skitters on the stairs. Light the path lanterns first.",
 				"loot": {"brass": 80, "glass": 3, "charts": 1}, "relic": "lens", "open_text": "The girl climbs the broken stairs with the seal behind her. At the top, wrapped in an oilcloth, is the old keeper's lens. It still catches the light."},
@@ -364,7 +364,7 @@ const DEFS := {
 			{"k": "urchin", "pts": [Vector2(12.0, 4.6), Vector2(15.6, 5.6)]},
 			{"k": "crab", "pts": [Vector2(-1.0, -9.6), Vector2(4.0, -10.0)]},
 		],
-		"random": {"glass": [[-3.0, 2.0], [3.0, 6.0], [-2.0, -10.0], [4.0, -12.0], [12.0, 8.0], [-8.0, 16.0]], "glass_n": 3,
+		"random": {"glass": [[-3.0, 2.0], [2.3, 6.2], [-2.0, -10.0], [4.0, -12.0], [12.0, 8.0], [-8.0, 16.0]], "glass_n": 3,
 			"dig": [[-6.0, 15.0], [2.0, 15.0], [14.0, 4.0], [-1.0, 12.0]], "dig_n": 2},
 	},
 	"heron": {
@@ -434,7 +434,7 @@ const DEFS := {
 			{"t": "fish", "p": Vector2(0.6, 17.4), "face": Vector2(0, 1)},
 		],
 		"random": {"glass": [[0.0, 14.8], [4.8, 4.8], [-1.6, -1.4], [15.8, -1.6], [-12.4, 7.6], [-6.8, -9.8], [-24.4, 2.0]], "glass_n": 3,
-			"dig": [[7.6, 14.2], [-2.4, 14.0], [3.6, -1.6], [-17.0, 6.4], [19.6, -5.6]], "dig_n": 2},
+			"dig": [[7.6, 14.2], [-2.4, 14.0], [4.1, -1.1], [-17.0, 6.4], [19.6, -5.6]], "dig_n": 2},
 	},
 
 	"cove": {
@@ -482,7 +482,7 @@ const DEFS := {
 		],
 		"props": [
 			{"model": "brig", "p": Vector3(4.0, 0, 20.6), "yaw": 5.0, "h": 7.5, "afloat": true},
-			{"model": "rowboat", "p": Vector3(8.0, 0.10, 11.0), "yaw": 115.0, "h": 1.6},
+			{"model": "rowboat", "p": Vector3(8.0, 0.0, 11.0), "yaw": 115.0, "h": 1.6, "afloat": true},
 		],
 		"fires": [[3.6, 3.4, 1.3, 9.0], [-8.4, 9.0, 2.2, 5.5], [-6.6, 10.8, 2.2, 5.5]],
 		"items": [
@@ -583,7 +583,7 @@ const DEFS := {
 			{"t": "salvage", "p": Vector2(24.6, -5.8)}, {"t": "salvage", "p": Vector2(-24.8, 11.4)}, {"t": "salvage", "p": Vector2(0.6, 1.0)},
 			{"t": "fish", "p": Vector2(13.6, 18.4), "face": Vector2(0, 1)},
 		],
-		"random": {"glass": [[3.0, 14.6], [14.6, 13.0], [-6.8, 5.8], [11.8, 6.6], [-5.6, -10.2], [6.8, -11.8], [-19.0, -10.6], [22.4, -8.4]], "glass_n": 4,
+		"random": {"glass": [[3.0, 14.6], [14.6, 13.0], [-5.6, 5.8], [11.8, 6.6], [-5.6, -10.2], [6.1, -12.0], [-19.0, -10.6], [22.4, -8.4]], "glass_n": 4,
 			"dig": [[8.8, 15.8], [-3.6, 2.0], [-10.2, -10.6], [-22.4, 13.4], [15.8, 3.2]], "dig_n": 2},
 	},
 
@@ -645,7 +645,7 @@ const DEFS := {
 				"loot": {"brass": 160, "glass": 6}, "relic": "firstlamp", "open_text": "Oilcloth, then straw, then a small plain lamp with a dent in it, polished every day for years by somebody who loved it. Two sets of initials are scratched on the base. She lights it. It has no business burning as brightly as it does."},
 			{"t": "salvage", "p": Vector2(-17.6, 15.6)}, {"t": "salvage", "p": Vector2(-12.6, 7.0)}, {"t": "salvage", "p": Vector2(3.6, 5.0)}, {"t": "salvage", "p": Vector2(7.6, -9.6), "model": "it_salvage"},
 			{"t": "salvage", "p": Vector2(22.6, -1.0)}, {"t": "salvage", "p": Vector2(17.4, 13.0)}, {"t": "salvage", "p": Vector2(-3.4, -11.2)},
-			{"t": "gather", "p": Vector2(-14.8, 14.0), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(18.8, 16.0), "model": "wild_urchin"},
+			{"t": "gather", "p": Vector2(-14.8, 14.0), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(18.3, 16.0), "model": "wild_urchin"},
 			{"t": "fish", "p": Vector2(-9.6, 17.8), "face": Vector2(0, 1)},
 		],
 		"hazards": [
@@ -655,7 +655,7 @@ const DEFS := {
 			{"k": "crab", "pts": [Vector2(16.4, 0.6), Vector2(21.8, 3.4), Vector2(18.0, 5.0)]},
 			{"k": "urchin", "pts": [Vector2(12.4, -9.0), Vector2(8.4, -9.2)]},
 		],
-		"random": {"glass": [[-10.0, 14.2], [-13.4, 5.6], [0.4, 3.6], [-5.2, -7.0], [8.6, -12.6], [20.8, 5.0], [16.6, 3.8], [13.6, 12.6]], "glass_n": 5,
+		"random": {"glass": [[-10.0, 14.2], [-13.4, 5.6], [0.4, 3.6], [-4.4, -7.0], [8.6, -12.6], [20.8, 5.0], [16.6, 3.8], [13.6, 12.6]], "glass_n": 5,
 			"dig": [[-15.4, 16.2], [-7.0, 8.2], [10.8, 13.6], [19.0, 13.8], [-4.8, 4.0]], "dig_n": 3},
 	},
 	"town": {
@@ -778,7 +778,7 @@ const DEFS := {
 				"locked": "A stone box under the arch, with no lid and no lock, and two dark crystals let into the front of it. Two crystals on the terraces below are dark as well. It is not a very hard riddle, and it is a long way down.",
 				"loot": {"brass": 260, "glass": 12}, "relic": "keystone", "open_text": "The front folds away like paper. Inside is a wedge of clear crystal as long as her arm: the keystone of the first lamp room anybody ever built. Held up to the sun, it throws a small round lighthouse on the wall."},
 			{"t": "salvage", "p": Vector2(-6.4, 15.0)}, {"t": "salvage", "p": Vector2(-14.0, 16.8)}, {"t": "salvage", "p": Vector2(-9.4, 1.0)}, {"t": "salvage", "p": Vector2(8.8, 6.0)}, {"t": "salvage", "p": Vector2(17.2, 5.0)},
-			{"t": "salvage", "p": Vector2(-4.6, -9.4)}, {"t": "salvage", "p": Vector2(12.0, -3.4)}, {"t": "salvage", "p": Vector2(3.4, -14.0)}, {"t": "salvage", "p": Vector2(0.6, -21.0)},
+			{"t": "salvage", "p": Vector2(-4.6, -9.4)}, {"t": "salvage", "p": Vector2(10.6, -4.8)}, {"t": "salvage", "p": Vector2(3.4, -14.0)}, {"t": "salvage", "p": Vector2(0.6, -21.0)},
 			{"t": "gather", "p": Vector2(22.4, 8.4), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(-3.4, 16.8), "model": "wild_urchin"},
 			{"t": "fish", "p": Vector2(-7.4, 18.6), "face": Vector2(0, 1)},
 		],
@@ -842,8 +842,8 @@ const DEFS := {
 				"locked": "There is a sea chest in there, and about two feet of ice round it. She breathes on it. Nothing happens. It would take something warm, and a good deal of it: every lamp on the station, for a start.",
 				"loot": {"brass": 280, "glass": 12}, "relic": "flags", "open_text": "With all three lamps burning the ice lets go with a sigh. Inside is a set of signal flags, folded very small, and a card that says which means what. The last one has been added in pencil. It is yellow, and it means: we have jam."},
 			{"t": "salvage", "p": Vector2(-3.6, 14.4)}, {"t": "salvage", "p": Vector2(-8.4, 7.4)}, {"t": "salvage", "p": Vector2(7.0, 7.0)}, {"t": "salvage", "p": Vector2(-20.4, -5.6)}, {"t": "salvage", "p": Vector2(-14.4, -10.6)},
-			{"t": "salvage", "p": Vector2(10.6, -13.0)}, {"t": "salvage", "p": Vector2(-3.6, -14.6)}, {"t": "salvage", "p": Vector2(22.6, 7.6)}, {"t": "salvage", "p": Vector2(5.6, -5.4)},
-			{"t": "gather", "p": Vector2(-8.4, 13.6), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(17.0, 9.0), "model": "wild_urchin"},
+			{"t": "salvage", "p": Vector2(10.6, -13.0)}, {"t": "salvage", "p": Vector2(-3.6, -14.6)}, {"t": "salvage", "p": Vector2(22.6, 7.6)}, {"t": "salvage", "p": Vector2(6.3, -4.1)},
+			{"t": "gather", "p": Vector2(-8.4, 13.6), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(17.5, 9.0), "model": "wild_urchin"},
 			{"t": "fish", "p": Vector2(-2.6, 18.0), "face": Vector2(0, 1)},
 		],
 		"hazards": [
@@ -896,8 +896,8 @@ const DEFS := {
 			{"id": "theatre_trap", "t": "chest", "p": Vector2(0.0, -0.9), "model": "it_hatch", "needs_lit": ["theatre_l1", "theatre_l2", "theatre_l3", "theatre_l4"],
 				"locked": "A trapdoor in front of the stage. There is a notice nailed to it: NOT UNTIL ALL FOUR LIGHTS ARE UP. It is not signed, but it has the look of a man who has been disappointed before.",
 				"loot": {"brass": 300, "glass": 12}, "relic": "pearl", "open_text": "Under the stage there is a sheet of tin for thunder, a box of moustaches, and a pearl the size of an egg, wrapped in the last page of a play. On the page the lamp comes back on. Somebody has crossed that out. Somebody else has written it in again, larger."},
-			{"t": "salvage", "p": Vector2(-5.4, 14.0)}, {"t": "salvage", "p": Vector2(4.0, 13.6)}, {"t": "salvage", "p": Vector2(-12.6, 5.4)}, {"t": "salvage", "p": Vector2(-7.6, -9.4)}, {"t": "salvage", "p": Vector2(12.4, 3.6)},
-			{"t": "salvage", "p": Vector2(-22.0, -8.4)}, {"t": "salvage", "p": Vector2(21.4, 1.4)}, {"t": "salvage", "p": Vector2(9.6, -9.6)}, {"t": "salvage", "p": Vector2(7.4, 6.8)},
+			{"t": "salvage", "p": Vector2(-5.4, 14.0)}, {"t": "salvage", "p": Vector2(4.0, 13.6)}, {"t": "salvage", "p": Vector2(-12.6, 5.4)}, {"t": "salvage", "p": Vector2(-7.6, -9.4)}, {"t": "salvage", "p": Vector2(11.4, 3.6)},
+			{"t": "salvage", "p": Vector2(-22.0, -8.4)}, {"t": "salvage", "p": Vector2(21.4, 1.4)}, {"t": "salvage", "p": Vector2(9.6, -8.1)}, {"t": "salvage", "p": Vector2(7.4, 6.8)},
 			{"t": "gather", "p": Vector2(-8.4, 15.8), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(26.2, 0.8), "model": "wild_urchin"},
 			{"t": "fish", "p": Vector2(-4.4, 18.0), "face": Vector2(0, 1)},
 		],
@@ -907,7 +907,7 @@ const DEFS := {
 			{"k": "jestercrab", "pts": [Vector2(20.0, 0.4), Vector2(25.6, -2.4)]},
 			{"k": "crab", "pts": [Vector2(-24.0, -2.0), Vector2(-20.6, -6.0)]},
 		],
-		"random": {"glass": [[-3.6, 13.6], [2.6, 15.8], [-9.0, 7.6], [6.4, 3.8], [-13.6, -1.4], [13.6, -3.4], [-3.8, -11.4], [-26.4, -3.6], [23.6, 1.8], [10.6, 1.0]], "glass_n": 7,
+		"random": {"glass": [[-3.6, 13.6], [2.6, 15.8], [-9.0, 7.6], [6.4, 3.8], [-13.6, -1.4], [13.1, -2.9], [-3.8, -11.4], [-26.4, -3.6], [23.6, 1.8], [10.6, 1.0]], "glass_n": 7,
 			"dig": [[-6.6, 15.8], [6.0, 14.0], [-5.6, 6.4], [13.4, -0.8], [-21.0, -4.4]], "dig_n": 3},
 	},
 	"mangrove": {
@@ -960,7 +960,7 @@ const DEFS := {
 		],
 		"hazards": [
 			{"k": "crab", "pts": [Vector2(-5.0, 3.0), Vector2(-1.6, 5.4), Vector2(4.6, 3.6)]},
-			{"k": "pipecroc", "pts": [Vector2(-16.0, 2.6), Vector2(-19.6, 6.0)]},
+			{"k": "pipecroc", "pts": [Vector2(-16.0, 2.6), Vector2(-18.5, 6.6)]},
 			{"k": "crab", "pts": [Vector2(16.4, 1.0), Vector2(20.0, 5.4)]},
 			{"k": "pipecroc", "pts": [Vector2(-18.0, -14.4), Vector2(-12.4, -14.0)]},
 		],
@@ -1011,7 +1011,7 @@ const DEFS := {
 			{"id": "bones_case", "t": "chest", "p": Vector2(4.6, 0.6), "model": "it_coffer", "needs_all": ["bones_k1", "bones_k2", "bones_k3"],
 				"locked": "A long case on the step of the library, with three small curled hollows in the lid. There is no keyhole. There is a card: PLEASE RETURN THE EARS.",
 				"loot": {"brass": 320, "glass": 14}, "relic": "songbone", "open_text": "She puts the three ears back, one, two, three, and the lid hums and comes up by itself. Under it is a fourth, much larger, from the whale outside. If you hold it to a lamp you can hear exactly how far away a thing is, and whether it is singing or being sung."},
-			{"t": "salvage", "p": Vector2(-3.6, 14.2)}, {"t": "salvage", "p": Vector2(4.4, 13.6)}, {"t": "salvage", "p": Vector2(-12.4, 1.0)}, {"t": "salvage", "p": Vector2(9.4, 5.8)}, {"t": "salvage", "p": Vector2(-1.4, -4.6)},
+			{"t": "salvage", "p": Vector2(-3.6, 14.2)}, {"t": "salvage", "p": Vector2(4.4, 13.6)}, {"t": "salvage", "p": Vector2(-12.4, 1.0)}, {"t": "salvage", "p": Vector2(8.9, 5.3)}, {"t": "salvage", "p": Vector2(-1.4, -4.6)},
 			{"t": "salvage", "p": Vector2(-20.4, -2.4)}, {"t": "salvage", "p": Vector2(19.0, -1.4)}, {"t": "salvage", "p": Vector2(-6.4, -14.6)}, {"t": "salvage", "p": Vector2(8.4, -14.0)},
 			{"t": "gather", "p": Vector2(-8.6, 14.6), "model": "wild_urchin"}, {"t": "gather", "p": Vector2(25.6, -5.6), "model": "wild_urchin"},
 			{"t": "fish", "p": Vector2(-2.4, 18.2), "face": Vector2(0, 1)},
@@ -1023,7 +1023,7 @@ const DEFS := {
 			{"k": "crab", "pts": [Vector2(-5.0, -15.4), Vector2(2.4, -15.8)]},
 		],
 		"random": {"glass": [[-1.6, 13.4], [3.4, 15.4], [-10.4, -3.6], [11.0, 0.0], [-3.4, 1.4], [-26.0, -3.4], [18.6, -6.0], [-9.4, -16.0], [2.2, -16.0], [7.6, 6.6]], "glass_n": 7,
-			"dig": [[-5.4, 15.4], [6.2, 14.0], [-10.8, 6.8], [22.0, -0.4], [-22.6, 1.6]], "dig_n": 3},
+			"dig": [[-5.4, 15.4], [6.2, 14.0], [-9.6, 6.5], [22.0, -0.4], [-22.6, 1.6]], "dig_n": 3},
 	},
 	"moonwell": {
 		"name": "The Moon Well", "scene": "moon_well", "from_day": 101, "palette": "ruin", "danger": true,
@@ -1057,7 +1057,7 @@ const DEFS := {
 			{"k": "vertebra", "p": Vector3(24.0, 0, 1.4), "s": 0.9}, {"k": "crates", "p": Vector3(-24.6, 0, 2.6)},
 			{"k": "rocks", "p": Vector3(-5.2, 0, 15.6)}, {"k": "driftwood", "p": Vector3(5.0, 0, 17.2), "rot": 160.0}, {"k": "coral", "p": Vector3(-9.0, 0, 13.4)}, {"k": "kelp", "p": Vector3(12.6, 0, 13.6)},
 		],
-		"props": [{"model": "armillary", "p": Vector3(0.0, 8.98, -8.6), "h": 5.0, "yaw": 0.0, "free": true, "centre": true}],
+		"props": [{"model": "armillary", "p": Vector3(0.0, 8.98, -8.6), "h": 5.0, "yaw": 0.0, "free": true}],
 		"lamps": [[-1.55, 5.75, -6.9, 5.0], [1.55, 5.75, -6.9, 5.0], [0.0, 9.0, -8.2, 9.0]],
 		"room_lamps": [[58.0, 3.7, -1.4, 8.0], [66.0, 3.7, -1.4, 8.0], [62.0, 4.6, -1.0, 9.0]],
 		"items": [
@@ -1067,7 +1067,7 @@ const DEFS := {
 			{"id": "moon_l1", "t": "lantern", "p": Vector2(-8.8, 3.6)},
 			{"id": "moon_l2", "t": "lantern", "p": Vector2(-20.6, 2.2)},
 			{"id": "moon_l3", "t": "lantern", "p": Vector2(20.8, -4.2)},
-			{"id": "moon_l4", "t": "lantern", "p": Vector2(8.4, -5.4)},
+			{"id": "moon_l4", "t": "lantern", "p": Vector2(7.3, -6.0)},
 			{"id": "moon_water", "t": "chest", "p": Vector2(0.0, -8.6), "model": "it_moonwater", "y": 4.2, "verb": "Look in", "reach": 3.4, "needs_lit": ["moon_l1", "moon_l2", "moon_l3", "moon_l4"],
 				"locked": "Black water, right up to the brim, and the moon in it four times over: new, crescent, crescent, full. There are four lamps about the island with the same four moons cut in them. All four are out, and so, in a manner of speaking, is the tide.",
 				"loot": {"brass": 60}, "open_text": "The water lets go. It sinks, quite silently, turning as it goes, and the front of the rim slides down after it. There is a stair under there. It has been there the whole time."},
@@ -1137,12 +1137,12 @@ const DEFS := {
 			{"k": "coral", "p": Vector3(9.0, 0, 13.4)},
 		],
 		"items": [
-			{"id": "pear_n1", "t": "note", "p": Vector2(-2.6, -2.6), "model": "it_bottle", "note": "pear_1"},
+			{"id": "pear_n1", "t": "note", "p": Vector2(-2.1, -1.7), "model": "it_bottle", "note": "pear_1"},
 			{"id": "pear_n2", "t": "note", "p": Vector2(3.4, -4.4), "model": "it_bottle", "note": "pear_2"},
 			{"id": "pear_n3", "t": "note", "p": Vector2(-22.6, 0.8), "model": "it_bottle", "note": "pear_3"},
 			{"id": "pear_n4", "t": "note", "p": Vector2(22.4, -0.6), "model": "it_bottle", "note": "pear_4"},
 			{"id": "pear_n5", "t": "note", "p": Vector2(0.8, -8.2), "model": "it_bottle", "note": "pear_5"},
-			{"id": "pear_l1", "t": "lantern", "p": Vector2(-8.8, 8.0)},
+			{"id": "pear_l1", "t": "lantern", "p": Vector2(-8.6, 7.3)},
 			{"id": "pear_l2", "t": "lantern", "p": Vector2(-20.0, -1.4)},
 			{"id": "pear_l3", "t": "lantern", "p": Vector2(20.4, 3.6)},
 			{"id": "pear_puffer", "t": "pet", "p": Vector2(-6.8, 14.2), "pet": "pearpuffer"},
@@ -1251,7 +1251,7 @@ const DEFS := {
 			{"k": "splinter", "pts": [Vector2(20.4, -2.8), Vector2(23.4, -1.6)]},
 		],
 		"random": {"glass": [[-1.8, 13.4], [2.6, 15.8], [-6.8, 0.0], [4.0, -1.6], [-2.0, 3.6], [-23.4, 2.6], [25.0, -6.0], [10.8, 2.6], [-11.4, 1.0], [1.8, -5.6]], "glass_n": 8,
-			"dig": [[-3.6, 15.8], [4.8, 15.2], [-10.8, 7.4], [10.0, 8.0], [-18.6, 2.6]], "dig_n": 3},
+			"dig": [[-3.6, 15.8], [4.3, 15.3], [-10.8, 7.4], [9.1, 6.5], [-18.6, 2.6]], "dig_n": 3},
 	},
 	"yard": {
 		"name": "The Salvage Yard", "scene": "salvage_yard", "from_day": 113, "palette": "windy", "danger": true,
@@ -1329,7 +1329,7 @@ const DEFS := {
 			{"k": "raider", "pts": [Vector2(-4.4, -13.6), Vector2(5.0, -15.8)]},
 		],
 		"random": {"glass": [[-1.8, 13.4], [2.6, 15.8], [-9.6, 1.4], [9.6, 1.6], [0.8, 7.4], [-20.6, -1.4], [24.0, 2.0], [-9.0, -16.0], [4.4, -12.8], [-6.6, 7.0]], "glass_n": 7,
-			"dig": [[-6.4, 14.6], [4.8, 15.2], [-12.4, 4.8], [19.6, 2.4], [-19.8, 3.0]], "dig_n": 3},
+			"dig": [[-6.4, 14.6], [4.8, 15.2], [-12.4, 4.8], [19.6, 2.4], [-21.5, 2.5]], "dig_n": 3},
 	},
 }
 

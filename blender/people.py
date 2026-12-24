@@ -292,6 +292,8 @@ def keeper(name="keeper"):
 			lp = lantern_big("fore_R", hd + V(0, -0.012, -0.075), 1.02)
 			marker("lamp", tuple(lp), "fore_R")
 	build_objects()
+	run, _ = walk_spec(38, 66, 34, 58, 0.060, 7.0, extra_walk={"body": lambda ph: ((0, 0, abs(S(ph, 0.075, 0.25)) - 0.02), (13, S(ph, 3.0), S(ph, 7)), None), "head": lambda ph: (None, (-9 + S(ph * 2, 2.0), 0, -S(ph, 7)), None),
+		"arm_R": lambda ph: (None, (34 + S(ph, 16, 0.5), 0, -8), None), "fore_R": lambda ph: (None, (46 + S(ph, 10, 0.3), 0, 0), None)})
 	walk, idle = walk_spec(24, 30, 18, 14, 0.030, 4.5, extra_walk={"fore_R": lambda ph: (None, (10 + S(ph, 5, 0.5), 0, 0), None)})
 	kneel = {"body": lambda ph: ((0, 0.0, -0.24), (22 + S(ph, 2), 0, 0), None), "leg_L": lambda ph: ((0, 0, -0.24), (74, 0, 0), None), "shin_L": lambda ph: (None, (-78, 0, 0), None),
 		"leg_R": lambda ph: ((0, 0.02, -0.24), (-4, 0, 0), None), "shin_R": lambda ph: (None, (-84, 0, 0), None),
@@ -301,7 +303,7 @@ def keeper(name="keeper"):
 		"body": lambda ph: ((0, 0, abs(S(ph, 0.07))), (-5, 0, S(ph, 4)), None), "head": lambda ph: (None, (-12, 0, S(ph, 6)), None)}
 	point = {"arm_L": lambda ph: (None, (86 + S(ph, 2), 0, 14), None), "fore_L": lambda ph: (None, (4, 0, 0), None), "fore_R": lambda ph: (None, (10, 0, 0), None),
 		"head": lambda ph: (None, (-2, 0, 10 + S(ph, 3)), None), "body": lambda ph: ((0, 0, S(ph, 0.005)), (0, 0, 8), None)}
-	anims(limbs({"walk": (18, walk), "idle": (72, idle), "fix": (16, kneel), "cheer": (18, cheer), "point": (30, point)}), n=16)
+	anims(limbs({"walk": (18, walk), "run": (13, run), "idle": (72, idle), "fix": (16, kneel), "cheer": (18, cheer), "point": (30, point)}), n=16)
 	export(name, ao_dist=0.22, ao_k=0.55)
 
 
@@ -432,6 +434,7 @@ def girl():
 	here = lambda ph: (None, None, (1, 1, 1))
 	hide = {"scope": gone, "trowel": gone, "rod": gone}
 	walk, idle = walk_spec(30, 44, 30, 26, 0.040, 6.0, extra_walk=hide, extra_idle=hide)
+	run, _ = walk_spec(44, 78, 46, 62, 0.075, 8.0, extra_walk=dict(hide, **{"body": lambda ph: ((0, 0, abs(S(ph, 0.085, 0.25)) - 0.02), (15, S(ph, 3.0), S(ph, 8)), None), "head": lambda ph: (None, (-11 + S(ph * 2, 2.5), 0, -S(ph, 8)), None)}))
 	point = dict(hide, **{"arm_R": lambda ph: (None, (92 + S(ph, 3), 0, -10), None), "fore_R": lambda ph: (None, (4, 0, 0), None), "head": lambda ph: (None, (-6, 0, -10), None),
 		"body": lambda ph: ((0, 0, abs(S(ph * 2, 0.012))), (0, 0, -6), None), "fore_L": lambda ph: (None, (20, 0, 0), None)})
 	scope = dict(hide, **{"arm_R": lambda ph: (None, (86, 0, -26), None), "fore_R": lambda ph: (None, (26, 0, -18), None), "arm_L": lambda ph: (None, (66, 0, 22), None), "fore_L": lambda ph: (None, (56, 0, 24), None),
@@ -449,7 +452,7 @@ def girl():
 		"leg_L": lambda ph: ((0, 0, -0.06 * up(ph)), (26 * up(ph), 0, 0), None), "shin_L": lambda ph: (None, (-44 * up(ph), 0, 0), None), "leg_R": lambda ph: ((0, 0, -0.06 * up(ph)), (14 * up(ph), 0, 0), None), "shin_R": lambda ph: (None, (-34 * up(ph), 0, 0), None)})
 	cast = dict(hide, **{"arm_R": lambda ph: (None, (40 + S(ph, 5), 0, -8), None), "fore_R": lambda ph: (None, (62 + S(ph, 7, 0.1), 0, 0), None), "arm_L": lambda ph: (None, (36, 0, 20), None), "fore_L": lambda ph: (None, (66 + S(ph, 5), 0, 16), None),
 		"body": lambda ph: (None, (-3 + S(ph, 2), 0, 0), None), "head": lambda ph: (None, (6 + S(ph, 2), 0, S(ph, 6)), None), "rod": here})
-	anims(limbs({"walk": (16, walk), "idle": (64, idle), "point": (24, point), "scope": (56, scope), "cheer": (16, cheer), "dig": (16, dig), "pick": (17, pick), "cast": (50, cast)}), n=14)
+	anims(limbs({"walk": (16, walk), "run": (12, run), "idle": (64, idle), "point": (24, point), "scope": (56, scope), "cheer": (16, cheer), "dig": (16, dig), "pick": (17, pick), "cast": (50, cast)}), n=14)
 	export("girl", ao_dist=0.20, ao_k=0.55)
 
 

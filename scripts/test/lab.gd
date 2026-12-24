@@ -46,7 +46,7 @@ func start(day: int) -> void:
 		G.state.unlock_seen[k] = true
 	for k in G.ENEMY_UNLOCK:
 		G.state.unlock_seen["e_" + k] = true
-	main.start_game(false)
+	main.start_game()
 	await get_tree().create_timer(1.0, true, false, true).timeout
 	while main.game == null or main.game.life == null:
 		await get_tree().process_frame

@@ -9,6 +9,8 @@ var place: Label
 var sun_bar: ProgressBar
 var sun_lbl: Label
 var tide_lbl: Label
+var place_box: PanelContainer
+var bag_panel: PanelContainer
 var bag_box: VBoxContainer
 var bag_lbls := {}
 var finds: VBoxContainer
@@ -63,9 +65,10 @@ func _ready() -> void:
 	oil_box.visible = ex.def.get("danger", false)
 	# the bag
 	var bp := PanelContainer.new()
-	bp.position = Vector2(14, 300)
 	bp.custom_minimum_size.x = 290
 	root.add_child(bp)
+	place_box = p
+	bag_panel = bp
 	bag_box = VBoxContainer.new()
 	bag_box.add_theme_constant_override("separation", 4)
 	bp.add_child(bag_box)
@@ -153,9 +156,8 @@ func add_find(text: String, col := UI.PALE) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 270
 	finds.add_child(l)
-	while finds.get_child_count() > 8:
-		finds.get_child(0).queue_free()
-		break
+	for i in finds.get_child_count() - 8:
+		finds.get_child(i).queue_free()
 
 func set_stranded(on: bool) -> void:
 	swim_btn.visible = on
@@ -167,6 +169,8 @@ func refresh() -> void:
 func _process(delta: float) -> void:
 	if ex == null:
 		return
+	place_box.reset_size()
+	bag_panel.position = Vector2(14, place_box.position.y + place_box.size.y + 12)
 	sun_bar.value = 1.0 - ex.tday
 	var left: float = maxf(0.0, (1.0 - ex.tday) * ex.day_len)
 	var when := "Morning" if ex.tday < 0.3 else ("Midday" if ex.tday < 0.6 else ("Afternoon" if ex.tday < 0.85 else "Sunset"))

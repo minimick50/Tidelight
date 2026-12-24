@@ -117,12 +117,13 @@ def skipper():
 			out = leg(nm, "body", (side * 0.36, -0.14 + i * 0.15, 0.78), side, ang, reach, r, 0.20, mats=("shell_orange", "shell_gold"), plate=True)
 			legs.append((nm, side, out))
 	build_objects()
-	spec = crab_walk_spec(legs, [], bob=0.06, step=30, lift=30)
+	spec = crab_walk_spec("skipper", legs, [], bob=0.06, step=30, lift=30)
 	skim = {"body": lambda ph: ((0, 0, 0.10 + S(ph, 0.05)), (-14 + S(ph, 4), S(ph, 5, 0.25), 0), None)}
 	for ln, side, out in legs:
 		skim[ln] = lambda ph, out=out, side=side: (None, (-out.y * 26 * side, out.x * 26 * side, S(ph * 2, 8)), None)
 	spec["swim"] = (18, skim)
-	spec["walk"] = (11, spec["walk"][1])
+	for nm in ("walk", "walk_b"):
+		spec[nm] = (11, spec[nm][1])
 	anims(spec)
 	export("skipper", ao_dist=0.3)
 
@@ -188,8 +189,8 @@ def buoy(name="buoy", bands=("wood_dark", "white", "float_red", "white", "float_
 		pincer(cn, "body", (side * 0.36, -0.36, 0.52), (side * 0.52, -0.74, 0.34), side, 0.48, yaw=side * -10, tilt=-6, mats=("shell_orange", "shell_teal"), teeth=3, armour=8)
 		claws.append((cn, side))
 	build_objects()
-	sp = crab_walk_spec(legs, claws, bob=0.04, step=16, lift=18)
-	for nm in ("walk", "idle"):
+	sp = crab_walk_spec(name, legs, claws, bob=0.04, step=16, lift=18)
+	for nm in ("walk", "walk_b", "idle"):
 		sp[nm][1]["buoy"] = lambda ph: (None, (S(ph, 4, 0.1), S(ph, 6), 0), None)
 	hide = {"buoy": lambda ph: ((0, 0, 0.02), (S(ph * 6, 6), C(ph * 5, 6), 0), (1 + 0.10 * abs(S(ph * 3)),) * 3), "body": lambda ph: ((0, 0, -0.10), None, None)}
 	sp["hide"] = (24, hide)
@@ -279,7 +280,7 @@ def stalker():
 		scythe(cn, "body", (side * 0.60, -0.34, 0.60), (side * 1.02, -0.66, 0.52), side, 0.66, side * -20, -6)
 		claws.append((cn, side))
 	build_objects()
-	sp = crab_walk_spec(legs, claws, bob=0.03, step=18, lift=16)
+	sp = crab_walk_spec("stalker", legs, claws, bob=0.03, step=18, lift=16)
 	anims(sp)
 	export("stalker", ao_dist=0.45)
 
@@ -385,8 +386,8 @@ def wreckback():
 		claws.append((cn, side))
 		barn_patch(cn, Dome(P(cn).pivot + V(side * 0.32, -0.86, -0.22), (0.46 * s, 0.50 * s, 0.34 * s)), (side * 0.4, 0.1, 1), 5, 0.12, 0.25)
 	build_objects()
-	sp = crab_walk_spec(legs, claws, bob=0.06, step=12, lift=14)
-	for nm in ("walk", "idle"):
+	sp = crab_walk_spec("wreckback", legs, claws, bob=0.06, step=12, lift=14)
+	for nm in ("walk", "walk_b", "idle"):
 		sp[nm][1]["hull"] = lambda ph: (None, (S(ph, 1.2, 0.1), S(ph, 2.0), 0), None)
 	anims(sp)
 	export("wreckback", ao_dist=0.6)

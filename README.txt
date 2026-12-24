@@ -14,24 +14,31 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
-New: the maps gone over, and bugs put right
--------------------------------------------
-  - Every map has been looked at again, by day and by night. The paving no longer lets the water show through, the dock steps can
-    be seen and walked, the roads that end in the sea break off properly, the two northern falls run over their ledges, and the
-    clouds stay off the island.
-  - On the other islands: no more white sheets on the beaches, no pale rings round the clifftops and trees, better rock and grass on
-    the steep parts, and nothing standing in the middle of a path.
-  - Everybody uses the dock steps now, creatures and people both.
-  - Selling a defence can no longer pay more than it cost, a wreath on the door lasts when the lighthouse is raised, and looking at
-    the save points after a lost night no longer counts as losing twice.
-  - A Ramhead that misses walks on as it should, a Stormwing netted in its dive does not jump back, a netted Raider Diver lets go,
-    and a defence shut under wax stops helping its neighbours until somebody breaks the seal.
-  - Trying a lost night again on the first day of a chapter no longer plays the whole opening again, and in the Long Watch it no
-    longer costs you the present that came that morning.
-  - The wind on Kite Cliffs stays outside when you go in.
+New: everything moves properly, and more help
+---------------------------------------------
+  - Walking has been put right. Feet stay where they are put down, and on fast screens (75, 120, 144 Hz) creatures walk smoothly:
+    they used to stand stiff for half the time and slide along.
+  - More life in what happens: defences kick when they fire, creatures topple over when they are beaten, people run when they are
+    in a hurry, creatures snap at the tin crabs that hold them up. Click your pets, or the seal: they are pleased to see you.
+  - Not sure what to do next? Click the Keeper, or press H. He looks at what is coming tonight and at what you have, and says what he
+    would see to first.
+  - Impatient? When a wave is ashore you can call the next one early (N), and there is a little brass in it.
+  - Menu, How to play: everything on one page, with all the keys.
+  - Settings: three sizes of writing, and a slider for shaking and flashes. F11 is full screen. Esc closes any page.
+  - The night starts at the speed you left it at.
+  - About thirty things on the islands that stood in a rock, hung in the air or sat at the edge of a cliff are where they belong, and
+    nobody's boots sink into the landing stages any more.
+  - Mended: moving a volume slider no longer makes the window jump to full size, tunes no longer get stuck at the wrong loudness,
+    the rain follows the slider, and what somebody carries stays in their arms.
 
-The seventeen defences of the last update
------------------------------------------
+The update before that: the maps gone over
+------------------------------------------
+  - Better paving, dock steps you can see, waterfalls that run over their ledges, and no clouds over the island. On the other islands:
+    no white sheets on the beaches, better rock and grass, and nothing standing in the middle of a path.
+  - A dozen mistakes in the rules put right, among them defences that sold for more than they cost.
+
+The seventeen later defences
+----------------------------
   - Twenty-six in all now, and something new to build in every chapter, from day 2 to day 111. Your old saves have the ones for
     the days you have reached already.
       Chapter 1: Pebble Sling (day 2), Kelp Slinger (7), Big Kettle (9), Salvage Crane (16)
@@ -228,7 +235,7 @@ Night:
   - Too easy or too hard? Menu, Settings, Nights: Gentle, Normal or Fierce.
   - Signal flare: press F, then click where it should land.
   - Click a dark lantern to send the girl to relight it. Click a burning defence, or one that is sealed shut, to send the Keeper.
-  - You can still build and upgrade at night. Space changes the game speed.
+  - You can still build and upgrade at night. Space changes the game speed, and N calls the next wave early for a little brass.
 
 Saving:
   - Saves from the old 2D version still load: you keep your day, pets and items, and any towers
@@ -245,15 +252,18 @@ Controls
   F                 aim a signal flare (night)
   B                 hold the lighthouse beam yourself (night, from the fourth lighthouse)
   C                 call the serpent (night, once she is free)
+  N                 call the next wave early (night)
+  H                 ask the Keeper what he would do (day)
   J                 journal
   On an island      WASD or click to walk, E to use things, M for the map, hold Q or right mouse to raise the lantern
-  Esc               menu
+  Esc               close a page, or open the menu
+  F11               full screen
   F12               screenshot (saved in %APPDATA%\Godot\app_userdata\Tidelight\screenshots)
 
 If it runs slowly
 ----------------
 The game lowers its picture quality by itself if your computer cannot keep up. You can also choose it:
-Menu, Settings, Graphics ("Fastest" to "Best looking").
+Menu, Settings, Graphics ("Fastest" to "Best looking"). If it has plenty of time to spare it goes up a step again by itself.
 
 Using your own art
 ------------------

@@ -40,6 +40,20 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
   Nothing in levels.gd that blocks the way may stand on a path: levelcheck finds what cannot be reached, only a picture shows what is merely in the way.
 - Clouds: `World._hang()` keeps them off Lantern Rock. A cloud over a pad is a pad nobody can click, so look at days 12, 41 and 42 after changing them.
 
+- Nothing in levels.gd or places.gd may stand in a rock, in the air or off the edge of a cliff. Moving an island's ground means looking at everything on it again.
+- The girl walks 0.845 high on the landing stages (`Expedition._decks`): a new kind of dock needs a line there, or her boots sink into the planks.
+
+### How things move
+- Animations start at frame 0 (`cycle()` in blender/kit.py): one that starts at 1 stands still for its first picture every time round.
+- Feet: use `feet(legs, body, step, lift, way, stand)` in blender/creatures.py, which keeps a foot still on the ground while it bears weight. What walks
+  sideways has two walks, `walk` and `walk_b`, one for each way round.
+- `godot --headless --path . res://scripts/test/strides.tscn` measures how fast the feet of every model go and writes data/strides.json. Run it after
+  changing a walk: Puppet plays the walk at the speed that keeps the feet from sliding, and it warns of feet pushed the wrong way.
+- Creatures are moved 60 times a second and drawn as often as the screen can. Puppet smooths between the two (`_slip`, `seen()`): anything that must stay
+  with a creature (health bar, net, ice, a sack it carries) goes into `pup.ride` and not into the creature itself. Something carried by hand or sitting in a boat: `pup.carried(true)`.
+- `pup.act(pose, seconds)` holds a pose that has a beginning and an end for just so long; `pup.play_once()` plays one over the walk; `pup.kick` is a defence's recoil;
+  `Fx.fall()` topples what has been beaten.
+
 ## Pictures and other files
 `tools/art.gd` puts new pictures into the form the game keeps: PNG becomes WebP with the same pixels, JPG stays as it is, the painted surfaces
 (blender/paint_tex.py writes them to design/tex) become art/tex/*.res. `Art.tex("scenes/tides")` finds any of them, and warns "missing art" when there is none.
@@ -64,6 +78,8 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
 - `--test-sim` all 20 nights of chapter 1, about 8 minutes; `--test-last=<health>` night 20 from the newest save
 - `--test-sound=<steps>` how loud everything together gets; nothing may be cut off "as it leaves the game" (scripts/audio.gd has the channels and the limiter)
 - `--test-arms[=<kinds>|book|mends]` the later defences one by one, the Journal's pages about them, and `mends`: a check for each bug that has been put right once. Add to it
+- `--test-helps[=advice]` what is there to help somebody along: the Keeper's advice on many mornings, calling a wave early, Esc on every kind of page, the size of the writing
+- `TEXT_SIZE=larger` in front of any of them runs it with the biggest writing. `--test-clicks` also finds writing that runs into other writing or out of its panel: run it at both sizes
 - `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
 
@@ -101,6 +117,13 @@ Nights.NAMED: one comes last in the last wave of six nights, in place of ordinar
 scripts/explore/happening.gd (class Happening): one thing going on ashore on each visit after the first (KINDS: eight of them, five on the sea bed), and Osk on Gull Rocks from day 17 once his
 last letter is read. Where there is no room for one, `_instead` starts another. `--test-happen[=island[:kind]]` plays them all; the shooter shows one with `happen=choir`. New sounds are made by tools/sounds.py.
 
+## Help for the player
+- `Advice` (scripts/game/advice.gd): click the Keeper, his face on the card, or press H. A new kind of night or a new thing to do by day wants a line in it.
+- `HowTo` (scripts/ui/howto.gd) has every key: a new key goes in there, and in PLAY/README.txt.
+- Esc presses the first button on the page whose words are in `WAYS_OUT` (main.gd). A new page needs one of those words on the button that does nothing but close it.
+- `Director.call_wave()`: a wave called early pays 3 brass in chapter 1 and one more with each chapter.
+- "Size of the writing" makes the whole interface bigger. The row at the bottom (`Hud.fit_row`) and the panels on the left (`Requests._process`) give up words when there is no room.
+
 ## How hard the nights are
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
 upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
@@ -113,8 +136,9 @@ A lost night comes back weaker (G.mercy, G.note_loss, kept in that morning's sav
 A night cannot go on for ever: Director.patience falls from 1 to 0 a good while after the last creature has come (GRACE, TIRED), and with it everything that stuns, holds, pushes or slows.
 
 ## Still to do
-1. Nobody has listened to the new sounds yet.
-2. Nobody has listened to the music of chapters 5 and 6 (night3, boss3, serpent) either: only its loudness and length are measured.
+1. Nobody has listened to the sounds or the music of chapters 5 and 6 (night3, boss3, serpent): only their loudness and length are measured.
+2. It has never been run on a real Windows computer with a graphics card by whoever builds it: only under Wine, on a software driver.
+3. The balance of the nights rests on players made of code. How hard it feels to a person is not known.
 
 ## Chapter 2 (days 21 to 40)
 - Nights: scripts/game/nights.gd. From day 21 each night names its own mixture (`mix`) and what must be in it (`must`). Four waves (Director.waves_of).

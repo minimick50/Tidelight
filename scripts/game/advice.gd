@@ -1,0 +1,211 @@
+class_name Advice
+extends RefCounted
+# What the Keeper says when somebody asks him (click him by day, or press H): the few things he would see to first. Worked out from
+# how the island stands this very morning and from what is really coming tonight, so it is as good on day 90 as it is on day 1.
+#
+# Each piece is {"w": how much it matters, "says": the words} and, where there is something to look at, "go" (a button) and "do".
+
+const MOST := 3                 # more than this at once and nobody remembers any of it
+const THIN := 6.0               # metres of a road under fire: less than this is as good as none
+const HARD := 0.28              # armour from which it is worth doing something about it
+
+# a word about some of the things a night can bring; each only when nothing has been done about it yet
+const NIGHT := {
+	"fog": [["lamp", "bell"], "Fog tonight. Everything reaches less far in it, except %s. I would want one of those by the road."],
+	"ironshell": [["lamp", "kettle", "prism"], "They have all been at the barnacles, and their shells are like iron. Heat goes through a shell where a bolt will not: %s would do it."],
+	"swarm": [["bell", "kettle", "mortar", "kelp"], "A great many small ones tonight. You want something that takes them all at once, not one after the other. Say, %s."],
+	"fires": [["fixer", "wave"], "They are bringing fire pots. If a defence burns, click it, and I will run. With %s about, I could save my knees."],
+	"storm": [["rod"], "There is thunder in it. If you ever wanted to see what %s can do, tonight is the night."],
+	"gale": [["kites", "rod", "watch"], "A gale. What flies will be quick, and it will come on the wind. I think %s would be worth its brass."],
+}
+
+static func open(g: Game) -> void:
+	if g.busy or g.dir.phase != "day" or g.hud.has_dialog():
+		return
+	g.keeper.set_pose("keeper_point", 2.0)
+	var v := g.hud.dialog("The Keeper Thinks It Over", 760)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	v.add_child(h)
+	h.add_child(UI.sprite_rect("keeper_front", Vector2(120, 200)))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 14)
+	h.add_child(col)
+	for q in list(g):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		var l := UI.ink("\"%s\"" % q.says, 20)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		if q.has("go"):
+			var act: Callable = q.do
+			var b := UI.button(q.go, func(): g.hud.close(v); act.call(), false, 130)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(b)
+		col.add_child(row)
+	g.hud.button_row(v, [UI.button("Close", func(): g.hud.close(v), true, 160)])
+
+# the pieces that matter most, the weightiest first; there is always at least one
+static func list(g: Game) -> Array:
+	var out: Array = []
+	if G.is_calm(int(G.state.day)):
+		out.append({"w": 90, "says": "Nothing comes tonight. Not one of them. It is a good day to be somewhere else, if you were thinking of taking the boat."})
+	else:
+		_tonight(g, out)
+	_today(g, out)
+	if out.is_empty():
+		out.append({"w": 1, "says": "You have done everything I would have done, and one or two things I would not have thought of. Light the lamps when you are ready."})
+	out.sort_custom(func(a, b): return int(a.w) > int(b.w))
+	return out.slice(0, MOST)
+
+# ---------- what is coming, and whether anything here can deal with it ----------
+static func _tonight(g: Game, out: Array) -> void:
+	var d := int(G.state.day)
+	var have: Array = g.world.pads.filter(func(p): return p.tower != null).map(func(p): return p.tower)
+	have.append_array(g.pending.values())
+	if have.is_empty():
+		out.append({"w": 100, "says": "There is nothing out there but me and a broom. The round stone places beside the road are for building on: click one that glows, and pick something.", "go": "Show me", "do": _show_pad.bind(g, _best_pad(g, "road"))})
+		return
+	var kinds: Array = have.map(func(t): return t if t is String else t.kind)
+	if G.losses(d) > 0:
+		out.append({"w": 97, "says": "We lost the light last night. It happens. They come on a little weaker after they have won, and we know which way they came. Put something there."})
+	if G.is_boss(d):
+		out.append({"w": 94, "says": str(Nights.boss(d).hint)})
+	var pv := Director.preview(d)
+	var fly := 0
+	var ships := 0
+	var hard := 0
+	for k in pv:
+		var q: Dictionary = G.ENEMIES[k]
+		if q.fly:
+			fly += int(pv[k])
+		if q.get("ship", false):
+			ships += int(pv[k])
+		if float(q.armor) >= HARD and not q.get("ship", false):
+			hard += int(pv[k])
+	var up := kinds.filter(func(k): return bool(G.TOWERS[k].air)).size()
+	if fly > 0 and up == 0:
+		out.append(_buy(g, 95, "%s of them can fly tonight, and nothing we have can shoot upwards. We want %%s." % _count(fly), ["watch", "lamp", "kites", "sling", "net"]))
+	elif fly > up * 5:
+		out.append(_buy(g, 62, "%s with wings tonight, and only %s of ours that can look up. I would add %%s." % [_count(fly), _count(up).to_lower()], ["watch", "kites", "lamp", "prism", "sling"]))
+	if ships > 0 and not kinds.any(func(k): return k in ["mortar", "barrel"]):
+		out.append(_buy(g, 58, "There are sails coming. An anchor through the deck is the only argument a ship listens to: %s.", ["mortar"]))
+	if hard >= 3 and not kinds.any(func(k): return k in ["kettle", "lamp", "prism", "lance"]):
+		out.append(_buy(g, 56, "Thick shells tonight, a good many of them. Bolts bounce. Steam and hot light do not: %s.", ["kettle", "lamp", "prism"]))
+	var bare := _bare_road(g)
+	if not bare.is_empty():
+		out.append({"w": 92 if bare.metres < 1.0 else 60, "says": "They use %s tonight, and %s it. I do not like that at all." % [bare.title, "nothing we have built can reach" if bare.metres < 1.0 else "there is hardly anything that can reach"]})
+		if bare.pad >= 0:
+			out[-1]["go"] = "Show me"
+			out[-1]["do"] = _show_pad.bind(g, int(bare.pad))
+	for m in Nights.mods(d):
+		if NIGHT.has(m) and not kinds.any(func(k): return k in NIGHT[m][0]):
+			out.append(_buy(g, 54, NIGHT[m][1], NIGHT[m][0]))
+	out.assign(out.filter(func(q): return not q.is_empty()))
+
+# words about something to build: "%s" becomes the first of these that there is, with whether it can be paid for. Nothing if none is known yet
+static func _buy(g: Game, w: int, says: String, of: Array) -> Dictionary:
+	for k in of:
+		if not G.tower_unlocked(k):
+			continue
+		var cost := int(G.TOWERS[k].cost[0])
+		var q := {"w": w, "says": says % one(k)}
+		var pad := _best_pad(g)
+		if int(G.state.brass) < cost:
+			q.says += " It is %d brass, though, and we have %d." % [cost, int(G.state.brass)]
+		elif pad >= 0:
+			q["go"] = "Show me"
+			q["do"] = func():
+				BuildPanel.last = k
+				_show_pad(g, pad)
+		return q
+	return {}
+
+# the road of tonight that is under fire for the shortest way: {title, metres, pad}, or nothing if they are all looked after
+static func _bare_road(g: Game) -> Dictionary:
+	var worst := {}
+	for l in g.world.lanes:
+		var lane: Dictionary = g.world.lanes[l]
+		if lane.rule in ["boats", "swell"] or not (g.world.lane_open(l, true) or g.world.lane_open(l, false)):
+			continue
+		var metres := 0.0
+		for at in range(0, int(lane.len)):
+			var p: Vector3 = g.world.lane_point(l, float(at)).pos
+			if g.world.pads.any(func(q): return Tower.flat_dist(q.pos, p) <= _reach(g, q)):
+				metres += 1.0
+		if metres < THIN and (worst.is_empty() or metres < worst.metres):
+			worst = {"title": lane.get("title", lane.name), "metres": metres, "pad": _best_pad(g, l)}
+	return worst
+
+# how far along the ground whatever stands at a pad, or is on its way there, can do any harm
+static func _reach(g: Game, p: Dictionary) -> float:
+	var k: String = p.tower.kind if p.tower else str(g.pending.get(int(p.index), ""))
+	if k == "" or not G.TOWERS[k].ground:
+		return -1.0
+	return p.tower.range_now() if p.tower else float(G.TOWERS[k].range[0])
+
+# the free pad with the most of that road (or of any) close by; -1 if there is none
+static func _best_pad(g: Game, lane := "") -> int:
+	var best := -1
+	var most := 0
+	for p in g.world.pads:
+		if p.tower != null or g.pending.has(int(p.index)) or not G.zone_open(int(p.zone)):
+			continue
+		var n := 0
+		for l in g.world.lanes:
+			if (lane == "" or l == lane) and not g.world.lanes[l].get("ship", false) and G.zone_open(int(g.world.lanes[l].zone)):
+				for q in g.world.lanes[l].pts:
+					n += int(Tower.flat_dist(q, p.pos) < 6.5)
+		if n > most:
+			most = n
+			best = int(p.index)
+	return best
+
+static func _show_pad(g: Game, i: int) -> void:
+	if i < 0:
+		return
+	g.rig.focus(g.world.pads[i].pos, 34.0)
+	g.select_pad(i)
+
+# ---------- what could be done with the day ----------
+static func _today(g: Game, out: Array) -> void:
+	var d := int(G.state.day)
+	var brass := int(G.state.brass)
+	for l in Game.FLOORS:
+		if int(G.state.lighthouse) == l - 1 and d >= int(Game.FLOORS[l].day) and G.can_afford(Game.FLOORS[l].cost):
+			out.append({"w": 66, "says": "We can pay for the next floor of the lighthouse. More light, and a beam that means it. I would not wait.", "go": "Buildings", "do": g.open_buildings})
+	if G.zone_open(10) and G.inventions_waiting() > 0:
+		out.append({"w": 50, "says": "Rook has two ideas on her bench and only one spanner. She would like somebody to choose.", "go": "Her bench", "do": g.open_bench})
+	if d >= 3 and not bool(G.state.station) and G.can_afford({"brass": 120, "glass": 2}):
+		out.append({"w": 48, "says": "Creatures would stay if they had anywhere to sleep. A Pet Station is not much to build, and they do earn their keep.", "go": "Buildings", "do": g.open_buildings})
+	# what is there already and could be better: the one that is furthest behind, of those there is brass for
+	var low: Tower = null
+	for p in g.world.pads:
+		if p.tower and p.tower.level < mini(g.MAX_LEVEL(), G.TOWERS[p.tower.kind].cost.size() - 1) and brass >= G.raise_cost(p.tower.kind, p.tower.level + 1) and (low == null or p.tower.level < low.level):
+			low = p.tower
+	if low:
+		out.append({"w": 46, "says": "There is enough in the tin to raise the %s to level %d. One good defence is worth more to me than two that are only trying." % [G.TOWERS[low.kind].name, low.level + 2], "go": "Show me", "do": _show_pad.bind(g, int(g.world.pads.filter(func(p): return p.tower == low)[0].index))})
+	if G.zone_open(10) and G.can_afford(G.wake_cost()) and Levels.RELICS.keys().any(func(r): return G.has_relic(r) and not G.woken(r)):
+		out.append({"w": 44, "says": "There is glass enough to wake one of those relics at the stones. They remember more than I do.", "go": "The stones", "do": g.open_stones})
+	if not bool(G.state.boat_used):
+		out.append({"w": 42, "says": "The boat has not been out today. There are lamps over there that nobody has lit for years, and people pay for what you find.", "go": "Boat trip", "do": g.open_boat})
+	if g.trader and g.trader.here:
+		out.append({"w": 36, "says": "Old Wen is at the dock, and she will be gone by dark. Count your change.", "go": "Old Wen", "do": g.trader.open})
+	var fresh: Array = G.TOWERS.keys().filter(func(k): return G.tower_unlocked(k) and d - int(G.TOWERS[k].unlock) < 8 and not g.world.pads.any(func(p): return p.tower and p.tower.kind == k))
+	if not fresh.is_empty() and d > 1:
+		var k: String = fresh[-1]
+		out.append({"w": 34, "says": "You have never tried %s. %s." % [one(k), G.TOWERS[k].short]})
+	if int(G.state.get("casts", 3)) > 0:
+		out.append({"w": 24, "says": "There are fish off the end of the pier, and you have a line and a bit of time.", "go": "Fishing", "do": g.open_fishing})
+	if not g.wild.is_empty():
+		out.append({"w": 20, "says": "Something is shuffling about on the rocks. Click it, and the girl will go and see what it has got."})
+
+# a defence, as somebody would say it
+static func one(k: String) -> String:
+	var n: String = G.TOWERS[k].name
+	return ("a set of " if k in ["pots", "kites"] else ("an " if n[0] in "AEIOU" else "a ")) + n
+
+static func _count(n: int) -> String:
+	return ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] if n <= 12 else str(n)

@@ -242,8 +242,12 @@ def person(name, captain=False, seed=360):
 	low.update(hold)
 	walk, idle = walk_spec(30, 40, 20, 16, 0.045, 6.0, extra_walk=low, extra_idle=low)
 	throw = dict(low)
-	throw.update({"arm_R": lambda ph: (None, (150 - 110 * max(0.0, S(ph)), 0, 0), None), "fore_R": lambda ph: (None, (50 - 40 * max(0.0, S(ph)), 0, 0), None),
-		"body": lambda ph: (None, (-6 + 16 * max(0.0, S(ph)), 0, S(ph, 14)), None)})
+	# back over the shoulder, then forward: the fire leaves the hand at three quarters (Enemy._torch)
+	ss = lambda x: max(0.0, min(1.0, x)) ** 2 * (3 - 2 * max(0.0, min(1.0, x)))
+	back = lambda ph: ss(ph / 0.45) * (1 - ss((ph - 0.60) / 0.16))
+	over = lambda ph: ss((ph - 0.60) / 0.16) * (1 - ss((ph - 0.82) / 0.18))
+	throw.update({"arm_R": lambda ph: (None, (50 + 105 * back(ph) - 14 * over(ph), 0, 0), None), "fore_R": lambda ph: (None, (46 + 24 * back(ph) - 40 * over(ph), 0, 0), None),
+		"body": lambda ph: (None, (-10 * back(ph) + 16 * over(ph), 0, -18 * back(ph) + 16 * over(ph)), None)})
 	anims(limbs({"walk": (16 if not captain else 22, walk), "idle": (50, idle), "throw": (24, throw)}), n=16)
 	export(name, ao_dist=0.22, ao_k=0.55)
 

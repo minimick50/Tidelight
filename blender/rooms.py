@@ -447,14 +447,6 @@ def sack(p, x, y, s=1.0, col=(0.48, 0.37, 0.22)):
 	torus(p, "rope", 0.105 * s, 0.014, (x, y, 0.48 * s), seg=14, segr=4)
 
 
-def grating(p, c, w, d):
-	c = V(c)
-	for k in range(int(w / 0.12) + 1):
-		box(p, "iron", (0.03, d, 0.04), c + V(-w / 2 + k * w / int(w / 0.12), 0, 0), bevel=0.004)
-	for k in range(int(d / 0.16) + 1):
-		box(p, "iron", (w, 0.03, 0.03), c + V(0, -d / 2 + k * d / int(d / 0.16), 0.0), bevel=0.004)
-
-
 def steps_out(p, hd, w=1.5, mat="flag_grey", n=3, x=0.0):
 	"""the way out, at the front: a few steps going up towards the camera and out of sight"""
 	for k in range(n):

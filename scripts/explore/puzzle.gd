@@ -670,13 +670,15 @@ func _water(h: float) -> MeshInstance3D:
 	ex.add_child(m)
 	return m
 
+# what she carries goes where she is seen to be
+func carry() -> void:
+	if ex.carrying != null:
+		var n: Node3D = ex.carrying.node
+		n.position = ex.girl.seen() + Vector3(sin(ex.girl.yaw), 0, cos(ex.girl.yaw)) * 0.42 + Vector3(0, 0.62, 0)
+		n.rotation.y = ex.girl.yaw
+
 func tick(delta: float) -> void:
 	told = maxf(0.0, told - delta)
-	if ex.carrying != null:
-		var c: Dictionary = ex.carrying
-		var fwd := Vector3(sin(ex.girl.yaw), 0, cos(ex.girl.yaw))
-		(c.node as Node3D).position = ex.girl.position + fwd * 0.42 + Vector3(0, 0.62, 0)
-		(c.node as Node3D).rotation.y = ex.girl.yaw
 	if q.k == "pump" and not ex.action.is_empty() and ex.action.it.get("t", "") == "part":
 		var arm := _part(ex.action.it, "arm")
 		if arm:

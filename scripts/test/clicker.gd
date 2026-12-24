@@ -128,6 +128,7 @@ func check(name: String) -> void:
 	var n := 0
 	for root in [g.hud.dialog_layer, main.ui_layer]:
 		n += _look(root, name)
+	n += _writing(name)
 	var smallest := 1.0
 	for h in g.hud.dialog_layer.get_children() + main.ui_layer.get_children():
 		if h.get_child_count() > 1 and h.get_child(1) is Control:
@@ -138,6 +139,50 @@ func check(name: String) -> void:
 	get_tree().paused = false
 	g.hud.close_dialogs()
 	await _wait(0.1)
+
+# nothing written runs into anything else that is written, or out of the panel it is in
+func _writing(name: String) -> int:
+	var bad := 0
+	for root in [main.game.hud.dialog_layer, main.ui_layer]:
+		var all: Array = []
+		for l: Label in root.find_children("*", "Label", true, false):
+			if not l.is_visible_in_tree() or l.text.strip_edges() == "" or l.modulate.a < 0.1 or l.is_queued_for_deletion():
+				continue
+			var at := l.get_global_transform()
+			var f := l.get_theme_font("font")
+			var fs := l.get_theme_font_size("font_size")
+			# where the writing itself is, and not the box it stands in
+			var need := f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, l.size.x if l.autowrap_mode != TextServer.AUTOWRAP_OFF else -1.0, fs)
+			var r := Rect2(Vector2(0, 0), Vector2(minf(need.x, l.size.x) if l.autowrap_mode != TextServer.AUTOWRAP_OFF else need.x, minf(need.y, l.size.y)))
+			match l.horizontal_alignment:
+				HORIZONTAL_ALIGNMENT_CENTER: r.position.x = (l.size.x - r.size.x) * 0.5
+				HORIZONTAL_ALIGNMENT_RIGHT: r.position.x = l.size.x - r.size.x
+			match l.vertical_alignment:
+				VERTICAL_ALIGNMENT_CENTER: r.position.y = (l.size.y - r.size.y) * 0.5
+				VERTICAL_ALIGNMENT_BOTTOM: r.position.y = l.size.y - r.size.y
+			if need.y > l.size.y + 3.0 and l.clip_text or l.get_line_count() > l.get_visible_line_count():
+				bad += 1
+				print("  ", name, ": cut off: '", l.text.left(50), "'")
+			var box := at * r
+			var sc := _scroller(l)
+			if sc:
+				box = box.intersection(sc.get_global_rect())
+				if box.size.y < 4.0:
+					continue
+			var p := l.get_parent()
+			while p and not p is PanelContainer:
+				p = p.get_parent()
+			if p and not (p as Control).get_global_rect().grow(5.0).encloses(box):
+				bad += 1
+				print("  ", name, ": out of its panel: '", l.text.left(50), "' ", box, " in ", (p as Control).get_global_rect())
+			all.append([box, l])
+		for i in all.size():
+			for j in range(i + 1, all.size()):
+				var both: Rect2 = (all[i][0] as Rect2).intersection(all[j][0])
+				if both.size.x > 5.0 and both.size.y > 6.0 and bad < 12:
+					bad += 1
+					print("  ", name, ": '", all[i][1].text.left(40), "' runs into '", all[j][1].text.left(40), "' by ", both.size)
+	return bad
 
 func _scroller(c: Node) -> ScrollContainer:
 	var up := c.get_parent()
@@ -184,7 +229,7 @@ func _pages() -> void:
 		await check(f)
 	g.open_saves(false)
 	await check("saves")
-	main.open_settings(g.hud)
+	main.open_settings()
 	await check("settings")
 	main._title_saves()
 	await check("title saves")

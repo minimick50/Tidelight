@@ -45,7 +45,7 @@ func mine() -> Array:
 	return d.enemies.filter(func(e): return is_instance_valid(e) and tw._can_hit(e))
 
 func fire() -> void:
-	tw.recoil = 1.0
+	tw.pup.kick = 1.0
 	tw.shots += 1
 	tw.cd = tw.reload()
 	tw.pup.play_once("fire")
@@ -59,7 +59,7 @@ func tick(delta: float) -> void:
 		"kettle":
 			_kettle()
 		"crane":
-			_crane(delta)
+			_crane()
 		"pots":
 			_lay_pot()
 		"barrel":
@@ -192,7 +192,7 @@ func _kettle() -> void:
 		e.hurt(dmg, "kettle")
 
 # it does not hurt much. What it is for is in Director.found()
-func _crane(delta: float) -> void:
+func _crane() -> void:
 	if lifted and (not is_instance_valid(lifted) or lifted.dead or lifted.hoist <= 0.0):
 		lifted = null
 	if cable:

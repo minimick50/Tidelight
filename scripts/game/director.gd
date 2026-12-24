@@ -255,7 +255,7 @@ func start_night(d: int) -> void:
 		tw.cd = randf_range(0.2, 0.8)
 	mods = Nights.mods(d).duplicate()
 	stats = {"spawned": 0, "kills": 0, "leaked": 0, "light_lost": 0, "dmg": {}, "flares": 0, "snuffed": 0,
-		"relit": 0, "struck": 0, "brass": 0, "light_start": int(G.state.light), "top_kill": ""}
+		"relit": 0, "struck": 0, "brass": 0}
 	finds = 0
 	field.clear()
 	flares = flares_max(d)
@@ -330,6 +330,24 @@ func _next_wave() -> void:
 	spawn_t = 0.0
 	wave_started.emit(wave, waves.size())
 
+# The next wave can be called before it is due, once everything in this one has come ashore: a little brass for whoever dares
+func can_call() -> bool:
+	return phase == "night" and spawn_list.is_empty() and wave >= 0 and wave < waves.size() - 1 and gap_t > 0.5
+
+static func call_pay(d: int) -> int:
+	return 2 + mini(G.chapter(d), 6)
+
+func call_wave() -> int:
+	if not can_call():
+		return 0
+	var pay := call_pay(day)
+	gap_t = GAP
+	_next_wave()
+	G.add("brass", pay)
+	stats.brass = int(stats.get("brass", 0)) + pay
+	stats.called = int(stats.get("called", 0)) + 1
+	return pay
+
 func _turn_tide() -> void:
 	low = not low
 	world.set_tide(World.LOW_TIDE if low else World.HIGH_TIDE)
@@ -342,6 +360,7 @@ func _turn_tide() -> void:
 # How well creatures still put up with being stunned, netted, frozen, frightened and pushed about: 1 until a good while after the
 # last of them has come, then less and less, so that no night can go on for ever
 const GRACE := 150.0
+const GAP := 9.0                 # seconds between the last of one wave and the first of the next; less when nothing is left ashore
 const TIRED := 120.0
 var last_came := 0.0
 var patience := 1.0
@@ -379,7 +398,7 @@ func _physics_process(delta: float) -> void:
 			var alive := enemies.size()
 			gap_t -= delta * (2.5 if alive == 0 else 1.0)
 			if gap_t <= 0.0:
-				gap_t = 9.0
+				gap_t = GAP
 				_next_wave()
 	else:
 		spawn_t -= delta
@@ -535,6 +554,7 @@ func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
 	return e
 
 signal named_came(e)
+signal thrown_back()
 
 func spawn_named() -> Enemy:
 	var n := Nights.named(day)
@@ -601,6 +621,8 @@ func _on_died(e: Enemy) -> void:
 		_kneels(e)
 	elif e.ways and e.kind in Enemy.BOSSES and not e.ship:
 		_goes(e)
+	elif not e.ship and e.visible and e.iced <= 0.0 and not e.sunk:
+		fx.fall(e.pup, e.position, e.human, e.fallen > 0.0)
 	fx.death(e.global_position, not e.human)
 	if r > 0:
 		fx.text(e.hit_point() + Vector3(0, 0.6, 0), "+%d" % r, Color(1.0, 0.82, 0.38))
@@ -852,6 +874,7 @@ func put_ashore(b: Enemy) -> void:
 	var p: Puppet = b.pup
 	b.remove_child(p)
 	world.fx_root.add_child(p)
+	p.alone()
 	p.position = spot
 	p.hold_pose = "idle"
 	p.face_moves = false
@@ -1437,6 +1460,7 @@ func turned_back(e: Enemy) -> bool:
 	fx.ring(MapData.DOOR, 3.0, Color(1.0, 0.85, 0.5, 1.0), 0.5)
 	fx.text(MapData.DOOR + Vector3(0, 2.0, 0), "The Bell Guard threw it back", Color(1.0, 0.88, 0.55), 24)
 	Audio.sfx("bell", 1.2)
+	thrown_back.emit()
 	return true
 
 # ---------- the First Keeper ----------

@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 14:31 UTC: session 3: long plays in true steps over days 1 to 45 and 105 to 123
+State: finished 25 Dec 17:51 UTC, nothing half done. Next: the first ten days as somebody new (play them, look at every morning), random input with new seeds and the controller through every page, then size (duplicates only) and what a crowded night costs
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -52,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 17:51: Released (session 3) and checked: 155 of 155 tests here, all nine checks on real Windows, the download the same byte for byte
 - 25 Dec 17:41: Release: light, smoke and clouds, the great ones have an ending, everybody at home has a day of their own, sound from the side it happens on
 - 25 Dec 17:33: Nothing in any picture is no longer a number: black specks that some graphics cards could have shown; what home, the nights and the islands look like now is what to compare with
 - 25 Dec 16:35: Pim runs about as well; the Journal's notes name the lantern's key as it is set; the working notes brought up to date

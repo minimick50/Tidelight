@@ -215,7 +215,7 @@ func _land() -> void:
 	add_child(m)
 	flora = Flora.new()
 	add_child(flora)
-	flora.grow("island")
+	flora.grow("island", _clouds_over)
 
 func ground_y(x: float, z: float) -> float:
 	return Geo.height_at(land, x, z)
@@ -637,6 +637,7 @@ func set_zones_open(list: Array, instant := true) -> void:
 		zone_open[z] = o
 		_show_ground(z, o)
 		clouds.show_zone(z, not o)
+	flora.uncover(zone_open)
 	for l in lanterns:
 		l.on = zone_open.get(int(l.zone), false) or int(l.zone) == 0
 	set_daylight(night, dusk)
@@ -645,19 +646,23 @@ func reveal_zone(z: int) -> void:
 	zone_open[z] = true
 	_show_ground(z, true)
 	clouds.lift(z)
+	flora.uncover(zone_open)
 	for l in lanterns:
 		if int(l.zone) == z:
 			l.on = true
 	set_daylight(night, dusk)
 
+# the parts of the map whose clouds lie over this spot as long as they are closed
+func _clouds_over(x: float, z: float) -> Array:
+	var p := Vector2(x, z + 3.0)
+	return MapData.ZONES.keys().filter(func(k):
+		var info: Dictionary = MapData.ZONES[k]
+		return not info.get("no_cloud", false) and ((p - info.c) / (info.r + Vector2(6, 5))).length() < 1.0)
+
 # is this spot hidden by the clouds over water that is still unexplored, or by those round the edge?
 func clouded(x: float, z: float) -> bool:
 	var p := Vector2(x, z + 3.0)
-	for k in MapData.ZONES:
-		var info: Dictionary = MapData.ZONES[k]
-		if not zone_open[k] and not info.get("no_cloud", false) and ((p - info.c) / (info.r + Vector2(6, 5))).length() < 1.0:
-			return true
-	return ((p - Vector2(-4, 7)) / Vector2(43, 38)).length() > 1.0
+	return _clouds_over(x, z).any(func(k): return not zone_open[k]) or ((p - Vector2(-4, 7)) / Vector2(43, 38)).length() > 1.0
 
 func zone_center(z: int) -> Vector3:
 	var c: Vector2 = MapData.ZONES[z].c

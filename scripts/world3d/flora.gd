@@ -6,12 +6,15 @@ extends Node3D
 
 const CELL := 24.0
 const FEW := 9000                 # all of a kind together have no more triangles than this: not worth splitting up
+const TALL := ["pl_shrub", "pl_pine", "pl_oak", "pl_palm", "pl_bare", "lm_"]      # these would stick out of a cloud
 const SMALL := ["pl_grass_a", "pl_grass_b", "pl_grass_c", "pl_moss_a", "pl_moss_c", "pl_weed_a"]
 
 var flowers: Array[Vector3] = []
 var count := 0
+var under := {}                   # parts of the map that are still closed (a list of zones) -> what is tall there, not drawn until they are open
 
-func grow(name: String) -> void:
+# parts: for a place on the map, the zones whose clouds lie over it
+func grow(name: String, parts := Callable()) -> void:
 	var all := {}
 	for file in [name, name + "_wild"]:
 		var f := Gfx.unpack("res://data/flora/%s.bin" % file)
@@ -27,10 +30,16 @@ func grow(name: String) -> void:
 			all[k] = a
 	for k in all:
 		var n: int = all[k].size() / 10
-		_batch(k, all[k], n)
+		_batch(k, all[k], n, parts if TALL.any(func(t): return k.begins_with(t)) else Callable())
 		count += n
 
-func _batch(kind: String, a: PackedFloat32Array, n: int) -> void:
+# what is tall shows only where the clouds have gone
+func uncover(open: Dictionary) -> void:
+	for zones in under:
+		for m in under[zones]:
+			m.visible = zones.all(func(z): return open.get(z, false))
+
+func _batch(kind: String, a: PackedFloat32Array, n: int, parts: Callable) -> void:
 	var src := _mesh_of(kind)
 	if src.is_empty():
 		return
@@ -41,7 +50,7 @@ func _batch(kind: String, a: PackedFloat32Array, n: int) -> void:
 	var side := CELL if n * tris > FEW else 1000.0
 	var cells := {}
 	for i in n:
-		var c := Vector2i(roundi(a[i * 10] / side), roundi(a[i * 10 + 2] / side))
+		var c := [Vector2i(roundi(a[i * 10] / side), roundi(a[i * 10 + 2] / side)), [] if parts.is_null() else parts.call(a[i * 10], a[i * 10 + 2])]
 		if not cells.has(c):
 			cells[c] = PackedInt32Array()
 		cells[c].append(i)
@@ -63,6 +72,8 @@ func _batch(kind: String, a: PackedFloat32Array, n: int) -> void:
 		mi.multimesh = mm
 		if kind in SMALL:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not c[1].is_empty():
+			under.get_or_add(c[1], []).append(mi)
 		add_child(mi)
 
 static var _cache := {}

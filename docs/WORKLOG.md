@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 09:34 UTC: session 2: the islands, looking for the emptiest places
+State: session under way since 25 Dec 10:10 UTC: session 2: home, chapter by chapter: trees and bare edges
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 10:15: Home has trees too: pines on the rocks round the island, a cold beacon, a stranded boat, standing stones and a mast; plants no longer stick out of the clouds over parts of the map that are still closed
 - 25 Dec 10:09: The rocks round all nineteen islands are no longer bare: six kinds of new trees (palms, pines, oaks, bare ones), seven landmarks (a cold beacon, a stranded boat, half an arch, a mast, standing stones, a shelter, a snowman), drifts of flowers on the green ground; the old black trees on seven islands are gone
 - 25 Dec 09:26: Every page looked at: the chart of the bay can be read and says which islands are finished, the lighthouse on it wears its own colours, How to Play is wider, headings on parchment are no longer smudged
 - 25 Dec 08:17: Released twice today, both checked on real Windows (the second still running when this was written). 155 of 155 tests, 16 new seeds of random input without a fault, 45 pictures compared

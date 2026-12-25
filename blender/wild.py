@@ -1,7 +1,8 @@
 """What grows on an island after it has been built: trees along the backs of the cliffs and on the rocks out in the water,
 where nobody can walk, and drifts of flowers on the green ground. It goes into data/flora/lvl_<isle>_wild.bin, beside the plants
 that came with the island. Run it again after building one (tools/mki.sh does).
-  python wild.py -- reef gulls ...      or: all        needs build/glb/lvl_<isle>.glb and shots/pl_<isle>_walk.png (levelcheck -- --places)"""
+  python wild.py -- reef gulls ...      or: all        needs build/glb/lvl_<isle>.glb and shots/pl_<isle>_walk.png (levelcheck -- --places)
+  island is home: there the trees keep clear of the roads, the ways the creatures come, and the places for defences"""
 import sys, os, json, math, random, struct, zlib, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -16,6 +17,7 @@ TILT = 1.05             # how steeply the camera looks down (rise over run): a t
 
 # isle: the trees (repeated = more often), how far apart, how much of the rock they stand on (0..1), and which way the wind has bent them
 WILD = {
+	"island": (("pl_pine_a", "pl_pine_a", "pl_pine_b"), 2.5, 0.62, 0.15),
 	"reef": (("pl_palm_a", "pl_palm_a", "pl_palm_b", "pl_oak_a"), 2.7, 0.60, None),
 	"wreck": (("pl_bare_a", "pl_bare_a", "pl_pine_b"), 2.6, 0.55, 0.3),
 	"gulls": (("pl_pine_b", "pl_bare_a", "pl_pine_b"), 3.2, 0.30, 0.2),
@@ -37,6 +39,7 @@ WILD = {
 
 # isle: the things standing on its rocks (landmarks.py), the first one where it is seen best
 THINGS = {
+	"island": ("lm_beacon", "lm_boat", "lm_stone", "lm_mast"),
 	"reef": ("lm_beacon", "lm_boat"), "wreck": ("lm_mast", "lm_boat", "lm_shelter"), "gulls": ("lm_boat", "lm_stone"), "garden": ("lm_gate", "lm_stone", "lm_gate"),
 	"drowned": ("lm_mast", "lm_beacon", "lm_boat"), "heron": ("lm_shelter", "lm_boat", "lm_stone"), "cove": ("lm_mast", "lm_shelter", "lm_boat"), "kites": ("lm_shelter", "lm_stone"),
 	"stormhead": ("lm_beacon", "lm_mast", "lm_boat"), "stair": ("lm_beacon", "lm_gate"), "winter": ("lm_snowman", "lm_beacon", "lm_shelter"), "theatre": ("lm_gate", "lm_stone"),
@@ -60,10 +63,32 @@ def write(path, items):
 		f.write(struct.pack("<I", len(raw)) + zlib.compress(raw, 9))
 
 
+def name_of(lid):
+	return lid if lid == "island" else "lvl_" + lid
+
+
+def home():
+	"""the home island in the shape of the others: its land, and where nothing may stand or be hidden"""
+	D = json.load(open(os.path.join(HERE, "world.json")))
+	L = dict(D["land"], pieces=[], palette="home", keep=D["keep"])
+	free = np.zeros((L["nz"], L["nx"]), bool)
+	Z, X = np.mgrid[0:L["nz"], 0:L["nx"]] * L["step"]
+	round_ = lambda x, z, r: np.hypot(X + L["ox"] - x, Z + L["oz"] - z) < r
+	for way in list(D["lanes"].values()) + [q["pts"] if isinstance(q, dict) else q for q in D["roads"]]:
+		for p in way:
+			free |= round_(p[0], p[2], 1.5)
+	for p in D["pads"]:
+		free |= round_(p[0], p[2], 4.0 if p[4] else 2.1)
+	for x, z, r in D["keep"]:
+		free |= round_(x, z, r + 0.8)
+	free |= round_(-0.2, -1.2, 6.4)
+	return L, free
+
+
 def solid(lid):
 	"""everything that stands on the island, as one thing to drop a line on"""
 	bpy.ops.wm.read_factory_settings(use_empty=True)
-	bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "build", "glb", "lvl_%s.glb" % lid))
+	bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "build", "glb", "%s.glb" % name_of(lid)))
 	land, rest = [[], []], [[], []]
 	for o in bpy.data.objects:
 		if o.type != "MESH" or o.name.startswith(("water", "sea", "fall")):
@@ -99,9 +124,13 @@ def walk(lid, L):
 def grow(lid):
 	t0 = time.time()
 	kinds, apart, much, wind = WILD[lid]
-	L = json.load(open(os.path.join(HERE, "levels.json")))[lid]
+	if lid == "island":
+		L, free = home()
+	else:
+		L = json.load(open(os.path.join(HERE, "levels.json")))[lid]
+		free = walk(lid, L)
 	ox, oz, st = L["ox"], L["oz"], L["step"]
-	free = walk(lid, L)
+	low = 1.0 if lid == "island" else 1.5
 	nz, nx = free.shape
 	land, rest = solid(lid)
 	rng = random.Random(lid + "wild")
@@ -167,7 +196,7 @@ def grow(lid):
 		for _ in range(1500):
 			x, z = rng.uniform(ox + 2, ox + (nx - 1) * st - 2), rng.uniform(oz + 2, oz + (nz - 1) * st - 2)
 			a = drop(land, x, z)
-			if a[0] is None or a[0].z < 1.5 or a[1].z < 0.85 or hidden(x, z, a[0].z + 2.6, 1.8):
+			if a[0] is None or a[0].z < low or a[1].z < 0.85 or hidden(x, z, a[0].z + 2.6, 1.8):
 				continue
 			round_ = [drop(land, x + math.cos(k * 0.79) * r, z + math.sin(k * 0.79) * r)[0] for k in range(8) for r in (0.7, 1.35)]
 			if any(q is None or abs(q.z - a[0].z) > (0.30 if i % 2 == 0 else 0.55) for i, q in enumerate(round_)) or any(math.hypot(x - q[0], z - q[1]) < 9 for q in things) or any(math.hypot(x - q[0], z - q[1]) < 3 for q in stood):
@@ -185,7 +214,7 @@ def grow(lid):
 	for _ in range(26000):
 		x, z = rng.uniform(ox + 0.5, ox + (nx - 1) * st - 0.5), rng.uniform(oz + 0.5, oz + (nz - 1) * st - 0.5)
 		a = drop(land, x, z)
-		if a[0] is None or a[0].z < 1.5 or a[1].z < 0.70:
+		if a[0] is None or a[0].z < low or a[1].z < 0.70:
 			continue
 		y = a[0].z
 		b = drop(rest, x, z)
@@ -202,7 +231,7 @@ def grow(lid):
 		if any(q is None or abs(q.z - y) > 0.55 for q in around):
 			continue
 		kind = rng.choice(kinds)
-		s = rng.uniform(0.82, 1.22)
+		s = rng.uniform(0.62, 0.95) if lid == "island" else rng.uniform(0.82, 1.22)
 		tall = TREES[kind] * s
 		if rest and any((lambda q: q[0] is not None and q[0].z > y + 0.3)(drop(rest, x + math.cos(k * 1.05) * 1.1, z + math.sin(k * 1.05) * 1.1)) for k in range(6)):
 			continue
@@ -211,7 +240,7 @@ def grow(lid):
 		put(kind, x, min([y] + [q.z for q in around]), z, s)
 		stood.append((x, z, apart * s))
 	drifts()
-	write(os.path.join(ROOT, "data", "flora", "lvl_%s_wild.bin" % lid), made)
+	write(os.path.join(ROOT, "data", "flora", name_of(lid) + "_wild.bin"), made)
 	print("WILD", lid, {k[3:]: len(v) for k, v in made.items()}, "%.0fs" % (time.time() - t0))
 
 

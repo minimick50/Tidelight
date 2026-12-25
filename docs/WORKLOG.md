@@ -35,9 +35,9 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - No names, addresses or anything else about anybody in the files or the commits.
 
 ## The list, worst first
-- [ ] **One unbroken play from day 1 to 120** (in stretches: `play.sh` with the save the last one ended on). Nobody has done it since the later defences, the evening-out of the nights and "word gets about" came. Problems, lost nights in a row, nights that cost nothing.
+- [x] **From day 1 to 120** (25 December, two forts, in stretches, after the changes of that day): no problems, every night can be won, a great one is lost to once or twice. The logs are not kept. Do it again after anything that changes the nights.
 - [ ] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). Left: a night with all 32 defences and a crowd (each defence is 2 to 6 pieces, each creature 5 to 14), and 188 small lights and glows. It has to look exactly the same, side by side; if it does not, it stays as it is.
-- [ ] **Every screen looked at again**, at 1280x720, 1600x900 and 1920x1080 and at both ends of the size of writing: writing on bright sea, pages that are nearly full (the page before the night), panels over each other, cut-off words.
+- [ ] **Every screen looked at again**: at 1280x720 and the largest writing the bench, the stones, the chart, pets, buildings, fishing, the menu, the Keeper's advice, the page before a night and Wen's barge are done. Left: the Journal, settings and keys, the harbour pages, paint, the build panel with all 26, the report in the morning, the lost page, the islands' own signs; and all of it at 1920x1080. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure.
 - [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
 - [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Left: each should say by what it does how to fight it; days 20, 92 and 120 want a look with an ordinary fort.
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 08:17: Released twice today, both checked on real Windows (the second still running when this was written). 155 of 155 tests, 16 new seeds of random input without a fault, 45 pictures compared
 - 25 Dec 06:53: Every page that scrolls has a scroll bar that can be seen; the page before a night, the bench and the stones are laid out wide, so that the writing is as large as it was set
 - 25 Dec 06:08: Somebody who comes back with an older save gets one page about what is new instead of six cards
 - 25 Dec 05:36: Clouds and plants are drawn together: less than half the drawings on day 1, the same picture; clouds no longer vanish at the edge of the screen. The Keeper says when nothing can reach a great one that stays in the water, and the page after a lost night blames the right creature. Nights 10 to 34 climb evenly

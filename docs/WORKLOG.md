@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 19:42 UTC: session 4: the first ten days as somebody new
+State: finished 25 Dec 22:58 UTC, nothing half done. Next: single nights far harder than their neighbours, days 21 to 46 and 61 to 120 (see Spikes in the list), then the signs and pages on the islands at 1920x1080, then movement by day and night once more
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

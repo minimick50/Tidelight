@@ -38,6 +38,7 @@ var boss_bar: ProgressBar
 var boss_box: VBoxContainer
 var boss_lbl: Label
 var bottom_wrap: VBoxContainer
+var bottom_bar: PanelContainer     # the buttons at the bottom
 var exploring := false
 
 func _ready() -> void:
@@ -229,12 +230,12 @@ func _bottom() -> void:
 	next_btn.tooltip_text = "Do not wait for them: bring the next wave on now, and there is a little brass in it."
 	next_btn.visible = false
 	wrap.add_child(next_btn)
-	var p := PanelContainer.new()
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	wrap.add_child(p)
+	bottom_bar = PanelContainer.new()
+	bottom_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	wrap.add_child(bottom_bar)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
-	p.add_child(h)
+	bottom_bar.add_child(h)
 	actions = HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	h.add_child(actions)
@@ -299,7 +300,6 @@ const PLAIN := ["Pets", "Journal", "Stones"]
 const NEXT := ["Buildings", "Old Wen", "Boat Trip"]
 func fit_row() -> void:
 	var room := root.size.x - 16.0
-	var row: Control = actions.get_parent().get_parent()
 	for step in 6:
 		actions.add_theme_constant_override("separation", 8 if step == 0 else 4)
 		main_btn.custom_minimum_size.x = 230 if step < 2 else 200
@@ -317,7 +317,7 @@ func fit_row() -> void:
 				b.text = ""
 		if step > 0:
 			mods_lbl.add_theme_font_size_override("font_size", 17 - mini(step, 3))
-		if row.get_combined_minimum_size().x <= room:
+		if bottom_bar.get_combined_minimum_size().x <= room:
 			return
 
 # out on a trip: only the top bar, banners, toasts and dialogs stay
@@ -383,7 +383,13 @@ func roll(v: VBoxContainer, most: float) -> VBoxContainer:
 	fit.call_deferred()
 	return col
 
+# between the last creature and the morning there is nothing to press
+func night_over() -> void:
+	set_night(true)
+	bottom_bar.visible = false
+
 func set_night(on: bool) -> void:
+	bottom_bar.visible = true
 	preview.visible = not on
 	actions.visible = not on
 	night_box.visible = on

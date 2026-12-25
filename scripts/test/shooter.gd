@@ -10,6 +10,7 @@ extends Node
 #   cam=x,z,dist         look at a point          cam=home    the view for comparing     cam=start   what the game shows on its own
 #   met   all   every creature met; everything found, befriended and woken
 #   eye=x,y,z,tx,ty,tz[,fov]   a camera of its own, standing at one point and looking at another (for story pictures)
+#   sky=night|dusk|day,right,up[,cover]   after eye: a sky behind it, with the moon or the sun so many degrees beside the middle and above the horizon
 #   put=model,x,y,z,size,yaw   stand a model somewhere, with a warm light in it if its name starts with lighthouse
 #   parts=-a,+b          hide or show named parts of the thing put down last (or of the boss)     pose=name,seconds   hold it in a pose
 #   glow=x,y,z,range,colour,energy   a light of its own
@@ -259,6 +260,30 @@ func _step(key: String, val: String) -> void:
 			e.look_at(Vector3(float(a[3]), float(a[4]), float(a[5])))
 			e.make_current()
 			Gfx.fit_shadows(e.global_position.distance_to(Vector3(float(a[3]), float(a[4]), float(a[5]))) + 10.0)
+		"sky":
+			# after eye=: sky=night|dusk|day,<degrees to the right>,<degrees up>[,cover[,moon size[,shift]]]
+			var cam := get_viewport().get_camera_3d()
+			var fwd := -cam.global_basis.z
+			var yaw := atan2(fwd.x, -fwd.z) + deg_to_rad(float(a[1]) if a.size() > 1 else 0.0)
+			var high := deg_to_rad(float(a[2]) if a.size() > 2 else 20.0)
+			var ball := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 380.0
+			sm.height = 760.0
+			ball.mesh = sm
+			var mat := ShaderMaterial.new()
+			mat.shader = load("res://scripts/test/sky.gdshader")
+			mat.set_shader_parameter("night", 1.0 if a[0] == "night" else 0.0)
+			mat.set_shader_parameter("dusk", 1.0 if a[0] == "dusk" else 0.0)
+			mat.set_shader_parameter("lamp", Vector3(sin(yaw) * cos(high), sin(high), -cos(yaw) * cos(high)))
+			for i in [["cover", 3], ["moon_size", 4], ["shift", 5]]:
+				if a.size() > i[1]:
+					mat.set_shader_parameter(i[0], float(a[i[1]]))
+			ball.material_override = mat
+			ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cam.add_child(ball)
+			ball.global_basis = Basis()
+			cam.far = 800.0
 		"great":
 			for e in main.game.dir.enemies:
 				if e.kind in Enemy.BOSSES:

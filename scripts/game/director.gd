@@ -626,7 +626,8 @@ func spawn_named(n: Dictionary) -> Enemy:
 	return e
 
 # the great ones that had a light in them somewhere, and let go of it (the Wreck and the Hollow Light do so in Fx.great_fall)
-const LIT := ["captain", "whale", "puppeteer", "walkingtree", "organfish", "serpent", "moonammonite", "galebird", "liondeck", "steamer"]
+# so many seconds after they are beaten: each has something of its own to do first, and the night waits for it
+const LIT := {"captain": 1.2, "whale": 2.4, "puppeteer": 2.8, "walkingtree": 2.6, "organfish": 2.6, "serpent": 3.0, "moonammonite": 2.6, "galebird": 1.8, "liondeck": 1.8, "steamer": 1.8}
 func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
 	if e.title != "":
@@ -699,8 +700,14 @@ func _on_died(e: Enemy) -> void:
 	killed.emit(e)
 	if e.kind in Enemy.BOSSES:
 		cam.shake = 1.5
-		if e.kind in LIT:
-			fx.light_home(e.hit_point())
+		if LIT.has(e.kind):
+			var from := e.hit_point()
+			fx.solemn = maxf(fx.solemn, LIT[e.kind] + 4.1)
+			if e.kind in ["captain", "liondeck", "steamer"]:
+				left_us.emit(e)
+			get_tree().create_timer(LIT[e.kind], false).timeout.connect(func():
+				if is_instance_valid(fx):
+					fx.light_home(from))
 	if e.kind == "flagship":
 		_captain_comes()
 	elif e.kind == "rowboat" and e.cargo == "captain":
@@ -1778,7 +1785,17 @@ func _goes(e: Enemy) -> void:
 	if e.kind != "falselight":
 		fx.shafts(e.hit_point(), 7, clampf(e.pup.metres() * 1.2, 4.0, 9.0), 0.9)
 	left_us.emit(e)
+	# it is itself again, and that is to be seen
+	if e.kind != "falselight":
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.86, 0.62)
+		glow.omni_range = 6.0 + p.metres() * 1.2
+		glow.light_energy = 0.0
+		glow.position = Vector3(0, p.metres() * 0.8 + 1.0, p.metres() * 0.5 + 1.6)
+		p.add_child(glow)
+		glow.create_tween().tween_property(glow, "light_energy", 5.0, 0.7)
 	var at := e.position
+	var e_top := e.hit_point() + Vector3(0, e.pup.metres() * 0.4, 0)
 	var tw := p.create_tween()
 	match e.kind:
 		"whale":
@@ -1804,7 +1821,7 @@ func _goes(e: Enemy) -> void:
 			# it has woken up, and this is as good a place as any. It will be gone by morning
 			p.pose = "idle"
 			tw.tween_property(p, "alt", -0.5, 1.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-			tw.tween_interval(5.0)
+			tw.tween_interval(12.0)
 			tw.tween_property(p, "alt", -7.0, 2.6)
 		"galebird":
 			p.pose = "fly"
@@ -1819,11 +1836,52 @@ func _goes(e: Enemy) -> void:
 					Audio.at(at).sfx("shatter", 0.8))
 				tw.tween_interval(0.45)
 			tw.tween_property(p, "alt", -5.0, 2.0)
+		"organfish":
+			# the last of its breath goes out of the pipes, and then it remembers the sea
+			p.pose = "idle"
+			for i in 3:
+				tw.tween_callback(func():
+					fx.puff(e_top + Vector3((i - 1) * 0.7, 0.2 * i, 0), Color(0.92, 0.94, 0.96, 0.8), 9, 1.1)
+					Audio.at(at).sfx("horn", 0.9 - 0.2 * i))
+				tw.tween_interval(0.42)
+			_leaps(p, tw, at, 0.0)
+		"moonammonite":
+			# it draws itself in, and rolls
+			p.pose = "idle"
+			tw.tween_property(p, "scale", Vector3(1.10, 0.86, 1.10), 1.0).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(p, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_leaps(p, tw, at, TAU)
 		_:
 			p.pose = "idle"
 			tw.tween_interval(1.4)
 			tw.tween_property(p, "alt", -6.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.tween_callback(p.queue_free)
+
+# off the road and back into the sea, in one jump: into the nearest water that is deep enough, on the near side if there is any
+func _leaps(p: Puppet, tw: Tween, at: Vector3, turns_over: float) -> void:
+	var to := Vector3.INF
+	for r: float in [6.0, 7.5, 9.0, 11.0, 13.0]:
+		for i in 12:
+			var a := PI * 0.5 + (i + 1) / 2 * TAU / 12.0 * (1 if i % 2 == 0 else -1)
+			var q := at + Vector3(cos(a), 0, sin(a)) * r
+			if to == Vector3.INF and [Vector3.ZERO, Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0), Vector3(0, 0, 1.6), Vector3(0, 0, -1.6)].all(func(s: Vector3): return world.ground_y(q.x + s.x, q.z + s.z) < world.tide - 0.5):
+				to = Vector3(q.x, world.tide, q.z)
+	if to == Vector3.INF:
+		tw.tween_property(p, "alt", -6.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		return
+	var way := (to - at) * Vector3(1, 0, 1)
+	tw.tween_property(p.body, "rotation:y", p.body.rotation.y + angle_difference(p.body.rotation.y, atan2(way.x, way.z)), 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): Audio.at(at).sfx("gust"))
+	tw.tween_method(func(k: float):
+		p.position = at.lerp(to, k)
+		p.alt = 4.0 * k * (1.0 - k) * 3.4 - 2.0 * maxf(0.0, k - 0.8) * 5.0
+		p.body.rotation.x = turns_over * k if turns_over > 0.0 else lerpf(-0.55, 0.85, k), 0.0, 1.0, 1.15)
+	tw.tween_callback(func():
+		cam.shake = maxf(cam.shake, 0.9)
+		for i in 5:
+			fx.splash(to + Vector3(randf_range(-1.8, 1.8), 0, randf_range(-1.2, 1.2)))
+		fx.ring(to, 6.0, Color(0.75, 0.95, 1.0, 1.0), 1.0))
+	tw.tween_property(p, "alt", -7.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 # the bag goes, and the ship comes down in the water with her guns still loaded
 func _balloon_bursts(e: Enemy) -> void:

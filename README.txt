@@ -26,7 +26,8 @@ New: trees, landmarks and beaches
     about" (nights that cost nothing make the next ones a little tougher, with more brass in them, until one hurts) begins on day 12 instead of day 60.
   - The Keeper (click him, or press H) says when a defence could be made a masterwork, which is what the nights of the great ones are won with, and the
     page after a lost night says what that morning's brass and sea glass would have paid for.
-  - Creatures walking beside the middle of a road go round its corners instead of skipping across them.
+  - Every creature was watched through whole nights, step by step: none skips across the corners of a road any more, raiders step out of their boats
+    where they stand, and the whistling bird comes down to the door instead of dropping there.
   - The chart of the bay is easier to read and says which islands are finished, How to Play is wider, and headings on parchment are sharp.
 
 New: the great ones beat on the door, and a game that runs lighter

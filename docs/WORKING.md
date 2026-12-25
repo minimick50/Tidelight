@@ -253,7 +253,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
 - Which can hit what: Tower.SEES_MIST, Enemy.THROUGH_WATER, Enemy.LIGHT, the armour part of Enemy.hurt, and Ways.takes for the late creatures.
 - Models: blender/towers3.py. Parts: `turret` turns to the enemy, `muzzle` is where things leave it, the animation `fire` is played when it goes off. Pictures: wares.tscn `-- --towers`.
 - scripts/ui/build_panel.gd (the page at an empty pad), scripts/game/armoury.gd (the Journal's Defences pages, and `verdict`: what is good against what).
-- `--test-walk=<day,day…>[,FORT]` watches how every creature moves through whole nights: jumps, spinning, walking backwards, standing still, floating, standing inside one another
+- `tools/dev/walk.sh <name> <day,day…>[,FORT]` (`--test-walk`) watches how every creature moves through whole nights: jumps, spinning, walking backwards, standing still, floating, standing inside one another
 - `--test-lab=<day>,<how much tougher>,<kind[:master]+kind…|all>[,<seeds>]` measures what each is worth in a real fort: how much of the creatures' health reaches the door when six pads are
   given over to it. "sing~prism" is one Singing Stone among five Prism Towers, for the ones that only help. Six of anything is an extreme: compare, do not aim for nothing getting through.
 - A lambda handed to Fx.lob must not use the Tower itself (it may be sold while the thing is in the air): copy what it needs into locals first.

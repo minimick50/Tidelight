@@ -1,5 +1,6 @@
 extends "res://scripts/test/lab.gd"
 # How everything moves:  --test-walk=<day[,day…]>[,FORT]      TL_SAVE=<a saved game> for the fort. Without FORT nothing stops anybody.
+# Start it with tools/dev/walk.sh: it needs --fixed-fps 60 (steps as in the game, only without waiting for the clock).
 # Watches every creature through whole nights, step by step, and says which kinds ever: jump from one place to another, spin or shake on the
 # spot, walk with their back to where they are going, stand still for no reason, hang over the ground or sink into it, or walk about inside
 # one another. What is allowed to (a mole under the ground, a frog, a bird at the end of its dive) is listed in MAY.
@@ -50,18 +51,12 @@ func _walk(d: int, towers: Array) -> void:
 	G.state.light = 999999
 	G.state.light_max = 999999
 	dir.start_night(d)
-	# faster, but in steps as small as in the game: at 12 times the speed alone every step would be a fifth of a second
-	Engine.time_scale = 12.0
-	Engine.physics_ticks_per_second = 720
-	Engine.max_physics_steps_per_frame = 64
 	seen.clear()
 	secs = 0.0
 	watching = true
 	while dir.phase == "night" and secs < 420.0:
 		await get_tree().process_frame
 	watching = false
-	Engine.time_scale = 1.0
-	Engine.physics_ticks_per_second = 60
 	dir.end_night()
 	dir.clear_enemies()
 	dir.phase = "day"

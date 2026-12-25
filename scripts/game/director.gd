@@ -560,12 +560,15 @@ func _pick_lane(k: String) -> String:
 	# about half of each wave takes the side lanes: the tide's, and the West Causeway once it is open
 	return side[(_lane_turn / 2) % side.size()] if _lane_turn % 2 == 0 else "road"
 
-func spawn(k: String, at_lane := "", at_dist := -1.0) -> Enemy:
+# beside: how far from the middle of the road, if that matters
+func spawn(k: String, at_lane := "", at_dist := -1.0, beside := INF) -> Enemy:
 	if k == "tern" and at_lane != "one":
 		return _flock()
 	var e := Enemy.new()
 	world.units.add_child(e)
 	e.setup(k, self, day)
+	if beside != INF:
+		e.lateral = beside
 	e.died.connect(_on_died)
 	e.leaked.connect(_on_leaked)
 	if k == "crab" and has_mod("swarm"):
@@ -864,8 +867,7 @@ func net_lands(at: Vector3, n: int, secs: float, dmg: float, tar: bool, meant) -
 # half way through, whatever was living in the Wreckback's hull climbs out, or the Strider's net gives way
 func spill(b: Enemy) -> void:
 	for i in 4:
-		var e := spawn("crab", b.lane, maxf(0.0, b.dist + randf_range(-1.4, 1.0)))
-		e.lateral = randf_range(-0.9, 0.9)
+		var e := spawn("crab", b.lane, maxf(0.0, b.dist + randf_range(-1.4, 1.0)), randf_range(-0.9, 0.9))
 		if not e.small:
 			e.make_small()
 	fx.puff(b.hit_point(), Color(0.45, 0.36, 0.28, 0.9), 16, 1.0)
@@ -965,8 +967,7 @@ func put_ashore(b: Enemy) -> void:
 	if b.cargo == "captain":
 		_land_captain(1.0)
 	for i in b.cargo_n:
-		var e := spawn("raider", "landing", beach_d + 0.4 + 0.55 * i)
-		e.lateral = (i - 1) * 0.6
+		spawn("raider", "landing", beach_d + 0.4 + 0.55 * i, (i - 1) * 0.6)
 
 func sailed_away(e: Enemy) -> void:
 	enemies.erase(e)
@@ -993,9 +994,8 @@ func _captain_comes() -> void:
 	captain_came.emit(b, false)
 
 func _land_captain(k: float) -> void:
-	var c := spawn("captain", "landing", beach_d + 0.3)
+	var c := spawn("captain", "landing", beach_d + 0.3, 0.0)
 	c.hp *= k
-	c.lateral = 0.0
 	captain_came.emit(c, true)
 
 func _captain_swims() -> void:
@@ -1046,8 +1046,7 @@ func boss_slam(pos: Vector3) -> void:
 
 func boss_spawn(b: Enemy) -> void:
 	for i in 3:
-		var e := spawn("crab", b.lane, maxf(0.0, b.dist - randf_range(0.2, 1.2)))
-		e.lateral = randf_range(-0.9, 0.9)
+		spawn("crab", b.lane, maxf(0.0, b.dist - randf_range(0.2, 1.2)), randf_range(-0.9, 0.9))
 	fx.puff(b.hit_point(), Color(0.55, 0.3, 0.8, 0.8), 14, 1.0)
 
 func clear_enemies() -> void:
@@ -1536,8 +1535,7 @@ func _shatters(e: Enemy) -> void:
 	Audio.sfx("shatter")
 	fx.sparks(e.hit_point(), Color(0.75, 0.6, 1.0))
 	for i in 3:
-		var s := spawn("splinter", e.lane, maxf(0.0, e.dist - 0.7 + 0.7 * i))
-		s.lateral = clampf(e.lateral + (i - 1) * 0.6, -0.9, 0.9)
+		spawn("splinter", e.lane, maxf(0.0, e.dist - 0.7 + 0.7 * i), clampf(e.lateral + (i - 1) * 0.6, -0.9, 0.9))
 
 # the Bell Guard takes the first of each wave to get that far, and throws it back down the road
 func turned_back(e: Enemy) -> bool:
@@ -1566,8 +1564,7 @@ func crust_breaks(e: Enemy) -> void:
 	world.flash_light(at, 14.0, 6.0, Color(0.65, 0.42, 1.0), 0.6)
 	Audio.sfx("shatter", 1.3)
 	for i in 3:
-		var s := spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)))
-		s.lateral = (i - 1) * 0.8
+		spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)), (i - 1) * 0.8)
 	crust_gone.emit(e)
 
 func giant_slam(e: Enemy) -> void:
@@ -1629,8 +1626,7 @@ func coat_off(e: Enemy, left: int) -> void:
 				(l as Node3D).visible = false
 			hurry = 5.0
 		for i in 3:
-			var s := spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)))
-			s.lateral = (i - 1) * 0.8
+			spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)), (i - 1) * 0.8)
 	coat_gone.emit(e, left)
 
 # the Moon Shell wants the tide the other way, and gets it
@@ -1739,8 +1735,7 @@ func false_call(e: Enemy, coats: int) -> void:
 		spawn("cloudram", "gale")
 	else:
 		for i in 3:
-			var s := spawn("wickrat", ["west", "north", "road"][i], world.lanes[["west", "north", "road"][i]].len * 0.35)
-			s.lateral = 0.0
+			spawn("wickrat", ["west", "north", "road"][i], world.lanes[["west", "north", "road"][i]].len * 0.35, 0.0)
 		toll()
 
 # the heron gets up off the tree, and goes and stands somewhere quieter

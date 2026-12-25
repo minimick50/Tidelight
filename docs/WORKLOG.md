@@ -41,7 +41,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
 - [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Measured again on 25 December in steps as small as in the game (docs/WORKING.md: never measure at a high time_scale): days 20 and 120 are gentler, the Puppeteer, the Moon Shell, the Weather Bird and the Lion are tougher, and the Keeper and the page after a lost night say what a masterwork is worth.
-- [ ] **Movement**: creatures at the bends and on the stairs, turning on the spot, getting stuck on each other; people and pets walking about by day; what happens when something is beaten.
+- [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. Left: the same with a fort in the way (`,FORT`), people and pets walking about by day, what happens when something is beaten.
 - [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment, are there mornings with too many pages one after the other (also for an old save after an update)?
 - [ ] **All the writing** read once from beginning to end: mistakes, things that are no longer true, the same thing said twice.
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 11:43: Every creature watched through whole nights: raiders, flyers, divers and splinters no longer hop when they appear, turn a corner or come down
 - 25 Dec 11:32: Nights begin to go by how well somebody is doing on day 12; a beginner's small fort was measured on every day of the first chapter and is fine
 - 25 Dec 11:24: Balance measured in true steps: the last great one comes down to what an ordinary fort can do, the Puppeteer and the Moon Shell are a danger now, nights begin to go by how well somebody is doing on day 28 instead of 60; nothing skips across the corners of a road; a test that watches how everything moves
 - 25 Dec 10:37: The first four great ones are fairer to an ordinary fort; the Keeper speaks of masterworks and of tuning, and the page after a lost night says what the brass and glass of that morning would have paid for

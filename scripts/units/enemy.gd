@@ -355,7 +355,7 @@ func start_flying(from: Vector3, to: Vector3) -> void:
 	if ways and fly_len > 0.0:
 		ways.begin()
 	position = from
-	pup.alt = FLY_ALT
+	pup.alt = FLY_ALT * lift + 0.6 + sin(t * 2.4) * 0.25
 
 func hit_point() -> Vector3:
 	return global_position + Vector3(0, pup.alt + (minf(pup.metres() * 0.45, 1.6) if ship else pup.metres() * 0.45), 0)
@@ -874,6 +874,7 @@ func _physics_process(delta: float) -> void:
 		if swept <= 0.0:
 			lane = "road"
 			dist = 0.0
+			alt_was = 0.0
 			trail.clear()
 			visible = true
 			_place()
@@ -1032,7 +1033,8 @@ func _physics_process(delta: float) -> void:
 		fly_t += sp * delta / fly_len
 		_glide()
 		lift = minf(1.0, lift + delta * 0.8)
-		pup.alt = (FLY_ALT if not low else 0.9) * minf(1.0, (1.0 - fly_t) * 4.0) * lift + 0.6 + sin(t * 2.4) * 0.25
+		# (towards it and not at once: what has hung in the air to whistle is higher than this near the door)
+		pup.alt = move_toward(pup.alt, (FLY_ALT if not low else 0.9) * minf(1.0, (1.0 - fly_t) * 4.0) * lift + 0.6 + sin(t * 2.4) * 0.25, delta * 9.0)
 		if fly_t >= 1.0:
 			if snuff_target != null:
 				var l = snuff_target
@@ -1091,7 +1093,7 @@ func _physics_process(delta: float) -> void:
 				bob = 0.0 if in_water > 0.12 else 0.75 + sin(t * 3.0) * 0.12
 			elif kind in ["raiddiver", "sealserpent"]:
 				pup.hold_pose = "swim" if in_water > 0.12 else ""
-			pup.alt = move_toward(alt_was, (-1.0 if eel or kind in ["sealserpent", "raiddiver"] else (-0.62 if kind == "stalker" else -1.35)) if sunk else bob, delta * 2.6)
+			pup.alt = move_toward(alt_was, (-1.0 if eel or kind in ["sealserpent", "raiddiver"] else (-0.62 if kind == "stalker" else -1.35)) if sunk else bob, delta * (2.6 if sunk else 6.0))
 			alt_was = pup.alt
 		if pup.shadow:
 			pup.shadow.visible = in_water < 0.1

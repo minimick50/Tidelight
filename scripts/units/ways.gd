@@ -556,8 +556,7 @@ func _puppets() -> bool:
 
 func _dance() -> void:
 	for i in 3 + (1 if dances == 3 else 0):
-		var c := d.spawn("jestercrab", e.lane, clampf(e.dist + 1.6 + 0.9 * i, 0.0, e.lane_len() - 3.0))
-		c.lateral = [-0.9, 0.9, 0.0, 0.5][i]
+		var c := d.spawn("jestercrab", e.lane, clampf(e.dist + 1.6 + 0.9 * i, 0.0, e.lane_len() - 3.0), [-0.9, 0.9, 0.0, 0.5][i])
 		c.maxhp *= 1.8
 		c.hp = c.maxhp
 		c.speed = e.speed * 1.02

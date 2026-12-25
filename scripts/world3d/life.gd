@@ -2313,7 +2313,7 @@ varying float kind;
 varying float ang;
 
 float squeeze(float p) {
-	return pow(0.5 + 0.5 * sin(p + 0.55 * sin(p)), 1.4);
+	return pow(max(0.5 + 0.5 * sin(p + 0.55 * sin(p)), 0.0), 1.4);
 }
 
 void vertex() {
@@ -2396,7 +2396,7 @@ const ROLLER := """
 uniform float wave = 6.4;       // from crest to crest
 uniform float once = 0.0;       // 1 = a single crest, for the whale
 float path(float w, float top, float low) {
-	float k = once > 0.5 ? exp(-pow(w / wave, 2.0)) : 0.5 + 0.5 * cos(w * 6.28318 / wave);
+	float k = once > 0.5 ? exp(-(w / wave) * (w / wave)) : 0.5 + 0.5 * cos(w * 6.28318 / wave);
 	return mix(low, top, k);
 }
 
@@ -2503,13 +2503,14 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float ang = atan(p.y, p.x);
 	float r = length(p) + sin(ang * 3.0 + me.z * 20.0) * 0.008 + sin(ang * 7.0 - me.z * 31.0) * 0.005;
-	float out_r = mix(0.10, 0.90, 1.0 - pow(1.0 - me.x, 1.9));
+	float out_r = mix(0.10, 0.90, 1.0 - pow(max(1.0 - me.x, 0.0), 1.9));
 	float w = mix(0.060, 0.022, me.x) * (0.75 + 0.25 * sin(ang * 2.0 + me.z * 9.0));
-	float a = exp(-pow((r - out_r) / w, 2.0));
-	a += 0.65 * exp(-pow((r - out_r * 0.60) / (w * 0.85), 2.0)) * smoothstep(0.08, 0.25, me.x);
+	vec2 off = vec2((r - out_r) / w, (r - out_r * 0.60) / (w * 0.85));
+	float a = exp(-off.x * off.x);
+	a += 0.65 * exp(-off.y * off.y) * smoothstep(0.08, 0.25, me.x);
 	a += 0.8 * (1.0 - smoothstep(0.0, 0.22, r)) * (1.0 - smoothstep(0.0, 0.3, me.x));
 	a *= 0.55 + 0.30 * sin(ang * 2.0 + me.z * 50.0 + r * 5.0) + 0.15 * sin(ang * 5.0 - me.z * 17.0 - r * 11.0);
-	a *= pow(1.0 - me.x, 1.25) * me.y * 0.72;
+	a *= pow(max(1.0 - me.x, 0.0), 1.25) * me.y * 0.72;
 	ALBEDO = vec3(0.88, 0.98, 0.97) * a * mix(1.0, 0.4, g_night);
 	ALPHA = a;
 }

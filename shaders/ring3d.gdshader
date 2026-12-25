@@ -26,7 +26,8 @@ void fragment() {
 		float crest = smoothstep(0.900, 0.955, q) * (1.0 - smoothstep(0.958, 0.988, q));
 		float back = smoothstep(0.30, 0.955, q);
 		back = back * back * back * (1.0 - smoothstep(0.955, 0.985, q));
-		float after = exp(-pow((q - 0.80) / 0.022, 2.0)) * 0.42 + exp(-pow((q - 0.655) / 0.018, 2.0)) * 0.22;
+		vec2 off = vec2((q - 0.80) / 0.022, (q - 0.655) / 0.018);
+		float after = exp(-off.x * off.x) * 0.42 + exp(-off.y * off.y) * 0.22;
 		float uneven = 0.80 + 0.20 * sin(ang * 5.0 + 1.3) * sin(ang * 11.0 + 0.4);
 		ALBEDO = mix(col.rgb, vec3(1.0), crest * 0.35);
 		ALPHA = clamp(max(crest * uneven, back * 0.40) + after * uneven, 0.0, 1.0) * col.a;

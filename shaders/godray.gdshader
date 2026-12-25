@@ -9,5 +9,5 @@ void fragment() {
 	float along = smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.55, UV.y);
 	float streak = 0.7 + 0.3 * sin(UV.x * 31.0 + TIME * 0.4) * sin(UV.x * 13.0 - TIME * 0.23);
 	ALBEDO = colour;
-	ALPHA = pow(side, 1.6) * along * streak * strength;
+	ALPHA = pow(max(side, 0.0), 1.6) * along * streak * strength;
 }

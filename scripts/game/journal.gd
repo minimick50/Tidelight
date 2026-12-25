@@ -2699,7 +2699,7 @@ void fragment() {
 	c = mix(c, vec3(0.60, 0.44, 0.255), old * old * 0.62);
 	// the page curves down into the spine
 	c *= 1.0 - 0.52 * exp(-spine / 13.0) - 0.17 * exp(-spine / 60.0);
-	c *= 1.0 + 0.04 * exp(-pow((spine - 130.0) / 64.0, 2.0));
+	c *= 1.0 + 0.04 * exp(-(spine - 130.0) * (spine - 130.0) / 4096.0);
 	COLOR = vec4(c, smoothstep(0.2, 1.5, e - 2.2 + rag));
 }
 """

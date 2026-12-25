@@ -20,6 +20,6 @@ void vertex() {
 void fragment() {
 	float d = abs(side);
 	float hot = 1.0 - smoothstep(0.10, 0.24, d);
-	float soft = pow(1.0 - d, 2.6);
+	float soft = pow(clamp(1.0 - d, 0.0, 1.0), 2.6);
 	ALBEDO = (mix(col.rgb, vec3(1.0), 0.75) * hot * 1.6 + col.rgb * soft * 0.55) * col.a * strength * (1.0 - 0.55 * along);
 }

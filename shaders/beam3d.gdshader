@@ -26,7 +26,8 @@ void fragment() {
 	float mid = clamp(dot(NORMAL, v) / max(length(v), 0.05), 0.0, 1.0);
 	float soft = pow(mid, 2.4);
 	float heart = smoothstep(0.72, 1.0, mid) * (1.0 - smoothstep(0.0, 0.75, along));
-	float fall = pow(1.0 - along, 1.35) * smoothstep(0.0, 0.02, along) + 0.10 * (1.0 - smoothstep(0.55, 1.0, along));
+	float left = clamp(1.0 - along, 0.0, 1.0);        // (at the very end it is a hair below nothing, and a power of that is no number)
+	float fall = pow(left, 1.35) * smoothstep(0.0, 0.02, along) + 0.10 * (1.0 - smoothstep(0.55, 1.0, along));
 	float damp = texture(noise_tex, spot.xz * 0.045 + vec2(TIME * 0.018, -TIME * 0.011)).r * 0.7 + texture(noise_tex, spot.xz * 0.13 - vec2(TIME * 0.03, 0.0)).g * 0.45;
 	float rays = 0.90 + 0.10 * sin(round_it * 9.0 + 0.7) * sin(round_it * 23.0 + TIME * 0.15);
 	float a = (soft * 0.85 + heart * 0.75) * fall * mix(1.0, 0.45 + damp, smoothstep(0.02, 0.35, along)) * rays * strength;

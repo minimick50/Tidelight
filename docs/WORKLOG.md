@@ -52,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 17:33: Nothing in any picture is no longer a number: black specks that some graphics cards could have shown; what home, the nights and the islands look like now is what to compare with
 - 25 Dec 16:35: Pim runs about as well; the Journal's notes name the lantern's key as it is set; the working notes brought up to date
 - 25 Dec 16:31: The Navigator and Pell walk about by day as well
 - 25 Dec 16:27: The great beam of the lighthouse: a bright heart, soft edges, long rays and the damp of the sea drifting through it

@@ -17,8 +17,7 @@ var lanes := {}                 # name -> {pts: PackedVector3Array, cum, len, ru
 var pads: Array = []            # {index, pos, zone, platform, node, ring_mat, top, tower}
 var zone_open := {}
 var zone_nodes := {}            # zone -> Array of nodes shown when the zone opens
-var clouds := {}                # zone -> Array of cloud sprites
-var edge_clouds: Array = []
+var clouds: Clouds
 var stones: Node3D
 var lanterns: Array = []        # {light, pos, zone, node}
 var lighthouse: Dictionary
@@ -172,15 +171,7 @@ func set_daylight(n: float, d: float) -> void:
 		if lights[id].has_meta("full"):
 			lights[id].light_energy = float(lights[id].get_meta("full")) * lit
 			lights[id].visible = lit > 0.01 and zone_open.get(int(lights[id].get_meta("zone", 0)), false)
-	for c in edge_clouds + _all_clouds():
-		(c.material_override as ShaderMaterial).set_shader_parameter("night", n)
-		(c.material_override as ShaderMaterial).set_shader_parameter("dusk", d)
-
-func _all_clouds() -> Array:
-	var out := []
-	for z in clouds:
-		out += clouds[z]
-	return out
+	clouds.light(n, d)
 
 # ---------- sea ----------
 func _sea() -> void:
@@ -582,10 +573,10 @@ func pad_state(i: int, glow: float, hover: float) -> void:
 func _clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
-	var cm := preload("res://shaders/cloud3d.gdshader")
+	clouds = Clouds.new()
+	add_child(clouds)
 	for z in MapData.ZONES:
 		var info: Dictionary = MapData.ZONES[z]
-		clouds[z] = []
 		var c: Vector2 = info.c
 		var r: Vector2 = info.r
 		var n := 0 if info.get("no_cloud", false) else int(r.x * r.y / 5.0)
@@ -604,38 +595,26 @@ func _clouds() -> void:
 					far = gap
 					best = q
 			spots.append(best)
-			_hang(z, Vector3(best.x, rng.randf_range(3.0, 7.5), best.y), rng.randf_range(11.0, 18.0), cm, rng)
+			_hang(z, Vector3(best.x, rng.randf_range(3.0, 7.5), best.y), rng.randf_range(11.0, 18.0), rng)
 		# and along the West Causeway, or bits of it would show long before it is open. (The roads of zones 9 and 10 are not drawn until then)
 		for rd in MapData.ROADS:
 			if z == 3 and rd.lane == "west":
 				for q in Geo.spline(MapData.LANES[rd.lane].pts.slice(rd.from, rd.to + 1), 3.4):
-					_hang(z, Vector3(q.x, 2.4, q.z + 1.4), rng.randf_range(9.0, 12.0), cm, rng)
+					_hang(z, Vector3(q.x, 2.4, q.z + 1.4), rng.randf_range(9.0, 12.0), rng)
 	# a permanent ring of cloud around the edge of the world
 	for k in 120:
 		var a := TAU * k / 120.0 + rng.randf() * 0.05
 		var p := Vector3(cos(a) * rng.randf_range(52, 66) - 3.0, rng.randf_range(3.0, 9.0), sin(a) * rng.randf_range(43, 55) + 7.0)
-		edge_clouds.append(_cloud(p, rng.randf_range(16.0, 26.0), cm, rng))
+		var size := rng.randf_range(16.0, 26.0)
+		clouds.add(p, size, rng.randf() * 10.0)
+	clouds.done()
 
 # a cloud over ground that is still to be found. None of them hangs over Lantern Rock itself, and close to it they are small
-func _hang(z: int, p: Vector3, size: float, sh: Shader, rng: RandomNumberGenerator) -> void:
+func _hang(z: int, p: Vector3, size: float, rng: RandomNumberGenerator) -> void:
 	var near := ((Vector2(p.x, p.z) - Vector2(-0.5, -1.0)) / Vector2(12.5, 9.0)).length()
 	if z != 0 and near < 1.0:
 		return
-	clouds[z].append(_cloud(p, minf(size, lerpf(6.0, 18.0, clampf((near - 1.0) / 0.9, 0.0, 1.0))) if z != 0 else size, sh, rng))
-
-func _cloud(p: Vector3, size: float, sh: Shader, rng: RandomNumberGenerator) -> MeshInstance3D:
-	var q := QuadMesh.new()
-	q.size = Vector2(size, size * 0.62)
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("noise_tex", Models.noise_tex())
-	m.set_shader_parameter("seed", rng.randf() * 10.0)
-	m.set_shader_parameter("alpha", 1.0)
-	# over the sea and the waterfalls, which are see-through too
-	m.render_priority = 20
-	var mi := Models.mi(q, m, p, self)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+	clouds.add(p, minf(size, lerpf(6.0, 18.0, clampf((near - 1.0) / 0.9, 0.0, 1.0))) if z != 0 else size, rng.randf() * 10.0, z)
 
 # ---------- zones ----------
 func _zone_add(z: int, n: Node3D) -> void:
@@ -657,9 +636,7 @@ func set_zones_open(list: Array, instant := true) -> void:
 			continue
 		zone_open[z] = o
 		_show_ground(z, o)
-		for c in clouds.get(z, []):
-			(c as MeshInstance3D).visible = not o
-			(c.material_override as ShaderMaterial).set_shader_parameter("alpha", 0.0 if o else 1.0)
+		clouds.show_zone(z, not o)
 	for l in lanterns:
 		l.on = zone_open.get(int(l.zone), false) or int(l.zone) == 0
 	set_daylight(night, dusk)
@@ -667,11 +644,7 @@ func set_zones_open(list: Array, instant := true) -> void:
 func reveal_zone(z: int) -> void:
 	zone_open[z] = true
 	_show_ground(z, true)
-	for c in clouds.get(z, []):
-		var m: ShaderMaterial = c.material_override
-		var tw := create_tween()
-		tw.tween_method(func(v): m.set_shader_parameter("alpha", v), 1.0, 0.0, 2.5).set_delay(randf() * 0.8)
-		tw.tween_callback(func(): c.visible = false)
+	clouds.lift(z)
 	for l in lanterns:
 		if int(l.zone) == z:
 			l.on = true

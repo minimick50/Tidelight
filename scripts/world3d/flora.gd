@@ -3,8 +3,8 @@ extends Node3D
 # Every plant on an island, drawn in batches. Where they grow was decided in Blender (blender/nature.py, Garden)
 # and written to data/flora/<name>.bin: a list of kinds, then ten numbers for each plant.
 
-const CELL := 16.0
-const FEW := 16                   # so few of a kind are not worth splitting up
+const CELL := 24.0
+const FEW := 9000                 # all of a kind together have no more triangles than this: not worth splitting up
 const SMALL := ["pl_grass_a", "pl_grass_b", "pl_grass_c", "pl_moss_a", "pl_moss_c", "pl_weed_a"]
 
 var flowers: Array[Vector3] = []
@@ -28,7 +28,10 @@ func _batch(kind: String, a: PackedFloat32Array, n: int) -> void:
 	if src.is_empty():
 		return
 	# split into squares so whatever is off the screen is not drawn
-	var side := CELL if n > FEW else 1000.0
+	var tris: int = 0
+	for s in src.mesh.get_surface_count():
+		tris += (src.mesh as ArrayMesh).surface_get_array_index_len(s) / 3
+	var side := CELL if n * tris > FEW else 1000.0
 	var cells := {}
 	for i in n:
 		var c := Vector2i(roundi(a[i * 10] / side), roundi(a[i * 10 + 2] / side))

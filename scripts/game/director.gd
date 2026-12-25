@@ -719,8 +719,12 @@ func _on_leaked(e: Enemy) -> void:
 
 func _got_through(e: Enemy) -> void:
 	stats.leaked = int(stats.get("leaked", 0)) + 1
+	_blame(e.kind, int(G.ENEMIES[e.kind].dmg))
+
+# what has done how much harm, for the page after a lost night. Also from the water, and with guns
+func _blame(kind: String, n: int) -> void:
 	var through: Dictionary = stats.get("through", {})
-	through[e.kind] = int(through.get(e.kind, 0)) + int(G.ENEMIES[e.kind].dmg)
+	through[kind] = int(through.get(kind, 0)) + n
 	stats.through = through
 
 # One of the great ones at the door. It has to beat on it four times to put out a full lamp, and all that time everything
@@ -923,12 +927,14 @@ func broadside(e: Enemy, n: int) -> void:
 	Audio.sfx("broadside")
 	if n % 3 == 0:
 		var at := MapData.LH + Vector3(0.6, 3.4, 1.6)
+		var by := e.kind
 		fx.lob(from, at, 1.5, "firepot", 5.0, func(p: Vector3):
 			fx.puff(p, Color(0.2, 0.15, 0.14, 0.9), 14, 1.2)
 			fx.sparks(p, Color(1.0, 0.6, 0.2))
 			world.flash_light(p, 7.0, 5.0, Color(1.0, 0.45, 0.15), 0.4)
 			if phase == "night":
 				stats.shelled = int(stats.get("shelled", 0)) + 1
+				_blame(by, 2 if big else 1)
 				_lose_light(_boomed(2 if big else 1), "The boom held"), 1.3, 9.0)
 		return
 	var list: Array = towers.values().filter(func(tw): return tw.can_burn() and Tower.flat_dist(tw.position, e.position) < (19.0 if big else 14.0))
@@ -1651,6 +1657,7 @@ func batter(e: Enemy, light: int, r: float) -> void:
 	for tw in towers.values():
 		if Tower.flat_dist(tw.position, e.position) < r:
 			tw.knock(2.2)
+	_blame(e.kind, light)
 	_lose_light(_boomed(light), "The boom held")
 
 # her lamp is dark, and wherever it points lanterns go out
@@ -1701,6 +1708,7 @@ func drop_scrap(e: Enemy, n: int) -> void:
 			cam.shake = maxf(cam.shake, 0.6)
 			if phase == "night":
 				stats.shelled = int(stats.get("shelled", 0)) + 1
+				_blame("steamer", 3)
 				_lose_light(_boomed(3), "The boom held"), 1.7, 5.0)
 
 # spikes out of a mine, into whatever is close

@@ -35,13 +35,13 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## The list, worst first
 - [ ] **One unbroken play from day 1 to 120** (in stretches: `play.sh` with the save the last one ended on). Nobody has done it since the later defences, the evening-out of the nights and "word gets about" came. Problems, lost nights in a row, nights that cost nothing.
-- [ ] **What a picture costs.** 628 pieces of cloud and 346 of plants are drawn one by one, and so are 188 small lights and glows. Drawn together they would cost a fraction. Measure with `--test-census` and `--test-perf` before and after. It has to look exactly the same, side by side; if it does not, it stays as it is.
+- [ ] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). Left: a night with all 32 defences and a crowd (each defence is 2 to 6 pieces, each creature 5 to 14), and 188 small lights and glows. It has to look exactly the same, side by side; if it does not, it stays as it is.
 - [ ] **Every screen looked at again**, at 1280x720, 1600x900 and 1920x1080 and at both ends of the size of writing: writing on bright sea, pages that are nearly full (the page before the night), panels over each other, cut-off words.
 - [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
-- [ ] **The great ones**: they cost nothing or everything. Each should press before it reaches the door, and say by what it does how to fight it.
+- [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Left: each should say by what it does how to fight it; days 20, 92 and 120 want a look with an ordinary fort.
 - [ ] **Movement**: creatures at the bends and on the stairs, turning on the spot, getting stuck on each other; people and pets walking about by day; what happens when something is beaten.
-- [ ] **Sound**: the three flares sound the same; what is new since (glass box, paint, feats, dark lanterns) borrows its sounds. Loudness and seams again.
+- [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment, are there mornings with too many pages one after the other (also for an old save after an update)?
 - [ ] **All the writing** read once from beginning to end: mistakes, things that are no longer true, the same thing said twice.
 - [ ] **Random input** with new seeds on every chapter and island, and the controller through every page.
@@ -50,6 +50,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 05:36: Clouds and plants are drawn together: less than half the drawings on day 1, the same picture; clouds no longer vanish at the edge of the screen. The Keeper says when nothing can reach a great one that stays in the water, and the page after a lost night blames the right creature. Nights 10 to 34 climb evenly
 - 25 Dec 04:59: The great ones beat on the door instead of ending the night at a touch (four blows for a full lamp); the Pipe Organ and the Moon Shell are tougher; Wen sells crates of sea glass from day 26, so brass no longer lies there with nothing to buy; steady fire no longer bleaches a creature's colours; the boss's name and the big messages can be read over anything; seven new sounds (star and moon flares, the door, paint, the glass box)
 - 25 Dec 03:19: Quality is kept: a check of all 429 models, 396 pictures and 113 sounds that release.sh obeys, and 45 pictures of how the game looked on 25 December to compare with (design/reference)
 - 25 Dec 02:30: The tools for working in stretches: tools/dev, this log

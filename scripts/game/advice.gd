@@ -19,6 +19,55 @@ const NIGHT := {
 	"gale": [["kites", "rod", "watch"], "A gale. What flies will be quick, and it will come on the wind. I think %s would be worth its brass."],
 }
 
+# The great ones that stay in the water lie where only a few places can reach them (Ways.POSTS): what is of use against each, on which side
+# that is, and what to put there first
+const SHORE := {
+	"whale": {"not": ["lamp", "prism", "lance", "firefly", "burnglass", "ice"], "side": ["the west side, by the big round platform"], "want": ["harpoon", "watch", "mortar"],
+		"says": "It will lie off %s tonight, and %s we have there can break ice. Bolts and anchors, not lamps. I want %s out there before anything else."},
+	"serpent": {"not": [], "side": ["the west side, by the big round platform", "the Landing, in the east"], "want": ["prism", "harpoon", "watch"],
+		"says": "She stays in the water: west first, and then east. By %s, %s we have can reach her. I want %s there before anything else."},
+	"steamer": {"not": ["harpoon", "mortar", "net", "thunder", "tin"], "side": ["the Landing, in the east"], "want": ["prism", "lamp"],
+		"says": "It stops off %s tonight, and iron sticks to it. There, %s we have is any use. I want %s in that corner before anything else."},
+}
+const ENOUGH := 3
+
+# how many of ours can do it any harm where it lies (the worse of its two places, if there are two), and where that is: [n, which place]
+static func on_shore(g: Game, k: String) -> Array:
+	var worst := [99, 0]
+	for i in Ways.POSTS[k].size():
+		var n: int = g.world.pads.filter(func(p): return p.tower and _harms(p.tower.kind, k) and _in_reach(p, k, i, p.tower.range_now())).size()
+		if n < int(worst[0]):
+			worst = [n, i]
+	return worst
+
+# the same for the page after a lost night: -1 if that was not what was wrong
+static func few_on_shore(g: Game, k: String) -> int:
+	var n := int(on_shore(g, k)[0]) if SHORE.has(k) else ENOUGH
+	return n if n < ENOUGH else -1
+
+static func _harms(kind: String, k: String) -> bool:
+	return not G.JOB.get(kind, "") in ["hold", "help"] and not kind in SHORE[k].not
+
+static func _in_reach(p: Dictionary, k: String, i: int, reach: float) -> bool:
+	return Tower.flat_dist(p.pos, Ways.POSTS[k][i]) - float(Enemy.GIRTH.get(k, 0.5)) <= reach
+
+# the place nearest to where it will lie at which nothing useful stands yet: a free one if there is one
+static func shore_pad(g: Game, k: String, i: int) -> int:
+	var l: Array = g.world.pads.filter(func(p): return G.zone_open(int(p.zone)) and not g.pending.has(int(p.index)) and _in_reach(p, k, i, float(G.TOWERS.harpoon.range[2])) and not (p.tower and _harms(p.tower.kind, k)))
+	l.sort_custom(func(a, b): return Tower.flat_dist(a.pos, Ways.POSTS[k][i]) + (4.0 if a.tower else 0.0) < Tower.flat_dist(b.pos, Ways.POSTS[k][i]) + (4.0 if b.tower else 0.0))
+	return int(l[0].index) if not l.is_empty() else -1
+
+static func _shore(g: Game, k: String) -> Dictionary:
+	var had := on_shore(g, k)
+	var q: Dictionary = SHORE[k]
+	var pad := shore_pad(g, k, int(had[1]))
+	if int(had[0]) >= ENOUGH or pad < 0:
+		return {}
+	var kind: String = q.want[0]
+	return {"w": 98, "says": q.says % [q.side[int(had[1])], ["nothing", "only one thing", "only two things"][int(had[0])], one(kind)], "go": "Show me", "do": func():
+		BuildPanel.last = kind
+		_show_pad(g, pad)}
+
 static func open(g: Game) -> void:
 	if g.busy or g.dir.phase != "day" or g.hud.has_dialog():
 		return
@@ -80,6 +129,8 @@ static func _tonight(g: Game, out: Array) -> void:
 		out.append({"w": 97, "says": "We lost the light last night. It happens. They come on a little weaker after they have won, and we know which way they came. Put something there."})
 	if G.is_boss(d):
 		out.append({"w": 94, "says": str(Nights.boss(d).hint)})
+		if SHORE.has(str(Nights.boss(d).k)):
+			out.append(_shore(g, str(Nights.boss(d).k)))
 	var pv := Director.preview(d)
 	var fly := 0
 	var ships := 0

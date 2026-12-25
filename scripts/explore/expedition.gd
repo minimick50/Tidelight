@@ -200,28 +200,18 @@ func _environment() -> void:
 	# cloud all round the edge of the world, and fog banks on misty days
 	var rng2 := RandomNumberGenerator.new()
 	rng2.seed = id.hash()
-	var cm := preload("res://shaders/cloud3d.gdshader")
+	var clouds := Clouds.new()
+	add_child(clouds)
 	var r: Rect2 = def.get("view", def.rect)
 	var c := r.get_center()
 	for k in 90:
 		var a := TAU * k / 90.0 + rng2.randf() * 0.05
 		var p := Vector3(c.x + cos(a) * rng2.randf_range(r.size.x * 0.62, r.size.x * 0.8), rng2.randf_range(2.5, 8.0), c.y + sin(a) * rng2.randf_range(r.size.y * 0.62, r.size.y * 0.82))
-		_cloud(p, rng2.randf_range(16.0, 26.0), cm, rng2)
-
-func _cloud(p: Vector3, size: float, sh: Shader, r: RandomNumberGenerator) -> void:
-	var q := QuadMesh.new()
-	q.size = Vector2(size, size * 0.62)
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("noise_tex", Models.noise_tex())
-	m.set_shader_parameter("seed", r.randf() * 10.0)
-	m.set_shader_parameter("alpha", 1.0)
-	m.set_shader_parameter("night", Looks.night(id))
-	m.set_shader_parameter("dusk", Looks.low(id, 0.0) * 0.6)
-	m.render_priority = 20
-	var mi := Models.mi(q, m, p, self)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ambient.append({"cloud": mi})
+		var size := rng2.randf_range(16.0, 26.0)
+		clouds.add(p, size, rng2.randf() * 10.0)
+	clouds.done()
+	clouds.light(Looks.night(id), Looks.low(id, 0.0) * 0.6)
+	ambient.append({"cloud": clouds})
 
 # the landing stage is walked on, not the sand under it (blender/pieces5.py, pc_dock)
 func _decks() -> void:

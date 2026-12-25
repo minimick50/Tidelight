@@ -219,7 +219,7 @@ const ENEMIES := {
 	"whale": {"name": "The Chained Whale", "hp": 30000.0, "speed": 1.5, "armor": 0.2, "reward": 600, "dmg": 0, "pts": 0.0, "fly": false, "h": "whale"},
 	"puppeteer": {"name": "The Puppeteer", "hp": 21000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
 	"walkingtree": {"name": "The Tree That Walked", "hp": 60000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
-	"organfish": {"name": "The Pipe Organ", "hp": 128000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
+	"organfish": {"name": "The Pipe Organ", "hp": 148000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
 	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
 	"moonammonite": {"name": "The Moon Shell", "hp": 110500.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
 	"galebird": {"name": "The Weather Bird", "hp": 57000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
@@ -554,7 +554,7 @@ const LENS_K := 0.08             # what each grinding at the Lens Works adds to 
 
 # How much tougher the nights have been made since the later defences came (measured with --test-lab: a fort with some of
 # everything in it holds about this much more than one of the first nine kinds, a little less so that nobody has to have them all)
-const KIT := [[1, 1.0], [4, 1.0], [8, 1.06], [20, 1.10], [30, 1.16], [40, 1.22], [43, 1.10], [60, 1.10], [80, 1.20], [100, 1.25], [110, 1.35], [120, 1.45]]
+const KIT := [[1, 1.0], [6, 1.0], [12, 1.18], [19, 1.24], [20, 1.10], [21, 1.26], [30, 1.36], [35, 1.24], [40, 1.22], [43, 1.10], [60, 1.10], [80, 1.20], [100, 1.25], [110, 1.35], [120, 1.45]]
 func kit_k(day: int) -> float:
 	for i in range(1, KIT.size()):
 		if day <= int(KIT[i][0]):

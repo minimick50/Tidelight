@@ -278,6 +278,14 @@ func adapt() -> void:
 	var order: Array = [0, 9, 2, 14, 15, 4, 24, 11, 6, 1, 3, 10, 13, 5, 7].filter(func(i): return g.world.pads[i].tower != null and not g.world.pads[i].tower.kind in want)
 	var idle: Array = order.filter(func(i): return G.ENEMIES[heed].fly and not bool(G.TOWERS[g.world.pads[i].tower.kind].air))
 	order = idle + order.filter(func(i): return not i in idle and g.world.pads[i].tower.kind in ["harpoon", "bell"])
+	# the ones that stay in the water: where the Keeper would point
+	if Advice.SHORE.has(heed):
+		want = Advice.SHORE[heed].want
+		order = []
+		for w in Ways.POSTS[heed].size():
+			for p in g.world.pads:
+				if p.tower and Advice._in_reach(p, heed, w, float(G.TOWERS.harpoon.range[2])) and not Advice._harms(p.tower.kind, heed):
+					order.append(int(p.index))
 	for i in order:
 		var pad: Dictionary = g.world.pads[i]
 		if done >= (4 if int(G.state.brass) > 2500 else 2):

@@ -89,8 +89,9 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 
 - `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does
 
-Frame cost to stay near, at 1600x900 on Balanced: day 1 0.66M triangles and 670 draws, night 18 0.76M and 660, night 40 with the whole fleet 0.92M and 750.
-On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 247 MB; the game on disk: 281 MB, a quarter of it Godot itself.
+Drawn separately at home (`--test-census`): 376 things on day 1 (802 before the clouds and the plants were put together). All clouds are one MultiMesh, sorted once from far to near because the camera never turns (scripts/world3d/clouds.gd);
+plants are one for each kind, and only split into 24 m squares when there are more than Flora.FEW triangles of a kind. Triangles: 1.15M on day 1, 1.45M on day 20, before anything is left out for being off the screen or far away.
+On the software driver a warmed-up night 18 at 1280x720 takes 640 ms. Scripts: about 1.5 ms a frame on night 39. The download is 295 MB, the game on disk 345 MB, a fifth of it Godot itself.
 
 ### Seen from far off
 - At night there is a pool of light under every creature, and its outline glows, the more the further off the camera is (`scripts/units/marks.gd`, `g_far` in model3d): violet for what is corrupted, fire for people. What cannot be seen (`Enemy.can_be_made_out`) has none, so a new way of hiding has to be put in there.

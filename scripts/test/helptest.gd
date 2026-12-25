@@ -29,7 +29,7 @@ func run(m, only := "") -> void:
 	sh.main = main
 	add_child(sh)
 	var heard := {}
-	for d in [] if only in ["keys", "pages"] else [1, 2, 4, 7, 13, 20, 24, 33, 40, 46, 56, 63, 70, 82, 90, 101, 112, 120, 130]:
+	for d in [] if only in ["keys", "pages"] else [1, 2, 4, 7, 13, 20, 24, 33, 40, 46, 56, 63, 70, 84, 90, 100, 116, 120, 130]:
 		for poor in [true, false]:
 			sh._state(d, true)
 			await sh._begin()

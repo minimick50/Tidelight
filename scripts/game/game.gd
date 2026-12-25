@@ -2230,7 +2230,7 @@ func _lost_page(eased: bool) -> void:
 	var through: Dictionary = dir.stats.get("through", {})
 	var worst := ""
 	for k in through:
-		if worst == "" or int(through[k]) > int(through[worst]):
+		if Nights.lesson(k) != "" and (worst == "" or int(through[k]) > int(through[worst])):
 			worst = k
 	if worst != "" and Nights.lesson(worst) != "":
 		var h := HBoxContainer.new()
@@ -2240,7 +2240,8 @@ func _lost_page(eased: bool) -> void:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_theme_constant_override("separation", 0)
 		c.add_child(UI.ink("Most of the harm was done by: %s" % G.ENEMIES[worst].name, 19, "AlegreyaSans-Bold"))
-		var tip := UI.ink(Nights.lesson(worst), 18)
+		var few := Advice.few_on_shore(self, worst)
+		var tip := UI.ink(Nights.lesson(worst) + (" Only %d of yours could do any harm out there." % few if few in [1, 2] else (" Nothing you have could do any harm out there." if few == 0 else "")), 18)
 		tip.custom_minimum_size.x = 480
 		c.add_child(tip)
 		h.add_child(c)

@@ -8,7 +8,8 @@ extends Node
 # TL_DARE=thick+many (dark lanterns) TL_SAVE=<a saved game> --test-lab=<day,day…>,x1.0+x1.2…,HERE   the real fort of that game, with all it owns, against those nights at
 # 1, 1.2… times what they are, bosses and beam and all. Says how much of the Light each would have cost. TL_SEEDS=3 plays each so often and
 # takes the middle. TL_FLARE=red|star|moon fires all the flares there are of that kind (or TL_FLARES=8), each into the biggest bunch.
-# TL_FITS=3 TL_TUNE=2 makes a middling fort out of a good one: so many sets of Wen's fittings, everything tuned so often. TL_HOLD=1 holds the beam by hand whenever it can be. TL_BOX=hot+slow is what has been taken out of the glass box.
+# TL_FITS=3 TL_TUNE=2 makes a middling fort out of a good one: so many sets of Wen's fittings, everything tuned so often. TL_PLAIN=1 (with TL_FITS=1) does it for
+# the first forty days: no masterworks, and every other defence a level lower. TL_HOLD=1 holds the beam by hand whenever it can be. TL_BOX=hot+slow is what has been taken out of the glass box.
 
 var main
 var game: Game
@@ -94,7 +95,8 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 			dir.remove_tower(p)
 	await get_tree().process_frame
 	for t in towers:
-		var tw := dir.place_tower(game.world.pads[int(t.pad)], str(t.kind), int(t.level), str(t.get("master", "")))
+		var plain := OS.has_environment("TL_PLAIN")
+		var tw := dir.place_tower(game.world.pads[int(t.pad)], str(t.kind), int(t.level) - (int(t.pad) % 2 if plain and int(t.level) > 0 else 0), str(t.get("master", "")) if not plain else "")
 		tw.set_tune(int(OS.get_environment("TL_TUNE")) if OS.has_environment("TL_TUNE") else int(t.get("tune", 0)))
 		tw.aims = str(t.get("aims", "front"))
 	G.state.light = 99999

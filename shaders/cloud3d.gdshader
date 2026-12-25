@@ -16,8 +16,18 @@ uniform float seed = 0.0;
 uniform float alpha = 1.0;
 uniform float night = 0.0;
 uniform float dusk = 0.0;
+uniform bool many = false;      // drawn all in one go (scripts/world3d/clouds.gd): pattern and size are in the matrix
+varying flat float own_seed;
+varying flat float there;
 
 void vertex() {
+	own_seed = seed;
+	there = alpha;
+	if (many) {
+		own_seed = MODEL_MATRIX[0].x - 1.0;
+		there = INSTANCE_CUSTOM.x;
+		VERTEX *= MODEL_MATRIX[1].y * step(0.002, there);
+	}
 	// face the camera
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
@@ -26,9 +36,9 @@ void vertex() {
 void fragment() {
 	vec2 uv = UV * 2.0 - 1.0;
 	float t = TIME * 0.01;
-	float n1 = texture(noise_tex, UV * 0.55 + vec2(seed, seed * 0.7) + vec2(t, 0.0)).r;
-	float n2 = texture(noise_tex, UV * 1.3 + vec2(seed * 1.3, seed) - vec2(t * 1.5, 0.0)).g;
-	float n3 = texture(noise_tex, UV * 3.1 + vec2(seed * 2.1, seed)).b;
+	float n1 = texture(noise_tex, UV * 0.55 + vec2(own_seed, own_seed * 0.7) + vec2(t, 0.0)).r;
+	float n2 = texture(noise_tex, UV * 1.3 + vec2(own_seed * 1.3, own_seed) - vec2(t * 1.5, 0.0)).g;
+	float n3 = texture(noise_tex, UV * 3.1 + vec2(own_seed * 2.1, own_seed)).b;
 	// a cauliflower puff: round top, flatter bottom
 	float shape = 1.0 - length(vec2(uv.x * 0.9, uv.y * (uv.y > 0.0 ? 1.4 : 1.0)));
 	float d = shape + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.35 + (n3 - 0.5) * 0.12;
@@ -54,5 +64,5 @@ void fragment() {
 	vec3 lo = mix(mix(day_lo, dusk_lo, dusk), night_lo, night);
 	vec3 hi = mix(mix(day_hi, dusk_hi, dusk), night_hi, night);
 	ALBEDO = mix(lo, hi, lightk);
-	ALPHA = a * alpha * 0.9;
+	ALPHA = a * there * 0.9;
 }

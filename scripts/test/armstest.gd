@@ -501,6 +501,23 @@ func _door() -> void:
 		await secs(0.4)
 		ok("   and it can be stopped there", not is_instance_valid(b) or b.dead)
 		dir.leaked.disconnect(on)
+	# those that stay in the water are blamed for what they do from there, and the Keeper says where they can be reached
+	for k in Advice.SHORE:
+		await _fresh()
+		ok("%s: nothing reaches it, and that is said" % k, Advice.few_on_shore(game, k) == 0 and not Advice._shore(game, k).is_empty())
+		for w in Ways.POSTS[k].size():
+			for i in Advice.ENOUGH:
+				var at := Advice.shore_pad(game, k, w)
+				ok("   a place for it", at >= 0)
+				if at >= 0:
+					put(Advice.SHORE[k].want[0], 2, "", at)
+		ok("   and with enough of them there, no longer", Advice.few_on_shore(game, k) == -1 and Advice._shore(game, k).is_empty(), str(Advice.on_shore(game, k)))
+		var w2 := dir.spawn(k)
+		w2.hp = 1e9
+		w2.maxhp = 1e9
+		w2.dist = maxf(w2.dist, w2.anchor_d - 0.5)
+		G.state.light = 1000
+		ok("   it is blamed", await until(func(): return int(dir.stats.get("through", {}).get(k, 0)) > 0, 60.0), str(dir.stats.get("through", {})))
 	await _fresh()
 	G.state.day = 60
 	G.state.light = G.light_full()

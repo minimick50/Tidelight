@@ -39,7 +39,7 @@ func run(m, spec: String) -> void:
 	var suns := _all("DirectionalLight3D")
 	var hide := {
 		"everything": [],
-		"plants": _all("MultiMeshInstance3D"), "clouds": _all("MeshInstance3D", func(n): return n.material_override is ShaderMaterial and n.material_override.shader.resource_path.ends_with("cloud3d.gdshader")),
+		"plants": _all("MultiMeshInstance3D", func(n): return not n is Clouds), "clouds": _all("Clouds"),
 		"sea": _all("Sea"), "small lights": _all("OmniLight3D"), "land": _all("MeshInstance3D", _is_land), "pages": _all("CanvasLayer"),
 		"other models": _all("MeshInstance3D", func(n): return n.mesh and ".scn" in n.mesh.resource_path and not _is_land(n)),
 	}

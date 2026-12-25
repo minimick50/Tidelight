@@ -4,13 +4,13 @@ extends Camera3D
 # Pan with right/middle drag or WASD, zoom with the wheel.
 
 const PITCH := -46.0
-var target := Vector3(0, 2.0, 14.6)
-var dist := 74.0
-var dist_target := 74.0
-var target_goal := Vector3(0, 2.0, 14.6)
+var target := Game.HOME_VIEW
+var dist := Game.HOME_DIST
+var dist_target := Game.HOME_DIST
+var target_goal := Game.HOME_VIEW
 const MIN_D := 18.0
 const MAX_D := 92.0
-const FAR_D := 102.0            # once the north is open
+const FAR_D := 108.0            # once the north is open
 var active := true
 var follow: Node3D = null
 var dragging := false

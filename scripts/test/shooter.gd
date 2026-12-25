@@ -7,7 +7,7 @@ extends Node
 #   home=<day>[,none]    the home island on that day, with defences built (none = no defences)
 #   load=<file>[,night]   a real saved game (tools/dev/saves, or one out of a long play: $S/ck/<name>/…/saves)
 #   night=<day>          the same, then light the lamps and start that night
-#   cam=x,z,dist         look at a point          cam=home    the usual view
+#   cam=x,z,dist         look at a point          cam=home    the view for comparing     cam=start   what the game shows on its own
 #   met   all   every creature met; everything found, befriended and woken
 #   eye=x,y,z,tx,ty,tz[,fov]   a camera of its own, standing at one point and looking at another (for story pictures)
 #   put=model,x,y,z,size,yaw   stand a model somewhere, with a warm light in it if its name starts with lighthouse
@@ -147,7 +147,9 @@ func _step(key: String, val: String) -> void:
 			var c := _cam()
 			c.follow = null
 			if val == "home":
-				c.focus(Game.HOME_VIEW, Game.HOME_DIST)
+				c.focus(Vector3(0, 2.0, 14.6), 74.0)      # (as it was when the pictures to compare with were first taken)
+			elif val == "start":
+				game.look_home()
 			else:
 				c.focus(Vector3(float(a[0]), 1.5, float(a[1])), float(a[2]))
 			c.snap()

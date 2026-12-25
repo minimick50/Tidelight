@@ -59,8 +59,9 @@ var DOCK := Vector3(MapData.DOCK.x, MapData.DOCK_Y, MapData.DOCK.z)
 var STATION := MapData.STATION
 var POOL := MapData.POOL
 const SEAL_OFF := Vector3(0.9, 0, 0.35)
-const HOME_VIEW := Vector3(0, 2.0, 14.6)
-const HOME_DIST := 74.0
+# the island from the top of the lighthouse, just below the bar at the top, to the foot of the South Road, just above the one at the bottom
+const HOME_VIEW := Vector3(0, 2.0, 16.4)
+const HOME_DIST := 78.0
 
 const BOAT_ZONE_NAMES := {5: "the Quiet Reef", 6: "the Wreck Shallows", 7: "Gull Rocks"}
 
@@ -153,11 +154,11 @@ func _ready() -> void:
 func look_home() -> void:
 	var wide := G.zone_open(8)
 	if G.zone_open(10):
-		rig.focus(HOME_VIEW + Vector3(-6.4, 0, -3.4), Cam3D.MAX_D)
+		rig.focus(HOME_VIEW + Vector3(-6.4, 0, -3.2), 92.0)
 		if G.zone_open(9):
-			rig.focus(HOME_VIEW + Vector3(-3.6, 0, -6.4), Cam3D.FAR_D)
+			rig.focus(HOME_VIEW + Vector3(-3.6, 0, -6.4), 104.0)
 		return
-	rig.focus(HOME_VIEW + (Vector3(4.4, 0, 0.8) if wide else Vector3.ZERO), HOME_DIST + (7.0 if wide else 0.0))
+	rig.focus(HOME_VIEW + (Vector3(4.4, 0, -0.4) if wide else Vector3.ZERO), HOME_DIST + (3.0 if wide else 0.0))
 
 func zone_name(z: int) -> String:
 	if MapData.ZONES.has(z):

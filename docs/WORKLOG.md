@@ -52,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 20:46: The view home: the whole of the South Road is to be seen between the two bars, from its foot to the lamp, at every stage of the game
 - 25 Dec 20:37: The first chapter: nights that go by how well somebody does from day 4, more creatures as well as tougher ones; masterworks from day 18; the first boss is ready for them
 - 25 Dec 17:51: Released (session 3) and checked: 155 of 155 tests here, all nine checks on real Windows, the download the same byte for byte
 - 25 Dec 17:41: Release: light, smoke and clouds, the great ones have an ending, everybody at home has a day of their own, sound from the side it happens on

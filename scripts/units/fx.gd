@@ -133,12 +133,16 @@ func bolt(from: Vector3, target, dmg: float, src: String, chain := 0) -> void:
 	world.flash_light(from, 3.0, 2.0, Color(1.0, 0.75, 0.4), 0.15)
 
 # burst: how far from where it lands the shell hurts others, half as much
+static var _shell_mesh: SphereMesh
 func shell(from: Vector3, target, dmg: float, src: String, burst := 0.0) -> void:
 	var n := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.12
-	s.height = 0.24
-	n.mesh = s
+	if _shell_mesh == null:
+		_shell_mesh = SphereMesh.new()
+		_shell_mesh.radius = 0.12
+		_shell_mesh.height = 0.24
+		_shell_mesh.radial_segments = 16
+		_shell_mesh.rings = 8
+	n.mesh = _shell_mesh
 	n.material_override = glow_mat(Color(1.0, 0.86, 0.55), 4.0)
 	n.position = from
 	world.fx_root.add_child(n)

@@ -77,7 +77,9 @@ static func pad(platform := false) -> Dictionary:
 	var ring := TorusMesh.new()
 	ring.inner_radius = r * 0.62
 	ring.outer_radius = r * 0.66
-	ring.rings = 40
+	ring.rings = 48
+	# a line of gold four centimetres wide: eight sides are as round as anybody can see
+	ring.ring_segments = 8
 	var rm := StandardMaterial3D.new()
 	rm.albedo_color = Color(0.95, 0.75, 0.40)
 	rm.metallic = 0.8
@@ -87,5 +89,6 @@ static func pad(platform := false) -> Dictionary:
 	rm.emission_energy_multiplier = 0.0
 	var rn := mi(ring, rm, Vector3(0, h - 0.13, 0), root)
 	rn.scale = Vector3(1, 0.3, 1)
-	return {"node": root, "ring_mat": rm, "top": h - 0.14}
+	rn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return {"node": root, "ring": rn, "ring_mat": rm, "top": h - 0.14}
 

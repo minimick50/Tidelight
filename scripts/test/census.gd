@@ -35,7 +35,7 @@ func run(m, spec: String) -> void:
 			seen[mesh] = tris(mesh)
 		var q: Vector3i = seen[mesh]
 		var path := mesh.resource_path.get_file()
-		var name: String = path.get_slice(".scn", 0) if ".scn" in path else ("(made in code) " + n.get_parent().name.rstrip("0123456789@"))
+		var name: String = path.get_slice(".scn", 0) if ".scn" in path else ("(made in code) %s %d" % [mesh.get_class(), q.x])
 		if n is MultiMeshInstance3D:
 			name = "multi: " + ("plants" if path.begins_with("pl_") else name)
 		elif name.begins_with("lvl_") or name == "island":

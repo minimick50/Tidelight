@@ -264,6 +264,8 @@ func _flare_burst(to: Vector3, kind: String) -> void:
 	var sm := SphereMesh.new()
 	sm.radius = 0.22
 	sm.height = 0.44
+	sm.radial_segments = 20
+	sm.rings = 10
 	glow.mesh = sm
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

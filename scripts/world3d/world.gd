@@ -571,7 +571,7 @@ func _pads() -> void:
 		n.position = p[0]
 		add_child(n)
 		pads.append({"index": i, "pos": n.position + Vector3(0, pd.top, 0), "zone": int(p[1]), "platform": platform,
-			"node": n, "ring_mat": pd.ring_mat, "tower": null})
+			"node": n, "ring": pd.ring, "ring_mat": pd.ring_mat, "tower": null})
 		i += 1
 
 # glow: a free pad you can build on; hover: under the mouse or selected

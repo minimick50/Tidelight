@@ -1071,6 +1071,8 @@ func place_tower(pad: Dictionary, kind: String, level := 0, master := "") -> Tow
 	tw.setup(kind, level, pad, self, master)
 	towers[int(pad.index)] = tw
 	pad.tower = tw
+	# a defence stands on it (the big platform has one round the outside)
+	pad.ring.visible = pad.platform
 	return tw
 
 func remove_tower(pad: Dictionary) -> void:
@@ -1079,6 +1081,7 @@ func remove_tower(pad: Dictionary) -> void:
 		tw.queue_free()
 	towers.erase(int(pad.index))
 	pad.tower = null
+	pad.ring.visible = true
 
 # ---------- damage book-keeping for the night report ----------
 func note_dmg(src: String, amount: float) -> void:

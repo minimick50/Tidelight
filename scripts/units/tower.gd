@@ -137,6 +137,16 @@ func stat(n: String) -> float:
 func range_now() -> float:
 	return stat("range") * dir.range_k(self) * (1.25 if master == "long" or master == "deep" else 1.0) * (1.2 if kind == "bell" and G.built("deepbell") else 1.0) * (1.12 if kind in ["harpoon", "watch"] and G.built("glasses") else 1.0) * {"choir": 1.33, "jib": 1.3, "spouts": 1.3, "twin": 1.25}.get(master, 1.0) * (0.6 if inked > 0.0 else 1.0) * (1.1 if kind in ["lamp", "prism"] and G.built("bellows") else 1.0) * Folk.reach_k()
 
+# the same, worked out once in a step and not again for every creature it looks at
+var _far := 0.0
+var _far_at := -1
+func _reach() -> float:
+	var now := Engine.get_physics_frames()
+	if now != _far_at:
+		_far_at = now
+		_far = range_now()
+	return _far
+
 var _lan_epoch := -1
 var _lan_near := false
 
@@ -261,7 +271,7 @@ func _can_hit(e: Enemy) -> bool:
 	var d := flat_dist(position, e.global_position)
 	if kind == "mortar" and d < float(G.TOWERS.mortar.near):
 		return false
-	return d - e.girth <= range_now()
+	return d - e.girth <= _reach()
 
 func _pick(but: Enemy = null) -> Enemy:
 	var best: Enemy = null

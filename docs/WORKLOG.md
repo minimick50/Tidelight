@@ -36,7 +36,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## The list, worst first
 - [x] **From day 1 to 124** (25 December, in true steps, five stretches): no problems, no night lost by a careful player, and from day 14 on most nights cost something: 5 of 45 on day 20, 29 of 63 on day 40, 54 of 85 on day 78. Do it again after anything that changes the nights.
-- [ ] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). Left: a night with all 32 defences and a crowd (each defence is 2 to 6 pieces, each creature 5 to 14), and 188 small lights and glows. It has to look exactly the same, side by side; if it does not, it stays as it is.
+- [ ] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). On 25 December the most crowded night (118, 32 defences) was gone through: the gold line on every pad was a ring of 2,560 triangles that also cast a shadow, and a mortar shell a ball of 4,096; each defence worked out its reach again for every creature it looked at. The scripts take 2.8 ms a frame there instead of 4.5. Left: each creature is 5 to 14 pieces, each defence 2 to 6; 188 small lights and glows. It has to look exactly the same, side by side; if it does not, it stays as it is.
 - [x] **Every screen looked at again** (25 December), at 1280x720 with the largest writing. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure. Left for another time: the signs and pages on the islands, and 1920x1080.
 - [x] **The nineteen islands**: since 25 December there are trees, landmarks and flowers on all of them and things on the beaches, and the eighteen pictures of them for the boat were taken again. So were the drawings in the sketchbook. Their rooms were all looked at: nothing to do.
 - [x] **Home, chapter by chapter** (25 December): looked at by day, dusk and night. The clouds over what is still closed were a flat white blot on nearly half the screen for the first twenty days: they are heaps of cloud now, lit by the sun, the dusk or the moon (tools/clouds.py, shaders/cloudbank3d.gdshader). Two corners of the Gale Road had no paving.
@@ -52,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 16:23: The pictures of eighteen islands with their new skies; the most crowded night takes a third less work
 - 25 Dec 16:11: Real heaped clouds over the closed parts of the map and round the islands, lit by the sun, the dusk or the moon
 - 25 Dec 15:55: Everybody at home has a day of their own: the Keeper on his rounds, the girl and the seal out and about, pets that stop and sit; the corner of the Gale Road paved; the writing read through
 - 25 Dec 15:37: Sounds come from the side they happen on, the tunes are equally loud, four sounds no longer stop short, splashes can be heard

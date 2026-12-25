@@ -61,7 +61,6 @@ func _days(days: Array) -> void:
 		var stood := {}
 		var called := 0
 		var next_call := 35.0
-		var rests := 0
 		for i in 60 * 180:
 			await get_tree().physics_frame
 			var now := i / 60.0

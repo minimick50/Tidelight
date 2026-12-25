@@ -54,6 +54,7 @@ func _days(days: Array) -> void:
 		G.state.brass = 9999
 		game._refresh_buildings()
 		game.busy = false
+		game.hud.close_dialogs()
 		game.dir.phase = "day"
 		var was := {}
 		var did := {}
@@ -67,6 +68,9 @@ func _days(days: Array) -> void:
 			var who := {"keeper": game.keeper, "girl": game.girl, "seal": game.seal}
 			for b in game.pet_nodes:
 				who[str(b.get_meta("pet"))] = b
+			for q in [["navigator", game.navigator], ["pell", game.diver]]:
+				if q[1] and q[1].visible:
+					who[q[0]] = q[1]
 			for k in who:
 				var n: Node3D = who[k]
 				var p: Vector3 = n.position

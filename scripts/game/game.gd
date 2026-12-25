@@ -326,7 +326,7 @@ func _navigator_idles(delta: float) -> void:
 	if navigator == null or not navigator.visible:
 		return
 	nav_t -= delta
-	if nav_t <= 0.0:
+	if nav_t <= 0.0 and navigator.get_meta("way", PackedVector3Array()).is_empty():
 		nav_t = randf_range(5.0, 11.0)
 		navigator.pose = "" if navigator.pose == "read" else "read"
 

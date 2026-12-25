@@ -23,6 +23,8 @@ func _process(delta: float) -> void:
 	_pets(delta)
 	if not at_leisure():
 		return
+	if not g.hud.has_dialog():
+		_others(delta)
 	if _idle(g.keeper) and not g.keeper_busy and g.jobs.is_empty() and not g.rowed and not is_instance_valid(g.kneeling):
 		wait[g.keeper] -= delta
 		if wait[g.keeper] <= 0.0:
@@ -233,6 +235,29 @@ func _scope(at: Vector3) -> bool:
 		g.seal.set_pose("seal_cheer", 1.4)
 	await _secs(2.6)
 	return gi.strolls == mine and at_leisure()
+
+# ---------- the others ----------
+# The Navigator has a look at things from here and there, with her charts, and Pell walks up and down his dock
+func _others(delta: float) -> void:
+	_potter(g.navigator, [g.NAV_AT, Vector3(0.8, g.KEEPER_HOME.y, 4.0), MapData.DOOR + Vector3(-1.9, 0, 0.9), MapData.STATION + Vector3(-1.9, 0, 2.6)], delta, false)
+	_potter(g.diver, [g.PELL_AT, g.PELL_AT + Vector3(-0.5, 0, -1.2), g.PELL_AT + Vector3(1.3, 0, -1.3)], delta, true)
+
+func _potter(n: Puppet, spots: Array, delta: float, straight: bool) -> void:
+	if n == null or not n.visible or n.once_t > 0.0:
+		return
+	var way: PackedVector3Array = n.get_meta("way", PackedVector3Array())
+	if not way.is_empty():
+		n.pose = ""
+		if _step(n, way[0], delta * 1.5):
+			way.remove_at(0)
+			n.set_meta("way", way)
+			n.set_meta("rest", randf_range(12.0, 30.0))
+		return
+	var rest: float = n.get_meta("rest", randf_range(6.0, 20.0)) - delta
+	n.set_meta("rest", rest)
+	if rest <= 0.0:
+		var to: Vector3 = spots.filter(func(q): return Tower.flat_dist(q, n.position) > 0.8).pick_random()
+		n.set_meta("way", PackedVector3Array([to]) if straight else g.road_route(n.position, to))
 
 # ---------- the pets ----------
 # pleased to see somebody

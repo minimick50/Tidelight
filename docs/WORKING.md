@@ -7,6 +7,10 @@ Clone the repository to /home/user/tidelight-repo and run `tools/setup.sh`. It c
 installs Godot, the Windows export template, Blender and the tools slim.py needs, and takes the models out of the two model files in PLAY.
 Work in /home/user/tidelight. `TL_S` is the folder for logs and pictures. Pictures need a software Vulkan driver at /opt/lavapipe.
 
+## Working in stretches
+`docs/WORKLOG.md` says what is being worked on, what is next and what every session does first. The tools for it are in `tools/dev/` (each says at the top what it does): `session.sh`, `chk.sh` (compiles
+what was changed), `shot.sh` (pictures), `play.sh`, `lab.sh`, `suite.sh`, `win.sh`, `live.sh`, `ci.sh`, `nk.py`, `dead.py`, `warnings.sh`. `tools/dev/saves/` holds real games of nine different days.
+
 ## Designs
 - `design/boards/`: the design sheets for enemies, friends, pets and islands. `design/design_*.png`: towers, buildings, creatures, people.
 - `art/scenes/`: the paintings the finished game should look like. `design/briefs/`: what each group of models needs.

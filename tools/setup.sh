@@ -7,6 +7,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 V=4.5.1-stable; U=https://github.com/godotengine/godot/releases/download/$V
 mkdir -p $TL_S/logs $TL_S/shots $TL_S/userdata $TL_S/dl
 [ -d /home/user/tidelight ] || { cp -r "$HERE" /home/user/tidelight; rm -rf /home/user/tidelight/.git; }
+{ command -v xvfb-run && command -v wine; } > /dev/null || { apt-get update -q; apt-get install -y -q --no-install-recommends wine wine64 xvfb imagemagick; } && true
 cp $HERE/tools/*.sh $TL_S/
 if ! command -v godot > /dev/null; then
 	mkdir -p /opt/godot; cd $TL_S/dl

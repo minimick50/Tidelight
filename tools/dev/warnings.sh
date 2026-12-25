@@ -1,0 +1,4 @@
+#!/bin/bash
+# warnings.sh : variables, arguments and code that Godot says are not used (signals "never used" are sent from other scripts: those are fine)
+. "$(dirname "$0")/env.sh"; $DEV/copy.sh warn; cd $S/copy_warn; { printf '\n[debug]\n\n'; for w in unused_variable unused_parameter unused_private_class_variable unused_local_constant unreachable_code unreachable_pattern standalone_expression standalone_ternary; do echo "gdscript/warnings/$w=2"; done; } >> project.godot
+find scripts -name '*.gd' | xargs -P4 -I{} bash -c 'timeout 60 godot --headless --path . --check-only --script {} 2>&1 | grep -A1 "Parse Error" | grep -v "Identifier not found\|Identifier \"\(G\|Audio\|Gfx\|Art\)\" not\|^--" | paste - - | sed "s/SCRIPT ERROR: Parse Error: //; s/at: GDScript::reload//"' | sort -u; cd $P; rm -rf "${S:?}/copy_warn"

@@ -1,0 +1,5 @@
+#!/bin/bash
+# play.sh <name> <save or new> <last day> <seed> [dark lanterns a night] : a long play with mouse and keys, about a minute a day. $S/logs/<name>.log
+#   saves are in tools/dev/saves: real games of day 21, 41, 50, 56 (mid), 61, 82, 87, 101 and 112 (late). In the background, four at once at most
+. "$(dirname "$0")/env.sh"; $DEV/copy.sh $1; X=$S/ck/$1; rm -rf "${X:?}"; d=$X/godot/app_userdata/Tidelight/saves; mkdir -p $d; F=1; [ $2 = new ] || { cp $DEV/saves/$2.json $d/dawn_$2.json; F=load; }
+cd $S/copy_$1; XDG_DATA_HOME=$X TL_DARE=${5:-0} timeout ${T:-3300} godot --path . --headless -- --test-play=$3,$4,normal,$F > $S/logs/$1.log 2>&1; cd $P; rm -rf "${S:?}/copy_$1"

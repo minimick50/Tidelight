@@ -1,6 +1,7 @@
 extends SceneTree
 # Writes the models into build/split: the islands that can be visited in Tidelight_islands.pck, everything else and a few of the islands in
-# Tidelight_models.pck, so that the two come out about the same size. GitHub refuses files over 100 MB, so they are not in the main pack.
+# Tidelight_models.pck, so that the two come out about the same size. The paintings and the drawings of the sketchbook go in Tidelight_pictures.pck.
+# GitHub refuses files over 100 MB, so none of them is in the main pack (export_presets.cfg leaves them out).
 # The tests go in build/Tidelight_tests.pck, which is only for trying out a build and is never given to players.
 #   godot --headless --path . -s res://scripts/test/packmodels.gd
 
@@ -27,6 +28,16 @@ func _init() -> void:
 			p.add_file("res://models/" + f, "res://models/" + f)
 		p.flush()
 		print("packed ", q[1].size(), " models, ", snappedf(FileAccess.open("res://build/split/%s.pck" % q[0], FileAccess.READ).get_length() / 1e6, 0.1), " MB")
+	var a := PCKPacker.new()
+	var n := 0
+	a.pck_start("res://build/split/Tidelight_pictures.pck")
+	for dir in ["res://art/scenes/", "res://art/sketch/"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.get_extension() in ["jpg", "webp"]:
+				a.add_file(dir + f, dir + f)
+				n += 1
+	a.flush()
+	print("packed ", n, " pictures, ", snappedf(FileAccess.open("res://build/split/Tidelight_pictures.pck", FileAccess.READ).get_length() / 1e6, 0.1), " MB")
 	var t := PCKPacker.new()
 	t.pck_start("res://build/Tidelight_tests.pck")
 	for f in DirAccess.get_files_at("res://scripts/test"):

@@ -6,7 +6,7 @@ Chapter 5: Four Tides (days 81-100)            Chapter 6: The False Light (days 
 
 How to run
 ----------
-Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the three .pck files beside it.
+Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the four .pck files beside it.
 Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).

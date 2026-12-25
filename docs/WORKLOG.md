@@ -48,11 +48,13 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **All the writing** (25 December): nights, sayings, islands, rooms, letters, requests, folk, trader and cutscenes read from beginning to end, and every word in the game through a British spelling list: four slips. The pages of the Journal were read that evening: none.
 - [x] **Random input** (25 December, evening): twelve more seeds from day 1 to 126, half of them with nothing but a controller (`--test-monkey=…,pad`): no faults. The cross of a controller goes from button to button.
 - [x] **The story pictures** (25 December): 30 of them still had the old grainy mist under an empty black sky. Taken again with the new clouds, a moon and stars (tools/dev/story.sh).
-- [ ] **Size**: only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
+- [ ] **Size**: since the evening of 25 December the paintings and the sketchbook are in a pack of their own (Tidelight_pictures.pck); the main one had come to 100 MB, and GitHub takes no file over that. Otherwise only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
 - [ ] **Unused things and tidying**: dead code, warnings, old notes in docs/WORKING.md that are no longer true (what a frame costs, the size of the download).
 
 ## Done
 <!-- log -->
+- 25 Dec 22:47: Release: the first weeks have some danger in them, every great one has an ending, thirty story pictures under a real sky, the pictures in a pack of their own
+- 25 Dec 22:40: Release: the first weeks have some danger in them, every great one has an ending, thirty story pictures under a real sky
 - 25 Dec 22:26: All 158 tests good; the notes for players
 - 25 Dec 21:35: The Skerries and the Cinder Queen as well
 - 25 Dec 21:32: Twenty-eight story pictures taken again with a sky; every great one has an ending that is seen; no empty frame on the screen at dawn

@@ -431,16 +431,16 @@ func note_loss(day: int) -> void:
 			f.store_string(JSON.stringify(data))
 			f.close()
 
-# The models are in two files of their own beside the exe: GitHub takes no file over 100 MB.
-const PACKS := ["Tidelight_models.pck", "Tidelight_islands.pck"]
+# The models are in two files of their own beside the exe, and the paintings and drawings in a third: GitHub takes no file over 100 MB.
+const PACKS := ["Tidelight_models.pck", "Tidelight_islands.pck", "Tidelight_pictures.pck"]
 var packs_missing: Array = []
 func _init() -> void:
 	for f: String in PACKS:
 		var at := OS.get_executable_path().get_base_dir() + "/" + f
 		if not FileAccess.file_exists(at) or not ProjectSettings.load_resource_pack(at):
 			packs_missing.append(f)
-	# run from the project itself, the models are simply there
-	if DirAccess.dir_exists_absolute("res://models") and FileAccess.file_exists("res://models/island.scn") and FileAccess.file_exists("res://models/lvl_yard.scn"):
+	# run from the project itself, all of it is simply there (one thing out of each of them)
+	if ["models/island.scn", "models/lvl_yard.scn", "art/scenes/island_sunset.jpg"].all(func(f): return FileAccess.file_exists("res://" + f)):
 		packs_missing = []
 
 func _ready() -> void:

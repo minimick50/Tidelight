@@ -16,7 +16,7 @@ day. Copy nothing: the saves are kept outside the game folder.
 
 New: light, smoke and a life by day
 -----------------------------------
-  - The lamps throw light now instead of bars of colour: soft at the edges, bright in the middle, with a glow where it lands. Smoke, steam and dust are
+  - The lamps and the great beam of the lighthouse throw light now instead of bars of colour: soft at the edges, bright in the middle, with a glow where it lands. Smoke, steam and dust are
     small clouds that grow and drift, sound runs out from a bell or a horn in waves, lightning is crooked and has arms, water that is hit goes up
     in a crown, and a defence on fire has flames all round it.
   - The great ones have an ending. When the Wreck or the Hollow Light is beaten, the light it had swallowed breaks out of it shaft by shaft, and

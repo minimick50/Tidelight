@@ -448,6 +448,7 @@ func _beam() -> void:
 	cyl.cap_bottom = false
 	beam_mat = ShaderMaterial.new()
 	beam_mat.shader = preload("res://shaders/beam3d.gdshader")
+	beam_mat.set_shader_parameter("noise_tex", Models.noise_tex())
 	var pivot := Node3D.new()
 	pivot.position = MapData.LH + Vector3(0, lighthouse.lamp_y, 0)
 	add_child(pivot)

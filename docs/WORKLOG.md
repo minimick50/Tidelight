@@ -52,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 16:27: The great beam of the lighthouse: a bright heart, soft edges, long rays and the damp of the sea drifting through it
 - 25 Dec 16:23: The pictures of eighteen islands with their new skies; the most crowded night takes a third less work
 - 25 Dec 16:11: Real heaped clouds over the closed parts of the map and round the islands, lit by the sun, the dusk or the moon
 - 25 Dec 15:55: Everybody at home has a day of their own: the Keeper on his rounds, the girl and the seal out and about, pets that stop and sit; the corner of the Gale Road paved; the writing read through

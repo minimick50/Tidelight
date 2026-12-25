@@ -53,6 +53,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 ## Done
 <!-- log -->
 - 25 Dec 15:28: The Wreck and the Hollow Light end the way they should: the light breaks out of them and flies home to the lamp; lightning is one crooked ribbon with arms; splashes are water
+- 25 Dec 15:28: The Wreck and the Hollow Light end the way they should: the light breaks out of them and flies home to the lamp; lightning is one crooked ribbon with arms; splashes are water
 - 25 Dec 15:10: Beams are light, smoke and steam are small clouds that grow, sound runs out in waves, a burning defence has flames round it; every particle had been drawn at one size, and pieces not born yet as black spots
 - 25 Dec 13:48: Divers and moles no longer snap up and down when a crane lifts them or a foghorn frightens them
 - 25 Dec 13:31: The drawings in the sketchbook taken again; a test that did not know a crane finds glass of its own

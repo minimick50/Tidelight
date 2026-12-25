@@ -14,8 +14,25 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
-New: later nights that keep up with you, and a use for sea glass
-----------------------------------------------------------------
+New: the great ones beat on the door, and a game that runs lighter
+------------------------------------------------------------------
+  - The great ones no longer end the night just by touching the door. They stand in front of it and beat on it, every blow puts out a quarter of
+    the lamp, and all that time everything you have that reaches the door goes on firing. It is worth keeping a flare back for it.
+  - Something to spend brass on between day 26 and day 45, when it used to lie in heaps. Old Wen sells crates of sea glass, as many as you can
+    pay for (each costs more than the last), and glass is what masterworks are made of.
+  - The nights from 10 to 34 climb evenly now: they used to be the easiest in the game for anybody with every place built on, with one or two
+    sudden steep ones. The Pipe Organ (day 96) and the Moon Shell (day 104) are no longer pushovers.
+  - Some of the great ones lie out in the water where only a few places can reach them. The Keeper (click him, or press H) says so when nothing you
+    have can, and shows you where to build. The page after a lost night now blames the right creature, also when it did the harm from the water.
+  - Runs lighter: clouds and plants are drawn all together instead of one by one, which is less than half the work for the computer on the first day.
+    It looks the same, except that clouds no longer vanish at the edge of the screen when you move the view.
+  - Creatures keep their colours under fire. With a dozen defences shooting at once, the big ones used to turn white.
+  - The big messages, and the names of the great ones, can be read over anything now, sunlit paving and snow too.
+  - Coming back with an older save, you get one page with everything that is new instead of a card for each.
+  - New sounds: each kind of flare has its own, going up and coming down, and so have the door, a paint brush, and glass out of the box.
+
+The update before that: later nights that keep up with you, and a use for sea glass
+-----------------------------------------------------------------------------------
   - The later nights were far too easy for anybody with good defences. More than a dozen soft ones between day 83 and 113 are tougher now, and from day 60 on
     word gets about: nights that cost you next to nothing make the next ones tougher, a step at a time, and leave more brass behind. As soon as a night
     hurts it goes back again. The page before the night says how much. (Not if Settings, Nights is on Gentle.)
@@ -29,8 +46,8 @@ New: later nights that keep up with you, and a use for sea glass
   - The dares have been measured again, early, late and in between, and pay for how hard they really are. Lamp Out puts out the road lanterns too, Fog Bank
     is thicker, A Crowd brings big ones as well as small ones, and Thick Skins is a little thinner.
 
-The update before that: dark lanterns, two more flares, feats, and paint
------------------------------------------------------------------------
+And before that: dark lanterns, two more flares, feats, and paint
+-----------------------------------------------------------------
   - Dark lanterns, if the nights have become too easy. From day 9 there are two on the page before most nights, each with a dare of its own:
     thicker skins, a bigger crowd, no flares, the great lamp dark, somebody with a name coming back for another try, and six more. Hang out
     one, or both, or neither. The night is harder, and if you win it there is extra brass and sea glass in the morning.
@@ -46,8 +63,8 @@ The update before that: dark lanterns, two more flares, feats, and paint
   - Old graphics cards: on a computer without Vulkan or DirectX 12 (the game uses OpenGL there) the sea was white, everything was far too dark
     and some creatures were black. It looks as it should there now.
 
-And before that: your own keys, a controller, and a better start and finish
---------------------------------------------------------------------------
+Before that: your own keys, a controller, and a better start and finish
+----------------------------------------------------------------------
   - Any key can be another one: Settings, Keys and controller. Everything on the screen that names a key says the new one.
   - Play with a controller, if you like. The left stick moves the pointer, and ashore it walks. What each button does is on the same page.
   - The first two days show a new player what to do, one thing at a time, with an arrow over the place that is meant.

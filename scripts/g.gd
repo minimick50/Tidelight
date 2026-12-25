@@ -221,7 +221,7 @@ const ENEMIES := {
 	"walkingtree": {"name": "The Tree That Walked", "hp": 60000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
 	"organfish": {"name": "The Pipe Organ", "hp": 148000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
 	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
-	"moonammonite": {"name": "The Moon Shell", "hp": 110500.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
+	"moonammonite": {"name": "The Moon Shell", "hp": 94000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
 	"galebird": {"name": "The Weather Bird", "hp": 57000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
 	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
 	"liondeck": {"name": "The Lion, Grounded", "hp": 32000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},

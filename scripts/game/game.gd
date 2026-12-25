@@ -680,6 +680,38 @@ const FLARE_CARDS := {
 	"star": ["The Star Shell", "There was a second box behind the first. Star shells. They come down slowly on a little parachute, and light up half the road for twelve seconds.\n\nNothing can hide in that light, mist burns off in it, and everything you have hits twice as hard there. (Half as hard again on the great ones.) They come out of the same stock as the red ones. Press {flare} for a flare, and {flare} again to change what is in it.", "keeper_point"],
 	"moon": ["The Moon Flare", "The Navigator has found a tin of something pale in the bottom of her boat, and will not say whose it was. It burns cold and blue, and whatever sees it stops where it is, with its mouth open, for ten seconds. What flies comes down to have a look. The great ones only slow down.\n\nIt does them no harm at all. What you do with the ten seconds is up to you. Press {flare} until it is the one you want.", "navigator"],
 }
+# the same in a line each, for somebody who comes back with an older save and would have to close a card for every one of them:
+# [the day it came, picture, name, what it is]
+const SINCE := {
+	"dares": [9, "keeper_point", "Dark Lanterns", "Two on the page before most nights, each with a dare. The night is harder, and pays for it."],
+	"flare_star": [17, "ware_shell", "Star Shells", "Press {flare} until it says so. Nothing can hide in their light, and everything you have hits twice as hard there."],
+	"glass_box": [22, "ware_glass", "The Glass Box", "On the page before the night: things made of sea glass that are only good for that night."],
+	"flare_moon": [36, "ware_shell", "Moon Flares", "Press {flare} until it says so. Whatever sees one stands still for ten seconds, and what flies comes down to look."],
+	"tune_fourth": [81, "engineer", "Another Turn", "Every masterwork can be tuned once more, for brass and a little sea glass."],
+	"tune_fifth": [101, "engineer", "And Another", "And once more again. Click a masterwork, or go to Rook's bench."],
+}
+func _since() -> void:
+	var late: Array = SINCE.keys().filter(func(k): return int(G.state.day) > int(SINCE[k][0]) and not G.state.unlock_seen.has(k))
+	if late.size() < 2:
+		return
+	var v := hud.dialog("While You Were Away", 760)
+	for k in late:
+		G.state.unlock_seen[k] = true
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 16)
+		h.add_child(UI.sprite_rect(SINCE[k][1], Vector2(76, 66)))
+		var c := VBoxContainer.new()
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_theme_constant_override("separation", 0)
+		c.add_child(UI.ink(SINCE[k][2], 21, "AlegreyaSans-Bold"))
+		c.add_child(UI.ink(Keys.say(SINCE[k][3]), 18))
+		h.add_child(c)
+		v.add_child(h)
+	var done := [false]
+	hud.button_row(v, [UI.button("Good", func(): hud.close(v); done[0] = true, true, 160)])
+	while not done[0]:
+		await get_tree().process_frame
+
 func _day_events() -> void:
 	var d := int(G.state.day)
 	busy = true
@@ -709,6 +741,7 @@ func _day_events() -> void:
 			G.state.unlock_seen[k] = true
 			await _unlock_card(k, true)
 	await _catch_up()
+	await _since()
 	for k in G.ENEMY_UNLOCK:
 		if int(G.ENEMY_UNLOCK[k]) == d and d > 1 and not G.is_calm(d) and not G.state.unlock_seen.has("e_" + k):
 			G.state.unlock_seen["e_" + k] = true

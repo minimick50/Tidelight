@@ -362,7 +362,12 @@ func _step(key: String, val: String) -> void:
 			# the page somebody sees who comes back with an older save
 			for k in Arms.KINDS:
 				G.state.unlock_seen.erase(k)
-			main.game._catch_up()
+			for k in Game.SINCE:
+				G.state.unlock_seen.erase(k)
+			if val == "since":
+				main.game._since()
+			else:
+				main.game._catch_up()
 			await _run_for(0.4)
 		"fort":
 			# exactly these defences: fort=rod:3:mast@4,kelp:1@3 (kind, level 1 to 3, masterwork, pad)

@@ -206,26 +206,38 @@ func _box() -> void:
 func _word() -> void:
 	print("word gets about")
 	G.state.word = 0
-	G.heard(8, 0)
-	ok("not in the first days", int(G.state.word) == 0 and G.word_k(11) == 1.0)
+	G.heard(2, 0, INF)
+	ok("not in the first days", int(G.state.word) == 0 and G.word_k(3) == 1.0)
+	var plain := Director.budget(4)
+	G.heard(3, 0, 40.0)
+	ok("a little at first, and a few more of them", G.word(4) == 3 and absf(G.word_k(4) - 1.15) < 0.001 and absf(Director.budget(4) / plain - 1.18) < 0.001, G.word_says(4))
 	for i in 6:
-		G.heard(17, 0)
-	ok("a little at first", int(G.state.word) == G.word_most(18) and absf(G.word_k(18) - 1.20) < 0.001, str(G.state.word))
+		G.heard(9, 0, 40.0)
+	ok("further by day 10", int(G.state.word) == 12 and G.word_most(10) == 12 and G.word_most(4) == 4 and G.word_most(20) == 12 and G.word_most(36) == G.WORD_MOST, str(G.state.word))
+	ok("on the first great night no more of them, but it is ready for us", absf(G.word_k(20) - 1.84) < 0.001 and G.word_many(20) == 1.0 and G.word_many(21) == 1.0 and G.word_many(19) > 1.5)
+	G.heard(9, 0, 1.0)
+	ok("no further once they get to the door", int(G.state.word) == 12)
+	G.state.word = 2
+	G.heard(9, 0, 1.0)
+	G.heard(9, 0, 5.0)
+	ok("and only a little when they come close", int(G.state.word) == 3)
+	G.heard(9, int(G.light_full() * 0.4), 0.0)
+	ok("back again when it hurts, for a beginner too", int(G.state.word) == 1)
 	G.state.word = 0
-	G.heard(70, 0)
-	G.heard(80, 0)
+	G.heard(70, 0, 0.0)
+	G.heard(80, 0, 0.0)
 	ok("three steps up, and none for one of the great ones", int(G.state.word) == 3, str(G.state.word))
 	for i in 20:
-		G.heard(70, 0)
+		G.heard(70, 0, 0.0)
 	ok("up, and no further than it should", int(G.state.word) == G.WORD_MOST and absf(G.word_k(71) - 2.0) < 0.001 and absf(G.word_k(80) - 1.75) < 0.001, "%d %.2f" % [int(G.state.word), G.word_k(71)])
-	G.heard(71, int(G.light_full() * 0.4))
+	G.heard(71, int(G.light_full() * 0.4), 0.0)
 	ok("and down when it hurts", int(G.state.word) == G.WORD_MOST - 2)
 	G.note_loss(71)
 	ok("and further when a night is lost", int(G.state.word) == G.WORD_MOST - 2 - G.WORD_LOST)
 	G.settings.nights = "gentle"
 	ok("never on Gentle", G.word_k(71) == 1.0)
 	G.settings.nights = "normal"
-	G.heard(130, 0)
+	G.heard(130, 0, 0.0)
 	ok("nor any more in the Long Watch", int(G.state.word) == G.WORD_MOST - 2 - G.WORD_LOST)
 	G.state.word = 0
 	G.state.erase("tries")

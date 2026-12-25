@@ -162,9 +162,13 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
 upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
 
-From day 12 on the nights go by how well somebody is doing (`G.word`, "Word gets about"; how far it can go grows with the days, `word_most`: +5% on day 12, +25% by day 20, all of it by day 50). The nights themselves are for a beginner: a small fort such as one builds loses 0 to 20 of its Light and just about loses day 20: every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as tough (three quarters of that for a
-boss), and it goes back when one costs more than a quarter of the Light, or is lost. Without it whoever can hold day 70 holds everything after it with a full lamp. So the nights themselves are for a middling player,
-and a play with `--test-play` has to be long (ten days or more) before it says anything about them. Not on Gentle, and it does not grow in the Long Watch.
+The nights go by how well somebody is doing (`G.word`, "Word gets about"), from day 4 on. The nights themselves are for a beginner; every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as
+tough (three quarters of that for a boss; for the first boss 7% a step), and it goes back when one costs more than a quarter of the Light, or is lost. How far it can go grows with the days (`word_most`: 12 steps by day 10, all 20 by day 36). In chapter 1 each step also brings 6% more
+of them (`word_many`), and there it goes by how near to the door they got as well: no further once they reach it. Without it whoever can hold day 70 holds everything after it with a full lamp, and (until 25 December 2026, when it began on day 12) whoever looked round every island
+saw nothing get past the middle of the road for nine nights. Not on Gentle, and it does not grow in the Long Watch. So a play has to be long (ten days or more) before it says anything about the nights.
+What it should look like (`play.sh <name> new 22 <seed>`, "cost" and "near" in the log): nothing lost until day 9 but something within 5 to 15 m of the door from day 5 or 6, a few Light on most nights after that, the first boss 5 to 10 m from the door when it falls or a blow or two at it.
+`TL_HOME=1` (never leaves the island, buys nothing) should be pressed every night from day 9 and lose a night once or twice in the chapter, to the boss.
+By day 14 somebody who looks round has everything on every pad as high as it goes. That is why masterworks begin on day 18 and not in chapter 2: two days to get ready for the first of the great ones, and something to do with the brass.
 
 G.KIT is how much tougher every night has been made since the later defences came: `--test-lab=<day>,<tougher>,OLD+NEW` compares a fort of the first nine kinds with one of some of everything.
 Things that stop or throw back creatures must not add up for ever: Enemy.STEADY (stuns), BRACE (Tide Engines), scare_rest (Foghorns) and rewind_rest (Slow Clocks) see to that. Six of one kind in the lab shows at once when one does.
@@ -185,7 +189,7 @@ one blow every DOOR_BEAT seconds, each a quarter of a full lamp (Director.BLOWS)
 The lab says when the lamp would have gone out, how much of the great one was left then and what took the light (it stops counting at three lamps: "lost 280" only means lost).
 In the lab x1.25 also makes the great one itself 1.25 times as tough; more than the whole lamp means lost. A middling fort should pay 30 to 110 of 100, a very good one about 10 to 40 at x1.25 (that is what "word" does to it).
 A new one needs a line in DOOR_ROOM and, if it has a movement to hit with, a name for it in `_beats`. Test: `--test-arms=door`.
-Between day 24 and day 45 glass is what holds a player back, not brass (a masterwork is 6 glass), and up to 15,000 brass used to lie there with nothing to buy. Wen sells crates of glass from day 26, as many as somebody can pay for, each dearer
+Between day 18 and day 45 glass is what holds a player back, not brass (a masterwork is 6 glass), and up to 15,000 brass used to lie there with nothing to buy. Wen sells crates of glass from day 26, as many as somebody can pay for, each dearer
 than the last (Trader.CRATE_UP).
 Brass has to be worth something to the end: by day 97 every defence of a careful player has been tuned three times, so there is a fourth in chapter 5 and a fifth in chapter 6 (`G.tune_price`).
 

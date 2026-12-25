@@ -5,6 +5,7 @@ extends Node
 # Steps (separated by ";"):
 #   isle=<level>[,day]   sail to an island and stand on the beach
 #   home=<day>[,none]    the home island on that day, with defences built (none = no defences)
+#   load=<file>[,night]   a real saved game (tools/dev/saves, or one out of a long play: $S/ck/<name>/…/saves)
 #   night=<day>          the same, then light the lamps and start that night
 #   cam=x,z,dist         look at a point          cam=home    the usual view
 #   met   all   every creature met; everything found, befriended and woken
@@ -131,6 +132,16 @@ func _step(key: String, val: String) -> void:
 		"home", "night":
 			await _home(int(a[0]), not (a.size() > 1 and a[1] == "none"))
 			if key == "night":
+				await _start_night()
+		"load":
+			# a real saved game, on its own morning; load=<file>,night starts the night as well
+			DirAccess.make_dir_recursive_absolute(G.SAVE_DIR)
+			DirAccess.copy_absolute(a[0], G.SAVE_DIR + a[0].get_file())
+			if not G.load_save(a[0].get_file()):
+				print("ERROR no such save ", a[0])
+				return
+			await _begin()
+			if a.size() > 1 and a[1] == "night":
 				await _start_night()
 		"cam":
 			var c := _cam()

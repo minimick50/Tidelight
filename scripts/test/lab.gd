@@ -10,6 +10,7 @@ extends Node
 # takes the middle. TL_FLARE=red|star|moon fires all the flares there are of that kind (or TL_FLARES=8), each into the biggest bunch.
 # TL_FITS=3 TL_TUNE=2 makes a middling fort out of a good one: so many sets of Wen's fittings, everything tuned so often. TL_PLAIN=1 (with TL_FITS=1) does it for
 # the first forty days: no masterworks, and every other defence a level lower. TL_HOLD=1 holds the beam by hand whenever it can be. TL_BOX=hot+slow is what has been taken out of the glass box.
+# TL_MANY=1.5 is half as many creatures again.
 
 var main
 var game: Game
@@ -80,13 +81,15 @@ func _forts(days: PackedStringArray, by: PackedStringArray) -> void:
 		var row: Array = []
 		for k in by:
 			var all: Array = []
+			near.clear()
 			for s in maxi(1, int(OS.get_environment("TL_SEEDS"))):
 				all.append(await _fort_night(had, towers, d, float(k.trim_prefix("x")), 100 + s * 17))
-			row.append("%s: %4d  (%s)" % [k, all.reduce(func(a, b): return a + b, 0) / all.size(), " ".join(all)])
+			row.append("%s: %4d  (%s) %2d m" % [k, all.reduce(func(a, b): return a + b, 0) / all.size(), " ".join(all), int(near.min())])
 		print("FORT day %3d  %-26s  Light lost of %d   %s" % [d, Nights.info(d).name, int(had.light_max), "   ".join(row)])
 	print("LAB DONE")
 
-# how much Light that night costs that fort
+# how much Light that night costs that fort (and how near to the door anything came)
+var near: Array = []
 func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int) -> int:
 	seed(s)
 	for q in ["relics", "woken", "built", "pets", "harbour", "folk", "watch", "lenses", "lighthouse", "zones", "named", "wen", "catch", "ally"]:
@@ -113,6 +116,8 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 	dir.box = Array(OS.get_environment("TL_BOX").split("+", false))
 	dir.start_night(d)
 	dir.tough *= tougher
+	if OS.has_environment("TL_MANY"):
+		dir._crowd(float(OS.get_environment("TL_MANY")) - 1.0)
 	if OS.has_environment("TL_FLARES"):
 		dir.flares = int(OS.get_environment("TL_FLARES"))
 	var n := 0
@@ -137,7 +142,8 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 			_hold(dir)
 		n += 1
 	var lost := 99999 - int(G.state.light)
-	print("   x%.2f: lost %d%s  %s" % [tougher, lost, ("; " + out) if out != "" else "", dir.stats.get("through", {})])
+	near.append(dir.min_rem)
+	print("   x%.2f: lost %d%s  %s  %d came, the nearest to %d m, %d brass" % [tougher, lost, ("; " + out) if out != "" else "", dir.stats.get("through", {}), int(dir.stats.spawned), int(dir.min_rem), int(dir.stats.brass)])
 	if kind != "":
 		print("   flares fired %d, the most under one %d, damage %d" % [int(dir.stats.flares), int(dir.stats.get("flare_best", 0)), int(dir.stats.dmg.get("flare", 0))])
 	Engine.time_scale = 1.0

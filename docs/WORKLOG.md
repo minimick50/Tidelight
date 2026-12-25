@@ -1,6 +1,6 @@
 # Work log
 
-State: finished 25 Dec 17:51 UTC, nothing half done. Next: the first ten days as somebody new (play them, look at every morning), random input with new seeds and the controller through every page, then size (duplicates only) and what a crowded night costs
+State: session under way since 25 Dec 19:42 UTC: session 4: the first ten days as somebody new
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -44,7 +44,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [ ] **Effects**: since 25 December the lamps throw light instead of bars of colour, smoke and steam and dust are little clouds that grow (Godot had been drawing every piece the same size: anything that faces the camera needs billboard_keep_scale), sound runs out in waves, and a burning defence has real flames round it. The Wreck and the Hollow Light have an ending (Fx.great_fall), and the light they let go of flies home; lightning is a ribbon (shaders/bolt3d.gdshader); water thrown up is water. Left: what the other great ones look like when they go.
 - [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. With a fort in the way (`,FORT`) a crane or a foghorn made divers and moles snap up and down: mended (in the next build). People and pets by day: they stood on one spot or paced without a stop; since 25 December they have a day of their own (scripts/game/day_life.gd), watched with `walk.sh … DAY`. The Navigator, Pell and Pim walk about too.
 - [x] **Sound** (25 December): all 120 files measured. The tunes are level with one another (Audio.LEVEL), four sounds no longer stop with their tail still ringing, and a sound that belongs somewhere on the map is heard on that side: `Audio.at(place).sfx(...)`. Splashes can be heard.
-- [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment? (Mornings with too many pages were seen to on 25 December. A beginner's small fort loses 0 to 20 Light a night in the first chapter: that is right.)
+- [x] **The first chapter as somebody new** (25 December, by eleven whole plays from New Game): something new every morning but two, one to four short pages. But nothing got past the middle of the road for nine nights, and by day 14 there was nothing left to build until day 24. "Word gets about" begins on day 4 now and brings more of them, masterworks begin on day 18, the first boss is ready for them. Somebody who never leaves the island still gets through.
 - [x] **All the writing** (25 December): nights, sayings, islands, rooms, letters, requests, folk, trader and cutscenes read from beginning to end, and every word in the game through a British spelling list: four slips. Left for another time: the longer pages of the Journal.
 - [ ] **Random input** with new seeds on every chapter and island, and the controller through every page.
 - [ ] **Size**: only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
@@ -52,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 20:37: The first chapter: nights that go by how well somebody does from day 4, more creatures as well as tougher ones; masterworks from day 18; the first boss is ready for them
 - 25 Dec 17:51: Released (session 3) and checked: 155 of 155 tests here, all nine checks on real Windows, the download the same byte for byte
 - 25 Dec 17:41: Release: light, smoke and clouds, the great ones have an ending, everybody at home has a day of their own, sound from the side it happens on
 - 25 Dec 17:33: Nothing in any picture is no longer a number: black specks that some graphics cards could have shown; what home, the nights and the islands look like now is what to compare with

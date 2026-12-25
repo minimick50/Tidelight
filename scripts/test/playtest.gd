@@ -15,7 +15,11 @@ const WANT := ["Leave them", "Thank you", "Good day", "Not today", "Understood",
 func problem(t: String) -> void:
 	bad += 1
 	var g = main.game
-	print("PROBLEM: ", t, "  | day ", G.state.get("day", 0), " ", g.dir.phase if g and is_instance_valid(g) else "-", " busy ", g.busy if g and is_instance_valid(g) else "-")
+	print("PROBLEM: ", t, "  | day ", G.state.get("day", 0), " ", g.dir.phase if g and is_instance_valid(g) else "-", " busy ", g.busy if g and is_instance_valid(g) else "-", "  paused ", get_tree().paused, "  under the mouse: ", _under())
+
+func _under() -> String:
+	var c := get_viewport().gui_get_hovered_control()
+	return "nothing of ours" if c == null else "%s %s, stops the mouse: %s" % [c.get_path(), c.get_global_rect(), c.mouse_filter == Control.MOUSE_FILTER_STOP]
 
 func wait(s: float) -> void:
 	await get_tree().create_timer(s, true, false, true).timeout
@@ -49,6 +53,18 @@ func press(txt: String) -> bool:
 			return true
 	return false
 
+# TL_READ=1: a line for every page a player is shown, with the words on it
+var read_last := 0
+func _read(page: Node) -> void:
+	if OS.get_environment("TL_READ") == "" or page.get_instance_id() == read_last:
+		return
+	read_last = page.get_instance_id()
+	var said: Array = page.find_children("*", "Label", true, false).filter(func(q): return q.is_visible_in_tree() and q.text != "").map(func(q): return q.text)
+	var words := 0
+	for s in said:
+		words += s.split(" ", false).size()
+	print("PAGE day %d %s: %d words: %s" % [G.state.day, main.game.dir.phase, words, " / ".join(said.slice(0, 2)).left(90).replace("\n", " ")])
+
 # answers every page until the game is waiting for the player
 func settle(limit := 90.0) -> bool:
 	var t0 := Time.get_ticks_msec()
@@ -77,6 +93,7 @@ func settle(limit := 90.0) -> bool:
 			continue
 		if g.hud.has_dialog():
 			var top: Node = g.hud.dialog_layer.get_child(-1)
+			_read(top)
 			var l := buttons(top)
 			var done := false
 			# a favour for somebody, when there is brass to spare
@@ -144,6 +161,9 @@ func build(d: int) -> void:
 			if not G.zone_open(int(MapData.PADS[i][1])):
 				continue
 			var pad: Dictionary = g.world.pads[i]
+			# (the click beside a pad may have met somebody who is out for a walk)
+			if g.hud.has_dialog():
+				await settle()
 			var up: bool = pad.tower != null
 			var top_level: bool = up and pad.tower.level >= mini(g.MAX_LEVEL(), G.TOWERS[pad.tower.kind].cost.size() - 1)
 			var gild: bool = top_level and d >= G.MASTER_DAY and pad.tower.master == "" and G.can_afford(G.MASTER_COST)
@@ -862,17 +882,20 @@ func run(m, arg: String) -> void:
 		var had := [int(G.state.brass), int(G.state.glass)]
 		Engine.time_scale = 4.0
 		await settle()
-		await fetch()
-		await settle()
-		await shop()
-		await buildings()
-		await harbour()
-		await invent()
-		await fish()
+		# TL_HOME=1: somebody who never leaves the island, does not fish and buys nothing, and lives off what the nights bring
+		var stays := OS.get_environment("TL_HOME") != ""
+		if not stays:
+			await fetch()
+			await settle()
+			await shop()
+			await buildings()
+			await harbour()
+			await invent()
+			await fish()
 		Engine.time_scale = 4.0
-		var r := await trip() if d > 1 else "home"
+		var r := await trip() if d > 1 and not stays else "home"
 		await settle()
-		if d > 1 and not bool(G.state.boat_used):
+		if d > 1 and not stays and not bool(G.state.boat_used):
 			r += " + " + await trip()
 			await settle()
 		if G.moored("divingrig") and G.explored("town") and d % 5 == 0:
@@ -897,7 +920,8 @@ func run(m, arg: String) -> void:
 		await night()
 		var cost: int = int(g.dir.stats.get("light_lost", 0)) if is_instance_valid(g) else 0
 		var phase: String = g.dir.phase if is_instance_valid(g) else "-"
-		print("day %2d: %s | brass %d>%d glass %d>%d towers %d | night %s light %d/%d cost %d word %d | %s" % [d, Nights.info(d).name, had[0], spent[0], had[1], spent[1], G.state.towers.size() if not is_instance_valid(g) else g.dir.towers.size(), phase, int(G.state.light), int(G.state.light_max), cost, word, r])
+		var near: float = g.dir.min_rem if is_instance_valid(g) else INF
+		print("day %2d: %s | brass %d>%d glass %d>%d towers %d | night %s light %d/%d cost %d word %d near %d m | %s" % [d, Nights.info(d).name, had[0], spent[0], had[1], spent[1], G.state.towers.size() if not is_instance_valid(g) else g.dir.towers.size(), phase, int(G.state.light), int(G.state.light_max), cost, word, int(minf(near, 999.0)), r])
 		if phase == "lost":
 			lost += 1
 			var th: Dictionary = g.dir.stats.get("through", {})

@@ -115,8 +115,9 @@ const JOB := {"sling": "hit", "harpoon": "hit", "lamp": "hit", "watch": "hit", "
 const AIMS := {"front": "Nearest the door", "tough": "The toughest", "weak": "The weakest"}
 const AIMERS := ["harpoon", "lamp", "watch", "prism", "sling", "rod", "ice", "burnglass", "firefly", "kites"]
 const AIM_DAY := 6
-# A defence at its highest level can be made a masterwork, one of two ways, from day 24
-const MASTER_DAY := 24
+# A defence at its highest level can be made a masterwork, one of two ways, from day 18: by then somebody who looks round has nothing
+# left to raise, and there are two days to get ready for the first of the great ones
+const MASTER_DAY := 18
 const MASTER_COST := {"brass": 450, "glass": 6}
 const MASTER := {
 	"harpoon": [{"id": "chain", "name": "Chain Shot", "desc": "The bolt goes through and strikes a second creature behind."}, {"id": "long", "name": "Long Barrel", "desc": "Reaches a quarter further and does 15% more damage."}],
@@ -341,7 +342,7 @@ const NIGHT_LEVELS := {
 # the crowd on the boss's night grows less, because it shields the boss
 func night_many(day: int) -> float:
 	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
-	return float(l.get("boss_many", l.many)) if is_boss(day) else float(l.get("many2", l.many) if day > CHAPTER_DAYS else l.many)
+	return (float(l.get("boss_many", l.many)) if is_boss(day) else float(l.get("many2", l.many) if day > CHAPTER_DAYS else l.many)) * word_many(day)
 
 func _tough(day: int) -> float:
 	var l: Dictionary = NIGHT_LEVELS.get(str(settings.get("nights", "normal")), NIGHT_LEVELS.normal)
@@ -355,11 +356,14 @@ func boss_tough() -> float:
 
 # Word gets about. No list of nights can be right for everybody by day 80: one player has thirty-two tuned masterworks with ten sets of
 # fittings on them, and another has half of that, and it takes nights almost twice as tough to trouble the first as the second (--test-lab, TL_FITS, TL_TUNE).
-# So a night that cost next to nothing makes the ones after it tougher, a step at a time, and as soon as they hurt it goes back again. It begins
-# on day 12, when a beginner is still busy and a good fort has not lost a thing yet, and how far it can go grows with the days: one step on day 12, five by day 20, all by day 50.
+# So a night that cost next to nothing makes the ones after it tougher, a step at a time, and as soon as they hurt it goes back again.
+# It begins on day 4: somebody who looks round every island has a defence on every pad by day 5, and until 25 December 2026, when it began on day 12, nothing got
+# past the middle of the road in the first nine nights. How far it can go grows with the days: three steps on day 4, twelve by day 10, all by day 36.
+# In the first chapter more of them come as well (WORD_MANY), and it goes by how near to the door they got: somebody with a small fort never hears of it for long.
 # It is written on the page before the night, and there is salvage in it. Never on Gentle; it does not grow in the Long Watch, which does so by itself.
-const WORD_FROM := 12
+const WORD_FROM := 4
 const WORD_STEP := 0.05
+const WORD_MANY := 0.06
 const WORD_MOST := 20
 const WORD_LOST := 5             # how many steps back when a night is lost
 
@@ -367,20 +371,30 @@ func word(day: int) -> int:
 	return clampi(int(state.get("word", 0)), 0, word_most(day)) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
 
 func word_most(day: int) -> int:
-	return clampi(1 + (day - WORD_FROM) / 2, 1, WORD_MOST)
+	return clampi(maxi(mini(3 + (day - WORD_FROM) * 3 / 2, 12), 2 + day / 2), 3, WORD_MOST)
 
-# (three quarters of it for the great ones: when one of them gets to the door, every blow is a quarter of the Light)
+# (three quarters of it for the great ones: when one of them gets to the door, every blow is a quarter of the Light. More for the first of
+# them: whoever is doing well on day 20 has five masterworks to meet it with, and it fell over ten metres from the door)
 func word_k(day: int) -> float:
-	return 1.0 + WORD_STEP * word(day) * (0.75 if is_boss(day) else 1.0)
+	return 1.0 + WORD_STEP * word(day) * (1.0 if not is_boss(day) else (1.4 if day <= CHAPTER_DAYS else 0.75))
 
-# a night has been won, and cost so much Light
-func heard(day: int, lost: int) -> void:
+# so many times as many of them, in the first chapter (the crowd on the boss's night shields the boss: no more of those)
+func word_many(day: int) -> float:
+	return 1.0 + WORD_MANY * word(day) if day <= CHAPTER_DAYS and not is_boss(day) else 1.0
+
+func word_says(day: int) -> String:
+	return ("more of them, " if word_many(day) > 1.0 else "") + "%d%% tougher" % roundi((word_k(day) - 1.0) * 100.0)
+
+# a night has been won, cost so much Light, and nothing came nearer to the door than so many metres
+func heard(day: int, lost: int, near: float) -> void:
 	if day < WORD_FROM - 1 or is_calm(day):
 		return
 	var part := float(lost) / maxf(1.0, float(light_full()))
 	var now := int(state.word)
 	# (the further it has gone, the slower it goes further)
 	var step := (3 if now < 6 else (2 if now < 12 else 1)) if part <= 0.03 else (1 if part <= 0.10 else (0 if part <= 0.25 else (-2 if part <= 0.50 else -4)))
+	if day <= CHAPTER_DAYS:
+		step = mini(step, 3 if near > 14.0 else (2 if near > 7.0 else (1 if near > 2.5 else 0)))
 	# a night with one of the great ones in it says little about the others
 	if day > LAST_DAY or is_boss(day) or str(settings.get("nights", "normal")) == "gentle":
 		step = mini(step, 0)

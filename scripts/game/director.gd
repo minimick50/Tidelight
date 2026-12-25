@@ -273,7 +273,7 @@ func start_night(d: int) -> void:
 	if dared("thick"):
 		tough *= 1.25
 	if dared("many"):
-		_crowd()
+		_crowd(0.20)
 	if dared("candle"):
 		G.state.light = ceili(int(G.state.light) * 0.5)
 		G.changed.emit()
@@ -392,13 +392,13 @@ func _turn_tide() -> void:
 		if is_instance_valid(e):
 			e.on_tide_changed(low)
 
-# a fifth more of whatever was coming, big and small alike, but no more ships and not more of the great ones
-func _crowd() -> void:
+# so much more of whatever was coming, big and small alike, but no more ships and not more of the great ones
+func _crowd(by: float) -> void:
 	for w in waves:
 		var l: Array = w.filter(func(k): return not k in Enemy.BOSSES and not G.ENEMIES[k].get("ship", false))
 		if l.is_empty():
 			continue
-		var more: float = w.reduce(func(a, k): return a + float(G.ENEMIES[k].pts), 0.0) * 0.20
+		var more: float = w.reduce(func(a, k): return a + float(G.ENEMIES[k].pts), 0.0) * by
 		while more > 0.0:
 			var k: String = l[randi() % l.size()]
 			w.append(k)

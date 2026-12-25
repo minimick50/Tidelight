@@ -474,7 +474,7 @@ func refresh_preview() -> void:
 		row.add_child(b)
 	preview_box.add_child(row)
 	if G.word(d) > 0:
-		var gl := UI.label("- Word gets about: %d%% tougher" % roundi((G.word_k(d) - 1.0) * 100.0), 16, Color(0.95, 0.72, 0.60), "AlegreyaSans-Bold")
+		var gl := UI.label("- Word gets about: " + G.word_says(d), 16, Color(0.95, 0.72, 0.60), "AlegreyaSans-Bold")
 		gl.tooltip_text = "Nights that cost next to nothing make the next ones tougher. As soon as one hurts, it goes back again."
 		gl.mouse_filter = Control.MOUSE_FILTER_PASS
 		preview_box.add_child(gl)

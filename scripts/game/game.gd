@@ -672,7 +672,7 @@ func _snow(k: float) -> void:
 		snowfall = null
 
 const BOX_CARD := ["The Glass Box", "I keep a box of things that are made of sea glass, and they only last a night. Chimneys for the road lanterns. Clear oil. A powder that goes in with the shot.\n\nYou will find it on the page before the night begins. Take what we need out of it and it is paid for in sea glass when the lamps are lit. It is no good to anybody in a drawer.", "keeper_point"]
-const WORD_CARD := ["Word Gets About", "They talk, down there. Last night cost us next to nothing, and now they are coming better prepared. It will go on like that for as long as it is easy, a little tougher every time.\n\nThey leave better salvage behind, too. And as soon as a night hurts, they stop bothering. What tonight's lot have heard is on the page before the night.", "keeper_point"]
+const WORD_CARD := ["Word Gets About", "They talk, down there. Last night cost us next to nothing, and now there are more of them, and they are coming better prepared. It will go on like that for as long as it is easy, a little tougher every time.\n\nThey leave better salvage behind, too. And as soon as a night hurts, they stop bothering. What tonight's lot have heard is on the page before the night.", "keeper_point"]
 const DARES_CARD := ["Dark Lanterns", "There are two old lanterns in the cellar that burn violet, and I have never liked them. Hang one out by the door before a night, and more trouble comes. But it brings its sea glass with it.\n\nYou will find two of them on the page before the night begins, each with a dare of its own. Take one, or both, or neither. Nobody will think the less of you. I would not.", "keeper_point"]
 const FLARE_CARDS := {
 	"star": ["The Star Shell", "There was a second box behind the first. Star shells. They come down slowly on a little parachute, and light up half the road for twelve seconds.\n\nNothing can hide in that light, mist burns off in it, and everything you have hits twice as hard there. (Half as hard again on the great ones.) They come out of the same stock as the red ones. Press {flare} for a flare, and {flare} again to change what is in it.", "keeper_point"],
@@ -804,9 +804,9 @@ func _day_events() -> void:
 	if turn != "" and not G.state.unlock_seen.has("tune_" + turn):
 		G.state.unlock_seen["tune_" + turn] = true
 		await _info_card("Another Turn", "Rook has found one more turn in every masterwork. They can be tuned a %s time now, for brass and a little sea glass.\n\nClick a masterwork, or go to her bench and let her do the rounds." % turn, "engineer")
-	if d == G.MASTER_DAY and not G.state.unlock_seen.has("master"):
+	if d >= G.MASTER_DAY and not G.state.unlock_seen.has("master"):
 		G.state.unlock_seen["master"] = true
-		await _info_card("Masterworks", "A defence at its highest level can now be made a masterwork. There are two ways to do it for each kind, and you choose one. It costs brass and sea glass.\n\nClick a finished defence to see its two choices.", "harpoon_3")
+		await _info_card("Masterworks", "The Keeper has not been to bed. Something big is on its way, he says, and he has been through all his old drawings.\n\nA defence at its highest level can now be made a masterwork. There are two ways to do it for each kind, and you choose one. It costs brass and sea glass.\n\nClick a finished defence to see its two choices.", "harpoon_3")
 	if d == 3 and not G.state.unlock_seen.has("station"):
 		G.state.unlock_seen["station"] = true
 		await _info_card("Pet Station", "The girl says the wild creatures of the outer rocks could be befriended. Build a Pet Station by the lighthouse to give them a home.", "shed_1")
@@ -1351,7 +1351,7 @@ func _ctx_master(box: VBoxContainer, tw: Tower, pad: int) -> void:
 			_ctx_tune(box, tw, pad)
 		return
 	if int(G.state.day) < G.MASTER_DAY:
-		box.add_child(UI.label("Masterworks from day %d." % G.MASTER_DAY if int(G.state.day) > G.CHAPTER_DAYS else "More upgrades in chapter 2.", 16, grey))
+		box.add_child(UI.label("Masterworks from day %d." % G.MASTER_DAY, 16, grey))
 		return
 	box.add_child(UI.label("Make it a masterwork", 18, UI.GOLD, "AlegreyaSans-Bold"))
 	for m in G.MASTER[tw.kind]:
@@ -2170,7 +2170,7 @@ func _on_night_won() -> void:
 	if _word_pays(d) > 0:
 		G.state.brass = int(G.state.brass) + _word_pays(d)
 		gifts.append(["brass", _word_pays(d), "They had heard of us. Better armour, and they left it behind"])
-	G.heard(d, int(st.get("light_lost", 0)))
+	G.heard(d, int(st.get("light_lost", 0)), dir.min_rem)
 	G.state.brass = int(G.state.brass) + income
 	gifts.append(["brass", income, "The tide left salvage on the beach" if G.is_calm(d) else "Salvage from the night's wreckage"])
 	if not G.is_calm(d) and int(st.get("leaked", 0)) == 0:
@@ -2956,7 +2956,7 @@ func _briefing() -> int:
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		left.add_child(fl)
 		if G.word(d) > 0:
-			var heard := UI.ink("Word gets about: they come %d%% tougher, and leave %d brass more behind." % [roundi((G.word_k(d) - 1.0) * 100.0), _word_pays(d)], 17, "AlegreyaSans-Bold")
+			var heard := UI.ink("Word gets about: %s, and they leave %d brass more behind." % [G.word_says(d), _word_pays(d)], 17, "AlegreyaSans-Bold")
 			heard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			left.add_child(heard)
 		count = func():

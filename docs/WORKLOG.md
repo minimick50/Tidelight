@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 06:46 UTC: session 1, released a658868; now random input with new seeds and a look over the pages
+State: finished 25 Dec 08:17 UTC, nothing half done. Next: the rest of the screens (Journal, settings, harbour pages, build panel, report), then the islands one by one
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

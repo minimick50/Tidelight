@@ -1485,6 +1485,8 @@ PLANTS = {
 	"grass_a": lambda: grass("pl_grass_a", 1, 20, 0, 0.29, 0.5, "olive", width=0.070, lean=(4, 50), droop=(0.06, 0.30), tone=(0.10, 1.00), stiff=0.55),
 	"grass_b": lambda: grass("pl_grass_b", 2, 9, 5, 0.62, 0.7, "fresh", width=0.066, segs=4, droop=(0.20, 0.55), lean=(3, 32), tone=(0.10, 0.98), thin_width=0.038, stiff=0.3),
 	"grass_c": lambda: grass("pl_grass_c", 3, 5, 24, 0.42, 0.5, "straw", width=0.046, droop=(0.08, 0.36), lean=(3, 36), tone=(0.12, 0.90), thin_width=0.032, stiff=0.5),
+	"dune_a": lambda: grass("pl_dune_a", 91, 12, 30, 0.66, 0.62, "straw", width=0.040, segs=4, droop=(0.16, 0.62), lean=(4, 46), tone=(0.16, 0.94), thin_width=0.026, stiff=0.4),
+	"dune_b": lambda: grass("pl_dune_b", 92, 10, 22, 0.50, 0.46, "rush", width=0.042, segs=4, droop=(0.14, 0.50), lean=(4, 52), tone=(0.18, 0.98), thin_width=0.028, stiff=0.4),
 	"reed_a": lambda: reed("pl_reed_a", 4),
 	"fern_a": lambda: fern("pl_fern_a", 5, 12, 0.56, 0.45, 8, 0.135, 0.054, "gold"),
 	"fern_b": lambda: fern("pl_fern_b", 6, 12, 0.38, 0.30, 6, 0.110, 0.050, "fresh"),

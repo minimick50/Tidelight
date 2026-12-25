@@ -35,6 +35,7 @@ WILD = {
 	"moonwell": (("pl_pine_b", "pl_pine_a", "pl_bare_a"), 2.8, 0.55, None),
 	"abbey": (("pl_oak_a", "pl_oak_a", "pl_pine_b", "pl_pine_a"), 2.6, 0.75, None),
 	"yard": (("pl_oak_a", "pl_pine_b", "pl_bare_a"), 2.8, 0.55, None),
+	"mangrove": ((), 9.0, 0.0, None),
 }
 
 # isle: the things standing on its rocks (landmarks.py), the first one where it is seen best
@@ -174,6 +175,38 @@ def grow(lid):
 				kind = "pl_grass_b" if rng.random() < 0.20 else first if rng.random() < 0.8 else second
 				put(kind, px, drop(land, px, pz)[0].z, pz, rng.uniform(0.70, 1.15) * (1.15 - 0.3 * r / R))
 
+	def shore():
+		"""what lies on the sand: dried weed along the line of the high tide, clumps of long grass above it, shells and stones here and there"""
+		def sand(x, z):
+			a = drop(land, x, z)
+			if a[0] is None or not 0.46 < a[0].z < 0.95 or a[1].z < 0.90 or any(math.hypot(x - q[0], z - q[1]) < q[2] for q in clear):
+				return None
+			b = drop(rest, x, z)
+			return a[0].z if b[0] is None or b[0].z < a[0].z + 0.02 else None
+		lies = []
+		room = lambda x, z, r: all(math.hypot(x - q[0], z - q[1]) > r + q[2] for q in lies)
+		for _ in range(9000):
+			x, z = rng.uniform(ox + 1, ox + (L["nx"] - 1) * st - 1), rng.uniform(oz + 1, oz + (L["nz"] - 1) * st - 1)
+			y = sand(x, z)
+			if y is None:
+				continue
+			if y < 0.60 and room(x, z, 0.95):
+				# along the shore, which is across the slope
+				up = [(sand(x + math.cos(k * 0.39) * 0.6, z + math.sin(k * 0.39) * 0.6) or 0.0, k * 0.39) for k in range(16)]
+				yaw = -max(up)[1] + math.pi / 2
+				made.setdefault("lm_wrack", []).append((x, y - 0.012, z, yaw + rng.uniform(-0.12, 0.12) + math.pi * rng.randrange(2), rng.uniform(0.75, 1.1), 0.0, 0.0, 1.0, 1.0, 1.0))
+				lies.append((x, z, 0.95))
+			elif y > 0.62 and lid != "winter" and rng.random() < 0.20 and room(x, z, 1.5):
+				lies.append((x, z, 0.8))
+				for _k in range(rng.randint(4, 9)):
+					px, pz = x + rng.gauss(0, 0.52), z + rng.gauss(0, 0.40)
+					q = sand(px, pz)
+					if q is not None:
+						put(rng.choice(("pl_dune_a", "pl_dune_a", "pl_dune_b")), px, q, pz, rng.uniform(0.60, 1.10))
+			elif rng.random() < 0.16 and room(x, z, 1.1):
+				lies.append((x, z, 0.5))
+				made.setdefault(rng.choice(("lm_pebbles", "lm_shells")), []).append((x, y - 0.006, z, rng.uniform(0, math.tau), rng.uniform(0.85, 1.25), 0.0, 0.0, 1.0, 1.0, 1.0))
+
 	def lawn(x, z):
 		a = drop(land, x, z)
 		if a[0] is None or a[0].z < 0.95 or a[1].z < 0.90 or any(math.hypot(x - q[0], z - q[1]) < q[2] for q in clear):
@@ -211,7 +244,7 @@ def grow(lid):
 		if where:
 			things.append((where[0], where[2]))
 			made.setdefault(kind, []).append((where[0], where[1] - 0.04, where[2], rng.uniform(-0.6, 0.6), rng.uniform(0.95, 1.1), 0.0, 0.0, 1.0, 1.0, 1.0))
-	for _ in range(26000):
+	for _ in range(26000 if kinds else 0):
 		x, z = rng.uniform(ox + 0.5, ox + (nx - 1) * st - 0.5), rng.uniform(oz + 0.5, oz + (nz - 1) * st - 0.5)
 		a = drop(land, x, z)
 		if a[0] is None or a[0].z < low or a[1].z < 0.70:
@@ -240,6 +273,8 @@ def grow(lid):
 		put(kind, x, min([y] + [q.z for q in around]), z, s)
 		stood.append((x, z, apart * s))
 	drifts()
+	if lid != "island":
+		shore()
 	write(os.path.join(ROOT, "data", "flora", name_of(lid) + "_wild.bin"), made)
 	print("WILD", lid, {k[3:]: len(v) for k, v in made.items()}, "%.0fs" % (time.time() - t0))
 

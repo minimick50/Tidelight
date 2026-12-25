@@ -4,7 +4,7 @@ One small model each, all of one piece, so that many can be drawn together; wild
 from kit import *
 import kit
 from critter import V, slab, bez, leaf, barn_patch
-from towers import beam, lashing, around
+from towers import beam, lashing, around, star
 from buildings import ashlar, coil, crate_on
 from pieces import strakes, vine, wedge
 from pieces3 import bunting
@@ -16,6 +16,7 @@ kit.PAL.update({
 	"sandstone": ((0.74, 0.62, 0.46), 0.92, 0.0, None, 0, 0.5), "kerb": ((0.84, 0.71, 0.55), 0.92, 0.0, None, 0, 0.35),
 	"leaf_olive": ((0.42, 0.50, 0.30), 0.85, 0.0, None, 0, 0.0), "leaf": ((0.30, 0.45, 0.18), 0.85, 0.0, None, 0, 0.0),
 	"bark": ((0.42, 0.33, 0.24), 0.9, 0.0, None, 0, 0.0),
+	"wrack": ((0.215, 0.150, 0.060), 0.80, 0.0, None, 0, 0.0), "cork": ((0.55, 0.36, 0.20), 0.95, 0.0, None, 0, 0.0),
 	"sail_old": ((0.60, 0.52, 0.40), 0.95, 0.0, None, 0, 0.0),
 })
 MARKS = {}
@@ -251,6 +252,47 @@ def snowman(p):
 	tube(p, "iron", [(0.80, -0.47, 1.20), (0.80, -0.47, 1.31)], 0.010, n=4)
 
 
+# ------------------------------------------------------------------ small things on the sand
+@mark
+def pebbles(p):
+	"""a handful of stones the sea has rolled smooth"""
+	for k in range(9):
+		a, r = k * 2.4, 0.09 * math.sqrt(k) * 1.35
+		s = rnd(0.045, 0.095)
+		sphere(p, ("stone", "stone_pale", "stone_dark", "slate")[k % 4], 1.0, (math.cos(a) * r, math.sin(a) * r, s * 0.28), scale=(s * rnd(1.0, 1.4), s, s * 0.62), rot=(rnd(-8, 8), rnd(-8, 8), rnd(0, 180)), seg=9, rings=6, tint=rnd(0.85, 1.15))
+
+
+@mark
+def shells(p):
+	"""a cockle, a turret and a starfish, lying where the last wave left them"""
+	for x, y, s, a in ((0.0, 0.0, 0.115, 20), (0.24, 0.13, 0.085, 140)):
+		pts = [(0.0, -0.75)] + [(math.sin(t) * (1.0 if k % 2 else 0.90), math.cos(t) * (1.0 if k % 2 else 0.90) * 0.72 + 0.12) for k, t in enumerate([math.radians(-104 + 13.0 * j) for j in range(17)])]
+		poly_prism(p, "shell_tip" if s > 0.1 else "coral", [(u * s, v * s) for u, v in pts], s * 0.30, (x, y, 0.004), (0, 0, a), bevel=s * 0.12, tint=1.15)
+	for k in range(6):
+		q = V(-0.24, 0.10, 0.030) + V(math.cos(0.7), math.sin(0.7), 0) * 0.035 * k
+		sphere(p, "cream" if k % 2 else "shell_tip", 0.040 * (1 - k / 7.5), q, seg=9, rings=6, tint=1.05)
+	star(p, (0.10, -0.24, 0.015), (0, 0, 1), 0.115, 0.4)
+
+
+@mark
+def wrack(p):
+	"""the line the high tide leaves behind: dried weed, bits of cork and shell, a stick"""
+	at = lambda t: V(-0.95 + 1.9 * t, 0.09 * math.sin(t * 7.0) + 0.04 * math.sin(t * 17.0), 0.010)
+	for k in range(60):
+		t = rnd(0.0, 1.0)
+		q = at(t) + V(0, rnd(-0.10, 0.10) * math.sin(math.pi * min(1, max(0.12, t))), 0)
+		a = rnd(-0.7, 0.7) + (math.pi if rnd(0, 1) < 0.5 else 0)
+		d, sd = V(math.cos(a), math.sin(a), 0), V(-math.sin(a), math.cos(a), 0)
+		L, c = rnd(0.16, 0.38), rnd(-0.10, 0.10)
+		pts = [q + d * L * u + sd * c * math.sin(u * 3.1) + V(0, 0, rnd(0.004, 0.030) if 0 < u < 1 else 0.0) for u in (0, 0.33, 0.67, 1.0)]
+		leaf(p, "wrack" if k % 6 else "kelp", pts, rnd(0.022, 0.046), sd, rnd(-0.5, 0.5), rnd(0.70, 1.9) if k % 6 else rnd(0.35, 0.60))
+		if k % 5 == 0:
+			sphere(p, "wrack", rnd(0.012, 0.019), pts[2] + V(0, 0, 0.008), seg=5, rings=4, tint=1.7)
+	tube(p, "driftwood", [V(0.10, -0.12, 0.02), V(0.42, -0.06, 0.05), V(0.70, -0.11, 0.03)], [0.012, 0.020, 0.010], n=6)
+	for x, y, m in ((-0.55, -0.10, "cream"), (0.30, 0.12, "shell_tip"), (-0.12, 0.13, "cork")):
+		sphere(p, m, 1.0, (x, y, 0.018), scale=(0.040, 0.030, 0.018), rot=(0, 0, rnd(0, 180)), seg=8, rings=5, tint=1.1)
+
+
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
 	for k, fn in MARKS.items():
@@ -259,4 +301,4 @@ if __name__ == "__main__":
 			part(k)
 			fn(k)
 			build_objects()
-			export(k, ao_dist=0.6, ao_k=0.45 if k == "lm_boat" else 0.8, moss_k=0.0 if k == "lm_snowman" else 0.30)
+			export(k, ao_dist=0.6, ao_k=0.45 if k == "lm_boat" else 0.8, moss_k=0.0 if k in ("lm_snowman", "lm_pebbles", "lm_shells", "lm_wrack") else 0.30)

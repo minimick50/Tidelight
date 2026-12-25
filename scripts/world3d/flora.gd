@@ -7,7 +7,7 @@ extends Node3D
 const CELL := 24.0
 const FEW := 9000                 # all of a kind together have no more triangles than this: not worth splitting up
 const TALL := ["pl_shrub", "pl_pine", "pl_oak", "pl_palm", "pl_bare", "lm_"]      # these would stick out of a cloud
-const SMALL := ["pl_grass_a", "pl_grass_b", "pl_grass_c", "pl_moss_a", "pl_moss_c", "pl_weed_a"]
+const SMALL := ["pl_grass_a", "pl_grass_b", "pl_grass_c", "pl_moss_a", "pl_moss_c", "pl_weed_a", "lm_pebbles", "lm_shells", "lm_wrack"]
 
 var flowers: Array[Vector3] = []
 var count := 0

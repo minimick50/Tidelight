@@ -13,6 +13,8 @@
 	"pl_drape_a": {"h": 1.52, "r": 0.66, "tris": 622, "hang": true},
 	"pl_drape_b": {"h": 1.06, "r": 0.57, "tris": 586, "hang": true},
 	"pl_drape_c": {"h": 1.69, "r": 0.78, "tris": 638, "hang": true},
+	"pl_dune_a": {"h": 0.56, "r": 0.96, "tris": 334, "hang": false},
+	"pl_dune_b": {"h": 0.45, "r": 0.76, "tris": 260, "hang": false},
 	"pl_fern_a": {"h": 0.31, "r": 0.45, "tris": 408, "hang": false},
 	"pl_fern_b": {"h": 0.2, "r": 0.3, "tris": 312, "hang": false},
 	"pl_flower_b": {"h": 0.3, "r": 0.23, "tris": 298, "hang": false},

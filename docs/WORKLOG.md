@@ -18,7 +18,9 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 5. `tools/dev/session.sh close "<what next>"`.
 
 ## What must stay true
-- The build stays under 346 MB in all and every file under 97 MB (`session.sh check` says so). Something new that is big has to be paid for by something that gets smaller without looking worse.
+- Space is used well: there is no limit on the size of the game, and nothing that makes it better is left out for its size. What is added is stored sensibly (nothing twice, nothing unused, sizes that
+  suit how close it is seen), and `session.sh check` shows how much the build has grown since the last release, so that growth without a reason is noticed. GitHub itself takes no file over 100 MB: a pack
+  that gets near that is split in two, as was done with the islands.
 - Old saves load. Every pad takes any defence. The camera's angle does not change. Clean light is amber, corruption violet, people carry fire, the north is clear blue. No red and white on the lighthouse.
 - Polish before new things: make better what is there. Something new only where a part is plainly missing something.
 - No names, addresses or anything else about anybody in the files or the commits.

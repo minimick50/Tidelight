@@ -5,6 +5,7 @@ var game: Game
 var gfx: Gfx
 var title: Control
 var ui_layer: CanvasLayer
+var pad: Pad
 var fade: ColorRect
 var test_mode := ""
 
@@ -27,7 +28,7 @@ func _ready() -> void:
 	apply_sound()
 	gfx = Gfx.new()
 	add_child(gfx)
-	var pad := Pad.new()
+	pad = Pad.new()
 	add_child(pad)
 	pad.setup(self)
 	apply_speed()

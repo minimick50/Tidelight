@@ -1,7 +1,7 @@
 extends Node
 # A clumsy player: clicks buttons and the map and presses keys at random with real input, and reports when the game
 # gets stuck. Script errors show in the log.
-#   godot --headless --path . -- "--test-monkey=<seed>,<first day>,<seconds>"
+#   godot --headless --path . -- "--test-monkey=<seed>,<first day>,<seconds>[,pad]"      pad: with nothing but a controller
 var main
 var rng := RandomNumberGenerator.new()
 var trail: Array = []
@@ -38,6 +38,62 @@ func key(k: Key) -> void:
 		e.pressed = down
 		get_viewport().push_input(e, true)
 		await get_tree().process_frame
+
+# one thing with a controller: along the cross and A, a stick, or any other button
+func joy(b: JoyButton) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = down
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+
+func stick(x: JoyAxis, y: JoyAxis, v: Vector2) -> void:
+	for q in [[x, v.x], [y, v.y]]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = q[0]
+		e.axis_value = q[1]
+		Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+var under := ""                 # what the pointer was on when A was pressed
+func with_a_controller(l: Array) -> void:
+	var r := rng.randf()
+	if r < 0.60:
+		var want := ["Light the lamps", "Light them", "Rest", "A new day", "Understood", "Good", "Go ashore", "Explore (1 chart)", "Build", "Light the Lamps", "Rest until Morning", "Boat Trip", "Sail Home", "Sail home", "Resume", "Continue"]
+		var there: Array = l.filter(func(q): return q.text in want)
+		if rng.randf() < 0.4 and not there.is_empty():
+			var b: Button = there[rng.randi() % there.size()]
+			await main.pad._go_to([Rect2(), b])
+		else:
+			for i in rng.randi_range(1, 5):
+				var way: JoyButton = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT][rng.randi() % 4]
+				await joy(way)
+				await get_tree().process_frame
+		await get_tree().process_frame
+		var c := get_viewport().gui_get_hovered_control()
+		under = c.text if c is Button else ("" if c == null else str(c.name))
+		if under in ["Quit", "Quit game", "Quit Game", "Exit"] or (under in ["Quit to title", "New Game", "Save points", "Save Points", "Load"] and rng.randf() < 0.85):
+			return
+		note("A on [%s]" % under)
+		seen_pad[under] = int(seen_pad.get(under, 0)) + 1
+		presses += 1
+		await joy(JOY_BUTTON_A)
+	elif r < 0.75:
+		note("left stick")
+		stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, Vector2.from_angle(rng.randf() * TAU))
+		await _wait(rng.randf_range(0.1, 0.9))
+		stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, Vector2.ZERO)
+	elif r < 0.82:
+		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.from_angle(rng.randf() * TAU))
+		await _wait(rng.randf_range(0.1, 0.5))
+		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.ZERO)
+	else:
+		var b: JoyButton = [JOY_BUTTON_B, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_STICK][rng.randi() % 9]
+		note("button %d" % b)
+		await joy(b)
+var seen_pad := {}
 
 func note(t: String) -> void:
 	trail.append(t)
@@ -77,7 +133,9 @@ func run(m, arg: String) -> void:
 		var l: Array = []
 		_buttons(main, l)
 		var r := rng.randf()
-		if r < 0.55 and not l.is_empty():
+		if a.size() > 3:
+			await with_a_controller(l)
+		elif r < 0.55 and not l.is_empty():
 			var b: Button = l[rng.randi() % l.size()]
 			if rng.randf() < 0.15:
 				var pics: Array = l.filter(func(q): return q.has_meta("kind"))
@@ -143,5 +201,6 @@ func run(m, arg: String) -> void:
 			if (g.busy or get_tree().paused) and not g.hud.has_dialog() and main.ui_layer.get_child_count() == 0 and not g.hud.exploring:
 				print("STUCK: ", st, " after ", " > ".join(trail))
 				last_change = Time.get_ticks_msec()
+	seen.merge(seen_pad)
 	print("pressed: ", seen)
 	print("END seed ", a[0], ": ", state(), " | presses ", presses, " | different buttons ", seen.size(), " | nights lost/won ", G.state.stats.get("lost", 0), "/", G.state.get("nights_won", 0))

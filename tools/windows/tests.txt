@@ -153,3 +153,6 @@ mk_407|--test-monkey=407,95,70|400
 mk_408|--test-monkey=408,118,70|400
 dares|--test-dares|200
 feats|--test-feats|200
+mkpad_1|--test-monkey=9202,18,60,pad|400
+mkpad_2|--test-monkey=9206,77,60,pad|400
+mkpad_3|--test-monkey=9212,1,60,pad|400

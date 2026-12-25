@@ -175,6 +175,9 @@ func _btn(b: int) -> void:
 		Input.flush_buffered_events()
 		await _wait(0.08)
 
+func _over() -> Control:
+	return get_viewport().gui_get_hovered_control()
+
 # a controller does everything that a mouse and keys do
 func _pad(sh) -> void:
 	sh._state(12, true)
@@ -210,6 +213,40 @@ func _pad(sh) -> void:
 	ok("Start is the menu", get_tree().paused)
 	await _btn(JOY_BUTTON_B)
 	ok("B: on it goes", not get_tree().paused)
+	# the cross: along the row at the bottom, up to a pad, and on a page from one button to the next
+	var row: Array = []
+	g.look_home()
+	g.rig.snap()
+	await main.pad._go_to([Rect2(), g.hud.main_btn])
+	await _wait(0.1)
+	for i in 12:
+		await _btn(JOY_BUTTON_DPAD_LEFT)
+	for i in 12:
+		if _over() is Button and not _over() in row:
+			row.append(_over())
+		await _btn(JOY_BUTTON_DPAD_RIGHT)
+	ok("the cross goes along the row of buttons", row.size() >= 5 and g.hud.main_btn in row, str(row.map(func(q): return q.text)))
+	g.hovered = -1
+	for i in 6:
+		await _btn(JOY_BUTTON_DPAD_UP)
+		if g.hovered >= 0:
+			break
+	ok("and up from there to a place to build", g.hovered >= 0, str(g.hovered))
+	await _btn(JOY_BUTTON_A)
+	ok("which A chooses", g.selected == g.hovered)
+	await _btn(JOY_BUTTON_B)
+	g.open_menu()
+	await _wait(0.2)
+	var names: Array = []
+	for i in 12:
+		await _btn(JOY_BUTTON_DPAD_UP)
+	for i in 14:
+		if _over() is Button and not _over().text in names:
+			names.append(_over().text)
+		await _btn(JOY_BUTTON_DPAD_DOWN)
+	var there: Array = main.pad._things().map(func(q): return q[1].text)
+	ok("on a page it gets to every button, and to nothing behind the page", names.size() == there.size() and there.size() >= 4, "%s of %s" % [names, there])
+	await _btn(JOY_BUTTON_B)
 	# a click with A, on whatever the pointer is over
 	g.open_buildings()
 	await _wait(0.3)

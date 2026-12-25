@@ -1,13 +1,13 @@
 class_name Pad
 extends Node
 # A controller. At the lighthouse and on every page the left stick moves the mouse pointer itself, so everything that can be clicked can be
-# reached; ashore it walks. The other buttons press the keys that do the same thing (Keys), so there is only one way that anything happens.
+# reached; ashore it walks. The cross takes the pointer from one button to the next, and from pad to pad. The other buttons press the keys that do the same thing (Keys), so there is only one way that anything happens.
 
 const DEAD := 0.20              # a stick at rest is never quite still
 const SPEED := 950.0            # how far the pointer goes in a second, with the stick right over
 # what is on the Keys page
 const SAYS := [["Left stick", "The pointer; ashore, walk"], ["Right stick", "The view; on a page, up and down"], ["A", "Click; ashore, use"], ["B", "Close, or never mind"], ["Start", "The menu"], ["Back", "The Journal"],
-	["X", "By day: ask the Keeper. By night: a flare. Ashore: the lantern"], ["Y", "By night: how fast time goes. Ashore: the map"], ["LB   RB", "Hold the beam, call the next wave. In a book: turn the page"], ["Up on the cross", "Call the serpent"], ["LT   RT", "Further away, closer"]]
+	["X", "By day: ask the Keeper. By night: a flare. Ashore: the lantern"], ["Y", "By night: how fast time goes. Ashore: the map"], ["LB   RB", "Hold the beam, call the next wave. In a book: turn the page"], ["The cross", "From one button or pad to the next"], ["L3", "Call the serpent"], ["LT   RT", "Further away, closer"]]
 
 static var walk := Vector2.ZERO  # the way the girl is to go, or the view
 static var lantern := false      # held up
@@ -24,6 +24,7 @@ func setup(m) -> void:
 
 func _let_go() -> void:
 	axis.clear()
+	cross = Vector2.ZERO
 	walk = Vector2.ZERO
 	lantern = false
 
@@ -47,9 +48,11 @@ func _input(e: InputEvent) -> void:
 		axis[e.axis] = e.axis_value
 		if absf(e.axis_value) > 0.6:
 			_hello()
+		get_viewport().set_input_as_handled()
 	elif e is InputEventJoypadButton:
 		_hello()
 		_button(e.button_index, e.pressed)
+		get_viewport().set_input_as_handled()
 
 func _hello() -> void:
 	var g := _game()
@@ -90,8 +93,100 @@ func _button(b: JoyButton, down: bool) -> void:
 			_key(KEY_LEFT if _page() else Keys.key("beam"), down)
 		JOY_BUTTON_RIGHT_SHOULDER:
 			_key(KEY_RIGHT if _page() else Keys.key("wave"), down)
-		JOY_BUTTON_DPAD_UP:
+		JOY_BUTTON_LEFT_STICK:
 			_key(Keys.key("ally"), down)
+		JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+			cross = CROSS[b] if down else (Vector2.ZERO if cross == CROSS[b] else cross)
+			again = 0.38
+			if down:
+				_jump(cross)
+
+# ---------- the cross: from one thing that can be clicked to the next ----------
+const CROSS := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
+var cross := Vector2.ZERO        # held down
+var again := 0.0                 # until it goes on by itself
+
+# where the pointer can go: [rectangle on the screen, the button, or null for a pad]. Only what is on the page on top, when there is one
+func _things() -> Array:
+	var g := _game()
+	var on: Node = main
+	for l in [main.ui_layer, g.hud.dialog_layer if g else null]:
+		if l and l.get_child_count() > 0:
+			on = l.get_child(-1)
+			break
+	var out: Array = []
+	for c: Control in on.find_children("*", "Control", true, false):
+		var b := c as BaseButton
+		if (b and not b.disabled or c is Slider or c.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND) and c.is_visible_in_tree() and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.modulate.a > 0.05:
+			out.append([c.get_global_transform() * Rect2(Vector2.ZERO, c.size), c])
+	if on == main and g and not g.hud.exploring and not g.busy:
+		var all := get_viewport().get_visible_rect()
+		for p in g.world.pads:
+			var sc := g.rig.unproject_position(p.pos)
+			if G.zone_open(int(p.zone)) and all.grow(-20.0).has_point(sc) and not out.any(func(q): return q[1] != null and (q[0] as Rect2).grow(6.0).has_point(sc)):
+				out.append([Rect2(sc - Vector2(24, 14), Vector2(48, 28)), null])
+	return out
+
+func _jump(way: Vector2) -> void:
+	var from := _pointer()
+	var all := _things()
+	# (on a bar that slides, left and right slide it)
+	if way.y == 0.0:
+		for q in all:
+			if q[1] is Slider and (q[0] as Rect2).has_point(from):
+				var bar: Slider = q[1]
+				bar.value += way.x * (bar.max_value - bar.min_value) * 0.1
+				return
+	var best: Array = []
+	var least := INF
+	var here := all.filter(func(q): return (q[0] as Rect2).has_point(from))
+	var in_row := way.y == 0.0 and here.any(func(q): return q[1] != null)
+	for q in all:
+		var r: Rect2 = q[0]
+		if q in here:
+			continue
+		var to := r.get_center() - from
+		# how far in that direction, and how far beside it
+		var ahead := to.dot(way)
+		var side := maxf(0.0, absf(to.dot(way.orthogonal())) - 0.5 * absf(r.size.dot(way.orthogonal())))
+		if ahead < 6.0:
+			continue
+		# (left and right along a row of buttons stay in the row, whatever stands on the map just above it)
+		if in_row and (side > 0.0 or q[1] == null):
+			if not _page():
+				continue
+			ahead += 2000.0
+		if ahead + side * 2.5 < least:
+			least = ahead + side * 2.5
+			best = q
+	# (on a new page the pointer may be far from everything: the nearest will do)
+	if best.is_empty() and here.is_empty():
+		for q in all:
+			if (q[0] as Rect2).get_center().distance_to(from) < least:
+				least = (q[0] as Rect2).get_center().distance_to(from)
+				best = q
+	if not best.is_empty():
+		_go_to(best)
+
+func _go_to(q: Array) -> void:
+	var c: Control = q[1]
+	if c:
+		var up := c.get_parent()
+		while up and not up is ScrollContainer:
+			up = up.get_parent()
+		if up:
+			(up as ScrollContainer).ensure_control_visible(c)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if not is_instance_valid(c):
+				return
+		q[0] = c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
+	at = (q[0] as Rect2).get_center().clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - Vector2.ONE)
+	get_viewport().warp_mouse(at)
+	var e := InputEventMouseMotion.new()
+	e.position = get_viewport().get_final_transform() * at
+	e.global_position = e.position
+	Input.parse_input_event(e)
 
 func _key(k: Key, down: bool) -> void:
 	var e := InputEventKey.new()
@@ -122,9 +217,14 @@ func _wheel(up: bool) -> void:
 
 var _roll := 0.0
 func _process(delta: float) -> void:
+	var dt := minf(delta / maxf(Engine.time_scale, 0.01), 0.1)
+	if cross != Vector2.ZERO:
+		again -= dt
+		if again <= 0.0:
+			again = 0.13
+			_jump(cross)
 	if axis.is_empty():
 		return
-	var dt := minf(delta / maxf(Engine.time_scale, 0.01), 0.1)
 	var l := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
 	var r := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
 	var ashore := _ashore()

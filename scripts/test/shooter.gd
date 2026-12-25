@@ -25,7 +25,7 @@ extends Node
 #   wait=seconds         let the game run on, without drawing     fast=n   game speed while waiting
 #   enemies=n            wait until n creatures are out
 #   spawn=kind,lane,metres_along
-#   flare=x,z  strike=x,z  splash=x,z  snuff=n
+#   flare=x,z  strike=x,z  splash=x,z  snuff=n     fx=puff,x,y,z   one effect (away from the girl, on a trip)
 #   folk=n               everybody on the islands met, with n favours done for each
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
 #   door=1               everything before a door on the island is done, and she goes through it
@@ -460,6 +460,14 @@ func _step(key: String, val: String) -> void:
 			game.dir.fire_flare(Vector3(float(a[0]), maxf(game.world.ground_y(float(a[0]), float(a[1])), game.world.tide), float(a[1])))
 		"splash":
 			game.fx.splash(Vector3(float(a[0]), game.world.tide, float(a[1])))
+		"fx":
+			# splash, death, build_dust, sparks or puff, so far from the girl or at a place at home
+			var f: Fx = _ex().fx if _ex() else game.fx
+			var o: Vector3 = Vector3(float(a[1]), float(a[2]), float(a[3])) + (_ex().girl.position if _ex() else Vector3.ZERO)
+			match a[0]:
+				"puff": f.puff(o, Color(0.85, 0.78, 0.62, 0.9), 16, 0.8)
+				"sparks": f.sparks(o, Color(1.0, 0.85, 0.5))
+				_: f.call(a[0], o)
 		"strike":
 			var p := Vector3(float(a[0]), game.world.ground_y(float(a[0]), float(a[1])), float(a[1]))
 			game.dir.sky.strike(p, true)

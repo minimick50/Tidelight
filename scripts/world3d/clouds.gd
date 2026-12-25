@@ -1,6 +1,6 @@
 class_name Clouds
 extends MultiMeshInstance3D
-# All the cloud there is, drawn in one go instead of one by one (shaders/cloud3d.gdshader). The camera never turns, so the order from
+# All the cloud there is, drawn in one go instead of one by one (shaders/cloudbank3d.gdshader; the heaps themselves are made by tools/clouds.py). The camera never turns, so the order from
 # the furthest to the nearest is always the same: it is worked out once, in done(). In each one's matrix are its own pattern and its
 # size, and beside it how much of it there is (0 = not there at all).
 
@@ -14,9 +14,9 @@ func done() -> void:
 	var look := Vector3(0, sin(deg_to_rad(Cam3D.PITCH)), -cos(deg_to_rad(Cam3D.PITCH)))
 	puffs.sort_custom(func(a, b): return look.dot(a.p) > look.dot(b.p))
 	stuff = ShaderMaterial.new()
-	stuff.shader = preload("res://shaders/cloud3d.gdshader")
+	stuff.shader = preload("res://shaders/cloudbank3d.gdshader")
 	stuff.set_shader_parameter("noise_tex", Models.noise_tex())
-	stuff.set_shader_parameter("many", true)
+	stuff.set_shader_parameter("heaps", Art.tex("tex/clouds"))
 	# over the sea and the waterfalls, which are see-through too
 	stuff.render_priority = 20
 	var one := QuadMesh.new()

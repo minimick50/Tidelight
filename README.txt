@@ -24,6 +24,7 @@ New: light, smoke and a life by day
   - Nobody at home stands on one spot all day any more. The Keeper goes round polishing the defences and trimming the lanterns, the girl and the seal
     run down to the dock with the telescope, chase each other round the plaza or visit the pets, and the pets sit down, potter about, and sometimes
     go along. Whatever you ask for still comes first. The heron stands on the pier, where the fish are.
+  - The clouds over the parts of the map you have not been to yet are real heaps of cloud, white in the sun, rose at dusk and dim under the moon.
   - Sounds come from the side they happen on, so headphones are worth it. The tunes are all equally loud.
   - The last great ones are a little tougher for somebody who is doing very well, and a crane or a foghorn no longer makes divers and moles snap up
     and down.

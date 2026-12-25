@@ -167,6 +167,9 @@ func run(m, mode: String) -> void:
 		var sh = load("res://scripts/test/shooter.gd").new()
 		add_child(sh)
 		await sh.run(main, mode.substr("--test-shoot=".length()))
+		# at the highest quality, without a graphics card, closing the game takes minutes after the last picture: there is nothing left to save
+		if Gfx.level == 3 and OS.has_feature("linux"):
+			OS.kill(OS.get_process_id())
 	get_tree().quit()
 
 func _wait(s: float) -> void:

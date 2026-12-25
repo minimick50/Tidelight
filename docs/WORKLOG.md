@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 11:47 UTC: session 2: full tests (suite s2c), then the 45 pictures, then the build
+State: session under way since 25 Dec 12:35 UTC: session 2: the 45 pictures side by side, then the build
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 13:17: The quality pictures take a third of the time; home and the islands with their trees are what to compare with from now on
 - 25 Dec 12:35: The eighteen pictures of the islands on the page of the boat taken again, with everything that grows there now
 - 25 Dec 11:47: New creatures of one morning share a page; the glass box comes a day later, on day 23
 - 25 Dec 11:43: Every creature watched through whole nights: raiders, flyers, divers and splinters no longer hop when they appear, turn a corner or come down

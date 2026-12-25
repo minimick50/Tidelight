@@ -15,6 +15,9 @@ var t := 0.0
 var walking := false
 var pose := ""
 var pose_t := 0.0
+var strolling := false           # nobody has sent it: it is out for a walk, and anything else comes first
+var strolls := 0                 # goes up whenever it is sent anywhere, so that whoever sent it before knows
+var brisk := 3.0                 # how fast it goes when it is not strolling
 
 func setup(w: World, b: String, height: float, start: Vector3) -> void:
 	world = w
@@ -26,12 +29,30 @@ func setup(w: World, b: String, height: float, start: Vector3) -> void:
 	pup.setup(w, b, h, 0.9)
 
 func walk(points: PackedVector3Array) -> void:
+	halt()
 	route = points
 	idx = 0
 	walking = route.size() > 0
 	pose = ""
 	if not walking:
 		arrived.emit.call_deferred()
+
+# the same in its own time (DayLife)
+func stroll(points: PackedVector3Array, v: float) -> void:
+	walk(points)
+	brisk = speed
+	speed = v
+	strolling = true
+
+# stop where it is; a stroll is over
+func halt() -> void:
+	strolls += 1
+	walking = false
+	pup.face_idle = true
+	pup.set_sprite(base)
+	if strolling:
+		strolling = false
+		speed = brisk
 
 func set_pose(name: String, dur := 0.0) -> void:
 	pose = name

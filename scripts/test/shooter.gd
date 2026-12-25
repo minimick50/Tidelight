@@ -17,7 +17,7 @@ extends Node
 #   heights=x0,x1,z0,z1   write the heights of the ground there, every half metre
 #   slay=1               everything out there drops, no more waves come, and the night is won
 #   bars=off             no health bars
-#   follow=girl|enemy|boss|none
+#   follow=girl|enemy|boss|none     great=dist   look at the great one that is out, from so far away
 #   tday=0..1            time of day on a trip    tide=low|high
 #   lit=all              light every lantern on the island
 #   goto=x,z             walk the girl there on a trip
@@ -246,6 +246,11 @@ func _step(key: String, val: String) -> void:
 			e.look_at(Vector3(float(a[3]), float(a[4]), float(a[5])))
 			e.make_current()
 			Gfx.fit_shadows(e.global_position.distance_to(Vector3(float(a[3]), float(a[4]), float(a[5]))) + 10.0)
+		"great":
+			for e in main.game.dir.enemies:
+				if e.kind in Enemy.BOSSES:
+					main.game.rig.focus(e.position + Vector3(0, 2.0 + e.pup.alt, 0), float(val))
+					main.game.rig.snap()
 		"follow":
 			var c := _cam()
 			c.follow = null

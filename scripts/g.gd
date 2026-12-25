@@ -167,7 +167,7 @@ const LEVEL3_DAY := 8            # the third level of everything, from this day
 const ENEMIES := {
 	"crab": {"name": "Driftwood Crab", "hp": 100.0, "speed": 1.55, "armor": 0.0, "reward": 5, "dmg": 1, "pts": 1.0, "fly": false, "h": "crab"},
 	"urchin": {"name": "Sea Urchin", "hp": 150.0, "speed": 1.25, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "urchin"},
-	"bellcrab": {"name": "Armored Bell Crab", "hp": 380.0, "speed": 0.95, "armor": 0.4, "reward": 14, "dmg": 2, "pts": 3.0, "fly": false, "h": "bellcrab"},
+	"bellcrab": {"name": "Armoured Bell Crab", "hp": 380.0, "speed": 0.95, "armor": 0.4, "reward": 14, "dmg": 2, "pts": 3.0, "fly": false, "h": "bellcrab"},
 	"moth": {"name": "Lantern Moth", "hp": 110.0, "speed": 2.1, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 2.0, "fly": true, "h": "moth"},
 	"boss": {"name": "The One-Clawed Wreck", "hp": 2800.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
 	# chapter 2

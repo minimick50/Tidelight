@@ -14,6 +14,20 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: light, smoke and a life by day
+-----------------------------------
+  - The lamps throw light now instead of bars of colour: soft at the edges, bright in the middle, with a glow where it lands. Smoke, steam and dust are
+    small clouds that grow and drift, sound runs out from a bell or a horn in waves, lightning is crooked and has arms, water that is hit goes up
+    in a crown, and a defence on fire has flames all round it.
+  - The great ones have an ending. When the Wreck or the Hollow Light is beaten, the light it had swallowed breaks out of it shaft by shaft, and
+    then it flies home over the water, in at the top of the lighthouse. The other great ones let go of theirs as well.
+  - Nobody at home stands on one spot all day any more. The Keeper goes round polishing the defences and trimming the lanterns, the girl and the seal
+    run down to the dock with the telescope, chase each other round the plaza or visit the pets, and the pets sit down, potter about, and sometimes
+    go along. Whatever you ask for still comes first. The heron stands on the pier, where the fish are.
+  - Sounds come from the side they happen on, so headphones are worth it. The tunes are all equally loud.
+  - The last great ones are a little tougher for somebody who is doing very well, and a crane or a foghorn no longer makes divers and moles snap up
+    and down.
+
 New: trees, landmarks and beaches
 ---------------------------------
   - The rocks round the nineteen islands and round home used to be bare. Now palms, pines, oaks and dead trees grow on them, bent by the wind where

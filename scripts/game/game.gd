@@ -143,6 +143,9 @@ func _ready() -> void:
 	flotsam.setup(self)
 	_restore_from_state()
 	_start_life()
+	day_life = DayLife.new()
+	add_child(day_life)
+	day_life.setup(self)
 	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	start_day(true)
 
@@ -224,9 +227,12 @@ func _refresh_buildings() -> void:
 		if p == "bellguard":
 			# it has a post, and it stays there
 			home = MapData.DOOR + Vector3(1.55, 0, 0.35)
+		elif p == "heron":
+			# at the corner of the pier, where the fish are
+			home = DOCK + Vector3(3.15, 0, 0.8)
 		var h: float = 0.55 if in_pool else 0.85
-		var b := _prop(info.sprite, home + (Vector3(randf_range(-1.0, 1.0), 0, randf_range(0, 0.5)) if p != "bellguard" else Vector3.ZERO), h if p != "bellguard" else 1.1, 0.0 if in_pool else 0.5)
-		b.set_meta("post", p == "bellguard")
+		var b := _prop(info.sprite, home + (Vector3(randf_range(-1.4, 0.6), 0, randf_range(0, 0.5)) if not p in ["bellguard", "heron"] else Vector3.ZERO), {"bellguard": 1.1, "heron": 1.75}.get(p, h), 0.0 if in_pool else 0.5)
+		b.set_meta("post", p in ["bellguard", "heron"])
 		b.set_meta("home", home)
 		b.set_meta("pool", in_pool)
 		b.set_meta("tgt", b.position)
@@ -236,15 +242,7 @@ func _refresh_buildings() -> void:
 # somebody has clicked on one of them, and it is very pleased about that
 func _pet(b: Puppet, p: String) -> void:
 	var v: Array = Says.PETS[p]
-	if b.can("happy"):
-		b.play_once("happy")
-	elif b.can("cheer"):
-		b.play_once("cheer")
-	else:
-		var tw := b.create_tween()
-		for h in [0.45, 0.25]:
-			tw.tween_property(b, "alt", h, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw.tween_property(b, "alt", 0.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	day_life.hop(b)
 	fx.sparks(b.position + Vector3(0, b.metres(), 0), Color(1.0, 0.86, 0.5))
 	fx.text(b.position + Vector3(0, b.metres() + 0.5, 0), str(v[2 + randi() % (v.size() - 2)]), Color(1.0, 0.94, 0.78), 22)
 	Audio.sfx(str(v[0]), 0.55, float(v[1]))
@@ -1064,6 +1062,7 @@ func _spawn_wild() -> void:
 		wild.append({"node": b, "kind": s[0], "pos": p})
 
 # gulls, butterflies, fish and the rest: only there to be looked at
+var day_life: DayLife
 func _start_life() -> void:
 	life = Life.new()
 	world.add_child(life)
@@ -1193,10 +1192,12 @@ func _unhandled_input(e: InputEvent) -> void:
 					if _sprite_rect(b.global_position, maxf(b.metres(), 0.5), 0.6).has_point(e.position):
 						_pet(b, str(b.get_meta("pet")))
 						return
-				if _sprite_rect(seal.position, seal.pup.metres(), 0.5).has_point(e.position) and not seal.walking:
+				if _sprite_rect(seal.position, seal.pup.metres(), 0.5).has_point(e.position) and (seal.strolling or not seal.walking):
+					if seal.walking:
+						seal.halt()
 					_pet(seal.pup, "seal")
 					return
-				if not keeper.walking and _sprite_rect(keeper.position, keeper.pup.metres(), 0.4).has_point(e.position):
+				if (keeper.strolling or not keeper.walking) and _sprite_rect(keeper.position, keeper.pup.metres(), 0.4).has_point(e.position):
 					Advice.open(self)
 					return
 			for w in wild:
@@ -2020,7 +2021,12 @@ func begin_night() -> void:
 	# the west and the north have a night of their own
 	Audio.play_music(night_music(int(G.state.day)))
 	girl.walk(road_route(girl.position, GIRL_HOME))
-	seal.set_pose("seal_sleep")
+	if Tower.flat_dist(seal.position, GIRL_HOME) > 2.5:
+		seal.walk(road_route(seal.position, GIRL_HOME + SEAL_OFF))
+		seal.arrived.connect(seal.set_pose.bind("seal_sleep"), CONNECT_ONE_SHOT)
+	else:
+		seal.halt()
+		seal.set_pose("seal_sleep")
 	if not keeper_busy:
 		keeper.walk(road_route(keeper.position, KEEPER_HOME + Vector3(-0.8, 0, 0.6)))
 	await tw.finished
@@ -2650,9 +2656,14 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 	_update_actions()
 	G.changed.emit()
 	select_pad(-1)
-	girl.walk(road_route(girl.position, DOCK + Vector3(-1.0, 0, 0)))
-	seal.walk(road_route(seal.position, DOCK + Vector3(-0.4, 0, 0.6)))
+	# wherever they have got to, they are at the boat in a moment
+	for q in [[girl, Vector3(-1.0, 0, 0)], [seal, Vector3(-0.4, 0, 0.6)]]:
+		var way := road_route(q[0].position, DOCK + q[1])
+		q[0].walk(way)
+		q[0].speed = clampf(DayLife.long(way) / 2.2, 3.0, 8.0)
 	await girl.arrived
+	girl.speed = 3.0
+	seal.speed = 3.0
 	girl.visible = false
 	seal.visible = false
 	var info: Dictionary = Levels.DEFS[lid]
@@ -2695,7 +2706,7 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 		ex.busy = false
 		var iv := hud.dialog(str(info.name), 620)
 		iv.add_child(hud.scene_image(str(info.scene), 220))
-		var il := UI.ink(str(info.arrive), 20)
+		var il := UI.ink(Keys.say(str(info.arrive)), 20)
 		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		iv.add_child(il)
 		hud.button_row(iv, [UI.button("Go ashore", func(): hud.close(iv), true, 180)])
@@ -2854,22 +2865,6 @@ func _process(delta: float) -> void:
 	life.set_calm(dir.phase != "night")
 	if Engine.get_process_frames() % 12 == 0:
 		life.set_walkers(([keeper, girl, seal] + pet_nodes).filter(is_instance_valid).map(func(n): return n.position))
-	for b in pet_nodes:
-		if not is_instance_valid(b) or b.get_meta("post", false):
-			continue
-		var home: Vector3 = b.get_meta("home")
-		var tgt: Vector3 = b.get_meta("tgt")
-		if b.position.distance_to(tgt) < 0.05:
-			var r := 0.7 if b.get_meta("pool") else 1.8
-			tgt = home + Vector3(randf_range(-r, r), 0, randf_range(-r * 0.4, r * 0.5))
-			b.set_meta("tgt", tgt)
-		var mv: Vector3 = tgt - b.position
-		var step := delta * (0.5 if b.get_meta("pool") else 0.85)
-		if mv.length() > step:
-			b.position += mv.normalized() * step
-			b.set_flip(mv.x > 0)
-		else:
-			b.position = tgt
 	if Input.is_key_pressed(KEY_F12) and not _shot_lock:
 		_shot_lock = true
 		var img := get_viewport().get_texture().get_image()

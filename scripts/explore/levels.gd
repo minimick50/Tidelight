@@ -231,7 +231,7 @@ const DEFS := {
 	"garden": {
 		"name": "The Sunken Garden", "scene": "sunken_garden", "from_day": 11, "palette": "ruin", "fog": 0.15, "danger": true,
 		"blurb": "Ruins with rare finds, but corrupted crabs roam it even by day.",
-		"arrive": "A drowned temple garden of tiles, columns and arches. A stone lady holds an empty lamp. Corrupted crabs scuttle between the ruins, even in daylight. Hold up the lantern (Q or right mouse) to drive them back.",
+		"arrive": "A drowned temple garden of tiles, columns and arches. A stone lady holds an empty lamp. Corrupted crabs scuttle between the ruins, even in daylight. Hold up the lantern ({lantern}, or the right mouse button) to drive them back.",
 		"rect": Rect2(-34, -26, 68, 52), "boat": Vector3(1.9, 0, 21.0), "start": Vector3(-1.0, 0, 16.4), "boat_yaw": 180.0,
 		"route": [Vector3(16.0, 0.0, -1.0), Vector3(30.0, 0.0, -14.0), Vector3(44.0, 0.0, -30.0)],
 		"ground": [

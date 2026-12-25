@@ -105,6 +105,8 @@ static func unspent(g: Game, brass: int, glass: int) -> String:
 static func open(g: Game) -> void:
 	if g.busy or g.dir.phase != "day" or g.hud.has_dialog():
 		return
+	if g.keeper.strolling:
+		g.keeper.halt()
 	g.keeper.set_pose("keeper_point", 2.0)
 	var v := g.hud.dialog("The Keeper Thinks It Over", 760)
 	var h := HBoxContainer.new()

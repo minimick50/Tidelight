@@ -1772,6 +1772,8 @@ func _goes(e: Enemy) -> void:
 		if m:
 			(m as Node3D).visible = false
 	fx.ring(e.position, 7.0, Color(1.0, 0.85, 0.5, 1.0), 1.0)
+	if e.kind != "falselight":
+		fx.shafts(e.hit_point(), 7, clampf(e.pup.metres() * 1.2, 4.0, 9.0), 0.9)
 	left_us.emit(e)
 	var at := e.position
 	var tw := p.create_tween()

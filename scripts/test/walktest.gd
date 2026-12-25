@@ -3,7 +3,8 @@ extends "res://scripts/test/lab.gd"
 # Start it with tools/dev/walk.sh: it needs --fixed-fps 60 (steps as in the game, only without waiting for the clock).
 # Watches every creature through whole nights, step by step, and says which kinds ever: jump from one place to another, spin or shake on the
 # spot, walk with their back to where they are going, stand still for no reason, hang over the ground or sink into it, or walk about inside
-# one another. What is allowed to (a mole under the ground, a frog, a bird at the end of its dive) is listed in MAY.
+# one another. With DAY at the end it is the days that are watched instead: the Keeper, the girl, the seal and the pets on their rounds
+# (scripts/game/day_life.gd), three minutes of each, called away by something else every so often. What is allowed to (a mole under the ground, a frog, a bird at the end of its dive) is listed in MAY.
 
 const MAY := {"jump": ["drillmole", "jestercrab"], "still": ["brig", "flagship", "lionship", "liondeck", "steamer", "whale", "serpent", "squid", "kelpwife", "rowboat", "raiddiver"], "back": ["squid", "brig", "flagship"]}
 const LONG := 9.0               # seconds of standing still before it counts
@@ -17,6 +18,10 @@ func run(m, arg: String) -> void:
 	main = m
 	process_physics_priority = 1000
 	var days := arg.split(",")
+	if days[-1] == "DAY":
+		days.remove_at(days.size() - 1)
+		await _days(days)
+		return
 	var fort := days[-1] == "FORT"
 	if fort:
 		days.remove_at(days.size() - 1)
@@ -24,6 +29,104 @@ func run(m, arg: String) -> void:
 	var had = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("TL_SAVE"))) if fort else null
 	for d in days:
 		await _walk(int(d), had.towers if had else [])
+	_say()
+
+# ---------- by day ----------
+func _bad(what: String, who: String, much: float, at: String) -> void:
+	var f: Dictionary = found.get_or_add("%s|%s" % [what, who], {"n": 0, "worst": 0.0, "at": at})
+	f.n += 1
+	if much > f.worst:
+		f.worst = much
+		f.at = at
+
+func _days(days: Array) -> void:
+	var save := OS.get_environment("TL_SAVE")
+	await start(int(days[0]))
+	var had: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(save))
+	for k in had:
+		G.state[k] = had[k]
+	for d in days:
+		seed(int(d))
+		G.state.day = int(d)
+		G.state.pets = G.PETS.keys()
+		G.state.station = true
+		G.state.pool = true
+		G.state.brass = 9999
+		game._refresh_buildings()
+		game.busy = false
+		game.dir.phase = "day"
+		var was := {}
+		var did := {}
+		var far := {}
+		var stood := {}
+		var called := 0
+		var next_call := 35.0
+		var rests := 0
+		for i in 60 * 180:
+			await get_tree().physics_frame
+			var now := i / 60.0
+			var who := {"keeper": game.keeper, "girl": game.girl, "seal": game.seal}
+			for b in game.pet_nodes:
+				who[str(b.get_meta("pet"))] = b
+			for k in who:
+				var n: Node3D = who[k]
+				var p: Vector3 = n.position
+				if was.has(k):
+					var step: float = p.distance_to(was[k])
+					far[k] = float(far.get(k, 0.0)) + step
+					stood[k] = float(stood.get(k, 0.0)) + float(step < 0.001)
+					if step > 0.25:
+						_bad("jump", k, step, "day %s, second %d at %s" % [d, now, p])
+				was[k] = p
+				if p.x > 10.0:
+					did[k + " on the dock"] = true
+				if p.z > 8.0:
+					did[k + " on the road"] = true
+				# the ground is where the road says it is
+				var r: Vector3 = game.road_pts[game._nearest_road(p)]
+				if absf(p.y - r.y) > 0.8 and Vector2(p.x - r.x, p.z - r.z).length() < 1.0:
+					_bad("off the ground", k, absf(p.y - r.y), "day %s, second %d at %s" % [d, now, p])
+			if now > next_call:
+				# something the player wants, whatever they are in the middle of
+				next_call = now + 35.0
+				called += 1
+				var free: Array = game.world.pads.filter(func(q): return q.tower == null and G.zone_open(int(q.zone)) and int(q.zone) != 8 and not game.pending.has(int(q.index)))
+				if not free.is_empty():
+					var t0 := now
+					var pad: Dictionary = free[0]
+					game.order_build(int(pad.index), "harpoon")
+					var n := 0
+					while pad.tower == null and n < 60 * 25:
+						await get_tree().physics_frame
+						n += 1
+					if pad.tower == null:
+						_bad("not built", "keeper", n / 60.0, "day %s, second %d: %s, strolling %s, jobs %s" % [d, t0, game.keeper.position, game.keeper.strolling, game.jobs])
+					was.clear()
+		for k in far:
+			if far[k] < 1.0 and not k in ["bellguard", "heron"]:
+				_bad("never moves", k, far[k], "day %s" % d)
+		# the lamps are lit while everybody is out
+		game.girl.stroll(game.road_route(game.girl.position, game.DOCK + Vector3(2.2, 0, 0.1)), 6.0)
+		game.seal.stroll(game.road_route(game.seal.position, game.DOCK + Vector3(1.4, 0, 0.4)), 6.0)
+		for i in 60 * 3:
+			await get_tree().physics_frame
+		game.begin_night()
+		for i in 60 * 9:
+			await get_tree().physics_frame
+		for q in [["girl", game.girl, game.GIRL_HOME], ["seal", game.seal, game.GIRL_HOME + game.SEAL_OFF], ["keeper", game.keeper, game.KEEPER_HOME]]:
+			if q[1].position.distance_to(q[2]) > 1.6:
+				_bad("not home at dusk", q[0], q[1].position.distance_to(q[2]), "day %s" % d)
+		if game.seal.pup.cur_anim != "sleep":
+			_bad("not asleep", "seal", 1.0, "day %s: %s" % [d, game.seal.pup.cur_anim])
+		game.dir.end_night()
+		game.dir.clear_enemies()
+		game.world.set_daylight(0.0, 0.0)
+		for i in 30:
+			await get_tree().physics_frame
+		print("DAY %s: walked %s; stood still %s; seen %s; called away %d times" % [d, ", ".join(far.keys().map(func(k): return "%s %d m" % [k, far[k]])), ", ".join(stood.keys().map(func(k): return "%s %d%%" % [k, stood[k] / 108.0])), ", ".join(did.keys()), called])
+	_say()
+
+func _say() -> void:
 	var l := found.keys()
 	l.sort()
 	for k in l:

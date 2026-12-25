@@ -83,7 +83,7 @@ const SCRIPTS := {
 		{"scene": "four_islands", "text": "Two lights on one shore. In the north, under the last of the cloud, something very old opens an eye.", "sub": "End of chapter 3", "from": [1.2, 0.0, 0.0], "to": [1.05, 0.0, 0.0]},
 	],
 	"chapter4": [
-		{"scene": "stormhead_lit", "text": "For the first time in thirty years there are two lights on this shore. They can be seen a long way off.", "from": [1.05, 0.0, 0.0], "to": [1.16, -0.03, 0.02], "music": "title"},
+		{"scene": "stormhead_lit", "text": "For the first time in forty years there are two lights on this shore. They can be seen a long way off.", "from": [1.05, 0.0, 0.0], "to": [1.16, -0.03, 0.02], "music": "title"},
 		{"scene": "north_arch", "text": "Behind the lighthouse there is an old bridge that has never gone anywhere. The Keeper hangs his washing on it. The cloud at the end of it is getting thin.", "from": [1.20, 0.05, 0.02], "to": [1.05, -0.02, 0.0]},
 		{"scene": "north_night", "text": "Under the water beyond it something has begun to ring, and it is a bell, and nobody is pulling the rope.", "sub": "Chapter 4: The Drowned North", "from": [1.05, -0.04, 0.0], "to": [1.18, 0.03, 0.03]},
 	],

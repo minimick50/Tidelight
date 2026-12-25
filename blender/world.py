@@ -405,6 +405,13 @@ def on_other(path, x, z, pad=0.0):
 	return False
 
 
+# the corners between the Gale Road and the causeway (x, z), one stone each
+MOUTH = [[(-28.151, 1.956), (-27.785, 1.956), (-27.639, 2.62), (-28.071, 2.675)],
+	[(-28.071, 2.675), (-27.639, 2.62), (-27.5, 3.323), (-27.865, 3.382)],
+	[(-26.44, 2.912), (-25.729, 2.586), (-25.763, 3.059), (-26.414, 3.059)],
+	[(-25.729, 2.586), (-25.403, 2.336), (-24.944, 2.542), (-25.071, 3.121), (-25.763, 3.059)]]
+
+
 def build_road(p_, path, W, g, lane=""):
 	"""big uneven slabs between chunky pale kerbs, on walls of heavy coursed stone with an arch wherever the causeway stands clear"""
 	total = path.len
@@ -419,6 +426,12 @@ def build_road(p_, path, W, g, lane=""):
 	while end < total and not on_plaza(path.at(end)[0][0], path.at(end)[0][2], -0.25):
 		end += 0.05
 	N.pave(kit, p_, flat, inner, g, d1=min(end, total), row=(0.52, 0.8), wide=(0.55, 1.0), thick=0.1, lift=0.0, steps=lane == "north")
+
+	if lane == "gale":
+		# it comes down onto the causeway at an angle: the two corners that leaves are filled with odd stones, a hair lower than the rest
+		for c in MOUTH:
+			N.slab(kit, p_, "flag", c, 1.605, 0.10, g, gap=0.016, lift=0.004)
+			N.slab(kit, p_, "joint", c, 1.545, 0.04, g, gap=-0.05, bevel=0.002, lift=0.0)
 
 	def skip(x, z):
 		"""no kerb where the road opens onto the plaza or a pad stands against it"""
@@ -805,7 +818,8 @@ if __name__ == "__main__":
 	a = "all" in which or "home" in which
 	if a or "road" in which:
 		for i in range(len(ROADS)):
-			road(i)
+			if ROADS[i][2] in which or not any(q[2] in which for q in ROADS):
+				road(i)
 	if a or "plaza" in which:
 		plaza()
 	if a or "west" in which:

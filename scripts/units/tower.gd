@@ -12,7 +12,7 @@ var cd := 0.5
 var disabled := 0.0
 var aim: Enemy = null
 var aim2: Enemy = null           # the Split Lens has a second beam
-var beams: Array = []            # [[glow, core], ...]
+var beams: Array = []            # [[the light, the shine where it lands], ...]
 var master := ""                 # which masterwork it is, if it is one (G.MASTER)
 var grabbed = null               # the Anchor Squid that has hold of it
 var targets: Array = []          # who a Prism Tower's beams are on
@@ -36,22 +36,12 @@ var alt := false
 
 const TOWER_SCALE := 1.15
 
+# amber for lamps and the burning glass, pale for the Prism Tower
 static var _beam_mats := {}
-
-static func beam_mat(core: bool, pale := false) -> StandardMaterial3D:
-	var key := [core, pale]
-	if _beam_mats.has(key):
-		return _beam_mats[key]
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(1.0, 0.92, 0.7, 0.95) if core else Color(1.0, 0.62, 0.25, 0.35)
-	if pale:
-		m.albedo_color = Color(1.0, 0.98, 0.90, 0.9) if core else Color(0.70, 0.95, 0.80, 0.26)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_beam_mats[key] = m
-	return m
+static func beam_mat(pale: bool) -> ShaderMaterial:
+	if not _beam_mats.has(pale):
+		_beam_mats[pale] = Fx.light_mat(Color(0.62, 0.95, 0.78, 0.55), Color(1.0, 0.99, 0.92, 0.95)) if pale else Fx.light_mat(Color(1.0, 0.56, 0.16, 0.80), Color(1.0, 0.90, 0.64, 1.0))
+	return _beam_mats[pale]
 
 func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
 	kind = k
@@ -74,20 +64,10 @@ func setup(k: String, lvl: int, p: Dictionary, d: Director, mw := "") -> void:
 	_refresh_look()
 
 func _add_beam() -> void:
-	var pair: Array = []
-	for core in [false, true]:
-		var m := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = (0.05 if core else 0.22) * (0.7 if kind == "prism" else 1.0)
-		c.bottom_radius = c.top_radius
-		c.height = 1.0
-		c.radial_segments = 8
-		m.mesh = c
-		m.material_override = beam_mat(core, kind == "prism")
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pair: Array = [Fx.light(beam_mat(kind == "prism")), Fx.shine(Color(0.70, 0.95, 0.80, 0.36) if kind == "prism" else Color(1.0, 0.60, 0.22, 0.50), 1.0)]
+	for m in pair:
 		m.visible = false
 		world.fx_root.add_child(m)
-		pair.append(m)
 	beams.append(pair)
 
 func _prism_beams() -> void:
@@ -118,7 +98,7 @@ func ink(secs: float) -> void:
 		return
 	inked = maxf(inked, secs * (0.5 if G.built("pipes") else 1.0))
 	dir.fx.text(top() + Vector3(0, 0.5, 0), "inked", Color(0.66, 0.55, 0.95), 20)
-	dir.fx.puff(position + Vector3(0, 1.0, 0), Color(0.10, 0.06, 0.18, 0.95), 14, 0.9)
+	dir.fx.puff(position + Vector3(0, 1.0, 0), Color(0.36, 0.25, 0.52, 0.80), 11, 0.9)
 	Audio.sfx("pop", 0.7)
 
 func seal(secs: float) -> void:
@@ -551,15 +531,12 @@ func _burn(i: int, e, delta: float, tick: bool) -> void:
 		return
 	var a := top()
 	var b: Vector3 = e.hit_point()
-	for m in beams[i]:
-		m.visible = true
-		m.position = (a + b) * 0.5
-		var dvec := b - a
-		var up := dvec.normalized()
-		var wk := (1.0 + sin(t * 30.0 + i) * 0.15) * (1.35 if master == "white" else 1.0) * beam_w
-		var basis_x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-		var basis_z := basis_x.cross(up).normalized()
-		m.basis = Basis(basis_x * wk, up * dvec.length(), basis_z * wk)
+	var wk := (1.0 + sin(t * 30.0 + i) * 0.10) * (1.35 if master == "white" else 1.0) * beam_w
+	beams[i][0].visible = true
+	beams[i][1].visible = true
+	Fx.stretch(beams[i][0], a, b, wk * (0.24 if kind == "prism" else 0.34))
+	beams[i][1].position = b
+	beams[i][1].scale = Vector3.ONE * wk * (1.3 + 0.12 * sin(t * 23.0 + i * 2.0)) * (0.75 if kind == "prism" else 1.0)
 	if i < 2:
 		world.set_light("lampbeam%d_%d" % [int(pad.index), i], b, 3.5, 2.5, Color(1.0, 0.75, 0.4) if kind != "prism" else Color(0.95, 0.92, 0.72))
 	e.hurt(dmg_now() * delta, kind)

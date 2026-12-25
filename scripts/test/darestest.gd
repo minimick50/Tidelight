@@ -217,7 +217,7 @@ func _word() -> void:
 	ok("three steps up, and none for one of the great ones", int(G.state.word) == 3, str(G.state.word))
 	for i in 20:
 		G.heard(70, 0)
-	ok("up, and no further than it should", int(G.state.word) == G.WORD_MOST and absf(G.word_k(71) - 2.0) < 0.001 and absf(G.word_k(80) - 1.5) < 0.001, "%d %.2f" % [int(G.state.word), G.word_k(71)])
+	ok("up, and no further than it should", int(G.state.word) == G.WORD_MOST and absf(G.word_k(71) - 2.0) < 0.001 and absf(G.word_k(80) - 1.75) < 0.001, "%d %.2f" % [int(G.state.word), G.word_k(71)])
 	G.heard(71, int(G.light_full() * 0.4))
 	ok("and down when it hurts", int(G.state.word) == G.WORD_MOST - 2)
 	G.note_loss(71)

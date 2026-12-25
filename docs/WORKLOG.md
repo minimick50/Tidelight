@@ -1,6 +1,6 @@
 # Work log
 
-State: finished 25 Dec 13:49 UTC, nothing half done. Next: a build with the crane and foghorn mend in it (the newest build was released at 13:34, nine of nine on real Windows); then the balance of chapters 5 and 6 in true steps with a middling fort at +20%, the rooms of the islands, sound, the rest of the writing
+State: session under way since 25 Dec 14:31 UTC: session 3: long plays in true steps over days 1 to 45 and 105 to 123
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -35,12 +35,13 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - No names, addresses or anything else about anybody in the files or the commits.
 
 ## The list, worst first
-- [x] **From day 1 to 120** (25 December, two forts, in stretches, after the changes of that day): no problems, every night can be won, a great one is lost to once or twice. The logs are not kept. Do it again after anything that changes the nights.
+- [x] **From day 1 to 124** (25 December, in true steps, five stretches): no problems, no night lost by a careful player, and from day 14 on most nights cost something: 5 of 45 on day 20, 29 of 63 on day 40, 54 of 85 on day 78. Do it again after anything that changes the nights.
 - [ ] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). Left: a night with all 32 defences and a crowd (each defence is 2 to 6 pieces, each creature 5 to 14), and 188 small lights and glows. It has to look exactly the same, side by side; if it does not, it stays as it is.
 - [x] **Every screen looked at again** (25 December), at 1280x720 with the largest writing. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure. Left for another time: the signs and pages on the islands, and 1920x1080.
-- [ ] **The nineteen islands**: since 25 December there are trees, landmarks and flowers on all of them and things on the beaches, and the eighteen pictures of them for the boat were taken again. So were the drawings in the sketchbook. Left: their rooms.
+- [x] **The nineteen islands**: since 25 December there are trees, landmarks and flowers on all of them and things on the beaches, and the eighteen pictures of them for the boat were taken again. So were the drawings in the sketchbook. Their rooms were all looked at: nothing to do.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: pines and four landmarks since 25 December. What still looks plain beside the paintings?
 - [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Measured again on 25 December in steps as small as in the game (docs/WORKING.md: never measure at a high time_scale): days 20 and 120 are gentler, the Puppeteer, the Moon Shell, the Weather Bird and the Lion are tougher, and the Keeper and the page after a lost night say what a masterwork is worth.
+- [ ] **Effects**: since 25 December the lamps throw light instead of bars of colour, smoke and steam and dust are little clouds that grow (Godot had been drawing every piece the same size: anything that faces the camera needs billboard_keep_scale), sound runs out in waves, and a burning defence has real flames round it. Left: water thrown up, sparks, what a great one does when it falls, lightning.
 - [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. With a fort in the way (`,FORT`) a crane or a foghorn made divers and moles snap up and down: mended (in the next build). Left: people and pets walking about by day, what happens when something is beaten.
 - [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment? (Mornings with too many pages were seen to on 25 December. A beginner's small fort loses 0 to 20 Light a night in the first chapter: that is right.)
@@ -51,6 +52,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 15:10: Beams are light, smoke and steam are small clouds that grow, sound runs out in waves, a burning defence has flames round it; every particle had been drawn at one size, and pieces not born yet as black spots
 - 25 Dec 13:48: Divers and moles no longer snap up and down when a crane lifts them or a foghorn frightens them
 - 25 Dec 13:31: The drawings in the sketchbook taken again; a test that did not know a crane finds glass of its own
 - 25 Dec 13:17: The quality pictures take a third of the time; home and the islands with their trees are what to compare with from now on

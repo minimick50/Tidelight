@@ -671,7 +671,7 @@ func _on_died(e: Enemy) -> void:
 		stats.kills_by = kk
 	if e.ship:
 		fx.sink(e.pup, e.position + Vector3(0, e.pup.alt, 0), {"rowboat": 0.35, "brig": 1.0, "flagship": 1.7}.get(e.kind, 1.5))
-		fx.puff(e.position + Vector3(0, 1.5, 0), Color(0.12, 0.10, 0.10, 0.8), 18, 1.6)
+		fx.puff(e.position + Vector3(0, 1.5, 0), Color(0.38, 0.34, 0.34, 0.75), 16, 1.6)
 		Audio.sfx("creak")
 	if e.kind == "buoy":
 		_burst(e.global_position, false)
@@ -931,7 +931,7 @@ func broadside(e: Enemy, n: int) -> void:
 		var at := MapData.LH + Vector3(0.6, 3.4, 1.6)
 		var by := e.kind
 		fx.lob(from, at, 1.5, "firepot", 5.0, func(p: Vector3):
-			fx.puff(p, Color(0.2, 0.15, 0.14, 0.9), 14, 1.2)
+			fx.puff(p, Color(0.42, 0.34, 0.31, 0.75), 11, 1.2)
 			fx.sparks(p, Color(1.0, 0.6, 0.2))
 			world.flash_light(p, 7.0, 5.0, Color(1.0, 0.45, 0.15), 0.4)
 			if phase == "night":

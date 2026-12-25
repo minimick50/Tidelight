@@ -161,7 +161,7 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
 upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
 
-From day 12 on the nights go by how well somebody is doing (`G.word`, "Word gets about"; how far it can go grows with the days, `word_most`: +5% on day 12, +25% by day 20, all of it by day 50). The nights themselves are for a beginner: a small fort such as one builds loses 0 to 20 of its Light and just about loses day 20: every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as tough (half of that for a
+From day 12 on the nights go by how well somebody is doing (`G.word`, "Word gets about"; how far it can go grows with the days, `word_most`: +5% on day 12, +25% by day 20, all of it by day 50). The nights themselves are for a beginner: a small fort such as one builds loses 0 to 20 of its Light and just about loses day 20: every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as tough (three quarters of that for a
 boss), and it goes back when one costs more than a quarter of the Light, or is lost. Without it whoever can hold day 70 holds everything after it with a full lamp. So the nights themselves are for a middling player,
 and a play with `--test-play` has to be long (ten days or more) before it says anything about them. Not on Gentle, and it does not grow in the Long Watch.
 

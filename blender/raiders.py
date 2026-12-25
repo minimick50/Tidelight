@@ -535,7 +535,19 @@ def firepot():
 	export("firepot", ao=False)
 
 
-ALL = {"raider": raider, "captain": captain, "rowboat": rowboat, "brig": brig, "flagship": flagship, "firepot": firepot}
+def flames():
+	"""a defence on fire: tongues of flame all round its foot, no two alike"""
+	reset(377)
+	part("f")
+	for k in range(7):
+		a = k * math.tau / 7 + rnd(-0.22, 0.22)
+		r = rnd(0.80, 0.98)
+		flame("f", (math.cos(a) * r, math.sin(a) * r, rnd(-0.10, 0.02)), (1.55, 0.95, 1.25, 0.8, 1.45, 1.05, 1.3)[k], 4)
+	build_objects()
+	export("flames", ao=False)
+
+
+ALL = {"flames": flames, "raider": raider, "captain": captain, "rowboat": rowboat, "brig": brig, "flagship": flagship, "firepot": firepot}
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
 	for k, fn in ALL.items():

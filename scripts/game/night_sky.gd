@@ -116,7 +116,7 @@ static func snowfall(n := 260) -> CPUParticles3D:
 	s.scale_amount_min = 0.5
 	s.scale_amount_max = 1.25
 	var q := QuadMesh.new()
-	q.size = Vector2(0.15, 0.15)
+	q.size = Vector2(0.17, 0.17)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -124,6 +124,7 @@ static func snowfall(n := 260) -> CPUParticles3D:
 	m.albedo_texture = Fx.soft_tex()
 	m.albedo_color = Color(0.95, 0.97, 1.0, 0.85)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
 	q.material = m
 	s.mesh = q
 	var g := Gradient.new()
@@ -361,7 +362,7 @@ func _process(delta: float) -> void:
 		for l in ship_lights:
 			(l as OmniLight3D).light_energy = 2.6 + sin(t * 13.0 + l.get_instance_id() % 7) * 0.6 + randf() * 0.5
 		if randf() < delta * 6.0:
-			fx.puff(ship.position + Vector3(randf_range(-6, 6), randf_range(4, 10), randf_range(-1, 1)), Color(0.25, 0.2, 0.2, 0.5), 2, 1.4)
+			fx.puff(ship.position + Vector3(randf_range(-6, 6), randf_range(4, 10), randf_range(-1, 1)), Color(0.38, 0.33, 0.33, 0.5), 2, 1.4)
 		if ship_t > SHIP_TIME:
 			ship.queue_free()
 			ship = null

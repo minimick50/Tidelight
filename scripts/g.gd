@@ -369,9 +369,9 @@ func word(day: int) -> int:
 func word_most(day: int) -> int:
 	return clampi(1 + (day - WORD_FROM) / 2, 1, WORD_MOST)
 
-# (half of it for the great ones: when one of them gets to the door, every blow is a quarter of the Light)
+# (three quarters of it for the great ones: when one of them gets to the door, every blow is a quarter of the Light)
 func word_k(day: int) -> float:
-	return 1.0 + WORD_STEP * word(day) * (0.5 if is_boss(day) else 1.0)
+	return 1.0 + WORD_STEP * word(day) * (0.75 if is_boss(day) else 1.0)
 
 # a night has been won, and cost so much Light
 func heard(day: int, lost: int) -> void:

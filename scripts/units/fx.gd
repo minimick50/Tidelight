@@ -219,18 +219,35 @@ func lob(from: Vector3, to: Vector3, dur: float, model: String, rise: float, lan
 func blaze(size: float) -> Node3D:
 	var root := Node3D.new()
 	for k in 2:
+		# two rings of tongues, one round its foot and one further up, leaping one after the other
+		var f := ModelLib.make("flames")
+		f.scale = Vector3.ONE * size * (0.74 if k == 0 else 0.42)
+		f.position.y = 0.0 if k == 0 else 0.55 * size
+		f.rotation.y = 0.45 * k
+		root.add_child(f)
+		var up := f.scale.y
+		var tw := f.create_tween().set_loops()
+		for v in [1.12, 0.86, 1.04, 0.92] if k == 0 else [0.80, 1.16, 0.90, 1.08]:
+			tw.tween_property(f, "scale:y", up * v, 0.17 + 0.05 * k).set_trans(Tween.TRANS_SINE)
+	for k in 2:
 		var p := CPUParticles3D.new()
 		var q := QuadMesh.new()
 		q.size = Vector2(0.50, 0.78) * size if k == 0 else Vector2(1.1, 1.1) * size
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = soft_tex()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
 		if k == 0:
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = soft_tex()
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			m.billboard_keep_scale = true
+			m.vertex_color_use_as_albedo = true
 			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		q.material = m
+			q.material = m
+			p.sorting_offset = 1.5          # the flames in front of their smoke
+		else:
+			q.material = smoke_mat()
+			q.size *= 1.4
+			_billow(p)
 		p.mesh = q
 		p.amount = 34 if k == 0 else 12
 		p.lifetime = 0.75 if k == 0 else 1.9
@@ -247,12 +264,12 @@ func blaze(size: float) -> Node3D:
 			g.colors = PackedColorArray([Color(1.0, 0.40, 0.07, 0.62), Color(0.95, 0.17, 0.015, 0.50), Color(0.40, 0.03, 0.0, 0.0)])
 		else:
 			g.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
-			g.colors = PackedColorArray([Color(0.10, 0.07, 0.06, 0.0), Color(0.09, 0.075, 0.07, 0.55), Color(0.12, 0.11, 0.12, 0.0)])
-			p.position.y = 0.7 * size
+			g.colors = PackedColorArray([Color(0.34, 0.20, 0.15, 0.0), Color(0.24, 0.20, 0.20, 0.62), Color(0.26, 0.25, 0.28, 0.0)])
+			p.position.y = 1.5 * size
 		p.color_ramp = g
 		var c := Curve.new()
 		c.add_point(Vector2(0, 0.7 if k == 0 else 0.5))
-		c.add_point(Vector2(1, 0.25 if k == 0 else 1.5))
+		c.add_point(Vector2(1, 0.25 if k == 0 else 1.9))
 		p.scale_amount_curve = c
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(p)
@@ -329,37 +346,69 @@ func mist_left(n: Node3D, k: float) -> void:
 
 # a shaft of light from one place to another, there and gone
 func ray(a: Vector3, b: Vector3, c: Color, dur: float) -> void:
-	var n := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.55
-	cm.bottom_radius = 0.16
-	cm.height = a.distance_to(b)
-	cm.radial_segments = 10
-	cm.cap_top = false
-	cm.cap_bottom = false
-	n.mesh = cm
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = c
-	n.material_override = m
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := light_mat(c, Color(c.lerp(Color.WHITE, 0.45), c.a * 0.55), 0.35, 1.2)
+	var n := light(m)
 	world.fx_root.add_child(n)
-	var up := (b - a).normalized()
-	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-	n.global_transform = Transform3D(Basis(side, up, side.cross(up)), (a + b) * 0.5)
+	stretch(n, a, b, 0.52)
 	var tw := n.create_tween()
-	tw.tween_property(m, "albedo_color:a", 0.0, dur)
+	tw.tween_property(m, "shader_parameter/strength", 0.0, dur)
 	tw.tween_callback(n.queue_free)
 
+# a line of light (shaders/light3d.gdshader): soft, with a hot middle. stretch() lays it from one place to another
+static var _light_mesh: CylinderMesh
+static func light(m: Material) -> MeshInstance3D:
+	if _light_mesh == null:
+		_light_mesh = CylinderMesh.new()
+		_light_mesh.top_radius = 1.0
+		_light_mesh.bottom_radius = 1.0
+		_light_mesh.height = 1.0
+		_light_mesh.radial_segments = 16
+		_light_mesh.rings = 1
+		_light_mesh.cap_top = false
+		_light_mesh.cap_bottom = false
+	var n := MeshInstance3D.new()
+	n.mesh = _light_mesh
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+static func light_mat(glow: Color, core: Color, from_w := 0.55, to_w := 1.15) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/light3d.gdshader")
+	m.set_shader_parameter("glow", glow)
+	m.set_shader_parameter("core", core)
+	m.set_shader_parameter("from_w", from_w)
+	m.set_shader_parameter("to_w", to_w)
+	m.set_shader_parameter("strength", 1.0)
+	return m
+
+# the soft round shine where a light lands, or where it comes from
+static var _shine := {}
+static func shine(c: Color, size: float) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	n.mesh = q
+	if not _shine.has(c):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = soft_tex()
+		m.albedo_color = c
+		m.no_depth_test = true
+		_shine[c] = m
+	n.material_override = _shine[c]
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
 # a rod or a rope laid from one place to another: the mesh is one metre tall
-static func stretch(n: Node3D, a: Vector3, b: Vector3) -> void:
+static func stretch(n: Node3D, a: Vector3, b: Vector3, wide := 1.0) -> void:
 	var v := b - a
 	var up := v.normalized() if v.length() > 0.01 else Vector3.UP
 	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-	n.global_transform = Transform3D(Basis(side, up * maxf(v.length(), 0.01), side.cross(up)), (a + b) * 0.5)
+	n.global_transform = Transform3D(Basis(side * wide, up * maxf(v.length(), 0.01), side.cross(up) * wide), (a + b) * 0.5)
 
 static func _light_mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -410,26 +459,23 @@ func zap(a: Vector3, b: Vector3, c: Color, r: float) -> void:
 
 # a straight line of light, as thick as it is strong
 func beam(a: Vector3, b: Vector3, c: Color, r: float, dur: float) -> void:
-	var m := _light_mat(c)
-	var n := _rod(a, b, r, m)
+	var m := light_mat(Color(c, c.a * 0.75), Color(c.lerp(Color.WHITE, 0.6), c.a), 0.9, 1.0)
+	var n := light(m)
+	world.fx_root.add_child(n)
+	stretch(n, a, b, r * 1.7)
 	var tw := n.create_tween()
-	tw.tween_property(m, "albedo_color:a", 0.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(m, "shader_parameter/strength", 0.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(n.queue_free)
 
 # steam going out along the ground from a Big Kettle, and up
 func steam(pos: Vector3, r: float) -> void:
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(1.9, 1.9)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = soft_tex()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	q.material = m
+	q.size = Vector2(2.3, 2.3)
+	q.material = smoke_mat()
+	_billow(p)
 	p.mesh = q
-	p.amount = 70
+	p.amount = 46
 	p.one_shot = true
 	p.explosiveness = 0.88
 	p.lifetime = 0.95
@@ -441,10 +487,10 @@ func steam(pos: Vector3, r: float) -> void:
 	p.damping_min = r * 1.1
 	p.damping_max = r * 1.5
 	p.gravity = Vector3(0, 1.1, 0)
-	var dim := lerpf(1.0, 0.70, float(world.night) if "night" in world else 0.0)
+	var dim := lerpf(1.0, 0.80, float(world.night) if "night" in world else 0.0)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	g.colors = PackedColorArray([Color(dim, dim, dim, 0.0), Color(0.96 * dim, 0.98 * dim, dim, 0.24), Color(0.95 * dim, 0.98 * dim, dim, 0.0)])
+	g.colors = PackedColorArray([Color(dim, dim, dim, 0.0), Color(0.96 * dim, 0.98 * dim, dim, 0.30), Color(0.95 * dim, 0.98 * dim, dim, 0.0)])
 	p.color_ramp = g
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0.45))
@@ -465,6 +511,7 @@ func swarm(r: float, n := 16) -> CPUParticles3D:
 	var m := _light_mat(Color(1, 1, 1, 1))
 	m.albedo_texture = soft_tex()
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	q.material = m
 	p.mesh = q
@@ -564,18 +611,55 @@ static func soft_tex() -> Texture2D:
 		_soft = gt
 	return _soft
 
-func _particles(pos: Vector3, c: Color, n: int, spd: float, size: float, grav: float, life: float, additive := false, up := true) -> void:
+# what smoke, steam and dust are made of: one of four small clouds for every piece (tools/smoke.py), each turned a little.
+# (Anything here that turns to the camera needs billboard_keep_scale: without it Godot draws every piece full size,
+# those not born yet too, and those are black.)
+static var _smoke: StandardMaterial3D
+static func smoke_mat() -> StandardMaterial3D:
+	if _smoke == null:
+		_smoke = StandardMaterial3D.new()
+		_smoke.albedo_texture = Art.tex("tex/smoke")
+		_smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_smoke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_smoke.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_smoke.billboard_keep_scale = true
+		_smoke.particles_anim_h_frames = 2
+		_smoke.particles_anim_v_frames = 2
+		_smoke.particles_anim_loop = false
+		_smoke.vertex_color_use_as_albedo = true
+	return _smoke
+
+static func _billow(p: CPUParticles3D) -> void:
+	p.anim_offset_min = 0.0
+	p.anim_offset_max = 1.0
+	p.angle_min = -28.0
+	p.angle_max = 28.0
+	p.angular_velocity_min = -26.0
+	p.angular_velocity_max = 26.0
+
+# by night there is less light for smoke and dust to catch
+func _by_night(c: Color) -> Color:
+	var k := lerpf(1.0, 0.70, float(world.night) if "night" in world else 0.0)
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
+func _particles(pos: Vector3, c: Color, n: int, spd: float, size: float, grav: float, life: float, additive := false, up := true, smoke := false) -> void:
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(size, size)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = soft_tex()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	if additive:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.size = Vector2(size, size) * (1.55 if smoke else 1.0)
+	var m := smoke_mat()
+	if smoke:
+		_billow(p)
+		c = Color(_by_night(c), c.a * 0.82)
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = soft_tex()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.vertex_color_use_as_albedo = true
+		if additive:
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	q.material = m
 	p.mesh = q
 	p.amount = n
@@ -594,8 +678,8 @@ func _particles(pos: Vector3, c: Color, n: int, spd: float, size: float, grav: f
 	g.set_color(1, Color(c.r, c.g, c.b, 0.0))
 	p.color_ramp = g
 	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.6))
-	curve.add_point(Vector2(1, 1.3))
+	curve.add_point(Vector2(0, 0.45 if smoke else 0.6))
+	curve.add_point(Vector2(1, 1.5 if smoke else 1.3))
 	p.scale_amount_curve = curve
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = pos
@@ -607,18 +691,18 @@ func sparks(pos: Vector3, c: Color) -> void:
 	_particles(pos, c, 10, 5.0, 0.16, 10.0, 0.35, true)
 
 func puff(pos: Vector3, c: Color, n := 10, size := 0.7) -> void:
-	_particles(pos, c, n, 1.6, size * 0.9, -0.6, 0.8)
+	_particles(pos, c, n, 1.6, size * 0.9, -0.6, 0.9, false, true, true)
 
 func splash(pos: Vector3) -> void:
 	_particles(pos, Color(0.85, 0.97, 1.0, 0.9), 22, 5.5, 0.3, 14.0, 0.8)
 	ring(pos, 1.6, Color(0.7, 0.95, 1.0, 0.8), 0.6)
 
 func death(pos: Vector3, corrupt := true) -> void:
-	_particles(pos + Vector3(0, 0.5, 0), Color(0.55, 0.25, 0.85, 0.85) if corrupt else Color(1, 1, 1, 0.8), 14, 2.2, 0.55, -1.0, 0.9)
+	_particles(pos + Vector3(0, 0.5, 0), Color(0.62, 0.30, 0.95, 0.85) if corrupt else Color(1, 1, 1, 0.8), 14, 2.2, 0.55, -1.0, 0.95, false, true, true)
 	_particles(pos + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.5, 1.0), 10, 4.0, 0.14, 7.0, 0.5, true)
 	world.flash_light(pos + Vector3(0, 0.6, 0), 3.5, 2.5, Color(0.7, 0.4, 1.0), 0.35)
 
 func build_dust(pos: Vector3) -> void:
-	_particles(pos + Vector3(0, 0.2, 0), Color(0.85, 0.78, 0.65, 0.8), 18, 2.6, 0.8, -1.0, 1.0)
+	_particles(pos + Vector3(0, 0.2, 0), Color(0.85, 0.78, 0.65, 0.8), 18, 2.6, 0.8, -1.0, 1.0, false, true, true)
 	_particles(pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.45, 1.0), 14, 4.5, 0.15, 5.0, 0.6, true)
 	world.flash_light(pos + Vector3(0, 1.0, 0), 5.0, 3.0, Color(1.0, 0.8, 0.5), 0.6)

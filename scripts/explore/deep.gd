@@ -111,6 +111,7 @@ func _specks(n: int, life: float, box: Vector3, vel: Vector3, size: float, c: Co
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.albedo_texture = Fx.soft_tex()
 	m.albedo_color = c
 	q.material = m

@@ -141,7 +141,7 @@ def arms(col, cuff, shoulder=0.255, z=1.140, hand="skin", tint=1.0, s=1.0, bend=
 	return out
 
 
-def poses(name, hold_l=0.0, hold_r=0.0, lively=1.0):
+def poses(name, hold_l=0.0, hold_r=0.0, lively=1.0, skips=False):
 	"""idle, and talk: one hand up, head going. hold = how far that arm is always lifted, for whatever it carries"""
 	build_objects()
 	extra = {}
@@ -160,7 +160,11 @@ def poses(name, hold_l=0.0, hold_r=0.0, lively=1.0):
 		talk["fore_" + free] = lambda ph: (None, (62 + S(ph * 2, 15 * lively, 0.1), 0, 0), None)
 	talk["head"] = lambda ph: (None, (S(ph * 2, 4.0 * lively), 0, S(ph, 8.0)), None)
 	talk["body"] = lambda ph: ((0, 0, abs(S(ph * 2, 0.008 * lively))), (0, S(ph, 1.4), S(ph, 3.0)), None)
-	anims(limbs({"idle": (72, idle), "talk": (40, talk)}), n=14)
+	acts = {"idle": (72, idle), "talk": (40, talk)}
+	if skips:
+		# nobody of eight walks anywhere: up on every other step, and the head goes with it
+		acts["walk"] = (18, {**walk, "body": lambda ph: ((0, 0, abs(S(ph, 0.075, 0.25)) - 0.012), (-5, S(ph, 3.0), S(ph, 6.0)), None), "head": lambda ph: (None, (4 + S(ph * 2, 5.0, 0.1), 0, -S(ph, 7.0)), None)})
+	anims(limbs(acts), n=14)
 	export(name, ao_dist=0.20, ao_k=0.55)
 
 
@@ -507,7 +511,7 @@ def pim():
 	f = "fore_R"
 	c = hands["R"] + V(0.0, -0.06, -0.01)
 	box(f, "paint_cream", (0.085, 0.045, 0.055), c, (0, 0, 12), bevel=0.016, tint=1.05)      # the soap
-	poses("folk_pim", 0, 56, 2.0)
+	poses("folk_pim", 0, 56, 2.0, skips=True)
 
 
 ALL = {"folk_harald": harald, "folk_bertram": bertram, "folk_quill": quill, "folk_pym": pym, "folk_finch": finch, "folk_astronomer": astronomer, "folk_ilse": ilse, "folk_pim": pim}

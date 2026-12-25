@@ -208,7 +208,10 @@ def scene_of(tris):
 
 
 # ---------- simpler versions ----------
-def simpler(kind, ix, at):
+FINER = {"folk_pim": 0.85}          # models whose simpler versions are to stay closer to the real one than the rest
+
+
+def simpler(kind, ix, at, close=1.0):
 	if kind in ("fall", "still", "fire", "fire_core") or len(ix) < 90:
 		return []
 	soft = kind == "leaf"
@@ -226,6 +229,7 @@ def simpler(kind, ix, at):
 	out = []
 	last = len(ix)
 	for e in (0.012, 0.025) if soft else (0.01, 0.02, 0.04, 0.08):
+		e *= close
 		# little loose parts are left out once they are smaller than this; but not from the simplest one, or small things would vanish
 		x, got = meshopt.simplify(ix, at["POSITION"], look, worth, e, meshopt.ERROR_ABSOLUTE | meshopt.PERMISSIVE | (meshopt.PRUNE if e < 0.05 else 0))
 		if len(x) < 24 or len(x) > last * 0.8:
@@ -237,7 +241,7 @@ def simpler(kind, ix, at):
 
 # ---------- one model ----------
 def slim(name, pal):
-	t0 = time.time()
+	t0, model = time.time(), name
 	path = os.path.join(OUT, name + ".glb")
 	j, acc = read(path)
 	if j["asset"].get("extras", {}).get("slim"):
@@ -304,7 +308,7 @@ def slim(name, pal):
 		for k in keys:
 			out["attributes"][k] = w.add(np.floor(np.clip(at[k], 0, 1) * 255 + 1e-3).astype(np.uint8), 34962, True) if k.startswith("COLOR") else w.add(at[k].astype(np.float32), 34962)
 		out["indices"] = w.add(ix.astype(np.uint32), 34963)
-		lods = [[round(e, 5), w.add(x.astype(np.uint32), 34963)] for e, x in simpler(name, ix, at)]
+		lods = [[round(e, 5), w.add(x.astype(np.uint32), 34963)] for e, x in simpler(name, ix, at, FINER.get(model, 1.0))]
 		if lods:
 			out["extras"] = {"lods": lods}
 		return out

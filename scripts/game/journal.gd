@@ -2444,7 +2444,7 @@ func _island_page(page: Control, lid: String) -> void:
 	if on and Folk.word(lid) != "":
 		put_text(page, Folk.word(lid), Vector2(0, y), TEXT.x, 18, {"font": "AlegreyaSans-Bold", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.12, 0.36, 0.35)})
 	elif def.get("danger", false):
-		put_text(page, ("Raiders walk about here by day. Q raises the lantern, and they do not like it." if lid == "cove" else "Corrupted creatures walk here even by day. Q raises the lantern."), Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": RUST})
+		put_text(page, Keys.say("Raiders walk about here by day. {lantern} raises the lantern, and they do not like it." if lid == "cove" else "Corrupted creatures walk here even by day. {lantern} raises the lantern."), Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": RUST})
 	elif on and got < all:
 		put_text(page, "Salvage, sea glass and buried things come back every day.", Vector2(0, y), TEXT.x, 18, {"align": HORIZONTAL_ALIGNMENT_CENTER, "col": BROWN})
 

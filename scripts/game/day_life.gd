@@ -237,23 +237,25 @@ func _scope(at: Vector3) -> bool:
 	return gi.strolls == mine and at_leisure()
 
 # ---------- the others ----------
-# The Navigator has a look at things from here and there, with her charts, and Pell walks up and down his dock
+# The Navigator has a look at things from here and there, with her charts, Pell walks up and down his dock, and Pim is everywhere
 func _others(delta: float) -> void:
 	_potter(g.navigator, [g.NAV_AT, Vector3(0.8, g.KEEPER_HOME.y, 4.0), MapData.DOOR + Vector3(-1.9, 0, 0.9), MapData.STATION + Vector3(-1.9, 0, 2.6)], delta, false)
+	if g.pim and g.pim.pose == "":
+		_potter(g.pim, [g.PIM_AT, Vector3(-2.4, g.KEEPER_HOME.y, 2.6), g.DOCK + Vector3(0.6, 0, 0.7), MapData.STATION + Vector3(-1.4, 0, 1.9), MapData.DOOR + Vector3(0.9, 0, 1.0), g.GIRL_HOME + Vector3(-0.9, 0, -0.3)], delta, false, 2.5, 7.0)
 	_potter(g.diver, [g.PELL_AT, g.PELL_AT + Vector3(-0.5, 0, -1.2), g.PELL_AT + Vector3(1.3, 0, -1.3)], delta, true)
 
-func _potter(n: Puppet, spots: Array, delta: float, straight: bool) -> void:
+func _potter(n: Puppet, spots: Array, delta: float, straight: bool, v := 1.5, most := 30.0) -> void:
 	if n == null or not n.visible or n.once_t > 0.0:
 		return
 	var way: PackedVector3Array = n.get_meta("way", PackedVector3Array())
 	if not way.is_empty():
 		n.pose = ""
-		if _step(n, way[0], delta * 1.5):
+		if _step(n, way[0], delta * v):
 			way.remove_at(0)
 			n.set_meta("way", way)
-			n.set_meta("rest", randf_range(12.0, 30.0))
+			n.set_meta("rest", randf_range(most * 0.4, most))
 		return
-	var rest: float = n.get_meta("rest", randf_range(6.0, 20.0)) - delta
+	var rest: float = n.get_meta("rest", randf_range(most * 0.2, most * 0.7)) - delta
 	n.set_meta("rest", rest)
 	if rest <= 0.0:
 		var to: Vector3 = spots.filter(func(q): return Tower.flat_dist(q, n.position) > 0.8).pick_random()

@@ -68,7 +68,7 @@ func _days(days: Array) -> void:
 			var who := {"keeper": game.keeper, "girl": game.girl, "seal": game.seal}
 			for b in game.pet_nodes:
 				who[str(b.get_meta("pet"))] = b
-			for q in [["navigator", game.navigator], ["pell", game.diver]]:
+			for q in [["navigator", game.navigator], ["pell", game.diver], ["pim", game.pim]]:
 				if q[1] and q[1].visible:
 					who[q[0]] = q[1]
 			for k in who:

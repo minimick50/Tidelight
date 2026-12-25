@@ -93,7 +93,8 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 
 Drawn separately at home (`--test-census`): 376 things on day 1 (802 before the clouds and the plants were put together). All clouds are one MultiMesh, sorted once from far to near because the camera never turns (scripts/world3d/clouds.gd);
 plants are one for each kind, and only split into 24 m squares when there are more than Flora.FEW triangles of a kind. Triangles: 1.15M on day 1, 1.45M on day 20, before anything is left out for being off the screen or far away.
-On the software driver a warmed-up night 18 at 1280x720 takes 640 ms. Scripts: about 1.5 ms a frame on night 39. The download is 295 MB, the game on disk 345 MB, a fifth of it Godot itself.
+The most crowded night (118, with 32 defences): 2.55M triangles, 1,000 things, 2.8 ms a frame in scripts (measured beside other work). The download is about 300 MB, the game on disk 350 MB, a fifth of it Godot itself.
+A sphere, a ring or a cylinder made in code has thousands of triangles unless it is told how many: always give it `radial_segments`, `rings` or `ring_segments`, and let things of a kind share one mesh.
 
 ### Seen from far off
 - At night there is a pool of light under every creature, and its outline glows, the more the further off the camera is (`scripts/units/marks.gd`, `g_far` in model3d): violet for what is corrupted, fire for people. What cannot be seen (`Enemy.can_be_made_out`) has none, so a new way of hiding has to be put in there.
@@ -128,7 +129,7 @@ for with Trader.on("heads") and so on, in director.gd and tower.gd. State: G.sta
 the models by scripts/test/wares.tscn. `--test-trader` buys every offer on every visit and checks what it does.
 
 ## What the tide brings
-scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (32, shown in the Journal under Notes).
+scripts/game/flotsam.gd (class Flotsam): the spots, the things, the girl fetching them, and LETTERS (shown in the Journal under Notes).
 Models: blender/flotsam.py. `--test-tide` checks every spot on every day and fetches everything with the real mouse.
 
 ## Creatures with names
@@ -302,6 +303,8 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
   `python pieces7.py -- stone_face` makes models/try_stone_face to look at by itself; delete it afterwards.
 - Portraits: wares.tscn `-- --chapter5`. Story pictures were taken in the game with the shooter's `eye`, `put`, `parts`, `glow` and `who` steps.
 - Music: night3 (nights 81 on), boss3, serpent (day 100): tools/music.py; which plays when is Game.night_music. Mornings at home take turns between day and day2 to day5 (Game.home_music); night4 is chapter 2. The islands have fair, orchard, moon, north, chapel and marsh besides isle, dark and under: Looks.tune.
+- Effects: scripts/units/fx.gd. Smoke, steam and dust are pieces of art/tex/smoke.webp (tools/smoke.py) that grow as they rise; light is shaders/light3d.gdshader laid from one place to another with `Fx.stretch`, lightning one ribbon (bolt3d), the great beam of the lighthouse beam3d.
+  Whatever turns to the camera and is not always one size needs `billboard_keep_scale`: without it Godot draws every piece at full size, those not born yet as black spots. `Fx.great_fall` and `Fx.light_home` are how the great ones end.
 - Clouds: tools/clouds.py makes four heaps (art/tex/clouds.webp: which way the surface faces, how deep in a crease, how much there is), shaders/cloudbank3d.gdshader lights them. Thin mist (Mist Buoys) is still shaders/cloud3d.gdshader.
 - What everybody at home does by day: scripts/game/day_life.gd. `Walker.stroll` is a walk in their own time; any `walk` or `halt` ends it, and whoever began it sees that `strolls` has changed. `tools/dev/walk.sh <name> 12,70,DAY late` watches three minutes of each of those days, calls the Keeper away every so often and lights the lamps while everybody is out.
 - Where a sound comes from: `Audio.at(place).sfx(name)` leans it to that side of the screen; `Audio.sfx(name)` alone is in the middle, for pages, buttons and whatever has no place.

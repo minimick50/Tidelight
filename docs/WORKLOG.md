@@ -1,6 +1,6 @@
 # Work log
 
-State: finished 25 Dec 02:19 UTC, nothing half done. Next: one unbroken play from day 1 to 120, in stretches
+State: session under way since 25 Dec 02:28 UTC: two unbroken plays from day 1 to 120 run by themselves: read logs/long_a.log and logs/long_b.log in the scratch folder, then work from what they show
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

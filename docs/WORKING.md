@@ -161,7 +161,7 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
 upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
 
-From day 60 on the nights go by how well somebody is doing (`G.word`, "Word gets about"): every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as tough (half of that for a
+From day 28 on the nights go by how well somebody is doing (`G.word`, "Word gets about"; how far it can go grows with the days, `word_most`: +5% on day 28, +50% by day 48, all of it by day 68): every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as tough (half of that for a
 boss), and it goes back when one costs more than a quarter of the Light, or is lost. Without it whoever can hold day 70 holds everything after it with a full lamp. So the nights themselves are for a middling player,
 and a play with `--test-play` has to be long (ten days or more) before it says anything about them. Not on Gentle, and it does not grow in the Long Watch.
 
@@ -172,6 +172,9 @@ The pads stand 6 to 10 m apart: something that helps other defences needs a reac
 A lost night comes back weaker (G.mercy, G.note_loss, kept in that morning's save point). Balance so that a mixed fort nobody has thought about loses to a boss once or twice, not four times.
 A night cannot go on for ever: Director.patience falls from 1 to 0 a good while after the last creature has come (GRACE, TIRED), and with it everything that stuns, holds, pushes or slows.
 
+**Never measure anything at a high Engine.time_scale.** Godot stretches the steps, it does not take more of them: at sixteen times the speed every step is a quarter of a second, quick defences miss half their shots and a fort looks
+far weaker than it is. Until 25 December 2026 the lab and the long plays did that: a middling fort that seemed to lose two lamps on day 80 really loses a twentieth of one. `--fixed-fps 60` (lab.sh and play.sh have it) lets the game run as fast as the computer
+can, in steps of a sixtieth of a second, exactly as when somebody plays it. The speed button (x3) is fine: the same nights cost the same.
 How it stands over the whole game is measured with real forts out of saved games: `TL_SAVE=<file> --test-lab=<day,day…>,x1+x1.2,HERE` (TL_TUNE=<n> to tune them all alike).
 It prints how much Light each night costs when nobody lifts a finger: no flares, no fires put out. 50 to 110 of 100 is right; somebody who plays loses far less.
 That is for a middling fort: `TL_FITS=3 TL_TUNE=2` makes one out of any save. (Until the end of 2026 the lab left out Old Wen's fittings, which are worth up to 60%, and the nights after day 80 were far too easy for it.) `TL_HOLD=1` holds the beam by hand. A start in the
@@ -250,6 +253,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
 - Which can hit what: Tower.SEES_MIST, Enemy.THROUGH_WATER, Enemy.LIGHT, the armour part of Enemy.hurt, and Ways.takes for the late creatures.
 - Models: blender/towers3.py. Parts: `turret` turns to the enemy, `muzzle` is where things leave it, the animation `fire` is played when it goes off. Pictures: wares.tscn `-- --towers`.
 - scripts/ui/build_panel.gd (the page at an empty pad), scripts/game/armoury.gd (the Journal's Defences pages, and `verdict`: what is good against what).
+- `--test-walk=<day,day…>[,FORT]` watches how every creature moves through whole nights: jumps, spinning, walking backwards, standing still, floating, standing inside one another
 - `--test-lab=<day>,<how much tougher>,<kind[:master]+kind…|all>[,<seeds>]` measures what each is worth in a real fort: how much of the creatures' health reaches the door when six pads are
   given over to it. "sing~prism" is one Singing Stone among five Prism Towers, for the ones that only help. Six of anything is an extreme: compare, do not aim for nothing getting through.
 - A lambda handed to Fx.lob must not use the Tower itself (it may be sold while the thing is in the air): copy what it needs into locals first.

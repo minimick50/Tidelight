@@ -178,7 +178,7 @@ const ENEMIES := {
 	"brig": {"name": "Gun-Brig", "hp": 900.0, "speed": 2.0, "armor": 0.2, "reward": 40, "dmg": 0, "pts": 9.0, "fly": false, "h": "brig", "ship": true, "human": true},
 	"stalker": {"name": "Tide Stalker", "hp": 420.0, "speed": 1.35, "armor": 0.3, "reward": 16, "dmg": 2, "pts": 3.8, "fly": false, "h": "stalker"},
 	"wreckback": {"name": "Wreckback", "hp": 1250.0, "speed": 0.72, "armor": 0.35, "reward": 34, "dmg": 5, "pts": 8.0, "fly": false, "h": "wreckback"},
-	"flagship": {"name": "The Cinder Queen", "hp": 11200.0, "speed": 1.1, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "flagship", "ship": true, "human": true},
+	"flagship": {"name": "The Cinder Queen", "hp": 13000.0, "speed": 1.1, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "flagship", "ship": true, "human": true},
 	"captain": {"name": "The Cinder Captain", "hp": 4600.0, "speed": 0.8, "armor": 0.2, "reward": 200, "dmg": 20, "pts": 0.0, "fly": false, "h": "captain", "human": true},
 	# chapter 3
 	"stormwing": {"name": "Stormwing", "hp": 230.0, "speed": 2.2, "armor": 0.0, "reward": 14, "dmg": 2, "pts": 3.6, "fly": true, "h": "stormwing"},
@@ -187,7 +187,7 @@ const ENEMIES := {
 	"ragwing": {"name": "Ragwing Manta", "hp": 900.0, "speed": 0.95, "armor": 0.1, "reward": 36, "dmg": 4, "pts": 9.0, "fly": true, "h": "ragwing"},
 	"graveeel": {"name": "Gravesail Eel", "hp": 720.0, "speed": 1.75, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 6.4, "fly": false, "h": "graveeel"},
 	"squid": {"name": "Anchor Squid", "hp": 640.0, "speed": 3.2, "armor": 0.15, "reward": 32, "dmg": 4, "pts": 7.6, "fly": false, "h": "squid"},
-	"hollow": {"name": "The Hollow Light", "hp": 19500.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
+	"hollow": {"name": "The Hollow Light", "hp": 22000.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
 	# chapter 4. Terns are counted by the flock
 	"ramhead": {"name": "Ramhead", "hp": 1050.0, "speed": 0.95, "armor": 0.35, "reward": 38, "dmg": 6, "pts": 9.5, "fly": false, "h": "ramhead"},
 	"glassback": {"name": "Glassback", "hp": 820.0, "speed": 0.9, "armor": 0.25, "reward": 26, "dmg": 4, "pts": 8.0, "fly": false, "h": "glassback"},
@@ -196,7 +196,7 @@ const ENEMIES := {
 	"tern": {"name": "Shard Tern", "hp": 88.0, "speed": 2.8, "armor": 0.0, "reward": 4, "dmg": 1, "pts": 6.4, "fly": true, "h": "tern"},
 	"kelpwife": {"name": "Kelpwife", "hp": 740.0, "speed": 0.85, "armor": 0.1, "reward": 34, "dmg": 4, "pts": 8.0, "fly": false, "h": "kelpwife"},
 	"strider": {"name": "Arch Strider", "hp": 2400.0, "speed": 1.05, "armor": 0.3, "reward": 70, "dmg": 10, "pts": 18.0, "fly": false, "h": "strider"},
-	"firstkeeper": {"name": "The First Keeper", "hp": 58000.0, "speed": 0.55, "armor": 0.2, "reward": 1200, "dmg": 80, "pts": 0.0, "fly": false, "h": "firstkeeper"},
+	"firstkeeper": {"name": "The First Keeper", "hp": 64000.0, "speed": 0.55, "armor": 0.2, "reward": 1200, "dmg": 80, "pts": 0.0, "fly": false, "h": "firstkeeper"},
 	# chapters 5 and 6. What they do is in Ways
 	"sealserpent": {"name": "Seal Serpent", "hp": 980.0, "speed": 1.15, "armor": 0.2, "reward": 34, "dmg": 5, "pts": 8.5, "fly": false, "h": "sealserpent"},
 	"spikemine": {"name": "Spiked Mine", "hp": 560.0, "speed": 1.05, "armor": 0.3, "reward": 22, "dmg": 5, "pts": 6.0, "fly": false, "h": "spikemine"},
@@ -217,16 +217,16 @@ const ENEMIES := {
 	"cook": {"name": "Fire-Pot Cook", "hp": 430.0, "speed": 2.0, "armor": 0.0, "reward": 20, "dmg": 3, "pts": 5.4, "fly": false, "h": "cook", "human": true},
 	"raiddiver": {"name": "Raider Diver", "hp": 570.0, "speed": 1.25, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 7.0, "fly": false, "h": "raiddiver", "human": true},
 	"whale": {"name": "The Chained Whale", "hp": 30000.0, "speed": 1.5, "armor": 0.2, "reward": 600, "dmg": 0, "pts": 0.0, "fly": false, "h": "whale"},
-	"puppeteer": {"name": "The Puppeteer", "hp": 21000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
+	"puppeteer": {"name": "The Puppeteer", "hp": 52000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
 	"walkingtree": {"name": "The Tree That Walked", "hp": 60000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
 	"organfish": {"name": "The Pipe Organ", "hp": 148000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
 	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
-	"moonammonite": {"name": "The Moon Shell", "hp": 94000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
-	"galebird": {"name": "The Weather Bird", "hp": 57000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
-	"lionship": {"name": "The Lion of the Air", "hp": 30000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
-	"liondeck": {"name": "The Lion, Grounded", "hp": 32000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
+	"moonammonite": {"name": "The Moon Shell", "hp": 165000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
+	"galebird": {"name": "The Weather Bird", "hp": 70000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
+	"lionship": {"name": "The Lion of the Air", "hp": 36000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
+	"liondeck": {"name": "The Lion, Grounded", "hp": 38000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
 	"steamer": {"name": "The Magnet Steamer", "hp": 65500.0, "speed": 1.4, "armor": 0.25, "reward": 760, "dmg": 0, "pts": 0.0, "fly": false, "h": "steamer", "human": true, "ship": true},
-	"falselight": {"name": "The False Light", "hp": 125000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
+	"falselight": {"name": "The False Light", "hp": 88000.0, "speed": 0.5, "armor": 0.2, "reward": 2000, "dmg": 80, "pts": 0.0, "fly": false, "h": "falselight"},
 }
 
 const ENEMY_UNLOCK := {"crab": 1, "urchin": 6, "bellcrab": 12, "moth": 14, "skipper": 22, "rowboat": 22, "buoy": 26, "brig": 30, "stalker": 33, "wreckback": 36,
@@ -355,15 +355,19 @@ func boss_tough() -> float:
 
 # Word gets about. No list of nights can be right for everybody by day 80: one player has thirty-two tuned masterworks with ten sets of
 # fittings on them, and another has half of that, and it takes nights almost twice as tough to trouble the first as the second (--test-lab, TL_FITS, TL_TUNE).
-# So from day 60 on a night that cost next to nothing makes the ones after it tougher, a step at a time, and as soon as they hurt it goes back again.
+# So a night that cost next to nothing makes the ones after it tougher, a step at a time, and as soon as they hurt it goes back again. It begins
+# on day 28, when there is more than one way to be strong, and how far it can go grows with the days: a step on day 28, ten by day 48, all by day 68.
 # It is written on the page before the night, and there is salvage in it. Never on Gentle; it does not grow in the Long Watch, which does so by itself.
-const WORD_FROM := 60
+const WORD_FROM := 28
 const WORD_STEP := 0.05
 const WORD_MOST := 20
 const WORD_LOST := 5             # how many steps back when a night is lost
 
 func word(day: int) -> int:
-	return clampi(int(state.get("word", 0)), 0, WORD_MOST) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
+	return clampi(int(state.get("word", 0)), 0, word_most(day)) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
+
+func word_most(day: int) -> int:
+	return clampi((day - WORD_FROM) / 2, 1, WORD_MOST)
 
 # (half of it for the great ones: when one of them gets to the door, every blow is a quarter of the Light)
 func word_k(day: int) -> float:
@@ -380,7 +384,7 @@ func heard(day: int, lost: int) -> void:
 	# a night with one of the great ones in it says little about the others
 	if day > LAST_DAY or is_boss(day) or str(settings.get("nights", "normal")) == "gentle":
 		step = mini(step, 0)
-	state.word = clampi(now + step, 0, WORD_MOST)
+	state.word = clampi(now + step, 0, word_most(day + 1))
 
 # With twenty-six defences there are forts a night has no answer to, and nights a fort has none to. So a night that has been lost
 # comes back a little weaker every time, down to a point. Not in the Long Watch: that is there to be lost in the end

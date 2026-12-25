@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 10:25 UTC: session 2: the great ones of days 20, 92 and 120 with an ordinary fort
+State: session under way since 25 Dec 10:38 UTC: session 2: full tests are running (suite s2a); then the build
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -40,7 +40,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **Every screen looked at again** (25 December), at 1280x720 with the largest writing. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure. Left for another time: the signs and pages on the islands, and 1920x1080.
 - [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
-- [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Days 20, 40, 60 and 80 are gentler since 25 December (an ordinary fort lost two or three lamps there), and the Keeper and the page after a lost night say what a masterwork is worth. Left: day 20 with a plain fort still costs two and a half lamps when nobody lifts a finger.
+- [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Measured again on 25 December in steps as small as in the game (docs/WORKING.md: never measure at a high time_scale): days 20 and 120 are gentler, the Puppeteer, the Moon Shell, the Weather Bird and the Lion are tougher, and the Keeper and the page after a lost night say what a masterwork is worth.
 - [ ] **Movement**: creatures at the bends and on the stairs, turning on the spot, getting stuck on each other; people and pets walking about by day; what happens when something is beaten.
 - [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment, are there mornings with too many pages one after the other (also for an old save after an update)?
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 11:24: Balance measured in true steps: the last great one comes down to what an ordinary fort can do, the Puppeteer and the Moon Shell are a danger now, nights begin to go by how well somebody is doing on day 28 instead of 60; nothing skips across the corners of a road; a test that watches how everything moves
 - 25 Dec 10:37: The first four great ones are fairer to an ordinary fort; the Keeper speaks of masterworks and of tuning, and the page after a lost night says what the brass and glass of that morning would have paid for
 - 25 Dec 10:25: Beaches: a line of dried seaweed where the high tide leaves it, clumps of dune grass, shells and pebbles, on eighteen islands
 - 25 Dec 10:15: Home has trees too: pines on the rocks round the island, a cold beacon, a stranded boat, standing stones and a mast; plants no longer stick out of the clouds over parts of the map that are still closed

@@ -687,7 +687,7 @@ func night() -> void:
 	await press("Speed x2")
 	if g.speed != 3:
 		problem("speed buttons did not reach x3")
-	Engine.time_scale = 8.0
+	Engine.time_scale = 3.0 if OS.has_environment("TL_EXACT") else 8.0
 	while is_instance_valid(g) and g.dir.phase == "night" and Time.get_ticks_msec() - t0 < 200000:
 		if g.dir.flares > 0 and g.dir.enemies.size() > 7 and not g.flare_aim:
 			for q in randi_range(1, Director.flare_kinds(int(G.state.day)).size()):

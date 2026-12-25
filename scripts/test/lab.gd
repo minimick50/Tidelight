@@ -62,6 +62,14 @@ func start(day: int) -> void:
 	game = main.game
 	game.dir.night_won.disconnect(game._on_night_won)
 
+# As in the game, only without waiting for the clock: with "--fixed-fps 60" (lab.sh has it) every step is a sixtieth of a second, however long
+# it takes to work out. Never do this with a high Engine.time_scale: at sixteen times the speed every step is a quarter of a second, quick
+# defences miss half their shots, and a fort looks far weaker than it is. TL_SPEED=3 is the game with its speed button at 3.
+func _as_fast_as_it_goes() -> void:
+	if absf(get_process_delta_time() / Engine.time_scale - 1.0 / 60.0) > 0.0005:
+		print("LAB: START IT WITH --fixed-fps 60 (lab.sh does), or none of this is true")
+	Engine.time_scale = float(OS.get_environment("TL_SPEED")) if OS.has_environment("TL_SPEED") else 1.0
+
 # the fort of a saved game, on nights that it has not come to yet, too
 func _forts(days: PackedStringArray, by: PackedStringArray) -> void:
 	await start(int(days[0]))
@@ -109,10 +117,9 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 		dir.flares = int(OS.get_environment("TL_FLARES"))
 	var n := 0
 	var out := ""
-	Engine.time_scale = 16.0
-	Engine.max_physics_steps_per_frame = 24
+	_as_fast_as_it_goes()
 	var kind := OS.get_environment("TL_FLARE")
-	while dir.phase == "night" and int(G.state.light) > 99999 - 3 * int(had.light_max) and n < 60000:
+	while dir.phase == "night" and int(G.state.light) > 99999 - 3 * int(had.light_max) and n < 90000:
 		await get_tree().process_frame
 		for e in dir.enemies:
 			if is_instance_valid(e) and e.kind in Enemy.BOSSES and not e.has_meta("lab"):
@@ -243,8 +250,7 @@ func _night(day: int, tough: float, what: String, level: int) -> Array:
 	var all := {}
 	var through := [0.0, 0]
 	var guard := 0
-	Engine.time_scale = 16.0
-	Engine.max_physics_steps_per_frame = 24
+	_as_fast_as_it_goes()
 	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	while dir.phase == "night" and guard < 40000:

@@ -14,6 +14,21 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: trees, landmarks and beaches
+---------------------------------
+  - The rocks round the nineteen islands and round home used to be bare. Now palms, pines, oaks and dead trees grow on them, bent by the wind where
+    there is any, and here and there something stands between them: a lighthouse lamp gone cold, a boat the sea put down too high, a ship's mast,
+    old carved stones, somebody's shelter, and on the winter island a keeper made of snow. None of it stands in front of a road or a defence.
+  - Flowers grow in patches on the green ground, each island in colours of its own. On the beaches there is dune grass, a line of dried weed where
+    the high tide leaves it, shells and pebbles.
+  - The nights were measured all over again, step by step as they are really played. The first great one (day 20) and the last (day 120) were too hard
+    for an ordinary fort and have come down; the Puppeteer and the Moon Shell could not make anybody lose and have gone up a good deal. "Word gets
+    about" (nights that cost nothing make the next ones a little tougher, with more brass in them, until one hurts) begins on day 28 instead of day 60.
+  - The Keeper (click him, or press H) says when a defence could be made a masterwork, which is what the nights of the great ones are won with, and the
+    page after a lost night says what that morning's brass and sea glass would have paid for.
+  - Creatures walking beside the middle of a road go round its corners instead of skipping across them.
+  - The chart of the bay is easier to read and says which islands are finished, How to Play is wider, and headings on parchment are sharp.
+
 New: the great ones beat on the door, and a game that runs lighter
 ------------------------------------------------------------------
   - The great ones no longer end the night just by touching the door. They stand in front of it and beat on it, every blow puts out a quarter of

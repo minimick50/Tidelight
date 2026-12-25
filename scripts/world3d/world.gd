@@ -245,9 +245,20 @@ func _lanes() -> void:
 		for i in pts.size():
 			if pts[i].y < 0.5 and cum[i] < cum[cum.size() - 1] * 0.8:
 				wet = cum[i]
-		lanes[k] = {"pts": pts, "cum": cum, "len": cum[cum.size() - 1], "rule": l.rule, "zone": int(l.zone),
+		# which way it goes at each point, taken over a stretch of it: whoever walks beside the middle goes round a corner instead of skipping across it
+		var way := PackedVector3Array()
+		for i in pts.size():
+			var a := i
+			var b := i
+			while a > 0 and cum[i] - cum[a] < BEND:
+				a -= 1
+			while b < pts.size() - 1 and cum[b] - cum[i] < BEND:
+				b += 1
+			way.append((pts[b] - pts[a]).normalized())
+		lanes[k] = {"way": way, "pts": pts, "cum": cum, "len": cum[cum.size() - 1], "rule": l.rule, "zone": int(l.zone),
 			"name": l.name, "title": l.name, "sea": l.get("sea", false), "ship": l.get("ship", false), "from_day": int(l.from_day), "wet": wet}
 
+const BEND := 0.8                # metres
 func lane_point(k: String, d: float) -> Dictionary:
 	var l: Dictionary = lanes[k]
 	var cum: PackedFloat32Array = l.cum
@@ -264,7 +275,7 @@ func lane_point(k: String, d: float) -> Dictionary:
 	var seg := maxf(cum[hi] - cum[lo], 0.0001)
 	var f := (d - cum[lo]) / seg
 	var p := pts[lo].lerp(pts[hi], f)
-	return {"pos": p, "dir": (pts[hi] - pts[lo]).normalized()}
+	return {"pos": p, "dir": l.way[lo].lerp(l.way[hi], f).normalized()}
 
 func lane_open(k: String, low: bool) -> bool:
 	var l: Dictionary = lanes[k]

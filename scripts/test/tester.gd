@@ -133,6 +133,10 @@ func run(m, mode: String) -> void:
 		var at = load("res://scripts/test/armstest.gd").new()
 		add_child(at)
 		await at.run(main, mode.get_slice("=", 1) if "=" in mode else "")
+	elif mode.begins_with("--test-walk="):
+		var wt = load("res://scripts/test/walktest.gd").new()
+		add_child(wt)
+		await wt.run(main, mode.get_slice("=", 1))
 	elif mode.begins_with("--test-lab="):
 		var lab = load("res://scripts/test/lab.gd").new()
 		add_child(lab)

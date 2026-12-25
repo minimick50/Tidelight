@@ -28,6 +28,7 @@ var preview: PanelContainer
 var lanes_lbl: Label             # which ways they come tonight: gives up its place when the panels below need it
 var preview_box: VBoxContainer
 var banner: Label
+var banner_band: TextureRect
 var banner_sub: Label
 var toasts: VBoxContainer
 var dialog_layer: Control
@@ -508,6 +509,9 @@ func _boss_bar() -> void:
 	root.add_child(boss_box)
 	var l := UI.title("The One-Clawed Wreck", 24, UI.VIOLET)
 	boss_lbl = l
+	l.add_theme_font_override("font", UI.font("AlegreyaSans-Bold"))
+	l.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.08, 0.95))
+	l.add_theme_constant_override("outline_size", 7)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_box.add_child(l)
 	boss_bar = ProgressBar.new()
@@ -527,6 +531,23 @@ func _boss_bar() -> void:
 
 # ---------- banner + toasts ----------
 func _banner() -> void:
+	# a soft dark band, so that it can be read over sunlit paving and snow as well as over the sea at night
+	banner_band = TextureRect.new()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 0.65, 1.0])
+	g.colors = PackedColorArray([Color(0.03, 0.05, 0.08, 0.62), Color(0.03, 0.05, 0.08, 0.52), Color(0.03, 0.05, 0.08, 0.26), Color(0.03, 0.05, 0.08, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 256
+	gt.height = 128
+	banner_band.texture = gt
+	banner_band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_band.modulate.a = 0.0
+	root.add_child(banner_band)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_CENTER)
 	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -563,11 +584,20 @@ func show_banner(text: String, sub := "", col := UI.GOLD, hold := 2.2) -> void:
 		_banner_tw.kill()
 	_banner_tw = create_tween()
 	banner.scale = Vector2.ONE
+	_band_round.call_deferred()
 	_banner_tw.tween_property(banner, "modulate:a", 1.0, 0.45)
+	_banner_tw.parallel().tween_property(banner_band, "modulate:a", 1.0, 0.45)
 	_banner_tw.parallel().tween_property(banner_sub, "modulate:a", 1.0, 0.6)
 	_banner_tw.tween_interval(hold)
 	_banner_tw.tween_property(banner, "modulate:a", 0.0, 0.8)
 	_banner_tw.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.8)
+	_banner_tw.parallel().tween_property(banner_band, "modulate:a", 0.0, 0.8)
+
+func _band_round() -> void:
+	var box: Control = banner.get_parent()
+	var many := box.get_combined_minimum_size()
+	banner_band.size = Vector2(many.x * 1.45 + 120.0, many.y * 1.9)
+	banner_band.global_position = box.get_global_rect().get_center() - banner_band.size * 0.5
 
 func _toasts() -> void:
 	toasts = VBoxContainer.new()
@@ -621,8 +651,8 @@ func _process(_d: float) -> void:
 	toasts.position.x = root.size.x - toasts.size.x - 14 - (ctx.size.x + 10 if ctx.visible else 0.0)
 	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
 		boss_box.visible = true
-		boss_lbl.text = game.dir.boss_ref.title if game.dir.boss_ref.title != "" else str(G.ENEMIES[game.dir.boss_ref.kind].name)
-		var hc := Color(1.0, 0.55, 0.22) if game.dir.boss_ref.human else UI.VIOLET
+		boss_lbl.text = (game.dir.boss_ref.title if game.dir.boss_ref.title != "" else str(G.ENEMIES[game.dir.boss_ref.kind].name)) + ("  -  at the door" if game.dir.boss_ref.at_door else "")
+		var hc := Color(1.0, 0.68, 0.38) if game.dir.boss_ref.human else Color(0.86, 0.72, 1.0)
 		boss_lbl.add_theme_color_override("font_color", hc)
 		(boss_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.86, 0.36, 0.10) if game.dir.boss_ref.human else Color(0.55, 0.25, 0.85)
 		boss_bar.max_value = game.dir.boss_ref.maxhp

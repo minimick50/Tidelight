@@ -237,7 +237,7 @@ static func open(g: Game) -> void:
 				if owned(id):
 					G.state.paint[what] = id
 				lay(g, what, id)
-				Audio.sfx("click", 0.8)
+				Audio.sfx("brush")
 				g.rig.focus(VIEW[what], 27.0)
 				show.call())
 	buy.pressed.connect(func():

@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 02:28 UTC: two unbroken plays from day 1 to 120 run by themselves: read logs/long_a.log and logs/long_b.log in the scratch folder, then work from what they show
+State: session under way since 25 Dec 04:10 UTC: session 1: reading the long plays (they go on by themselves), then the first thing on the list
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -50,5 +50,6 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 04:59: The great ones beat on the door instead of ending the night at a touch (four blows for a full lamp); the Pipe Organ and the Moon Shell are tougher; Wen sells crates of sea glass from day 26, so brass no longer lies there with nothing to buy; steady fire no longer bleaches a creature's colours; the boss's name and the big messages can be read over anything; seven new sounds (star and moon flares, the door, paint, the glass box)
 - 25 Dec 03:19: Quality is kept: a check of all 429 models, 396 pictures and 113 sounds that release.sh obeys, and 45 pictures of how the game looked on 25 December to compare with (design/reference)
 - 25 Dec 02:30: The tools for working in stretches: tools/dev, this log

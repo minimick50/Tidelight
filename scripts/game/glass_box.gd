@@ -69,7 +69,7 @@ static func show(hud: Hud, taken: Array, hung: Array, changed: Callable) -> void
 				taken.erase(k)
 			else:
 				taken.append(k)
-			Audio.sfx("click", 0.8)
+			Audio.sfx("clink" if k in taken else "click", 0.8)
 			tell.call(), false, 130)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		btns[k] = b

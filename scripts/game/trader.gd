@@ -38,11 +38,12 @@ const GOODS := {
 	"muffle": {"name": "Bell Muffler", "pic": "ware_muffle", "sort": "night", "desc": "Lowered on a long rope. Nothing hurries for the drowned bell tonight.", "cost": {"glass": 5, "brass": 120}, "from": 65},
 	"chart": {"name": "A Sea Chart", "pic": "ware_chart", "sort": "day", "desc": "+1 chart, for sailing to new waters.", "cost": {"glass": 2, "brass": 70}},
 	"bait": {"name": "Pot of Bait", "pic": "ware_bait", "sort": "day", "desc": "+2 fishing casts today.", "cost": {"brass": 45}},
-	"cullet": {"name": "Crate of Sea Glass", "pic": "ware_cullet", "sort": "day", "desc": "+6 sea glass, washed and sorted. Wen swears she picked it up herself.", "cost": {"brass": 420}, "from": 41},
+	"cullet": {"name": "Crate of Sea Glass", "pic": "ware_cullet", "sort": "day", "desc": "+6 sea glass, washed and sorted. She has more in the hold, but each crate costs more than the last.", "cost": {"brass": 420}, "from": 26},
 	"rumour": {"name": "A Rumour", "pic": "ware_rumour", "sort": "day", "desc": "Where to find something you have missed. Wen is never wrong.", "cost": {"glass": 2}},
 }
 const FIT_COST := [{"brass": 400, "glass": 2}, {"brass": 650, "glass": 3}, {"brass": 900, "glass": 4}, {"brass": 1100, "glass": 5}, {"brass": 1400, "glass": 6}, {"brass": 1700, "glass": 7}, {"brass": 2000, "glass": 8},
 	{"brass": 2400, "glass": 9}, {"brass": 2800, "glass": 10}, {"brass": 3200, "glass": 12}]
+const CRATE_UP := 210          # how much more each further crate of glass costs on the same visit
 const FIT := 0.06              # what each set of brass fittings adds to every defence's damage
 const TANK_COST := [{"glass": 8, "brass": 60}, {"glass": 10, "brass": 90}, {"glass": 12, "brass": 120}, {"glass": 14, "brass": 160}, {"glass": 16, "brass": 200}, {"glass": 18, "brass": 260}, {"glass": 20, "brass": 320},
 	{"glass": 22, "brass": 400}, {"glass": 24, "brass": 500}, {"glass": 26, "brass": 600}]
@@ -272,6 +273,8 @@ func cost_of(k: String) -> Dictionary:
 		return TANK_COST[mini(int(st().tanks), TANK_COST.size() - 1)]
 	if k == "fittings":
 		return FIT_COST[mini(int(st().get("fits", 0)), FIT_COST.size() - 1)]
+	if k == "cullet":
+		return {"brass": int(GOODS.cullet.cost.brass) + CRATE_UP * st().bought.count("cullet")}
 	return GOODS[k].cost
 
 # six things for today: two that last, two for tonight, two for the day, and more for tonight if there is room
@@ -328,7 +331,7 @@ func offers() -> Array:
 			night.push_front(k)
 	var day: Array = []
 	for k in s.bought:
-		if GOODS.has(k) and GOODS[k].sort == "day":
+		if GOODS.has(k) and GOODS[k].sort == "day" and not k in day:
 			day.append(k)
 	var waters := 0
 	for lid in Levels.known():
@@ -352,7 +355,7 @@ func offers() -> Array:
 
 func buy(k: String) -> bool:
 	var s := st()
-	if not here or k in s.bought or not k in offers():
+	if not here or (k in s.bought and k != "cullet") or not k in offers():
 		return false
 	var tale := {}
 	if k == "rumour":
@@ -515,7 +518,7 @@ func _fill() -> void:
 
 func _card(k: String) -> Control:
 	var g: Dictionary = GOODS[k]
-	var got: bool = k in st().bought
+	var got: bool = k in st().bought and k != "cullet"
 	var p := PanelContainer.new()
 	p.name = "Card_" + k
 	p.custom_minimum_size = Vector2(350, 118)

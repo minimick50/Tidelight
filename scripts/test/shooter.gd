@@ -435,7 +435,10 @@ func _step(key: String, val: String) -> void:
 				g += 1
 			Engine.time_scale = 1.0
 		"spawn":
-			game.dir.spawn(a[0], a[1] if a.size() > 1 else "road", float(a[2]) if a.size() > 2 else 0.0)
+			# (a number below nothing is so many metres short of the door)
+			var es := game.dir.spawn(a[0], a[1] if a.size() > 1 else "road", maxf(0.0, float(a[2])) if a.size() > 2 else 0.0)
+			if a.size() > 2 and float(a[2]) < 0.0:
+				es.dist = es.lane_len() + float(a[2])
 		"named":
 			game.dir.spawn_named(Nights.named(int(G.state.day)))
 			if val != "1":

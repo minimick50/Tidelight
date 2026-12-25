@@ -1,4 +1,5 @@
 mends|--test-arms=mends|200
+door|--test-arms=door|150
 flows|--test-flows|300
 clicks|--test-clicks|240
 clicks2|--test-clicks=2|240

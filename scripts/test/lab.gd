@@ -109,8 +109,13 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 	Engine.time_scale = 16.0
 	Engine.max_physics_steps_per_frame = 24
 	var kind := OS.get_environment("TL_FLARE")
-	while dir.phase == "night" and int(G.state.light) > 90000 and n < 60000:
+	while dir.phase == "night" and int(G.state.light) > 99999 - 3 * int(had.light_max) and n < 60000:
 		await get_tree().process_frame
+		for e in dir.enemies:
+			if is_instance_valid(e) and e.kind in Enemy.BOSSES and not e.has_meta("lab"):
+				e.set_meta("lab", true)
+				e.maxhp *= tougher
+				e.hp *= tougher
 		if kind != "" and n % 6 == 0:
 			_fire(dir, kind)
 		if OS.has_environment("TL_HOLD"):

@@ -23,7 +23,7 @@ func run(m, arg: String) -> void:
 	game = lab.game
 	dir = game.dir
 	G.state.brass = 100000
-	var kinds: Array = Arms.KINDS if arg == "" else (Array(arg.split(",")) if not arg in ["book", "mends"] else [])
+	var kinds: Array = Arms.KINDS if arg == "" else (Array(arg.split(",")) if not arg in ["book", "mends", "door"] else [])
 	Engine.time_scale = 3.0
 	for k in kinds:
 		for mw in ["", G.MASTER[k][0].id, G.MASTER[k][1].id]:
@@ -41,6 +41,8 @@ func run(m, arg: String) -> void:
 		await _book()
 	if arg == "" or arg == "mends":
 		await _mends()
+	if arg == "" or arg == "door":
+		await _door()
 	Engine.time_scale = 1.0
 	print("ARMS ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
 
@@ -470,6 +472,54 @@ func _mends() -> void:
 	ok("the later one is the one that counts", pick == "dawn_141.json", pick)
 	game.hud.close_dialogs()
 	G.state = keep
+
+# one of the great ones at the door: four blows for a full lamp, not all of it at a touch, and it can still be stopped there
+func _door() -> void:
+	print("the great ones at the door")
+	var keep := G.state.duplicate(true)
+	for k in Enemy.BOSSES:
+		if k in Enemy.AFLOAT or G.ENEMIES[k].get("ship", false):
+			continue
+		await _fresh()
+		G.state.day = 60
+		G.state.light = G.light_full()
+		var b := near_door(k)
+		var came := await until(func(): return not is_instance_valid(b) or b.at_door, 14.0)
+		if not came:
+			print("   %s does not come to the door by itself" % k)
+			continue
+		if not ok2("%s gets there" % k, is_instance_valid(b)):
+			continue
+		G.state.light = 1000
+		var blow := ceili(G.light_full() / 4.0)
+		var falls: Array = []
+		var on := func(d): if d == blow: falls.append(d)
+		dir.leaked.connect(on)
+		await until(func(): return falls.size() >= 2, 12.0)
+		ok("%s: two blows, half of the lamp" % k, falls.size() == 2 and dir.phase == "night", "%s of %d" % [falls, G.light_full()])
+		b.hurt(1e12, "harpoon")
+		await secs(0.4)
+		ok("   and it can be stopped there", not is_instance_valid(b) or b.dead)
+		dir.leaked.disconnect(on)
+	await _fresh()
+	G.state.day = 60
+	G.state.light = G.light_full()
+	near_door("boss")
+	ok("after the fourth the light is out", await until(func(): return dir.phase == "lost", 24.0) and int(G.state.light) == 0, "%d left" % G.state.light)
+	await secs(1.0)
+	game.hud.close_dialogs()
+	G.state = keep
+
+func near_door(k: String) -> Enemy:
+	var e := dir.spawn(k)
+	e.hp = 1e9
+	e.maxhp = 1e9
+	e.dist = maxf(e.dist, e.lane_len() - 1.0)
+	return e
+
+func ok2(what: String, yes: bool) -> bool:
+	ok(what, yes)
+	return yes
 
 # on a screen of any speed something that walks keeps walking, and is somewhere else in every picture
 func _screens() -> void:

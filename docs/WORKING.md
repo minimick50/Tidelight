@@ -173,6 +173,12 @@ How it stands over the whole game is measured with real forts out of saved games
 It prints how much Light each night costs when nobody lifts a finger: no flares, no fires put out. 50 to 110 of 100 is right; somebody who plays loses far less.
 That is for a middling fort: `TL_FITS=3 TL_TUNE=2` makes one out of any save. (Until the end of 2026 the lab left out Old Wen's fittings, which are worth up to 60%, and the nights after day 80 were far too easy for it.) `TL_HOLD=1` holds the beam by hand. A start in the
 middle of the game (`--test-play=68,72,normal,58,2500`) says nothing about balance: nobody gets to day 58 with a new fort and 44 Light.
+**The great ones at the door**: one that walks or flies there (every one in Enemy.BOSSES but those in AFLOAT) does not end the night at a touch. It stands in front of the door (Enemy.DOOR_ROOM: how far off) and beats on it,
+one blow every DOOR_BEAT seconds, each a quarter of a full lamp (Director.BLOWS), and everything that reaches the door goes on shooting. So a boss night can cost nothing, a quarter, half or all of it.
+In the lab x1.25 also makes the great one itself 1.25 times as tough; more than the whole lamp means lost. A middling fort should pay 30 to 110 of 100, a very good one about 10 to 40 at x1.25 (that is what "word" does to it).
+A new one needs a line in DOOR_ROOM and, if it has a movement to hit with, a name for it in `_beats`. Test: `--test-arms=door`.
+Between day 24 and day 45 glass is what holds a player back, not brass (a masterwork is 6 glass), and up to 15,000 brass used to lie there with nothing to buy. Wen sells crates of glass from day 26, as many as somebody can pay for, each dearer
+than the last (Trader.CRATE_UP).
 Brass has to be worth something to the end: by day 97 every defence of a careful player has been tuned three times, so there is a fourth in chapter 5 and a fifth in chapter 6 (`G.tune_price`).
 
 ## Still to do

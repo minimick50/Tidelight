@@ -58,7 +58,10 @@ func run(m, first := 0, last := 99) -> void:
 			var flares0: int = g._flares_tonight()
 			ok("day %d buys %s" % [d, k], tr.buy(k), str(cost))
 			ok("  paid once", int(G.state.glass) == int(was.glass) - int(cost.get("glass", 0)) + (6 if k == "cullet" else 0) and int(G.state.brass) == int(was.brass) - int(cost.get("brass", 0)))
-			ok("  not twice", not tr.buy(k))
+			if k == "cullet":
+				ok("  the next crate costs more", int(tr.cost_of(k).brass) == int(cost.brass) + Trader.CRATE_UP)
+			else:
+				ok("  not twice", not tr.buy(k))
 			ok("  still on the counter", k in tr.offers())
 			glass_total += int(cost.get("glass", 0))
 			match k:

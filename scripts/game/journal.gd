@@ -1796,7 +1796,7 @@ const BEASTS := {
 		"does": "The Cinder Queen comes up the channel in the last wave of day 40. She sets two defences alight at a time, every third broadside takes two Light, and she keeps lowering boats. She does not leave. When she goes down the Captain comes ashore.",
 		"works": {"harpoon": ["poor", "Loses a quarter"], "bell": ["none", "Too far, too big"], "lamp": ["good", "Burns through the oak"], "watch": ["poor", "Half, less a quarter"], "mortar": ["good", "Double damage"], "net": ["none", "Not for ships"], "beam": ["none", "Cannot reach her"], "flare": ["good", "Fire on canvas"]}},
 	"captain": {"pic": "captain_main", "says": "He was a keeper once. That is the part I cannot forgive.",
-		"does": "Lands from the last boat and walks up the road, throwing fire further than any of his crew and never running out of it. If he reaches the door the light goes out.",
+		"does": "Lands from the last boat and walks up the road, throwing fire further than any of his crew and never running out of it. If he gets to the door, every blow puts out a quarter of the lamp.",
 		"works": {"harpoon": ["poor", "Loses a fifth"], "bell": ["good", "Stun him: no fire"], "lamp": ["good", "Burns and slows him"], "watch": ["poor", "Half, less a fifth"], "mortar": ["good", "He walks slowly"], "net": ["poor", "Only slows him"], "beam": ["good", "Burns him"], "flare": ["good", "Burns and stuns him"]}},
 	"stormwing": {"pic": "stormwing_main", "says": "I have been dived at by gulls. This is not that.",
 		"does": "Flies in high, picks a defence near its way and drops on it. The one it hits is stunned for four seconds. From the moment it folds its wings until it has climbed away again, three seconds in all, everything can hit it.",
@@ -2025,7 +2025,7 @@ func _beast_list(page: Control, kinds: Array, which: int) -> void:
 			put_text(page, str(sent_back(k)), Vector2(TEXT.x - 120, y + 2), 108, 36, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_RIGHT, "col": Color(0.30, 0.17, 0.06)})
 			put_text(page, "sent back", Vector2(TEXT.x - 120, y + 46), 108, 18, {"align": HORIZONTAL_ALIGNMENT_RIGHT, "col": BROWN})
 			if G.ENEMIES[k].fly:
-				put_text(page, "Flies. Takes %d Light at the door" % int(G.ENEMIES[k].dmg) if not k in Enemy.BOSSES else ("Flies. Puts out the light" if k != "lionship" else "Fires from over the channel"), Vector2(136, y + 42), 270, 19, {"col": BROWN})
+				put_text(page, "Flies. Takes %d Light at the door" % int(G.ENEMIES[k].dmg) if not k in Enemy.BOSSES else ("Flies. Beats on the door" if k != "lionship" else "Fires from over the channel"), Vector2(136, y + 42), 270, 19, {"col": BROWN})
 			else:
 				var harm := "Takes %d Light if it gets to the door" % int(G.ENEMIES[k].dmg)
 				if k in ["whale", "serpent", "steamer"]:
@@ -2033,7 +2033,7 @@ func _beast_list(page: Control, kinds: Array, which: int) -> void:
 				elif G.ENEMIES[k].has("ship"):
 					harm = "Puts raiders ashore" if k == "rowboat" else "Fires from the channel"
 				elif k in Enemy.BOSSES:
-					harm = "Puts out the light at the door"
+					harm = "Four blows on the door put out the light"
 				put_text(page, harm, Vector2(136, y + 42), 270, 19, {"col": BROWN})
 		else:
 			put_text(page, "?", Vector2(14, y + 6), 96, 44, {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "col": Color(0.95, 0.90, 0.78, 0.92)})

@@ -37,9 +37,12 @@ var fly_t := 0.0
 var fly_len := 1.0
 var fly_wave := 0.0
 var boss_slam := 6.0
+var at_door := false         # one of the great ones has got there, and beats on it
+var beat := 0.0              # how long until its next blow
 var boss_spawn := 9.0
 var last_pos := Vector3.ZERO
 var hit_flash := 0.0
+var used_to := 0.0           # under steady fire the white of each hit wears off, or it would hide the creature
 var h := 1.0
 var in_water := 0.0
 var small := false          # a crab-run crab
@@ -151,6 +154,9 @@ const GIRTH := {"rowboat": 0.9, "brig": 3.0, "flagship": 4.6, "wreckback": 1.0, 
 const BOSSES := ["boss", "flagship", "captain", "hollow", "firstkeeper", "whale", "puppeteer", "walkingtree", "organfish", "serpent", "moonammonite", "galebird", "lionship", "liondeck", "steamer", "falselight"]
 const AFLOAT := ["whale", "serpent", "steamer", "liondeck"]      # bosses that stay in the water
 const LIGHT := ["lamp", "prism", "beam", "serpent", "lance", "firefly", "burnglass"]      # what light does it
+# ...and how far off it stands, so that nobody is inside the wall
+const DOOR_ROOM := {"boss": 2.4, "hollow": 5.0, "firstkeeper": 1.8, "puppeteer": 1.5, "walkingtree": 2.6, "organfish": 2.4, "moonammonite": 2.2, "galebird": 4.4, "falselight": 3.4}
+const DOOR_BEAT := 3.4       # one of the great ones, at the door: seconds from one blow to the next
 const DIVE := 1.5            # seconds from a Stormwing's stoop to its strike, and as long again to climb away
 const HOLD := 14.0           # an Anchor Squid lets go after this long and tries another
 const MIST := 3.4            # how long lamps have to burn on a Mist Buoy to be rid of its mist
@@ -592,6 +598,9 @@ func _glide() -> void:
 func lane_len() -> float:
 	return float(world.lanes[lane].len)
 
+func door_d() -> float:
+	return lane_len() - float(DOOR_ROOM.get(kind, 0.0))
+
 func on_tide_changed(_low: bool) -> void:
 	if fly or dead or swept > 0.0 or kind == "squid" or kind in AFLOAT:
 		return
@@ -608,6 +617,13 @@ func on_tide_changed(_low: bool) -> void:
 
 func _reach() -> void:
 	if dead or dir.turned_back(self):
+		return
+	if kind in BOSSES and not kind in AFLOAT:
+		dist = door_d()
+		if not at_door:
+			at_door = true
+			beat = DOOR_BEAT * 0.6
+			dir.at_the_door(self)
 		return
 	dead = true
 	if ways:
@@ -818,6 +834,7 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	hit_flash = maxf(0.0, hit_flash - delta)
+	used_to = lerpf(used_to, hit_flash, 1.0 - exp(-1.8 * delta))
 	hide_cd -= delta
 	shown = maxf(0.0, shown - delta)
 	if gaping > 0.0 or drop > 0.0:
@@ -830,7 +847,7 @@ func _physics_process(delta: float) -> void:
 		lit = maxf(0.0, lit - delta)
 		glowing = maxf(0.0, glowing - delta)
 		barbed = maxf(0.0, barbed - delta)
-	pup.set_param("flash", hit_flash * (4.0 if girth < 1.2 else (1.2 if not ways else 0.10)))
+	pup.set_param("flash", maxf(0.0, hit_flash - used_to * 0.9) * (4.0 if girth < 1.2 and not kind in BOSSES else (1.2 if not ways else 0.10)))
 	if bar.visible:
 		bar_t -= delta
 		bar.set_alpha(clampf(bar_t / 0.6, 0.0, 1.0))
@@ -966,6 +983,9 @@ func _physics_process(delta: float) -> void:
 		rolling -= delta
 		sp *= 2.3
 	last_pos = position
+	if at_door and dist >= door_d():
+		_beats(delta)
+		return
 	if kind == "boss":
 		_boss(delta)
 	elif kind in AFLOAT:
@@ -1036,7 +1056,7 @@ func _physics_process(delta: float) -> void:
 			if ram_run > 0.0:
 				_ram_off(5.0)
 		dist += sp * delta
-		if dist >= lane_len():
+		if dist >= door_d():
 			_reach()
 			return
 		_place()
@@ -1160,7 +1180,7 @@ func _dive_off() -> void:
 # a big flyer that follows a road from above, with its shadow running along under it
 func _soar(sp: float, delta: float) -> void:
 	dist += sp * delta
-	if dist >= lane_len():
+	if dist >= door_d():
 		_reach()
 		return
 	_place()
@@ -1339,6 +1359,30 @@ func _mend(delta: float) -> void:
 		if n <= 4:
 			dir.fx.ray(hit_point() + Vector3(0, 0.9, 0), e.hit_point(), Color(0.62, 0.38, 0.95, 0.42), 0.5)
 	pup.hold_pose = "mend" if n > 0 else ""
+
+# the door does not give way at a touch. It stands there and beats on it, and everything that reaches it has that long to stop it
+func _beats(delta: float) -> void:
+	if over_lane:
+		pup.alt = move_toward(pup.alt, 1.9 + sin(t * 1.1) * 0.22, delta * 3.0)
+	if dir.phase != "night":
+		return
+	var before := beat
+	beat -= delta
+	if before > 1.0 and beat <= 1.0:
+		var how := ""
+		for a in ["slam", "throw", "gust", "pull", "call"]:
+			if how == "" and pup.can(a):
+				how = a
+		if how != "":
+			pup.act(how, 1.5)
+		else:
+			pup.peck = 1.4
+			pup.heave = 0.55
+	elif before > DOOR_BEAT - 0.5 and beat <= DOOR_BEAT - 0.5:
+		pup.hold_pose = "low" if low and pup.can("low") else ""
+	if beat <= 0.0:
+		beat = DOOR_BEAT
+		dir.beats_on_door(self)
 
 # the First Keeper stands to bring his fist down, and to hold his dark lamp up. True while he does
 func _keeper_acts(delta: float) -> bool:

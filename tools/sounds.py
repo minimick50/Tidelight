@@ -611,13 +611,89 @@ def greatgun():
 		x += a * np.sin(2 * np.pi * f * t) * np.exp(-t * 3.4)
 	save("greatgun", room(np.tanh(x * 1.3) * np.clip(t / 0.002, 0, 1), 1.8, 0.45), 0.85)
 
+# a star shell going up: a whistle that climbs, with a trail of small bells behind it
+def flare_star():
+	d = 1.15; t = T(d)
+	f = 620 + 1500 * (t / d) ** 0.7
+	x = 0.55 * tone(f, t, [1, .25, .10], 0.012, 11.0) * np.clip(t / 0.05, 0, 1) * np.clip((d - t) / 0.35, 0, 1)
+	n = R.normal(size=len(t))
+	x += 1.3 * (low(n, 5200, 1) - low(n, 1500, 1)) * np.exp(-t * 3.0) * np.clip(t / 0.02, 0, 1)
+	out = np.concatenate([x, np.zeros(int(SR * 0.35))])
+	for k in range(9):
+		q = T(0.4)
+		g = [1318.5, 1568.0, 1760.0, 2093.0, 2637.0][k % 5] * (1 if k < 5 else 1.5)
+		put(out, 0.22 + 0.095 * k, (np.sin(2 * np.pi * g * q) + 0.35 * np.sin(2 * np.pi * g * 2.76 * q)) * np.exp(-q * 12) * np.clip(q / 0.003, 0, 1), 0.20 + 0.02 * k)
+	save("flare_star", room(out, 0.9, 0.32), 0.55)
+
+# ...and it opens, and comes down as a shower
+def star_land():
+	out = np.zeros(int(SR * 1.7))
+	q = T(0.5)
+	put(out, 0.0, low(R.normal(size=len(q)), 2600 * np.exp(-q * 9) + 120, 1) * np.exp(-q * 9), 3.2)
+	for k in range(30):
+		q = T(0.35)
+		g = R.choice([1046.5, 1318.5, 1568.0, 2093.0, 2637.0, 3136.0]) * R.uniform(0.997, 1.003)
+		put(out, 0.03 + 1.15 * (k / 30.0) ** 1.3, (np.sin(2 * np.pi * g * q) + 0.3 * np.sin(2 * np.pi * g * 2.4 * q)) * np.exp(-q * 14) * np.clip(q / 0.002, 0, 1), R.uniform(0.25, 0.8) * (1 - 0.75 * k / 30.0))
+	save("star_land", room(out, 1.1, 0.38), 0.55)
+
+# a moon shell going up: hardly more than a breath and one low note
+def flare_moon():
+	d = 1.5; t = T(d)
+	e = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.8
+	n = R.normal(size=len(t))
+	x = 1.5 * (low(n, 1300 * e + 200, 1) - low(n, 220, 1)) * e
+	x += 0.55 * tone(174.6 * (1 + 0.5 * t / d), t, [1, .42, .16, .06], 0.004, 4.0) * e
+	save("flare_moon", room(x, 1.2, 0.40), 0.5)
+
+# ...and everything under it goes quiet and slow
+def moon_land():
+	d = 2.4; t = T(d)
+	x = sum(a * np.sin(2 * np.pi * f * t + 0.6 * k) * np.exp(-t * dd) for k, (f, a, dd) in enumerate(((130.8, 1, 1.5), (261.6, .7, 1.8), (311.1, .5, 2.1), (392.0, .42, 2.3), (784.0, .16, 3.2), (1174.7, .08, 4.2))))
+	x *= np.clip(t / 0.06, 0, 1) * (1 + 0.10 * np.sin(2 * np.pi * 3.1 * t))
+	n = R.normal(size=len(t))
+	x += 0.9 * low(n, 700 * np.exp(-t * 2) + 80, 1) * np.exp(-t * 2.4)
+	save("moon_land", room(x, 1.8, 0.5), 0.6)
+
+# something very heavy against a very old door: the oak, the iron on it, and the empty stair behind
+def door():
+	d = 1.5; t = T(d)
+	x = 1.7 * tone(58 + 46 * np.exp(-t * 20), t, [1, .7, .35, .16]) * np.exp(-t * 6.5)
+	n = R.normal(size=len(t))
+	x += 2.4 * low(n, 1700 * np.exp(-t * 22) + 110, 1) * np.exp(-t * 13)
+	for f, a, k in ((173, .50, 9), (241, .34, 11), (412, .18, 14), (957, .10, 18), (1530, .07, 24)):
+		x += a * np.sin(2 * np.pi * f * t) * np.exp(-t * k)
+	out = np.tanh(x * 1.25) * np.clip(t / 0.002, 0, 1)
+	for k in range(4):
+		q = T(0.09)
+		put(out, 0.13 + 0.07 * k, np.sin(2 * np.pi * (1850 - 120 * k) * q) * np.exp(-q * 55), 0.09)
+	save("door", room(out, 1.5, 0.45), 0.85)
+
+# a wide brush, there and back
+def brush():
+	out = np.zeros(int(SR * 0.85))
+	for at, d, k in ((0.0, 0.34, 1.0), (0.38, 0.38, 0.8)):
+		t = T(d)
+		n = R.normal(size=len(t))
+		b = low(n, 4200, 1) - low(n, 900, 1)
+		put(out, at, b * np.sin(np.pi * t / d) ** 0.9 * (1 + 0.35 * np.sin(2 * np.pi * 37 * t)), k)
+	save("brush", room(out, 0.25, 0.12), 0.35)
+
+# sea glass out of the box and on to the table
+def clink():
+	out = np.zeros(int(SR * 0.7))
+	for at, f, k in ((0.0, 2480, 1.0), (0.07, 3190, 0.6), (0.17, 2840, 0.45), (0.20, 3720, 0.25)):
+		q = T(0.4)
+		put(out, at, sum(a * np.sin(2 * np.pi * f * m * q) * np.exp(-q * dd) for m, a, dd in ((1, 1, 17), (1.62, .5, 24), (2.71, .3, 34))) * np.clip(q / 0.001, 0, 1), k)
+	save("clink", room(out, 0.35, 0.18), 0.42)
+
 ALL = {"horn": horn, "coins": coins, "roar": roar, "seal": lambda: bark("seal", 205, 3), "pup": lambda: bark("pup", 395, 2), "cork": cork,
 	"mortar": lambda: boom("mortar", 120, 0.7, 0.35, 0.8, 0.8), "broadside": broadside, "fire": lambda: hiss("fire", 1.1, 120, 1500, 0.08, 0, 40),
 	"douse": lambda: hiss("douse", 1.2, 900, 6500, 0.03, 22), "net": whip, "throw": toss, "fuse": fuse, "burst": burst, "thud": thud, "creak": creak, "landing": landing, "screech": screech, "gust": gust, "wake": wake,
 	"toll": toll, "wave": wave_, "shard": shard, "shatter": shatter, "bubbles": bubbles, "claws": claws, "flap": flap, "growl": growl, "pipes": pipes, "pipeorgan": pipeorgan, "giggle": giggle,
 	"windup": windup, "drill": drill, "ink": ink, "squeal": squeal, "kettle": kettle, "steam": steam, "magnet": magnet, "whalesong": whalesong, "ticktock": ticktock, "bleat": bleat, "groan": groan, "hum": hum,
 	"note_shell": note_shell, "note_chime": note_chime, "note_bell": note_bell, "note_frog": note_frog, "stone": stone, "ratchet": ratchet, "drip": drip,
-	"sling": sling, "splat": splat, "rumble": rumble, "zap": zap, "foghorn": foghorn, "chip": chip, "lance": lance, "shimmer": shimmer, "strike": strike, "greatgun": greatgun}
+	"sling": sling, "splat": splat, "rumble": rumble, "zap": zap, "foghorn": foghorn, "chip": chip, "lance": lance, "shimmer": shimmer, "strike": strike, "greatgun": greatgun,
+	"flare_star": flare_star, "star_land": star_land, "flare_moon": flare_moon, "moon_land": moon_land, "door": door, "brush": brush, "clink": clink}
 if __name__ == "__main__":
 	for k in sys.argv[1:] or ALL:
 		ALL[k]()

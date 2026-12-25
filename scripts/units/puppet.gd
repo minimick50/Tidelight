@@ -37,6 +37,7 @@ var turret: Node3D
 var turret_at := Vector3.ZERO    # where it sits
 var aim_to := INF                # and which way it is to point
 var kick := 0.0                  # it has just fired: 1, and quickly back to nothing
+var heave := 0.16                # how far it lunges when it does
 var peck := 0.0                  # how much longer it goes at whatever is in its way
 var model_name := ""
 var model_h := 1.0
@@ -234,7 +235,7 @@ func _layout() -> void:
 	body.position = Vector3(slip.x, alt + slip.y, slip.z)
 	var w := 1.0
 	if peck > 0.0:
-		body.position += Vector3(sin(yaw), 0, cos(yaw)) * absf(sin(peck * 9.0)) * 0.16
+		body.position += Vector3(sin(yaw), 0, cos(yaw)) * absf(sin(peck * 9.0)) * heave
 	if model:
 		model.scale = Vector3(fit * extra_scale.x * (1.0 + kick * 0.03), fit * extra_scale.y * (1.0 - kick * 0.04), fit * extra_scale.x * (1.0 + kick * 0.03))
 		w = metres() * 0.8

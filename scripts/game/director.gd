@@ -697,11 +697,8 @@ func _on_died(e: Enemy) -> void:
 
 func _on_leaked(e: Enemy) -> void:
 	enemies.erase(e)
-	# nothing survives the One-Clawed Wreck, or the Captain, reaching the door
-	var dmg := int(G.state.light) if e.kind in Enemy.BOSSES else int(G.ENEMIES[e.kind].dmg) * (2 if e.title != "" else 1)
-	if e.kind in Enemy.BOSSES and e.kind in Enemy.AFLOAT:
-		dmg = 3
-	elif wedges > 0 and not e.kind in Enemy.BOSSES:
+	var dmg := 3 if e.kind in Enemy.BOSSES else int(G.ENEMIES[e.kind].dmg) * (2 if e.title != "" else 1)
+	if wedges > 0 and not e.kind in Enemy.BOSSES:
 		wedges -= 1
 		dmg = 0
 		stats.wedged = int(stats.get("wedged", 0)) + 1
@@ -710,10 +707,7 @@ func _on_leaked(e: Enemy) -> void:
 		shutters -= 1
 		dmg = 0
 		stats.shut_out = int(stats.get("shut_out", 0)) + 1
-	stats.leaked = int(stats.get("leaked", 0)) + 1
-	var through: Dictionary = stats.get("through", {})
-	through[e.kind] = int(through.get(e.kind, 0)) + int(G.ENEMIES[e.kind].dmg)
-	stats.through = through
+	_got_through(e)
 	var c := Color(1.0, 0.45, 0.15) if e.human else Color(0.6, 0.3, 1.0)
 	fx.ring(MapData.DOOR, 4.0, c, 0.7)
 	world.flash_light(MapData.DOOR + Vector3(0, 1.0, 0), 7.0, 4.0, c, 0.6)
@@ -722,6 +716,29 @@ func _on_leaked(e: Enemy) -> void:
 		dmg = _boomed(dmg)
 		none = "The boom held"
 	_lose_light(dmg, none)
+
+func _got_through(e: Enemy) -> void:
+	stats.leaked = int(stats.get("leaked", 0)) + 1
+	var through: Dictionary = stats.get("through", {})
+	through[e.kind] = int(through.get(e.kind, 0)) + int(G.ENEMIES[e.kind].dmg)
+	stats.through = through
+
+# One of the great ones at the door. It has to beat on it four times to put out a full lamp, and all that time everything
+# that reaches the door can still stop it
+const BLOWS := 4
+func at_the_door(e: Enemy) -> void:
+	_got_through(e)
+	cam.shake = 0.8
+	Audio.sfx("creak", 1.0, 0.7)
+	boss_says.emit(e, "door", 0)
+
+func beats_on_door(e: Enemy) -> void:
+	stats.beaten = int(stats.get("beaten", 0)) + 1
+	fx.ring(MapData.DOOR, 5.0, Color(1.0, 0.45, 0.15) if e.human else Color(0.6, 0.3, 1.0), 0.6)
+	fx.puff(MapData.DOOR + Vector3(0, 1.0, 0.6), Color(0.72, 0.66, 0.56, 0.9), 16, 1.2)
+	world.flash_light(MapData.DOOR + Vector3(0, 1.0, 0), 7.0, 4.0, Color(1.0, 0.72, 0.38), 0.6)
+	Audio.sfx("door")
+	_lose_light(ceili(float(G.light_full()) / BLOWS), "")
 
 # how much more of its brass a Salvage Crane turns up, for something that fell within its reach. The best one counts
 func found(e: Enemy) -> float:
@@ -1161,7 +1178,7 @@ func _flare_land(at: Vector3, kind: String) -> void:
 		if kind != "moon" and Tower.flat_dist(s.pos, at) < r:
 			break_shard(s)
 	flare_zones.append({"pos": at, "t": float(FLARES[kind].light), "r": r, "kind": kind})
-	Audio.sfx("pop")
+	Audio.sfx({"star": "star_land", "moon": "moon_land"}.get(kind, "burst"), 0.8)
 
 # ---------- lightning on storm nights ----------
 func _lightning() -> void:

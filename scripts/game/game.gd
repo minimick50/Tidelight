@@ -1635,7 +1635,7 @@ func _on_coat(e: Enemy, left: int) -> void:
 	if l.size() > left * 2:
 		hud.show_banner(l[left * 2], l[left * 2 + 1], UI.GOLD, 2.0)
 
-func _on_boss_says(_e: Enemy, what: String, n: int) -> void:
+func _on_boss_says(e: Enemy, what: String, n: int) -> void:
 	match what:
 		"dance":
 			hud.show_banner(["", "Curtain Up", "The Second Act", "The Last Act"][clampi(n, 0, 3)], "Stop the crabs. He cannot be touched while they dance", Color(0.92, 0.80, 1.0), 2.2)
@@ -1653,6 +1653,8 @@ func _on_boss_says(_e: Enemy, what: String, n: int) -> void:
 			hud.show_banner("She Has Gone Under", "Watch the east side", Color(0.60, 0.98, 0.92), 2.2)
 		"rises":
 			rig.shake = 1.0
+		"door":
+			hud.show_banner("It Is at the Door" if not e.human else "He Is at the Door", "Every blow puts out a quarter of the lamp. Everything you have, now", Color(1.0, 0.62, 0.40), 2.6)
 		"drops":
 			if not told_drops:
 				told_drops = true
@@ -3129,6 +3131,8 @@ func _night_report(v: VBoxContainer, d: int, st: Dictionary) -> void:
 		lines.append(["tide", "Ships that got away: %d" % int(st.away)])
 	if int(st.get("netted", 0)) > 0:
 		lines.append(["enemy", "Caught in nets: %d" % int(st.netted)])
+	if int(st.get("beaten", 0)) > 0:
+		lines.append(["light", "Blows on the door: %d. It held." % int(st.beaten)])
 	if int(st.get("shut_out", 0)) > 0:
 		lines.append(["light", "Turned away by Wen's storm shutters: %d" % int(st.shut_out)])
 	if int(st.get("stooped", 0)) > 0:

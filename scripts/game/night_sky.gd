@@ -282,7 +282,7 @@ func launch_flare(from: Vector3, to: Vector3, kind: String, cb: Callable) -> voi
 	n.add_child(l)
 	var dur := clampf(from.distance_to(to) / 18.0, 0.7, 1.6)
 	flares.append({"node": n, "from": from, "to": to, "t": 0.0, "dur": dur, "cb": cb, "kind": kind})
-	Audio.sfx("flare")
+	Audio.sfx({"star": "flare_star", "moon": "flare_moon"}.get(kind, "flare"))
 
 func _flare_burst(to: Vector3, kind: String) -> void:
 	var q: Dictionary = Director.FLARES[kind]

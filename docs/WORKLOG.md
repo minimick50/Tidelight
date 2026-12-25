@@ -45,7 +45,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. With a fort in the way (`,FORT`) a crane or a foghorn made divers and moles snap up and down: mended (in the next build). People and pets by day: they stood on one spot or paced without a stop; since 25 December they have a day of their own (scripts/game/day_life.gd), watched with `walk.sh … DAY`. The Navigator, Pell and Pim walk about too.
 - [x] **Sound** (25 December): all 120 files measured. The tunes are level with one another (Audio.LEVEL), four sounds no longer stop with their tail still ringing, and a sound that belongs somewhere on the map is heard on that side: `Audio.at(place).sfx(...)`. Splashes can be heard.
 - [x] **The first chapter as somebody new** (25 December, by eleven whole plays from New Game): something new every morning but two, one to four short pages. But nothing got past the middle of the road for nine nights, and by day 14 there was nothing left to build until day 24. "Word gets about" begins on day 4 now and brings more of them, masterworks begin on day 18, the first boss is ready for them. Somebody who never leaves the island still gets through.
-- [x] **All the writing** (25 December): nights, sayings, islands, rooms, letters, requests, folk, trader and cutscenes read from beginning to end, and every word in the game through a British spelling list: four slips. Left for another time: the longer pages of the Journal.
+- [x] **All the writing** (25 December): nights, sayings, islands, rooms, letters, requests, folk, trader and cutscenes read from beginning to end, and every word in the game through a British spelling list: four slips. The pages of the Journal were read that evening: none.
 - [x] **Random input** (25 December, evening): twelve more seeds from day 1 to 126, half of them with nothing but a controller (`--test-monkey=…,pad`): no faults. The cross of a controller goes from button to button.
 - [x] **The story pictures** (25 December): 30 of them still had the old grainy mist under an empty black sky. Taken again with the new clouds, a moon and stars (tools/dev/story.sh).
 - [ ] **Size**: only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
@@ -53,6 +53,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 22:26: All 158 tests good; the notes for players
 - 25 Dec 21:35: The Skerries and the Cinder Queen as well
 - 25 Dec 21:32: Twenty-eight story pictures taken again with a sky; every great one has an ending that is seen; no empty frame on the screen at dawn
 - 25 Dec 21:00: A controller's cross goes from button to button and from pad to pad; a clumsy player with nothing but a controller among the tests

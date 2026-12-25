@@ -14,6 +14,18 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: the first weeks, and how the great ones end
+------------------------------------------------
+  - The first three weeks have some danger in them. Whoever explored every island had a defence on every pad by day 5, and then nothing got past the
+    middle of the road for nine nights. Now word gets about from day 4: when a night costs you nothing, more of them come the next time, and tougher
+    ones, and they leave more brass behind. As soon as they get to the door it stops. If you never leave the island, you will hardly notice it.
+  - Masterworks begin on day 18 instead of day 24, so there is something to save for, and two days to get ready for the first of the great ones.
+  - Every one of the great ones has an ending, and you get to see it: the view goes to it, it does something of its own (Mr Pym takes his bow, two of them
+    jump back into the sea), the light it had flies home, and only then is it dawn.
+  - Thirty of the pictures in the story and before the nights have been taken again, with a moon, stars and real clouds.
+  - The whole of the South Road can be seen now, from the lighthouse to the place where they come ashore. The buttons used to be in front of that.
+  - With a controller, the cross jumps from one button to the next, and from pad to pad.
+
 New: light, smoke and a life by day
 -----------------------------------
   - The lamps and the great beam of the lighthouse throw light now instead of bars of colour: soft at the edges, bright in the middle, with a glow where it lands. Smoke, steam and dust are
@@ -38,7 +50,7 @@ New: trees, landmarks and beaches
     the high tide leaves it, shells and pebbles.
   - The nights were measured all over again, step by step as they are really played. The first great one (day 20) and the last (day 120) were too hard
     for an ordinary fort and have come down; the Puppeteer and the Moon Shell could not make anybody lose and have gone up a good deal. "Word gets
-    about" (nights that cost nothing make the next ones a little tougher, with more brass in them, until one hurts) begins on day 12 instead of day 60.
+    about" (nights that cost nothing make the next ones a little tougher, with more brass in them, until one hurts) begins much earlier.
   - The Keeper (click him, or press H) says when a defence could be made a masterwork, which is what the nights of the great ones are won with, and the
     page after a lost night says what that morning's brass and sea glass would have paid for.
   - Every creature was watched through whole nights, step by step: none skips across the corners of a road any more, raiders step out of their boats
@@ -101,7 +113,7 @@ And before that: dark lanterns, two more flares, feats, and paint
 Before that: your own keys, a controller, and a better start and finish
 ----------------------------------------------------------------------
   - Any key can be another one: Settings, Keys and controller. Everything on the screen that names a key says the new one.
-  - Play with a controller, if you like. The left stick moves the pointer, and ashore it walks. What each button does is on the same page.
+  - Play with a controller, if you like. The left stick moves the pointer, and ashore it walks; the cross jumps from button to button. What each button does is on the same page.
   - The first two days show a new player what to do, one thing at a time, with an arrow over the place that is meant.
   - What to do next is written on a dark plate now, so that it can be read over the sea.
   - Something to save up for until the very end: Rook can tune a masterwork a fourth time from chapter 5 on and a fifth time in chapter 6, for
@@ -277,7 +289,7 @@ New in chapter 2
   - Raiders throw fire. A burning defence does nothing until it is out: click it and the Keeper runs over with a bucket.
   - Two new defences. The Anchor Mortar (day 22) throws anchors a long way and does double damage to ships.
     The Net Caster (day 25) holds fast things still and pulls flyers down to where every defence can reach them.
-  - Masterworks (day 24): a finished defence can be improved one last time, one of two ways. You choose.
+  - Masterworks (day 18): a finished defence can be improved one last time, one of two ways. You choose.
   - New enemies: Foam Skippers, Torch Raiders and their boats, Buoy Crabs that burst, Gun-Brigs, Tide Stalkers that
     walk in under the water, Wreckbacks, seven more creatures with names, and the Cinder Queen on night 40.
   - Four waves a night instead of three.

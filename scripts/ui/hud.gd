@@ -371,8 +371,13 @@ func roll(v: VBoxContainer, most: float) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 10)
-	sc.add_child(col)
+	var room := MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_child(col)
+	sc.add_child(room)
 	v.add_child(sc)
+	var bar := sc.get_v_scroll_bar()
+	bar.visibility_changed.connect(func(): room.add_theme_constant_override("margin_right", 12 if bar.visible else 0))
 	var fit := func(): sc.custom_minimum_size.y = minf(col.get_combined_minimum_size().y, minf(most, root.size.y - 260.0))
 	col.minimum_size_changed.connect(fit)
 	fit.call_deferred()

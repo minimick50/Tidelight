@@ -83,14 +83,25 @@ static func theme() -> Theme:
 		t.set_stylebox(st, "OptionButton", t.get_stylebox(st, "Button"))
 	t.set_constant("arrow_margin", "OptionButton", 14)
 	var sc := StyleBoxFlat.new()
-	sc.bg_color = Color(0.6, 0.45, 0.2, 0.7)
-	sc.set_corner_radius_all(4)
+	sc.bg_color = Color(0.66, 0.46, 0.17, 0.95)
+	sc.border_color = Color(0.36, 0.22, 0.06, 0.9)
+	sc.set_border_width_all(1)
+	sc.set_corner_radius_all(6)
+	# (without margins of its own a bar is no wider than nothing)
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		sc.set_content_margin(side, 6)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:
+		sc.set_content_margin(side, 14)
+	var lit: StyleBoxFlat = sc.duplicate()
+	lit.bg_color = Color(0.86, 0.64, 0.28, 1.0)
 	t.set_stylebox("grabber", "VScrollBar", sc)
-	t.set_stylebox("grabber_highlight", "VScrollBar", sc)
-	t.set_stylebox("grabber_pressed", "VScrollBar", sc)
+	t.set_stylebox("grabber_highlight", "VScrollBar", lit)
+	t.set_stylebox("grabber_pressed", "VScrollBar", lit)
 	var scb := StyleBoxFlat.new()
-	scb.bg_color = Color(0, 0, 0, 0.15)
-	scb.set_corner_radius_all(4)
+	scb.bg_color = Color(0.20, 0.12, 0.04, 0.22)
+	scb.set_corner_radius_all(6)
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		scb.set_content_margin(side, 6)
 	t.set_stylebox("scroll", "VScrollBar", scb)
 	_theme = t
 	return t

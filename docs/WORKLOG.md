@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 04:10 UTC: session 1: reading the long plays (they go on by themselves), then the first thing on the list
+State: session under way since 25 Dec 06:46 UTC: session 1, released a658868; now random input with new seeds and a look over the pages
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -50,6 +50,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 06:53: Every page that scrolls has a scroll bar that can be seen; the page before a night, the bench and the stones are laid out wide, so that the writing is as large as it was set
 - 25 Dec 06:08: Somebody who comes back with an older save gets one page about what is new instead of six cards
 - 25 Dec 05:36: Clouds and plants are drawn together: less than half the drawings on day 1, the same picture; clouds no longer vanish at the edge of the screen. The Keeper says when nothing can reach a great one that stays in the water, and the page after a lost night blames the right creature. Nights 10 to 34 climb evenly
 - 25 Dec 04:59: The great ones beat on the door instead of ending the night at a touch (four blows for a full lamp); the Pipe Organ and the Moon Shell are tougher; Wen sells crates of sea glass from day 26, so brass no longer lies there with nothing to buy; steady fire no longer bleaches a creature's colours; the boss's name and the big messages can be read over anything; seven new sounds (star and moon flares, the door, paint, the glass box)

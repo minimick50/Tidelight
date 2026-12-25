@@ -28,6 +28,9 @@ New: the great ones beat on the door, and a game that runs lighter
     It looks the same, except that clouds no longer vanish at the edge of the screen when you move the view.
   - Creatures keep their colours under fire. With a dozen defences shooting at once, the big ones used to turn white.
   - The big messages, and the names of the great ones, can be read over anything now, sunlit paving and snow too.
+  - Pages that are longer than the screen have a scroll bar you can see. (There was always more on the Chart, and under Pets and Buildings, but
+    nothing said so.) The page before a night is laid out side by side, so that with the writing set to Larger it really is larger. So
+    are Rook's Bench and the Standing Stones.
   - Coming back with an older save, you get one page with everything that is new instead of a card for each.
   - New sounds: each kind of flare has its own, going up and coming down, and so have the door, a paint brush, and glass out of the box.
 

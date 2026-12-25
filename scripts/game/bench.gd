@@ -6,7 +6,8 @@ extends RefCounted
 static func open(g: Game) -> void:
 	if g.busy or g.dir.phase != "day":
 		return
-	var v := g.hud.dialog("Rook's Bench", 880)
+	var v0 := g.hud.dialog("Rook's Bench", 1040)
+	var v := g.hud.roll(v0, 620.0)
 	v.add_child(UI.ink("Two ideas at a time, and only enough brass for one. What she builds works every night from then on.", 19))
 	var day := int(G.state.day)
 	var made: Array = []
@@ -22,7 +23,7 @@ static func open(g: Game) -> void:
 		elif day >= int(step.day):
 			# more than three pairs at once is more than the page can hold
 			if shown < 3:
-				_choice(g, v, step)
+				_choice(g, v0, v, step)
 				shown += 1
 			else:
 				waiting += 1
@@ -38,12 +39,12 @@ static func open(g: Game) -> void:
 		grid.columns = 1 if made.size() < 5 else 2
 		grid.add_theme_constant_override("h_separation", 26)
 		grid.add_theme_constant_override("v_separation", 6)
-		(v if made.size() <= 10 else g.hud.roll(v, 420.0)).add_child(grid)
+		v.add_child(grid)
 		for o in made:
 			var h: BoxContainer = HBoxContainer.new() if grid.columns == 1 else VBoxContainer.new()
 			h.add_theme_constant_override("separation", 10 if grid.columns == 1 else -2)
 			h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			h.custom_minimum_size.x = 380.0
+			h.custom_minimum_size.x = 460.0
 			var n := UI.ink(o.name, 19, "AlegreyaSans-Bold")
 			n.custom_minimum_size.x = 210
 			n.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -52,15 +53,15 @@ static func open(g: Game) -> void:
 			d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(d)
 			grid.add_child(h)
-	var btns: Array = [UI.button("Close", func(): g.hud.close(v), true, 160)]
+	var btns: Array = [UI.button("Close", func(): g.hud.close(v0), true, 160)]
 	var round_: Array = rounds(g)
 	if not round_.is_empty():
 		v.add_child(UI.ink("She can go round with her spanner, too: one tuning for %s, the cheapest first." % ("a masterwork" if round_[0] == 1 else "%d masterworks" % round_[0]), 19))
 		var rb := UI.button("Do the rounds (%d brass%s)" % [round_[1], ", %d glass" % round_[2] if round_[2] > 0 else ""], func():
-			g.hud.close(v)
+			g.hud.close(v0)
 			do_rounds(g), false, 240)
 		btns.push_front(rb)
-	g.hud.button_row(v, btns)
+	g.hud.button_row(v0, btns)
 
 # ---------- the rounds: every masterwork tuned once, as far as the brass goes ----------
 static func _to_tune(g: Game) -> Array:
@@ -103,13 +104,13 @@ static func do_rounds(g: Game) -> void:
 	g._update_actions()
 	g.hud.toast("Rook has been round %s." % ("one defence" if l.size() == 1 else "%d defences" % l.size()))
 
-static func _choice(g: Game, v: VBoxContainer, step: Dictionary) -> void:
+static func _choice(g: Game, page: VBoxContainer, v: VBoxContainer, step: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	for o in step.two:
 		var c := VBoxContainer.new()
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.custom_minimum_size.x = 380
+		c.custom_minimum_size.x = 470
 		c.add_theme_constant_override("separation", 3)
 		c.add_child(UI.ink(o.name, 23, "Cinzel"))
 		var d := UI.ink(o.desc, 18)
@@ -119,7 +120,7 @@ static func _choice(g: Game, v: VBoxContainer, step: Dictionary) -> void:
 		h.add_theme_constant_override("separation", 14)
 		h.add_child(UI.cost_row(step.cost, 18, UI.INK))
 		var id: String = o.id
-		var b := UI.button("Build this one", func(): _build(g, v, step, id))
+		var b := UI.button("Build this one", func(): _build(g, page, step, id))
 		b.disabled = not G.can_afford(step.cost)
 		h.add_child(b)
 		c.add_child(h)
@@ -145,7 +146,7 @@ static func _build(g: Game, v: VBoxContainer, step: Dictionary, id: String) -> v
 static func open_stones(g: Game) -> void:
 	if g.busy or g.dir.phase != "day":
 		return
-	var v := g.hud.dialog("The Standing Stones", 940)
+	var v := g.hud.dialog("The Standing Stones", 1080)
 	var own: Array = Levels.RELICS.keys().filter(func(r): return G.has_relic(r))
 	v.add_child(UI.ink("Lay a relic in the basin with enough sea glass round it, and it remembers what it was for. Each one takes more glass than the last.", 19))
 	if own.is_empty():
@@ -154,12 +155,12 @@ static func open_stones(g: Game) -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
 	grid.add_theme_constant_override("v_separation", 12)
-	(v if own.size() <= 12 else g.hud.roll(v, 560.0)).add_child(grid)
+	(v if own.size() <= 4 else g.hud.roll(v, 600.0)).add_child(grid)
 	for r in own:
 		var info: Dictionary = Levels.RELICS[r]
 		var up := G.woken(r)
 		var h := HBoxContainer.new()
-		h.custom_minimum_size.x = 425
+		h.custom_minimum_size.x = 495
 		h.add_theme_constant_override("separation", 12)
 		var pic := UI.sprite_rect("lenslamp", Vector2(72, 72))
 		if r != "lens":

@@ -2450,6 +2450,7 @@ func open_buildings() -> void:
 		else:
 			var b := UI.button("Build", func(): if G.spend(cost): cb.call(); hud.close(v0); open_buildings())
 			b.disabled = not G.can_afford(cost)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(b)
 		v.add_child(h)
 	var d := int(G.state.day)
@@ -2870,18 +2871,35 @@ var _shot_lock := false
 func _briefing() -> int:
 	var d := int(G.state.day)
 	var ni := Nights.info(d)
-	var v := hud.dialog("Night %d: %s" % [d, ni.name], 720)
+	var calm := G.is_calm(d)
+	var v := hud.dialog("Night %d: %s" % [d, ni.name], 720 if calm else 1130)
+	# side by side: what the Keeper has to say, and what is coming. (One under the other it is too tall for a small screen, and
+	# whoever has set the writing to Larger would get it smaller instead)
+	var left: VBoxContainer = v
+	var right: VBoxContainer = v
+	if not calm:
+		var both := HBoxContainer.new()
+		both.add_theme_constant_override("separation", 26)
+		v.add_child(both)
+		left = VBoxContainer.new()
+		right = VBoxContainer.new()
+		for c in [left, right]:
+			(c as VBoxContainer).add_theme_constant_override("separation", 12)
+			both.add_child(c)
+		left.custom_minimum_size.x = 430
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right.alignment = BoxContainer.ALIGNMENT_CENTER
 	var count := func(): pass
 	var glass_btn := UI.button("", func(): pass)
-	v.add_child(hud.scene_image(Nights.image(d), 190))
+	left.add_child(hud.scene_image(Nights.image(d), 190 if calm else 236))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	h.add_child(UI.sprite_rect("keeper_point", Vector2(78, 96)))
 	var q := UI.ink("\"%s\"" % ni.brief, 20)
 	q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	q.custom_minimum_size.x = 520
+	q.custom_minimum_size.x = 520 if calm else 320
 	h.add_child(q)
-	v.add_child(h)
+	left.add_child(h)
 	for m in ni.mods:
 		if m == "calm":
 			continue
@@ -2896,7 +2914,7 @@ func _briefing() -> int:
 		dl.custom_minimum_size.x = 560
 		col.add_child(dl)
 		r.add_child(col)
-		v.add_child(r)
+		right.add_child(r)
 	var star := Nights.named(d)
 	if not star.is_empty():
 		var sr := HBoxContainer.new()
@@ -2910,7 +2928,7 @@ func _briefing() -> int:
 		sd.custom_minimum_size.x = 560
 		sc.add_child(sd)
 		sr.add_child(sc)
-		v.add_child(sr)
+		right.add_child(sr)
 	if not G.is_calm(d):
 		var pv := Director.preview(d)
 		var row := HFlowContainer.new()
@@ -2925,14 +2943,14 @@ func _briefing() -> int:
 				nm = "Small crabs"
 			b.add_child(UI.ink("%s x%d" % [nm, pv[k]], 18, "AlegreyaSans-Bold"))
 			row.add_child(b)
-		v.add_child(row)
+		right.add_child(row)
 		var fl := UI.ink("", 16)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(fl)
+		left.add_child(fl)
 		if G.word(d) > 0:
 			var heard := UI.ink("Word gets about: they come %d%% tougher, and leave %d brass more behind." % [roundi((G.word_k(d) - 1.0) * 100.0), _word_pays(d)], 17, "AlegreyaSans-Bold")
 			heard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(heard)
+			left.add_child(heard)
 		count = func():
 			var n := 0 if "noflare" in hung else _flares_tonight() + int("flare" in taken)
 			fl.text = Keys.say("Signal flares tonight: %d  (press {flare}, then click where it should land)") % n
@@ -2941,7 +2959,7 @@ func _briefing() -> int:
 	# (what was chosen stays chosen if somebody goes back to look at something first)
 	hung = hung.filter(func(k): return k in Dares.offers(d))
 	taken = taken.filter(func(k): return k in GlassBox.offers()) if GlassBox.open(d) else []
-	Dares.show(v, d, hung, count)
+	Dares.show(right, d, hung, count)
 	count.call()
 	var go := [0]
 	var lbl := "Rest" if G.is_calm(d) else "Light the lamps"

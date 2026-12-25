@@ -28,6 +28,7 @@ New: trees, landmarks and beaches
     page after a lost night says what that morning's brass and sea glass would have paid for.
   - Every creature was watched through whole nights, step by step: none skips across the corners of a road any more, raiders step out of their boats
     where they stand, and the whistling bird comes down to the door instead of dropping there.
+  - Fewer pages in the morning: creatures that are new on the same day share one, and the glass box waits for day 23, because day 22 had five of them.
   - The chart of the bay is easier to read and says which islands are finished, How to Play is wider, and headings on parchment are sharp.
 
 New: the great ones beat on the door, and a game that runs lighter
@@ -55,7 +56,7 @@ The update before that: later nights that keep up with you, and a use for sea gl
   - The later nights were far too easy for anybody with good defences. More than a dozen soft ones between day 83 and 113 are tougher now, and from day 60 on
     word gets about: nights that cost you next to nothing make the next ones tougher, a step at a time, and leave more brass behind. As soon as a night
     hurts it goes back again. The page before the night says how much. (Not if Settings, Nights is on Gentle.)
-  - The glass box. From day 22 there is a box on the page before the night with things in it that are only good for that night: one more flare,
+  - The glass box. From day 23 there is a box on the page before the night with things in it that are only good for that night: one more flare,
     more Light, shot that hits harder, a road that is slow to walk on, lanterns nothing can put out, and later one more call for the serpent. It takes sea
     glass and nothing else, so at last there is something to do with a pile of it.
   - The creatures can be seen from far off. When the view is a long way out there is a pool of light under every one of them: violet under what has

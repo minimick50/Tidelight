@@ -685,7 +685,7 @@ const FLARE_CARDS := {
 const SINCE := {
 	"dares": [9, "keeper_point", "Dark Lanterns", "Two on the page before most nights, each with a dare. The night is harder, and pays for it."],
 	"flare_star": [17, "ware_shell", "Star Shells", "Press {flare} until it says so. Nothing can hide in their light, and everything you have hits twice as hard there."],
-	"glass_box": [22, "ware_glass", "The Glass Box", "On the page before the night: things made of sea glass that are only good for that night."],
+	"glass_box": [23, "ware_glass", "The Glass Box", "On the page before the night: things made of sea glass that are only good for that night."],
 	"flare_moon": [36, "ware_shell", "Moon Flares", "Press {flare} until it says so. Whatever sees one stands still for ten seconds, and what flies comes down to look."],
 	"tune_fourth": [81, "engineer", "Another Turn", "Every masterwork can be tuned once more, for brass and a little sea glass."],
 	"tune_fifth": [101, "engineer", "And Another", "And once more again. Click a masterwork, or go to Rook's bench."],
@@ -739,13 +739,14 @@ func _day_events() -> void:
 	for k in G.TOWERS:
 		if int(G.TOWERS[k].unlock) == d and d > 1 and not G.state.unlock_seen.has(k):
 			G.state.unlock_seen[k] = true
-			await _unlock_card(k, true)
+			await _unlock_card([k], true)
 	await _catch_up()
 	await _since()
-	for k in G.ENEMY_UNLOCK:
-		if int(G.ENEMY_UNLOCK[k]) == d and d > 1 and not G.is_calm(d) and not G.state.unlock_seen.has("e_" + k):
+	var foes: Array = G.ENEMY_UNLOCK.keys().filter(func(k): return int(G.ENEMY_UNLOCK[k]) == d and d > 1 and not G.is_calm(d) and not G.state.unlock_seen.has("e_" + k))
+	if not foes.is_empty():
+		for k in foes:
 			G.state.unlock_seen["e_" + k] = true
-			await _unlock_card(k, false)
+		await _unlock_card(foes, false)
 	if d == 1 and not G.state.unlock_seen.has("welcome"):
 		G.state.unlock_seen["welcome"] = true
 		await _info_card("The Lighthouse", "The Keeper builds the defences. Click a glowing pad to choose one, and he will walk out and build it. Check the gold ring: it shows how far a defence on that pad would reach. Put your first ones where they cover the road.\n\nWhen you are ready, press Light the Lamps. Creatures will come up the road at night. Each one that reaches the lighthouse drains its Light.", "keeper_point")
@@ -890,71 +891,70 @@ func _catch_up() -> void:
 	while not done[0]:
 		await get_tree().process_frame
 
-func _unlock_card(k: String, tower: bool) -> void:
-	var v := hud.dialog("New Defence" if tower else "A New Enemy", 620)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 20)
-	v.add_child(h)
-	var spn := k + ("_1" if tower else "_main")
-	var r := UI.sprite_rect(spn, Vector2(200, 200))
-	if not tower and not G.ENEMIES[k].has("human"):
-		r.material = _corrupt_mat()
-	h.add_child(r)
-	var tv := VBoxContainer.new()
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(tv)
-	var nm: String = G.TOWERS[k].name if tower else G.ENEMIES[k].name
-	tv.add_child(UI.ink(nm, 30, "Cinzel"))
-	var desc := ""
-	if tower:
-		desc = G.TOWERS[k].desc
-	else:
-		desc = {
-			"sealserpent": "Swims in under the water. On land it stops beside a defence and freezes it. Lamps hurt it half as much again.",
-			"spikemine": "A buoy with a temper. If it gets up beside a defence it bursts, and throws its spikes at the three nearest. Shoot it among its friends.",
-			"jestercrab": "Hops out of the way of single shots: harpoons, shells and anchors. Bells, lamps and nets catch it every time.",
-			"pursebeast": "Swallows the brass from anything that falls near it. Stop it and it gives all of it back, and more. If it gets to the door it takes some of yours.",
-			"pipecroc": "Plays, and everything near it hurries. A Fog Bell or a Tide Engine puts it off its music.",
-			"kingfisher": "Clockwork, and very fast. It dives at defences and stuns them. After the third dive it has run down, and anything can hit it.",
-			"bellowfish": "Flies low over the road, blowing lanterns out. Anchors and nets thrown near it are blown aside. Shoot it straight, or burn it.",
-			"treelobster": "Slow and very tough, with four storms in bottles on its back. When a bottle breaks, lightning strikes the nearest defence. Break them where there is nothing to hit.",
-			"drillmole": "Goes under the ground, where nothing can aim at it, and knocks out what it comes up beside. A Fog Bell or a flare brings it up.",
-			"waxseal": "Stamps defences shut. A sealed defence does nothing until the seal wears off, or until you click it and the Keeper knocks it off with his hammer.",
-			"inkwell": "Spits ink on a defence from a long way off, and it cannot see as far until it dries. A Tide Engine washes it clean.",
-			"lacemoth": "Wraps the wounded in lace, which has to come off before they can be hurt again. Lamps burn it off in no time.",
-			"wickrat": "Runs up the road putting out every lantern it passes, and keeps the wicks. Stop it, and they all light again.",
-			"brollybat": "While its umbrella is up, shots run off it. Lamps and bells do not mind umbrellas, and it cannot keep it up for ever.",
-			"whistlebird": "When it whistles, everything runs. Bring it down first.",
-			"cloudram": "A sheep made of thunder. Any defence that hits it with something on a wire gets a shock. Lamps and flares do not.",
-			"cook": "Never stands still, and sets fire to every defence he passes. Nets and bells stop him.",
-			"raiddiver": "Walks in along the bottom, comes up on the beach and gets a hook round a defence. It is no use while he is hauling on it. A bell shakes him off.",
-			"stormwing": "Flies high, and dives at your defences. The one it hits is stunned. While it is down low, everything you have can hit it.",
-			"saltback": "Very slow, very tough, and nothing stops it: not a bell, not a flare, not a lamp. A net holds it for half the usual time.",
-			"mistbuoy": "Carries its own mist. Whatever walks in the mist cannot be aimed at, except by Beacon Lamps, Prism Towers and Fog Bells. Lamps, the lighthouse beam and flares burn the mist away.",
-			"ragwing": "Huge and slow. It follows a road from above, and lanterns go out in its shadow. A net brings it down, for a moment.",
-			"graveeel": "Swims in under the water, where nothing can aim at it. A bell, a flare or any lamp will find it. On land it glides along just above the ground.",
-			"squid": "Comes up beside a defence near the water and holds it shut. The others can shoot it. After a while it lets go and tries another.",
-			"urchin": "Rolls into a fast spiked ball when hurt. Hit it early.",
-			"bellcrab": "Armoured. Hides in its bell to shrug off big hits. Lamps and the tide burn through armour.",
-			"moth": "Flies straight over the sea to the lighthouse. Harpoons and Fog Bells cannot reach it: Beacon Lamps, Storm Watchtowers, Pebble Slings and Big Kettles can.",
-			"crab": "Scuttles along the road.",
-			"skipper": "Very fast, and faster still in the water. Stun it or net it.",
-			"rowboat": "Rows to the beach and puts three raiders ashore. Sink it first and nobody lands. Raiders throw fire at the defences: a burning defence does nothing until it is put out. Click one to send the Keeper: what he puts out stays too wet to burn for a while.",
-			"buoy": "Bursts when it dies and hurts everything near it, its friends included. If it reaches a defence it bursts there, and that defence is stunned.",
-			"brig": "Drops anchor in the channel and fires on your defences. Every third shot is for the lighthouse. Anchor Mortars do double damage to ships.",
-			"ramhead": "Rears up, then runs at a defence and knocks it out. A Fog Bell or a Tide Engine catches it off balance: it falls over, and everything hurts it half as much again until it is up.",
-			"glassback": "Lamps and the lighthouse beam slide off it. Use harpoons and mortars. When it breaks, three splinters get up and run on.",
-			"suit": "Comes in under the water. The first time it is knocked down it lies there for a few seconds and then gets up again, unless a lamp, a flare or the beam finds it on the ground.",
-			"tern": "Small and very fast, and they come five at a time. Flak, Prism Towers and wide nets are the answer.",
-			"kelpwife": "Mends everything round her. Send her home first: set your Harpoons to go for the toughest.",
-			"strider": "As tall as the lighthouse door is wide, three times over. It wades in by the Deep Way, too big for bells and nets to stop. Every defence can hit it. When it is half beaten, the net under it gives way and four crabs fall out.",
-			"stalker": "Walks along the bottom of the sea. Nothing can aim at it until it climbs out, unless a Fog Bell or a flare shows where it is.",
-			"wreckback": "Slow and very tough. When it is half broken, four small crabs climb out of the hull."}[k]
-	tv.add_child(UI.ink(desc, 21))
-	if tower and G.TOWERS[k].has("note"):
-		var says := UI.ink("“%s”" % G.TOWERS[k].note, 20)
-		says.add_theme_color_override("font_color", Color(0.20, 0.26, 0.40))
-		tv.add_child(says)
+# what there is to say about each kind on the morning it is first seen
+const FOE_SAYS := {
+	"sealserpent": "Swims in under the water. On land it stops beside a defence and freezes it. Lamps hurt it half as much again.",
+	"spikemine": "A buoy with a temper. If it gets up beside a defence it bursts, and throws its spikes at the three nearest. Shoot it among its friends.",
+	"jestercrab": "Hops out of the way of single shots: harpoons, shells and anchors. Bells, lamps and nets catch it every time.",
+	"pursebeast": "Swallows the brass from anything that falls near it. Stop it and it gives all of it back, and more. If it gets to the door it takes some of yours.",
+	"pipecroc": "Plays, and everything near it hurries. A Fog Bell or a Tide Engine puts it off its music.",
+	"kingfisher": "Clockwork, and very fast. It dives at defences and stuns them. After the third dive it has run down, and anything can hit it.",
+	"bellowfish": "Flies low over the road, blowing lanterns out. Anchors and nets thrown near it are blown aside. Shoot it straight, or burn it.",
+	"treelobster": "Slow and very tough, with four storms in bottles on its back. When a bottle breaks, lightning strikes the nearest defence. Break them where there is nothing to hit.",
+	"drillmole": "Goes under the ground, where nothing can aim at it, and knocks out what it comes up beside. A Fog Bell or a flare brings it up.",
+	"waxseal": "Stamps defences shut. A sealed defence does nothing until the seal wears off, or until you click it and the Keeper knocks it off with his hammer.",
+	"inkwell": "Spits ink on a defence from a long way off, and it cannot see as far until it dries. A Tide Engine washes it clean.",
+	"lacemoth": "Wraps the wounded in lace, which has to come off before they can be hurt again. Lamps burn it off in no time.",
+	"wickrat": "Runs up the road putting out every lantern it passes, and keeps the wicks. Stop it, and they all light again.",
+	"brollybat": "While its umbrella is up, shots run off it. Lamps and bells do not mind umbrellas, and it cannot keep it up for ever.",
+	"whistlebird": "When it whistles, everything runs. Bring it down first.",
+	"cloudram": "A sheep made of thunder. Any defence that hits it with something on a wire gets a shock. Lamps and flares do not.",
+	"cook": "Never stands still, and sets fire to every defence he passes. Nets and bells stop him.",
+	"raiddiver": "Walks in along the bottom, comes up on the beach and gets a hook round a defence. It is no use while he is hauling on it. A bell shakes him off.",
+	"stormwing": "Flies high, and dives at your defences. The one it hits is stunned. While it is down low, everything you have can hit it.",
+	"saltback": "Very slow, very tough, and nothing stops it: not a bell, not a flare, not a lamp. A net holds it for half the usual time.",
+	"mistbuoy": "Carries its own mist. Whatever walks in the mist cannot be aimed at, except by Beacon Lamps, Prism Towers and Fog Bells. Lamps, the lighthouse beam and flares burn the mist away.",
+	"ragwing": "Huge and slow. It follows a road from above, and lanterns go out in its shadow. A net brings it down, for a moment.",
+	"graveeel": "Swims in under the water, where nothing can aim at it. A bell, a flare or any lamp will find it. On land it glides along just above the ground.",
+	"squid": "Comes up beside a defence near the water and holds it shut. The others can shoot it. After a while it lets go and tries another.",
+	"urchin": "Rolls into a fast spiked ball when hurt. Hit it early.",
+	"bellcrab": "Armoured. Hides in its bell to shrug off big hits. Lamps and the tide burn through armour.",
+	"moth": "Flies straight over the sea to the lighthouse. Harpoons and Fog Bells cannot reach it: Beacon Lamps, Storm Watchtowers, Pebble Slings and Big Kettles can.",
+	"crab": "Scuttles along the road.",
+	"skipper": "Very fast, and faster still in the water. Stun it or net it.",
+	"rowboat": "Rows to the beach and puts three raiders ashore. Sink it first and nobody lands. Raiders throw fire at the defences: a burning defence does nothing until it is put out. Click one to send the Keeper: what he puts out stays too wet to burn for a while.",
+	"buoy": "Bursts when it dies and hurts everything near it, its friends included. If it reaches a defence it bursts there, and that defence is stunned.",
+	"brig": "Drops anchor in the channel and fires on your defences. Every third shot is for the lighthouse. Anchor Mortars do double damage to ships.",
+	"ramhead": "Rears up, then runs at a defence and knocks it out. A Fog Bell or a Tide Engine catches it off balance: it falls over, and everything hurts it half as much again until it is up.",
+	"glassback": "Lamps and the lighthouse beam slide off it. Use harpoons and mortars. When it breaks, three splinters get up and run on.",
+	"suit": "Comes in under the water. The first time it is knocked down it lies there for a few seconds and then gets up again, unless a lamp, a flare or the beam finds it on the ground.",
+	"tern": "Small and very fast, and they come five at a time. Flak, Prism Towers and wide nets are the answer.",
+	"kelpwife": "Mends everything round her. Send her home first: set your Harpoons to go for the toughest.",
+	"strider": "As tall as the lighthouse door is wide, three times over. It wades in by the Deep Way, too big for bells and nets to stop. Every defence can hit it. When it is half beaten, the net under it gives way and four crabs fall out.",
+	"stalker": "Walks along the bottom of the sea. Nothing can aim at it until it climbs out, unless a Fog Bell or a flare shows where it is.",
+	"wreckback": "Slow and very tough. When it is half broken, four small crabs climb out of the hull."
+}
+
+# a new defence, or the creatures that are new this morning: all of them on one page
+func _unlock_card(of: Array, tower: bool) -> void:
+	var v := hud.dialog("New Defence" if tower else ("A New Enemy" if of.size() == 1 else "New Enemies"), 620 if of.size() == 1 else 700)
+	for k: String in of:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 20)
+		v.add_child(h)
+		var r := UI.sprite_rect(k + ("_1" if tower else "_main"), Vector2(200, 200) if of.size() == 1 else Vector2(150, 140))
+		if not tower and not G.ENEMIES[k].has("human"):
+			r.material = _corrupt_mat()
+		h.add_child(r)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(tv)
+		tv.add_child(UI.ink(G.TOWERS[k].name if tower else G.ENEMIES[k].name, 30 if of.size() == 1 else 26, "Cinzel"))
+		tv.add_child(UI.ink(G.TOWERS[k].desc if tower else FOE_SAYS[k], 21 if of.size() == 1 else 20))
+		if tower and G.TOWERS[k].has("note"):
+			var says := UI.ink("“%s”" % G.TOWERS[k].note, 20)
+			says.add_theme_color_override("font_color", Color(0.20, 0.26, 0.40))
+			tv.add_child(says)
 	var done := [false]
 	hud.button_row(v, [UI.button("Understood", func(): hud.close(v); done[0] = true, true, 200)])
 	while not done[0]:

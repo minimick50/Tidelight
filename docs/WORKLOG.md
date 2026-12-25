@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 11:24 UTC: session 2: long plays in true steps (e_new, e_41, e_82, e_101), then the full tests, then the build
+State: session under way since 25 Dec 11:43 UTC: session 2: full tests (suite s2b), then the 45 pictures, then the build
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 11:47: New creatures of one morning share a page; the glass box comes a day later, on day 23
 - 25 Dec 11:43: Every creature watched through whole nights: raiders, flyers, divers and splinters no longer hop when they appear, turn a corner or come down
 - 25 Dec 11:32: Nights begin to go by how well somebody is doing on day 12; a beginner's small fort was measured on every day of the first chapter and is fine
 - 25 Dec 11:24: Balance measured in true steps: the last great one comes down to what an ordinary fort can do, the Puppeteer and the Moon Shell are a danger now, nights begin to go by how well somebody is doing on day 28 instead of 60; nothing skips across the corners of a road; a test that watches how everything moves

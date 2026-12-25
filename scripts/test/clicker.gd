@@ -241,10 +241,10 @@ func _pages() -> void:
 	main._title_saves()
 	await check("title saves")
 	for k in G.TOWERS:
-		g._unlock_card(k, true)
+		g._unlock_card([k], true)
 		await check("card " + k)
 	for k in G.ENEMY_UNLOCK:
-		g._unlock_card(k, false)
+		g._unlock_card([k], false)
 		await check("card " + k)
 	for pet in G.PETS:
 		if g.has_method("_catch"):

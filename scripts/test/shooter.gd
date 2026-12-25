@@ -486,8 +486,11 @@ func _step(key: String, val: String) -> void:
 			for b in game.hud.dialog_layer.get_child(-1).find_children("*", "Button", true, false).filter(func(q): return q.text == "Take it").slice(0, int(val)):
 				b.pressed.emit()
 		"card":
+			# (new creatures, all that come on one morning: card=skipper+rowboat)
 			# card=star   the page that comes with something new to fire; card=dares
-			if val == "dares":
+			if G.ENEMIES.has(val.get_slice("+", 0)):
+				game._unlock_card(Array(val.split("+")), false)
+			elif val == "dares":
 				game._info_card(Game.DARES_CARD[0], Game.DARES_CARD[1], Game.DARES_CARD[2])
 			elif val in ["box", "word"]:
 				var cd: Array = Game.BOX_CARD if val == "box" else Game.WORD_CARD

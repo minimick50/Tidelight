@@ -1,10 +1,10 @@
 class_name GlassBox
 extends RefCounted
-# The glass box: what sea glass is good for once everything else has been bought. From day 22, on the page before a night, it can be opened and
+# The glass box: what sea glass is good for once everything else has been bought. From day 23, on the page before a night, it can be opened and
 # things taken out of it for that night only. They are paid for when the lamps are lit, in sea glass and nothing else, and they get dearer
 # as the story goes on, as the pile does. What they do is in the Director (boxed).
 
-const FROM := 22
+const FROM := 23
 const LIST := {
 	"flare": {"name": "One More Flare", "does": "One more in the lamp room tonight, of any kind.", "glass": 4, "pic": "ware_shell"},
 	"wicks": {"name": "Glass Chimneys", "does": "No road lantern goes out tonight, and fires burn half as long.", "glass": 5, "pic": "ware_glass"},

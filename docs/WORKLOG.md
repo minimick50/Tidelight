@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 10:38 UTC: session 2: full tests are running (suite s2a); then the build
+State: session under way since 25 Dec 11:24 UTC: session 2: long plays in true steps (e_new, e_41, e_82, e_101), then the full tests, then the build
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 11:32: Nights begin to go by how well somebody is doing on day 12; a beginner's small fort was measured on every day of the first chapter and is fine
 - 25 Dec 11:24: Balance measured in true steps: the last great one comes down to what an ordinary fort can do, the Puppeteer and the Moon Shell are a danger now, nights begin to go by how well somebody is doing on day 28 instead of 60; nothing skips across the corners of a road; a test that watches how everything moves
 - 25 Dec 10:37: The first four great ones are fairer to an ordinary fort; the Keeper speaks of masterworks and of tuning, and the page after a lost night says what the brass and glass of that morning would have paid for
 - 25 Dec 10:25: Beaches: a line of dried seaweed where the high tide leaves it, clumps of dune grass, shells and pebbles, on eighteen islands

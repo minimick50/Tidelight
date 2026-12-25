@@ -356,9 +356,9 @@ func boss_tough() -> float:
 # Word gets about. No list of nights can be right for everybody by day 80: one player has thirty-two tuned masterworks with ten sets of
 # fittings on them, and another has half of that, and it takes nights almost twice as tough to trouble the first as the second (--test-lab, TL_FITS, TL_TUNE).
 # So a night that cost next to nothing makes the ones after it tougher, a step at a time, and as soon as they hurt it goes back again. It begins
-# on day 28, when there is more than one way to be strong, and how far it can go grows with the days: a step on day 28, ten by day 48, all by day 68.
+# on day 12, when a beginner is still busy and a good fort has not lost a thing yet, and how far it can go grows with the days: one step on day 12, five by day 20, all by day 50.
 # It is written on the page before the night, and there is salvage in it. Never on Gentle; it does not grow in the Long Watch, which does so by itself.
-const WORD_FROM := 28
+const WORD_FROM := 12
 const WORD_STEP := 0.05
 const WORD_MOST := 20
 const WORD_LOST := 5             # how many steps back when a night is lost
@@ -367,7 +367,7 @@ func word(day: int) -> int:
 	return clampi(int(state.get("word", 0)), 0, word_most(day)) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
 
 func word_most(day: int) -> int:
-	return clampi((day - WORD_FROM) / 2, 1, WORD_MOST)
+	return clampi(1 + (day - WORD_FROM) / 2, 1, WORD_MOST)
 
 # (half of it for the great ones: when one of them gets to the door, every blow is a quarter of the Light)
 func word_k(day: int) -> float:

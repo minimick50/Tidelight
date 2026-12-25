@@ -23,7 +23,7 @@ New: trees, landmarks and beaches
     the high tide leaves it, shells and pebbles.
   - The nights were measured all over again, step by step as they are really played. The first great one (day 20) and the last (day 120) were too hard
     for an ordinary fort and have come down; the Puppeteer and the Moon Shell could not make anybody lose and have gone up a good deal. "Word gets
-    about" (nights that cost nothing make the next ones a little tougher, with more brass in them, until one hurts) begins on day 28 instead of day 60.
+    about" (nights that cost nothing make the next ones a little tougher, with more brass in them, until one hurts) begins on day 12 instead of day 60.
   - The Keeper (click him, or press H) says when a defence could be made a masterwork, which is what the nights of the great ones are won with, and the
     page after a lost night says what that morning's brass and sea glass would have paid for.
   - Creatures walking beside the middle of a road go round its corners instead of skipping across them.

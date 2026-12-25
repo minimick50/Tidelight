@@ -206,11 +206,11 @@ func _box() -> void:
 func _word() -> void:
 	print("word gets about")
 	G.state.word = 0
-	G.heard(20, 0)
-	ok("not in the first chapter", int(G.state.word) == 0 and G.word_k(27) == 1.0)
+	G.heard(8, 0)
+	ok("not in the first days", int(G.state.word) == 0 and G.word_k(11) == 1.0)
 	for i in 6:
-		G.heard(34, 0)
-	ok("a little at first", int(G.state.word) == G.word_most(35) and absf(G.word_k(35) - 1.15) < 0.001, str(G.state.word))
+		G.heard(17, 0)
+	ok("a little at first", int(G.state.word) == G.word_most(18) and absf(G.word_k(18) - 1.20) < 0.001, str(G.state.word))
 	G.state.word = 0
 	G.heard(70, 0)
 	G.heard(80, 0)

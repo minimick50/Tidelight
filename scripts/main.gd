@@ -328,7 +328,7 @@ func _cutscene(id: String, cb: Callable) -> void:
 
 # ---------- settings ----------
 func open_howto() -> void:
-	var v := _title_dialog("How to Play", 1000)
+	var v := _title_dialog("How to Play", 1190)
 	HowTo.fill(v)
 	_done_with(v)
 

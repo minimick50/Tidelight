@@ -139,7 +139,8 @@ static func label(text: String, size := 20, col := PALE, f := "AlegreyaSans-Medi
 static func title(text: String, size := 34, col := GOLD) -> Label:
 	var l := label(text, size, col, "Cinzel")
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.85))
-	l.add_theme_constant_override("outline_size", 6)
+	# (dark letters on parchment want no dark edge: it only smudges them)
+	l.add_theme_constant_override("outline_size", 6 if col.get_luminance() > 0.35 else 0)
 	return l
 
 static func ink(text: String, size := 20, f := "Alegreya") -> Label:

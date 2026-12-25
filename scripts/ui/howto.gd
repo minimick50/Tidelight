@@ -19,13 +19,13 @@ static func fill(v: VBoxContainer) -> void:
 	h.add_theme_constant_override("separation", 40)
 	v.add_child(h)
 	var a := VBoxContainer.new()
-	a.custom_minimum_size.x = 440
+	a.custom_minimum_size.x = 600
 	a.add_theme_constant_override("separation", 4)
 	h.add_child(a)
 	for q in SAYS:
 		a.add_child(head(q[0]))
 		var l := UI.ink(q[1], 19)
-		l.custom_minimum_size.x = 440
+		l.custom_minimum_size.x = 600
 		a.add_child(l)
 	var b := VBoxContainer.new()
 	b.add_theme_constant_override("separation", 4)

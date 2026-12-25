@@ -1585,10 +1585,10 @@ func _put_relic(page: Control, id: String, y: float) -> void:
 	if own:
 		var yy := put_text(page, str(Levels.RELICS[id].name), Vector2(x, y + 8), w, 26, {"font": "Cinzel", "col": Color(0.30, 0.17, 0.06)}) + 4.0
 		yy = put_text(page, str(look.does) if not G.woken(id) else "Awake. " + str(Levels.RELICS[id].woken), Vector2(x, yy), w, 21) + 6.0
-		put_hand(page, str(look.from), Vector2(x, yy), w, _fit(str(look.from), "keeper", w, y + 200.0 - yy, 25.0), {"col": BROWN, "lead": 1.2})
+		put_hand(page, str(look.from), Vector2(x, yy), w, _fit(str(look.from), "keeper", w, y + 187.0 - yy, 25.0), {"col": BROWN, "lead": 1.2})
 	else:
 		var yy := put_text(page, "Not found yet", Vector2(x, y + 8), w, 24, {"font": "Cinzel", "col": Color(BROWN, 0.85)}) + 4.0
-		put_hand(page, str(look.hint), Vector2(x, yy), w, _fit(str(look.hint), "keeper", w, y + 200.0 - yy, 26.0), {"lead": 1.2})
+		put_hand(page, str(look.hint), Vector2(x, yy), w, _fit(str(look.hint), "keeper", w, y + 187.0 - yy, 26.0), {"lead": 1.2})
 
 # ---------- Pets and fish ----------
 func _pets() -> Array:
@@ -2356,7 +2356,7 @@ func _bay_page(page: Control) -> void:
 					var a := home.lerp(bend, float(i) / steps).lerp(bend.lerp(to, float(i) / steps), float(i) / steps)
 					var j := float(i + 1) / steps
 					var b := home.lerp(bend, j).lerp(bend.lerp(to, j), j)
-					lines.draw_line(a, b, Color(0.55, 0.18, 0.10, 0.85) if on else Color(0.24, 0.16, 0.10, 0.35), 2.0, true))
+					lines.draw_line(a, b, Color(0.55, 0.18, 0.10, 0.85 if not many else 0.40) if on else Color(0.24, 0.16, 0.10, 0.35 if not many else 0.20), 2.0 if not many else 1.6, true))
 	page.add_child(lines)
 	put_pic(page, art("serpent", 122.0), Rect2(at.call(Vector2(0.35, 0.335) if Levels.known().size() < 10 else (Vector2(0.275, 0.790) if not many else Vector2(0.290, 0.850))), Vector2(122, 49)))
 	put_pic(page, art("rose", 96.0), Rect2(at.call(Vector2(0.045, 0.795)), Vector2(96, 96)))
@@ -2373,11 +2373,12 @@ func _bay_page(page: Control) -> void:
 		var called := str(Levels.DEFS[lid].name) if s.x > 110.0 else str(Levels.DEFS[lid].name).trim_prefix("The ").replace("Abbey of the Round Window", "Round Window")
 		if many:
 			called = called.trim_prefix("Mangrove ")
-		var yy := put_text(page, called, p + Vector2(-w * 0.5, s.y * 0.5 - (9.0 if s.x > 120.0 else 4.0)), w, 19 if s.x > 120.0 else one_line(called, "Cinzel", 17 if not many else 15, w - 4.0), {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
-		var note := "%d of %d found" % [found_on(lid), finds(lid).size()]
+		var yy := put_text(page, called, p + Vector2(-w * 0.5, s.y * 0.5 - (9.0 if s.x > 120.0 else 4.0)), w, 19 if s.x > 120.0 else one_line(called, "Cinzel", 17 if not many else 15, w - (4.0 if not many else 17.0)), {"font": "Cinzel", "align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": UI.INK if open or on else Color(UI.INK, 0.62)})
+		var done := on and found_on(lid) >= finds(lid).size()
+		var note := "%d of %d found" % [found_on(lid), finds(lid).size()] if not done else "all found"
 		if not on:
 			note = ("Not explored yet" if not many else "Not yet") if open else "Fog, until day %d" % from
-		put_text(page, note, Vector2(p.x - w * 0.5, yy - 4), w, 18 if not many else 15, {"align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": BROWN if on or open else Color(BROWN, 0.75)})
+		put_text(page, note, Vector2(p.x - w * 0.5, yy - 4), w, 18 if not many else 15, {"align": HORIZONTAL_ALIGNMENT_CENTER, "halo": SEA_PALE, "col": Color(0.10, 0.34, 0.24) if done else (BROWN if on or open else Color(BROWN, 0.75))})
 
 func _island_page(page: Control, lid: String) -> void:
 	var def: Dictionary = flat(lid)
@@ -3117,7 +3118,7 @@ const ART := {
 	"r_signals": [Vector2(160, 160), '<defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e3323"/><stop offset=".6" stop-color="#4a1f16"/><stop offset="1" stop-color="#25100b"/></linearGradient></defs><g transform="rotate(-7 80 80)"><path d="M30 24 H122 Q130 24 130 32 V136 H38 Q30 136 30 128 Z" fill="url(#l)" stroke="#1c0d07" stroke-width="4" stroke-linejoin="round"/><path d="M38 136 Q30 136 30 128 Q30 121 38 121 H130" fill="#ead9ac" stroke="#1c0d07" stroke-width="3"/><path d="M42 24 V121" stroke="#1c0d07" stroke-width="3" opacity=".6"/><g stroke="#1c0d07" stroke-width="2.6" stroke-linejoin="round"><path d="M56 40 H86 V60 H56 Z" fill="#efe0bb"/><path d="M56 40 L86 60 V40 Z" fill="#b53a2b"/><path d="M92 40 H120 V60 H92 Z" fill="#2f6f78"/><circle cx="106" cy="50" r="5.5" fill="#efe0bb"/><path d="M56 68 H86 V88 H56 Z" fill="#e2b45a"/><path d="M66 68 H76 V88 H66 Z" fill="#25323c"/><path d="M92 68 H120 V88 H92 Z" fill="#efe0bb"/><path d="M92 78 H120 V88 H92 Z" fill="#b53a2b"/></g><path d="M74 104 Q74 95 86 95 Q98 95 98 104 Q98 108 95 109 V113 H77 V109 Q74 108 74 104 Z" fill="#ead9ac" stroke="#1c0d07" stroke-width="2.4"/><circle cx="81" cy="103" r="2.2" fill="#1c0d07"/><circle cx="91" cy="103" r="2.2" fill="#1c0d07"/></g>'],
 	"m_burnt_boat": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M4 24 Q24 30 44 24 Q40 38 32 40 H16 Q8 38 4 24 Z" fill="#5a4334"/><path d="M14 27 V39 M24 28 V40 M34 27 V39" fill="none" stroke-width="1.5"/><path d="M18 18 q-4 -6 1 -12 M28 18 q-4 -6 1 -12" fill="none" stroke-width="1.7" opacity=".7"/></g>'],
 	"m_waterfall": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M10 6 H38 M14 8 Q16 24 12 40 M20 8 V40 M27 8 V40 M34 8 Q32 24 36 40" fill="none" stroke="#2f6f78"/></g>'],
-	"m_home": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M17 42 L20 18 H28 L31 42 Z"/><path d="M18 18 H30 V14 H18 Z M20 14 V8 H28 V14 Z" fill="#ffd98a"/><path d="M19 8 L24 3 L29 8 Z" fill="#c2583f"/><path d="M18.5 30 H29.5 V36 H18 Z" fill="#c2583f"/><path d="M15 10 L5 6 M15 12 L5 15 M33 10 L43 6 M33 12 L43 15" fill="none" stroke="#c98f2e"/></g>'],
+	"m_home": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M17 42 L20 18 H28 L31 42 Z"/><path d="M18 18 H30 V14 H18 Z M20 14 V8 H28 V14 Z" fill="#ffd98a"/><path d="M19 8 L24 3 L29 8 Z" fill="#3f8f87"/><path d="M18.5 30 H29.5 V36 H18 Z" fill="#3f8f87"/><path d="M15 10 L5 6 M15 12 L5 15 M33 10 L43 6 M33 12 L43 15" fill="none" stroke="#c98f2e"/></g>'],
 	"m_f_note": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M12 6 H36 V42 H12 Z"/><path d="M17 14 H31 M17 21 H31 M17 28 H27" fill="none" stroke-width="2"/></g>'],
 	"m_f_chest": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M7 22 H41 V40 H7 Z M7 22 Q8 10 24 10 Q40 10 41 22 Z" fill="#c98f4a"/><path d="M20 20 H28 V29 H20 Z" fill="#ffd98a"/></g>'],
 	"m_f_lantern": [Vector2(48, 48), '<g stroke="#3a2410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#efe0bb"><path d="M15 16 H33 L36 40 H12 Z" fill="#ffdc84"/><path d="M17 16 Q24 4 31 16 M10 41 H38" fill="none"/><path d="M24 22 C29 29 28 35 24 36 C20 35 19 29 24 22 Z" fill="#fffbe6" stroke="#c98f2e" stroke-width="1.6"/></g>'],

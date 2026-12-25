@@ -154,6 +154,7 @@ func dart(from: Vector3, target, model: String, speed: float, hit: Callable, siz
 	_flyers.append({"n": n, "t": target, "last": target.hit_point(), "dmg": 0.0, "src": "", "speed": speed, "shell": false, "hit": hit, "size": size})
 
 func _process(delta: float) -> void:
+	solemn = maxf(0.0, solemn - delta)
 	for i in range(_flyers.size() - 1, -1, -1):
 		var d: Dictionary = _flyers[i]
 		var n: Node3D = d.n
@@ -317,6 +318,136 @@ func fall(p: Puppet, at: Vector3, human: bool, down: bool) -> void:
 	tw.tween_property(p, "scale", Vector3.ONE * 0.03, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(p.queue_free)
 
+# light breaks out of something the dark has had hold of: shaft after shaft, faster and faster, and then all of them go out together
+func shafts(mid: Vector3, n: int, reach: float, secs: float) -> void:
+	var root := Node3D.new()
+	world.fx_root.add_child(root)
+	root.position = mid
+	var tw := root.create_tween()
+	var turn := randf() * TAU
+	var gaps := 0.0
+	for i in n:
+		gaps += 1.0 / (i + 2.0)
+	for i in n:
+		var a := turn + i * 2.4
+		var d := Vector3(cos(a), randf_range(0.15, 1.1), sin(a) * 0.8 + 0.25).normalized()
+		var m := light_mat(Color(1.0, 0.60, 0.22, 0.60), Color(1.0, 0.90, 0.66, 0.80), 0.20, 1.5)
+		m.set_shader_parameter("fades", 1.0)
+		m.set_shader_parameter("strength", 0.0)
+		tw.tween_callback(func():
+			var l := light(m)
+			root.add_child(l)
+			stretch(l, mid, mid + d * reach * randf_range(0.8, 1.2), reach * 0.10)
+			sparks(mid + d * reach * 0.2, Color(1.0, 0.85, 0.5))
+			var on := l.create_tween()
+			on.tween_property(m, "shader_parameter/strength", 1.0, 0.12)
+			on.tween_property(m, "shader_parameter/strength", 0.75, 0.2))
+		tw.tween_interval(secs / (i + 2.0) / gaps)
+	tw.tween_callback(func():
+		for l in root.get_children():
+			l.create_tween().tween_property(l.material_override, "shader_parameter/strength", 0.0, 0.35))
+	tw.tween_interval(0.4)
+	tw.tween_callback(root.queue_free)
+
+# One of the great ones is beaten. The light it had swallowed breaks out of it and the dark goes out of it as smoke. A wreck comes
+# apart; a lighthouse that has learned to fly goes back where it came from, with its lamp lit
+const BREAKS := 1.9
+const BITS := ["bit_plank", "bit_plate", "bit_plank", "bit_mast", "bit_plate", "bit_plank", "bit_plate", "bit_plank", "bit_mast", "bit_plate", "bit_plank"]
+func great_fall(p: Puppet, at: Vector3, flies: bool) -> void:
+	p.get_parent().remove_child(p)
+	world.fx_root.add_child(p)
+	p.alone()
+	p.position = at
+	p.face_moves = false
+	p.hold_pose = "idle"
+	p.set_param("flash", 0.0)
+	var mid := at + Vector3(0, p.alt + p.metres() * 0.42, 0)
+	var big := p.metres()
+	solemn = maxf(solemn, BREAKS + 2.6)
+	shafts(mid, 9, big * 1.7, BREAKS)
+	var tw := p.create_tween()
+	tw.set_parallel(true)
+	tw.tween_method(func(v): p.set_param("corrupt", v), 1.0, 0.0, BREAKS)
+	for i in 8:
+		var t := BREAKS * (1.0 - pow(1.0 - i / 8.0, 1.6))
+		tw.tween_property(p, "rotation:z", (0.035 + 0.012 * i) * (1 if i % 2 == 0 else -1), 0.07).set_delay(t)
+		tw.tween_callback(func():
+			puff(mid + Vector3(randf_range(-0.3, 0.3), randf_range(-0.1, 0.35), randf_range(-0.2, 0.3)) * big, Color(0.45, 0.30, 0.75, 0.8), 9, big * 0.22)
+			Audio.sfx("chip", 0.9)).set_delay(t)
+	tw.set_parallel(false)
+	tw.tween_callback(func():
+		world.flash_light(mid, 24.0, 9.0, Color(1.0, 0.76, 0.42), 1.1)
+		ring(Vector3(at.x, maxf(at.y, world.tide), at.z), big * 1.7, Color(1.0, 0.80, 0.45, 1.0), 0.9)
+		_glare(mid, big * 1.9, 0.7)
+		light_home(mid)
+		Audio.sfx("burst"))
+	if flies:
+		p.hold_pose = "fly"
+		tw.tween_property(p, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(p, "position", at + Vector3(-34.0, 0, -6.0), 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(p, "alt", p.alt + 3.0, 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	else:
+		tw.tween_callback(func():
+			Audio.sfx("shatter")
+			puff(mid, Color(0.72, 0.66, 0.56, 0.9), 20, big * 0.34)
+			for i in BITS.size():
+				var a := i * 2.4 + randf()
+				var to := at + Vector3(cos(a), 0, sin(a)) * randf_range(1.1, 2.0) * big
+				var dry: float = world.ground_y(to.x, to.z)
+				to.y = maxf(dry, world.tide)
+				lob(mid + Vector3(cos(a), 0.3, sin(a)) * big * 0.2, to, randf_range(0.8, 1.15), BITS[i], randf_range(1.6, 3.0), func(q: Vector3):
+					if dry > world.tide:
+						puff(q + Vector3(0, 0.2, 0), Color(0.75, 0.68, 0.55, 0.7), 6, 0.7)
+						Audio.sfx("clatter", 0.4)
+					else:
+						splash(q), randf_range(1.0, 1.5), randf_range(6.0, 11.0)))
+		tw.tween_property(p, "scale", Vector3.ONE * 0.03, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(p.queue_free)
+
+# for a moment there is nothing but light there
+func _glare(at: Vector3, size: float, secs: float) -> void:
+	var n := shine(Color(1.0, 0.80, 0.50, 1.0), size)
+	n.position = at
+	world.fx_root.add_child(n)
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE * 1.5, secs * 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", Vector3.ONE * 0.05, secs * 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
+
+# A light that was taken from somebody goes back to a lamp: up, over the water, and in at the top of the lighthouse
+var solemn := 0.0                # so many seconds yet that the night should not end in
+func light_home(from: Vector3) -> void:
+	var to: Vector3 = world.lamp_pos()
+	var fly := clampf(from.distance_to(to) / 14.0, 1.2, 2.4)
+	solemn = maxf(solemn, 0.7 + fly + 1.0)
+	var n := Node3D.new()
+	n.position = from
+	world.fx_root.add_child(n)
+	n.add_child(shine(Color(1.0, 0.70, 0.34, 0.75), 3.0))
+	n.add_child(shine(Color(1.0, 0.93, 0.76, 1.0), 1.1))
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.76, 0.42)
+	l.omni_range = 8.0
+	l.light_energy = 3.5
+	n.add_child(l)
+	# what it leaves behind it on the way
+	var p := swarm(0.18, 40)
+	p.local_coords = false
+	p.lifetime = 1.1
+	p.gravity = Vector3(0, -0.5, 0)
+	n.add_child(p)
+	var up := from + Vector3(0, 1.8, 0)
+	var top := (up + to) * 0.5 + Vector3(0, 3.0 + from.distance_to(to) * 0.10, 0)
+	var tw := n.create_tween()
+	tw.tween_property(n, "position", up, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(k: float): n.position = up.lerp(top, k).lerp(top.lerp(to, k), k), 0.0, 1.0, fly).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		world.flash_light(to, 30.0, 9.0, Color(1.0, 0.78, 0.45), 1.4)
+		_glare(to, 7.0, 1.0)
+		sparks(to, Color(1.0, 0.86, 0.5))
+		Audio.sfx("light")
+		n.queue_free())
+
 # the mist that hangs round a Mist Buoy
 func mist(r: float) -> Node3D:
 	var root := Node3D.new()
@@ -395,6 +526,7 @@ static func shine(c: Color, size: float) -> MeshInstance3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
 		m.albedo_texture = soft_tex()
 		m.albedo_color = c
 		m.no_depth_test = true
@@ -419,43 +551,60 @@ static func _light_mat(c: Color) -> StandardMaterial3D:
 	m.albedo_color = c
 	return m
 
-func _rod(a: Vector3, b: Vector3, r: float, m: Material) -> MeshInstance3D:
-	var n := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = 1.0
-	c.radial_segments = 6
-	c.cap_top = false
-	c.cap_bottom = false
-	n.mesh = c
-	n.material_override = m
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	world.fx_root.add_child(n)
-	stretch(n, a, b)
-	return n
+# lightning from one place to another: there at once, it flickers, and is gone. Thin arms come off it on the way, and all of it is one ribbon
+func zap(a: Vector3, b: Vector3, c: Color, r: float, secs := 0.32) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way := _jag(a, b)
+	var n := _ribbon(st, way, r * 4.5, 0.0, 0)
+	var far := a.distance_to(b)
+	for k in clampi(int(far / 3.5), 1, 7):
+		var from: Vector3 = way[randi_range(1, maxi(1, way.size() * 3 / 4))]
+		var off := (b - a) * randf_range(0.10, 0.24) + Vector3(randf_range(-1, 1), randf_range(-0.6, 0.4), randf_range(-1, 1)) * far * 0.15
+		n = _ribbon(st, _jag(from, from + off), r * 2.6, 1.0, n)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/bolt3d.gdshader")
+	m.set_shader_parameter("col", c)
+	m.set_shader_parameter("strength", 1.0)
+	var q := MeshInstance3D.new()
+	q.mesh = st.commit()
+	q.material_override = m
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.fx_root.add_child(q)
+	var tw := q.create_tween()
+	tw.tween_property(m, "shader_parameter/strength", 0.30, secs * 0.18).set_delay(secs * 0.16)
+	tw.tween_property(m, "shader_parameter/strength", 1.15, secs * 0.10)
+	tw.tween_property(m, "shader_parameter/strength", 0.0, secs * 0.56).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(q.queue_free)
 
-# lightning from one place to another: there at once, and gone
-func zap(a: Vector3, b: Vector3, c: Color, r: float) -> void:
-	var v := b - a
-	var n := clampi(int(v.length() / 0.75), 2, 12)
-	var m := _light_mat(c)
-	var glow := _light_mat(Color(c.r, c.g, c.b, c.a * 0.30))
-	var all: Array = []
-	var p := a
-	for i in n:
-		var q := a + v * (i + 1.0) / n
-		if i < n - 1:
-			q += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * minf(0.42, v.length() * 0.10)
-		all.append(_rod(p, q, r, m))
-		all.append(_rod(p, q, r * 3.2, glow))
-		p = q
-	var tw := create_tween()
-	tw.tween_property(m, "albedo_color:a", 0.0, 0.26).set_delay(0.10)
-	tw.parallel().tween_property(glow, "albedo_color:a", 0.0, 0.30).set_delay(0.08)
-	tw.tween_callback(func():
-		for q in all:
-			q.queue_free())
+# a crooked way from one place to another: halved again and again, each new corner pushed a little to the side
+static func _jag(a: Vector3, b: Vector3) -> Array:
+	var l := [a, b]
+	while l.size() < 65 and l[0].distance_to(l[1]) > 0.34:
+		var n := [l[0]]
+		for i in l.size() - 1:
+			var p: Vector3 = l[i]
+			var q: Vector3 = l[i + 1]
+			n.append((p + q) * 0.5 + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * minf(1.8, p.distance_to(q) * 0.14))
+			n.append(q)
+		l = n
+	return l
+
+# one arm of it, for shaders/bolt3d.gdshader. thin: 1 = it narrows to a point. Gives back how many corners there are now
+static func _ribbon(st: SurfaceTool, way: Array, wide: float, thin: float, first: int) -> int:
+	for i in way.size():
+		var k := float(i) / (way.size() - 1)
+		var run: Vector3 = way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]
+		for s in [-1.0, 1.0]:
+			st.set_normal(run.normalized())
+			st.set_uv(Vector2(s, k * thin))
+			st.set_uv2(Vector2(wide * (1.0 - 0.85 * k * thin), 0.0))
+			st.add_vertex(way[i])
+		if i > 0:
+			var v := first + i * 2
+			for x in [v - 2, v - 1, v, v - 1, v + 1, v]:
+				st.add_index(x)
+	return first + way.size() * 2
 
 # a straight line of light, as thick as it is strong
 func beam(a: Vector3, b: Vector3, c: Color, r: float, dur: float) -> void:
@@ -693,9 +842,68 @@ func sparks(pos: Vector3, c: Color) -> void:
 func puff(pos: Vector3, c: Color, n := 10, size := 0.7) -> void:
 	_particles(pos, c, n, 1.6, size * 0.9, -0.6, 0.9, false, true, true)
 
+# water thrown up: a crown of it that opens and drops back, a spout in the middle, drops that fall further out, and a ring running over the water
 func splash(pos: Vector3) -> void:
-	_particles(pos, Color(0.85, 0.97, 1.0, 0.9), 22, 5.5, 0.3, 14.0, 0.8)
-	ring(pos, 1.6, Color(0.7, 0.95, 1.0, 0.8), 0.6)
+	for k in 2:
+		var n := MeshInstance3D.new()
+		n.mesh = _crown()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = _by_night(Color(1, 1, 1, 1))
+		n.material_override = m
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.position = pos - Vector3(0, 0.05, 0)
+		n.rotation.y = randf() * TAU
+		n.scale = Vector3(0.35, 0.25, 0.35)
+		world.fx_root.add_child(n)
+		var wide := randf_range(0.95, 1.15) * (1.0 if k == 0 else 0.42)
+		var high := randf_range(1.0, 1.3) * (1.0 if k == 0 else 1.75)
+		var up := 0.16 if k == 0 else 0.22
+		var tw := n.create_tween()
+		tw.tween_property(n, "scale", Vector3(wide, high, wide), up).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(n, "scale", Vector3(wide * 1.45, 0.10, wide * 1.45), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(m, "albedo_color:a", 0.0, 0.18).set_delay(0.16)
+		tw.tween_callback(n.queue_free)
+	_particles(pos + Vector3(0, 0.3, 0), _by_night(Color(0.90, 0.99, 1.0, 0.95)), 22, 7.0, 0.15, 15.0, 0.9)
+	ring(pos, 1.9, _by_night(Color(0.75, 0.96, 1.0, 0.8)), 0.75)
+
+# tongues of water in a ring, curling outwards: one metre high, for splash()
+static var _crown_mesh: ArrayMesh
+static func _crown() -> ArrayMesh:
+	if _crown_mesh:
+		return _crown_mesh
+	const N := 126
+	const TALL := [1.0, 0.52, 0.84, 0.44, 1.08, 0.66, 0.38, 0.94, 0.58, 0.80, 0.42, 1.02, 0.62, 0.48]
+	const LEAN := [0.2, -0.5, 0.4, 0.1, -0.3, 0.6, -0.1, 0.3, -0.6, 0.0, 0.5, -0.2, -0.4, 0.35]
+	# out from the middle, up, how much water there is, how white it is
+	const ROWS := [[0.44, 0.0, 0.0, 0.1], [0.48, 0.12, 0.50, 0.1], [0.54, 0.34, 0.50, 0.25], [0.64, 0.60, 0.62, 0.55], [0.80, 0.84, 0.80, 0.95], [1.02, 1.0, 0.0, 1.0]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in N + 1:
+		var a := TAU * i / N
+		var f := fposmod(float(i) / N * TALL.size(), 1.0)
+		var which := int(float(i % N) / N * TALL.size())
+		var tall: float = TALL[which]
+		var tongue := pow(sin(f * PI), 1.3)                  # 0 between two of them, 1 in the middle of one
+		for j in ROWS.size():
+			var q: Array = ROWS[j]
+			var up := float(q[1])
+			var h: float = up * lerpf(1.0, lerpf(0.34, tall, tongue), smoothstep(0.05, 0.6, up))
+			var r: float = lerpf(0.46, float(q[0]), lerpf(0.45, 1.0, tongue) * lerpf(0.8, 1.05, tall))
+			var way := a + ((0.5 - f) * 0.35 + float(LEAN[which]) * tongue * 0.55) * TAU / TALL.size() * up     # they draw together towards the tip, and lean
+			st.set_color(Color(0.26, 0.70, 0.78).lerp(Color(0.95, 1.0, 1.0), clampf(float(q[3]) + 0.35 * absf(f - 0.5), 0.0, 1.0)) * Color(1, 1, 1, float(q[2]) * lerpf(0.35, 1.0, tongue)))
+			st.add_vertex(Vector3(cos(way) * r, h, sin(way) * r))
+	var w := ROWS.size()
+	for i in N:
+		for j in w - 1:
+			var v := i * w + j
+			for x in [v, v + 1, v + w, v + 1, v + w + 1, v + w]:
+				st.add_index(x)
+	_crown_mesh = st.commit()
+	return _crown_mesh
 
 func death(pos: Vector3, corrupt := true) -> void:
 	_particles(pos + Vector3(0, 0.5, 0), Color(0.62, 0.30, 0.95, 0.85) if corrupt else Color(1, 1, 1, 0.8), 14, 2.2, 0.55, -1.0, 0.95, false, true, true)

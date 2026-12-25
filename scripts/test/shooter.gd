@@ -25,7 +25,7 @@ extends Node
 #   wait=seconds         let the game run on, without drawing     fast=n   game speed while waiting
 #   enemies=n            wait until n creatures are out
 #   spawn=kind,lane,metres_along
-#   flare=x,z  strike=x,z  snuff=n
+#   flare=x,z  strike=x,z  splash=x,z  snuff=n
 #   folk=n               everybody on the islands met, with n favours done for each
 #   call=method[,args]   call something on the game     exp=method[,args]   on the trip
 #   door=1               everything before a door on the island is done, and she goes through it
@@ -219,7 +219,10 @@ func _step(key: String, val: String) -> void:
 		"slay":
 			game.dir.spawn_list.clear()
 			game.dir.wave = game.dir.waves.size() - 1
-			for e in game.dir.enemies.duplicate():
+			# a great one goes last
+			var order := game.dir.enemies.duplicate()
+			order.sort_custom(func(x, y): return int(x.kind in Enemy.BOSSES) < int(y.kind in Enemy.BOSSES))
+			for e in order:
 				if is_instance_valid(e) and not e.dead:
 					e.hide_t = 0.0
 					e.falls = 1
@@ -450,6 +453,8 @@ func _step(key: String, val: String) -> void:
 				game.dir.boss_ref.dist = float(val)
 		"flare":
 			game.dir.fire_flare(Vector3(float(a[0]), maxf(game.world.ground_y(float(a[0]), float(a[1])), game.world.tide), float(a[1])))
+		"splash":
+			game.fx.splash(Vector3(float(a[0]), game.world.tide, float(a[1])))
 		"strike":
 			var p := Vector3(float(a[0]), game.world.ground_y(float(a[0]), float(a[1])), float(a[1]))
 			game.dir.sky.strike(p, true)

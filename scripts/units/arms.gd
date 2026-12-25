@@ -339,7 +339,7 @@ func _rod() -> void:
 	while e and left >= 0:
 		done[e.get_instance_id()] = true
 		var at := e.hit_point()
-		fx.zap(from, at, Color(0.80, 0.90, 1.0, 1.0), 0.05 if not big else 0.09)
+		fx.zap(from, at, Color(0.80, 0.90, 1.0, 1.0), 0.065 if not big else 0.11)
 		world.flash_light(at, 3.5, 3.0, Color(0.8, 0.9, 1.0), 0.18)
 		var wet := e.is_wet()
 		e.hurt(dmg * (1.5 if wet else 1.0), "rod")

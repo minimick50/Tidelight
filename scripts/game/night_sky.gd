@@ -14,7 +14,6 @@ var streaks: CPUParticles3D        # the wind made visible: long pale threads, l
 var rain: CPUParticles3D
 var ripple_t := 0.0
 var flash := 0.0
-var bolts: Array = []        # [{nodes, t}]
 var ship: Node3D
 var ship_t := -1.0
 var ship_lights: Array = []
@@ -178,16 +177,7 @@ func gust() -> void:
 
 # ---------- lightning ----------
 func strike(pos: Vector3, near := true) -> void:
-	var top := pos + Vector3(randf_range(-6, 6), 34.0, randf_range(-6, 6))
-	var nodes: Array = []
-	_bolt_line(top, pos, 12, 0.12, nodes)
-	# one or two forks
-	for k in randi_range(1, 2):
-		var f := 0.3 + randf() * 0.35
-		var a := top.lerp(pos, f) + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
-		var b := a + Vector3(randf_range(-5, 5), -randf_range(5, 9), randf_range(-4, 4))
-		_bolt_line(a, b, 5, 0.06, nodes)
-	bolts.append({"nodes": nodes, "t": 0.0})
+	fx.zap(pos + Vector3(randf_range(-6, 6), 34.0, randf_range(-6, 6)), pos, Color(0.78, 0.89, 1.0), 0.15 if near else 0.22, 0.5)
 	flash = 1.0 if near else 0.55
 	world.flash_light(pos + Vector3(0, 2.5, 0), 22.0 if near else 30.0, 9.0, Color(0.75, 0.85, 1.0), 0.45)
 	if near:
@@ -197,38 +187,6 @@ func strike(pos: Vector3, near := true) -> void:
 		cam.shake = maxf(cam.shake, 0.5)
 	var delay := 0.15 if near else randf_range(0.6, 1.4)
 	get_tree().create_timer(delay).timeout.connect(func(): Audio.sfx("thunder", 1.0 if near else 0.55))
-
-func _bolt_line(a: Vector3, b: Vector3, segs: int, r: float, nodes: Array) -> void:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.85, 0.92, 1.0)
-	m.emission_enabled = true
-	m.emission = Color(0.7, 0.85, 1.0)
-	m.emission_energy_multiplier = 6.0
-	var prev := a
-	for i in range(1, segs + 1):
-		var f := float(i) / segs
-		var p := a.lerp(b, f)
-		if i < segs:
-			p += Vector3(randf_range(-1, 1), randf_range(-0.3, 0.3), randf_range(-1, 1)) * 1.4 * (1.0 - f * 0.6)
-		var c := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		var l := prev.distance_to(p)
-		cm.top_radius = r
-		cm.bottom_radius = r * 0.8
-		cm.height = l
-		cm.radial_segments = 4
-		cm.rings = 1
-		c.mesh = cm
-		c.material_override = m
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(c)
-		var mid := (prev + p) * 0.5
-		var dir := (p - prev).normalized()
-		var side := dir.cross(Vector3.FORWARD if absf(dir.z) < 0.9 else Vector3.RIGHT).normalized()
-		c.global_transform = Transform3D(Basis(side, dir, side.cross(dir)), mid)
-		nodes.append(c)
-		prev = p
 
 # a strike far out to sea, for the look of the storm
 func sea_strike() -> void:
@@ -346,15 +304,6 @@ func _process(delta: float) -> void:
 		world.env.adjustment_brightness = 1.08 + flash * float(G.settings.shake) * 0.9 * (0.6 + 0.4 * sin(t * 60.0))
 		if flash <= 0.0:
 			world.set_daylight(world.night, world.dusk)
-	for b in bolts.duplicate():
-		b.t += delta
-		var vis: bool = b.t < 0.08 or (b.t > 0.12 and b.t < 0.22)
-		for n in b.nodes:
-			(n as Node3D).visible = vis
-		if b.t > 0.26:
-			for n in b.nodes:
-				n.queue_free()
-			bolts.erase(b)
 	# the fire ship
 	if ship:
 		ship_t += delta

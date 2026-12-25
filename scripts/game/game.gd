@@ -1700,13 +1700,21 @@ var told_bell := false
 var told_drops := false
 
 func _on_left(e: Enemy) -> void:
-	var l: Array = {"whale": ["She Remembers", "Which way is down"], "puppeteer": ["He Takes a Bow", "It is only Mr Pym"], "walkingtree": ["It Has Woken Up", "And it does not know where it is"], "organfish": ["The Music Has Stopped", ""],
+	var l: Array = {"boss": ["It Has Let Go", "What it was carrying is going home"], "hollow": ["Its Lamp Is Lit", "And it has turned round"], "whale": ["She Remembers", "Which way is down"], "puppeteer": ["He Takes a Bow", "It is only Mr Pym"], "walkingtree": ["It Has Woken Up", "And it does not know where it is"], "organfish": ["The Music Has Stopped", ""],
 		"serpent": ["She Is Free", "Her lamp is lit"], "moonammonite": ["One Moon", "The right one"], "galebird": ["The Wind Has Dropped", ""], "falselight": ["It Has Gone Out", ""]}.get(e.kind, [])
-	if l.size() == 2:
-		hud.show_banner(l[0], l[1], Color(1.0, 0.9, 0.65), 2.8)
 	rig.shake = 1.0
 	if e.kind in ["serpent", "falselight"]:
 		rig.focus(e.position + Vector3(0, 1.5, 0), 30.0)
+	elif e.kind in ["boss", "hollow"]:
+		# if there is nothing else to look at: watch it end, and then the light come home
+		var alone := dir.enemies.is_empty() and dir.spawn_list.is_empty()
+		if alone:
+			rig.focus(e.position + Vector3(0, 1.5 + e.pup.alt, 0), 34.0)
+		await get_tree().create_timer(Fx.BREAKS + 0.5).timeout
+		if alone and dir.phase != "night":
+			rig.focus(MapData.LH + Vector3(0, 9.0, -1.0), 44.0)
+	if l.size() == 2:
+		hud.show_banner(l[0], l[1], Color(1.0, 0.9, 0.65), 2.2)
 
 # ---------- who lies off the island ----------
 # From day 101 the serpent rests in the open water east of the dock until the lamps are lit. On the last two days the False Light
@@ -2118,7 +2126,7 @@ func _on_night_won() -> void:
 	var income := 20 + 2 * d
 	G.state.nights_won = int(G.state.nights_won) + 1
 	Feats.night(d)
-	await get_tree().create_timer(1.2 if not d in [100, 120] else 5.0).timeout
+	await get_tree().create_timer(maxf(1.2 if not d in [100, 120] else 5.0, fx.solemn)).timeout
 	if d == 100:
 		G.state.ally = true
 	if is_instance_valid(kneeling):

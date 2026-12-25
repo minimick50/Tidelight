@@ -586,8 +586,37 @@ def boss():
 	export("boss", ao_dist=0.8, ao_rays=16)
 
 
+def bits():
+	"""what flies off the One-Clawed Wreck when it comes apart: a plank, a plate of its shell and the stump of its mast"""
+	reset(341)
+	part("f")
+	slab("f", "driftwood", [V(-0.62, 0.02, 0.0), V(-0.05, 0.0, 0.04), V(0.40, -0.03, 0.01)], (0, 0, 1), [0.25, 0.27, 0.24], 0.09, 0.04)
+	for y, x1 in ((0.07, 0.66), (-0.05, 0.54)):
+		slab("f", "driftwood", [V(0.36, y, 0.01), V(x1, y * 1.3, 0.03)], (0, 0, 1), [0.12, 0.05], 0.06, 0.02)
+	for x in (-0.48, 0.10):
+		for y in (-0.06, 0.07):
+			sphere("f", "brass_old", 0.028, (x, y, 0.07), seg=6, rings=4)
+	barnacles("f", (-0.22, 0.03, 0.06), 6, 0.05, 0.12)
+	build_objects()
+	export("bit_plank", ao=False)
+	reset(342)
+	part("f")
+	d = Dome(V(0, 0, -0.95), (1.42, 1.15, 0.95))
+	scale_plate("f", d, 58, 118, 0.05, 0.50, 0.05, "shell_teal", "brass_dull", 0.03, 0.05, th=0.07)
+	build_objects()
+	export("bit_plate", ao=False)
+	reset(343)
+	part("f")
+	slab("f", "wood_dark", [V(0, 0, -0.60), V(0.02, 0, 0.0), V(0.05, 0, 0.48)], (0, -1, 0.1), [0.24, 0.23, 0.20], 0.20, 0.10)
+	for k in range(4):
+		torus("f", "rope", 0.155, 0.035, (0.0, 0.0, -0.10 + k * 0.058), seg=12, segr=5)
+	rope("f", [V(0.14, -0.05, 0.02), V(0.26, -0.10, -0.22), V(0.22, -0.16, -0.52)], 0.028)
+	build_objects()
+	export("bit_mast", ao=False)
+
+
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]
-	for name, fn in [("crab", crab), ("urchin", urchin), ("bellcrab", bellcrab), ("moth", moth), ("boss", boss)]:
+	for name, fn in [("crab", crab), ("urchin", urchin), ("bellcrab", bellcrab), ("moth", moth), ("boss", boss), ("bits", bits)]:
 		if "all" in which or name in which:
 			fn()

@@ -625,6 +625,8 @@ func spawn_named(n: Dictionary) -> Enemy:
 	named_came.emit(e)
 	return e
 
+# the great ones that had a light in them somewhere, and let go of it (the Wreck and the Hollow Light do so in Fx.great_fall)
+const LIT := ["captain", "whale", "puppeteer", "walkingtree", "organfish", "serpent", "moonammonite", "galebird", "liondeck", "steamer"]
 func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
 	if e.title != "":
@@ -681,7 +683,12 @@ func _on_died(e: Enemy) -> void:
 		_kneels(e)
 	elif e.ways and e.kind in Enemy.BOSSES and not e.ship:
 		_goes(e)
+	elif e.kind in ["boss", "hollow"]:
+		left_us.emit(e)
+		fx.great_fall(e.pup, e.position, e.fly)
 	elif not e.ship and e.visible and e.iced <= 0.0 and not e.sunk:
+		if e.title != "":
+			fx.shafts(e.hit_point(), 5, 3.2, 0.45)
 		fx.fall(e.pup, e.position, e.human, e.fallen > 0.0)
 	fx.death(e.global_position, not e.human)
 	if r > 0:
@@ -692,6 +699,8 @@ func _on_died(e: Enemy) -> void:
 	killed.emit(e)
 	if e.kind in Enemy.BOSSES:
 		cam.shake = 1.5
+		if e.kind in LIT:
+			fx.light_home(e.hit_point())
 	if e.kind == "flagship":
 		_captain_comes()
 	elif e.kind == "rowboat" and e.cargo == "captain":

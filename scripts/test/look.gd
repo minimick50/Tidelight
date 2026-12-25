@@ -2,6 +2,7 @@ extends Node3D
 # The look bench: models under the game's own sky, sun and camera angle, at a real game scale.
 #   godot --path . res://scripts/test/look.tscn -- "--look=a,b,c;ppm=60;bg=moss;out=name"
 # ppm = pixels per metre (the game shows 24 zoomed out, 45 on trips, 80 up close)
+# fit = all in one row, as big as the picture allows
 # n=5 copies of each, turned at random; cluster = scatter them all together; bg=moss|rock|sand|water|stone
 # unit = people and creatures as the game lights them (with their rim of light); corrupt = an enemy at night
 # night, dusk, anim=walk;t=0.3, pitch=-46, yaw=30 (turn the models), gap=0.4, up=0 (lift them)
@@ -68,7 +69,14 @@ func _ready() -> void:
 			e[0].position = Vector3(q.x, float(o.up), q.y)
 	else:
 		# rows that fit the picture
-		var wide := 1560.0 / float(o.ppm)
+		if "fit" in flags:
+			var all := 0.0
+			var tall := 0.0
+			for e in list:
+				all += e[1].size.x + float(o.gap)
+				tall = maxf(tall, e[1].size.y * cos(deg_to_rad(float(o.pitch))) - e[1].size.z * sin(deg_to_rad(float(o.pitch))))
+			o.ppm = minf(1500.0 / all, 760.0 / tall)
+		var wide := INF if "fit" in flags else 1560.0 / float(o.ppm)
 		var x := 0.0
 		var z := 0.0
 		var deep := 0.0

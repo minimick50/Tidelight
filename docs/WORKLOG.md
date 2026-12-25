@@ -18,6 +18,14 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 5. `tools/dev/session.sh close "<what next>"`.
 
 ## What must stay true
+- **Quality comes before everything else on this page, always.** Nobody may come back to a game that looks or sounds worse in any place than it did on 25 December 2026: people stay people, with faces,
+  hands and clothes, not a handful of triangles. That goes for models close up and from afar, pictures, light, water, movements, sound, writing and how it plays.
+  - `tools/dev/quality.sh check` knows how much detail every model, picture, sound and graphics setting has, and says so when anything is lower. `session.sh check` runs it at the start, `release.sh` makes no
+    build while it complains. Never turn it off, change its numbers by hand or get round it. When something became better: `quality.sh keep`, and that is the least from then on.
+  - Numbers are not enough. After every change that can be seen: `quality.sh pictures <the views it touches>` puts how it looked on 25 December beside how it looks now. Look at them, close up. Before every
+    release all of them are taken again (`J=4`, in the background, about ten minutes), and at least the people, the creatures and everything it marks is looked at.
+  - Making the game faster or smaller is only allowed when nobody can see or hear the difference. If they could, it is not done. A model, picture or sound is never made simpler to save room.
+  - If something turns out worse and cannot be put right within the session, the old one goes back in (git has the scripts, PLAY has the models: tools/unpack.gd).
 - Space is used well: there is no limit on the size of the game, and nothing that makes it better is left out for its size. What is added is stored sensibly (nothing twice, nothing unused, sizes that
   suit how close it is seen), and `session.sh check` shows the size of the build (345 MB on 25 December), so that growth without a reason is noticed. GitHub itself takes no file over 100 MB: a pack
   that gets near that is split in two, as was done with the islands.
@@ -27,7 +35,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## The list, worst first
 - [ ] **One unbroken play from day 1 to 120** (in stretches: `play.sh` with the save the last one ended on). Nobody has done it since the later defences, the evening-out of the nights and "word gets about" came. Problems, lost nights in a row, nights that cost nothing.
-- [ ] **What a picture costs.** 628 pieces of cloud and 346 of plants are drawn one by one, and so are 188 small lights and glows. Drawn together they would cost a fraction. Measure with `--test-census` and `--test-perf` before and after; it has to look the same.
+- [ ] **What a picture costs.** 628 pieces of cloud and 346 of plants are drawn one by one, and so are 188 small lights and glows. Drawn together they would cost a fraction. Measure with `--test-census` and `--test-perf` before and after. It has to look exactly the same, side by side; if it does not, it stays as it is.
 - [ ] **Every screen looked at again**, at 1280x720, 1600x900 and 1920x1080 and at both ends of the size of writing: writing on bright sea, pages that are nearly full (the page before the night), panels over each other, cut-off words.
 - [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
@@ -37,7 +45,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment, are there mornings with too many pages one after the other (also for an old save after an update)?
 - [ ] **All the writing** read once from beginning to end: mistakes, things that are no longer true, the same thing said twice.
 - [ ] **Random input** with new seeds on every chapter and island, and the controller through every page.
-- [ ] **Size**: what is stored twice, sounds and pictures that could be stored better, models nobody sees up close.
+- [ ] **Size**: only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
 - [ ] **Unused things and tidying**: dead code, warnings, old notes in docs/WORKING.md that are no longer true (what a frame costs, the size of the download).
 
 ## Done

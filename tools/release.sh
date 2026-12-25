@@ -2,6 +2,7 @@
 # release.sh "<commit message>"   export the split build, prove it starts, copy everything to the clone, then tools/push.sh puts it on main in place of the last build
 S=${TL_S:-/tmp/claude-0/s/398655380597/scratchpad}; T=/home/user/tidelight; R=/home/user/tidelight-repo; set -e
 cd $T; mkdir -p build/split
+tools/dev/quality.sh check || { echo "NOT RELEASED: something would look or sound worse than before. Put it right (tools/dev/quality.sh says how)"; exit 1; }
 godot --headless --path . -s res://tools/art.gd > /dev/null 2>&1; godot --headless --path . --import > /dev/null 2>&1      # new pictures into the form the game keeps
 godot --headless --path . --export-release "Windows Split" build/split/Tidelight.exe 2>&1 | grep -iE "^error|script error" | head -5 || true
 SMALL=${GODOT_SRC:-/opt/godot-src}/godot-4.5.1-stable/bin/godot.windows.template_release.x86_64.exe      # the game's own Godot (tools/godot_small.sh); on a fresh machine it is the one in PLAY/

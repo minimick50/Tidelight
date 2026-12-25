@@ -348,10 +348,39 @@ func _tough(day: int) -> float:
 	return float(l.get("boss_tough", l.tough)) if is_boss(day) else float(l.get("tough2", l.tough) if day > CHAPTER_DAYS else l.tough)
 
 func night_tough(day: int) -> float:
-	return _tough(day) * mercy(day)
+	return _tough(day) * mercy(day) * word_k(day)
 
 func boss_tough() -> float:
-	return minf(_tough(CHAPTER_DAYS), 1.1) * mercy(int(state.day))
+	return minf(_tough(CHAPTER_DAYS), 1.1) * mercy(int(state.day)) * word_k(int(state.day))
+
+# Word gets about. No list of nights can be right for everybody by day 80: one player has thirty-two tuned masterworks with ten sets of
+# fittings on them, and another has half of that, and it takes nights almost twice as tough to trouble the first as the second (--test-lab, TL_FITS, TL_TUNE).
+# So from day 60 on a night that cost next to nothing makes the ones after it tougher, a step at a time, and as soon as they hurt it goes back again.
+# It is written on the page before the night, and there is salvage in it. Never on Gentle; it does not grow in the Long Watch, which does so by itself.
+const WORD_FROM := 60
+const WORD_STEP := 0.05
+const WORD_MOST := 20
+const WORD_LOST := 5             # how many steps back when a night is lost
+
+func word(day: int) -> int:
+	return clampi(int(state.get("word", 0)), 0, WORD_MOST) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
+
+# (half of it for the great ones: when one of them gets to the door the night is lost)
+func word_k(day: int) -> float:
+	return 1.0 + WORD_STEP * word(day) * (0.5 if is_boss(day) else 1.0)
+
+# a night has been won, and cost so much Light
+func heard(day: int, lost: int) -> void:
+	if day < WORD_FROM - 1 or is_calm(day):
+		return
+	var part := float(lost) / maxf(1.0, float(light_full()))
+	var now := int(state.word)
+	# (the further it has gone, the slower it goes further)
+	var step := (3 if now < 6 else (2 if now < 12 else 1)) if part <= 0.03 else (1 if part <= 0.10 else (0 if part <= 0.25 else (-2 if part <= 0.50 else -4)))
+	# a night with one of the great ones in it says little about the others
+	if day > LAST_DAY or is_boss(day) or str(settings.get("nights", "normal")) == "gentle":
+		step = mini(step, 0)
+	state.word = clampi(now + step, 0, WORD_MOST)
 
 # With twenty-six defences there are forts a night has no answer to, and nights a fort has none to. So a night that has been lost
 # comes back a little weaker every time, down to a point. Not in the Long Watch: that is there to be lost in the end
@@ -369,6 +398,7 @@ func mercy(day: int) -> float:
 func note_loss(day: int) -> void:
 	var t := {"day": day, "n": losses(day) + 1}
 	state.tries = t
+	state.word = maxi(0, int(state.word) - WORD_LOST)
 	for pre in ["dawn", "chapter"]:
 		var file := SAVE_DIR + "%s_%03d.json" % [pre, day]
 		if not FileAccess.file_exists(file):
@@ -377,6 +407,7 @@ func note_loss(day: int) -> void:
 		if typeof(data) != TYPE_DICTIONARY:
 			continue
 		data.tries = t
+		data.word = state.word
 		var f := FileAccess.open(file, FileAccess.WRITE)
 		if f:
 			f.store_string(JSON.stringify(data))
@@ -406,7 +437,7 @@ func new_state() -> Dictionary:
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
 		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "built": [], "woken": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
-		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {}, "dares": 0, "paint": {"own": []}, "feats": {}, "did": {},
+		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {}, "dares": 0, "paint": {"own": []}, "feats": {}, "did": {}, "word": 0,
 	}
 
 func start_new() -> void:
@@ -595,7 +626,7 @@ func load_save(file: String) -> bool:
 	for k in base:
 		if not data.has(k):
 			data[k] = base[k]
-	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses", "dares"]:
+	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses", "dares", "word"]:
 		data[k] = int(data[k])
 	var zs: Array = []
 	for z in data.zones:

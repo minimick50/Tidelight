@@ -46,9 +46,9 @@ func _count() -> void:
 			ok(id + " has a picture", false, q.icon)
 	G.state.dares = 9
 	var l := Feats.check()
-	ok("two steps at once are both paid", l == [["dares", 0], ["dares", 1]] and int(G.state.glass) == 6, str(l))
+	ok("two steps at once are both paid", l == [["dares", 0], ["dares", 1]] and int(G.state.glass) == Feats.PAY[0] + Feats.PAY[1], str(l))
 	ok("with a colour", Paint.owned("tower_dusk") and not Paint.owned("tower_gold"), str(Feats.told(l)))
-	ok("and only once", Feats.check().is_empty() and int(G.state.glass) == 6)
+	ok("and only once", Feats.check().is_empty() and int(G.state.glass) == Feats.PAY[0] + Feats.PAY[1])
 
 # is there enough of everything in the game to get to the third step?
 func _most() -> void:

@@ -67,6 +67,10 @@ g_snow={
 "type": "float",
 "value": 0.0
 }
+g_far={
+"type": "float",
+"value": 0.0
+}
 
 g_tone={
 "type": "vec4",

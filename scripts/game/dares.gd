@@ -5,19 +5,21 @@ extends RefCounted
 # (dared); how many have been won is G.state.dares, and some of the Feats are for that.
 
 const FROM := 9
-# weight: how much harder it makes a night, and so how well it pays (measured with --test-lab … HERE and TL_DARE)
+# weight: how much harder it makes a night, and so how well it pays: about 0.35 and 2.4 times the part of the Light it costs, over forts of day 21, 56, 101
+# and 112 (--test-lab … HERE and TL_DARE). The lanterns of "blackout" can be lit again, so it counts for half; what "noflare", "candle" and "hands" cost depends
+# on who is playing, and is little if they know what they are doing.
 const LIST := {
-	"thick": {"name": "Thick Skins", "does": "Everything can take a third more.", "weight": 1.2},
-	"many": {"name": "A Crowd", "does": "A quarter more of them come.", "weight": 1.2},
-	"quick": {"name": "In a Hurry", "does": "They all walk and fly a sixth faster.", "weight": 0.9},
-	"close": {"name": "No Pause", "does": "One wave comes straight after the other.", "weight": 0.9},
+	"thick": {"name": "Thick Skins", "does": "Everything can take a quarter more.", "weight": 1.1},
+	"many": {"name": "A Crowd", "does": "A fifth more of them come, big and small.", "weight": 1.15},
+	"quick": {"name": "In a Hurry", "does": "They all walk and fly a sixth faster.", "weight": 0.7},
+	"close": {"name": "No Pause", "does": "One wave comes straight after the other.", "weight": 0.8},
 	"noflare": {"name": "Empty Box", "does": "There is not one flare in the lamp room.", "weight": 0.5},
-	"candle": {"name": "One Candle", "does": "The Light starts at half.", "weight": 0.8},
-	"hands": {"name": "Hands in Pockets", "does": "Nothing can be built, raised or sold until dawn.", "weight": 0.5},
-	"friend": {"name": "An Old Friend", "does": "Somebody with a name comes back for another try, in the last wave.", "weight": 0.7},
-	"fog": {"name": "Fog Bank", "does": "Sea fog: most defences reach less far.", "weight": 0.9},
-	"ironshell": {"name": "Iron Shells", "does": "Everything that walks has harder armour.", "weight": 0.7},
-	"blackout": {"name": "Lamp Out", "does": "The great lamp is dark all night.", "weight": 0.5},
+	"candle": {"name": "One Candle", "does": "The Light starts at half.", "weight": 0.5},
+	"hands": {"name": "Hands in Pockets", "does": "Nothing can be built, raised or sold until dawn.", "weight": 0.35},
+	"friend": {"name": "An Old Friend", "does": "Somebody with a name comes back for another try, in the last wave.", "weight": 0.65},
+	"fog": {"name": "Fog Bank", "does": "Thick sea fog: most defences reach a quarter less far.", "weight": 1.1},
+	"ironshell": {"name": "Iron Shells", "does": "Everything that walks has harder armour.", "weight": 0.65},
+	"blackout": {"name": "Lamp Out", "does": "The great lamp is dark all night, and the road lanterns have to be lit again.", "weight": 0.9},
 }
 const BOTH := 1.25               # what the two together pay, on top
 
@@ -63,7 +65,7 @@ static func pays(d: int, chosen: Array) -> Dictionary:
 
 # ---------- on the page before the night ----------
 # chosen is filled in as they are clicked
-static func show(v: VBoxContainer, d: int, chosen: Array) -> void:
+static func show(v: VBoxContainer, d: int, chosen: Array, changed := Callable()) -> void:
 	var l := offers(d)
 	if l.is_empty():
 		return
@@ -79,6 +81,8 @@ static func show(v: VBoxContainer, d: int, chosen: Array) -> void:
 	var say := func():
 		var p := pays(d, chosen)
 		sum.text = "None tonight." if chosen.is_empty() else "If the night is won: +%d brass, +%d sea glass" % [int(p.brass), int(p.glass)]
+		if changed.is_valid():
+			changed.call()
 	for k in l:
 		row.add_child(_card(k, chosen, say))
 	v.add_child(sum)

@@ -469,10 +469,21 @@ func _step(key: String, val: String) -> void:
 			for k in ["levels", "named", "night_log", "catch", "kills", "nights_won", "requests_done", "works", "folk", "relics", "woken", "explored", "journal", "pets", "sent_back"]:
 				if had.has(k):
 					G.state[k] = had[k]
+		"glassbox":
+			# glassbox=n   the box over the page before the night, with n things taken out
+			game._briefing()
+			await _frames(3)
+			GlassBox.show(game.hud, game.taken, game.hung, func(): pass)
+			await _frames(3)
+			for b in game.hud.dialog_layer.get_child(-1).find_children("*", "Button", true, false).filter(func(q): return q.text == "Take it").slice(0, int(val)):
+				b.pressed.emit()
 		"card":
 			# card=star   the page that comes with something new to fire; card=dares
 			if val == "dares":
 				game._info_card(Game.DARES_CARD[0], Game.DARES_CARD[1], Game.DARES_CARD[2])
+			elif val in ["box", "word"]:
+				var cd: Array = Game.BOX_CARD if val == "box" else Game.WORD_CARD
+				game._info_card(cd[0], cd[1], cd[2])
 			else:
 				game._info_card(Game.FLARE_CARDS[val][0], Keys.say(Game.FLARE_CARDS[val][1]), Game.FLARE_CARDS[val][2])
 		"pieces":

@@ -4,7 +4,7 @@ extends RefCounted
 # old save has the ones it has earned. Every step pays a little sea glass; some of them a colour for the island as well (Paint).
 # G.state.feats = {id: steps paid}; G.state.did = the few counts that nothing else keeps.
 
-const PAY := [2, 4, 8]
+const PAY := [1, 3, 5]
 const LIST := {
 	# the nights
 	"nights": {"page": 0, "icon": "nights", "name": "Still Burning", "goal": "Keep the lamp lit for %d nights", "at": [10, 60, 120], "paint": {1: "tower_gold"}},

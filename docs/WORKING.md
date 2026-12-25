@@ -88,6 +88,9 @@ Button presses made in code do not prove a page works: always run `--test-clicks
 Frame cost to stay near, at 1600x900 on Balanced: day 1 0.66M triangles and 670 draws, night 18 0.76M and 660, night 40 with the whole fleet 0.92M and 750.
 On the software driver a warmed-up night 18 at 1280x720 takes 640 ms (it took 1,060 before slim.py). Scripts: about 1.5 ms a frame on night 39. The download: 247 MB; the game on disk: 281 MB, a quarter of it Godot itself.
 
+### Seen from far off
+- At night there is a pool of light under every creature, and its outline glows, the more the further off the camera is (`scripts/units/marks.gd`, `g_far` in model3d): violet for what is corrupted, fire for people. What cannot be seen (`Enemy.can_be_made_out`) has none, so a new way of hiding has to be put in there.
+
 ### On old graphics cards
 - With neither Vulkan nor DirectX 12 Godot draws with OpenGL. `tools/old_card.sh "home=5;wait=0.5;snap=a"` takes a picture that way (the steps are the shooter's). It says how many times the engine ran out of room ("too many": it must be 0) and shows the errors.
 - `scripts/old_cards.gd` puts every shader right there, before anything is drawn: Godot's OpenGL wants colours as they are on the screen, the shaders here reckon with light. A shader written in a script has to go through `OldCards.put_right(code)`. A new shader needs nothing, unless it reads the depth or the screen: that must stand inside `#if CURRENT_RENDERER != RENDERER_COMPATIBILITY`, with something else for OpenGL (see `sea3d`).
@@ -141,13 +144,19 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 
 ## Dares, flares, feats and paint
 - **Dares** (`scripts/game/dares.gd`): the dark lanterns on the page before the night. `LIST` has what each is called, says and pays for (`weight`); `offers(d)` gives the same two for a day however often it is tried. What they do is in the Director: `dared("quick")`, in `start_night`, `speed_k` and so on; the ones whose name is also a night rule (`fog`, `ironshell`, `blackout`) simply join `mods`. The weights come from `TL_DARE=thick TL_SAVE=… --test-lab=47,50,54,57,x1,HERE`: how much more Light a real fort loses with it than without. `--test-dares` checks each one. `TL_DARE=2 --test-play=…` plays whole days with them.
+- **The glass box** (`scripts/game/glass_box.gd`): helps for one night, for sea glass alone, from the page before the night. By day 80 a careful player has 250 sea glass and nothing to buy that does not take brass as well, so this is where it goes; `price` goes up with the days as the pile does. What they do is in the Director: `boxed("hot")`. `TL_BOX=hot+slow` in the lab.
 - **Flares**: `Director.FLARES`. A new kind needs a line there (day, reach, how long it burns, colour, a sentence), what it does in `_flare_land`, `speed_k` or `Enemy.hurt`, and a card in `Game.FLARE_CARDS`. The night bot in `--test-play` tries them all.
+  `TL_FLARE=star TL_FLARES=8` in the lab fires eight of a kind in a night: with only the two or three there are the difference is lost among the luck.
 - **Feats** (`scripts/game/feats.gd`): counted from what is in the save anyway (`have`), so that old saves have theirs; only `G.state.did` is new. `check()` pays, once for each step. It is asked every second and a half by day.
 - **Paint** (`scripts/game/paint.gd`): nothing is modelled twice. `shaders/model3d.gdshader` knows the number of the material at every point (data/palette.json), and `paint_on` says which numbers take the paint, and whether only the teal or only the amber parts of them. For a new thing to paint, find its numbers and how bright they are, and give it a `Vector4` like the others. No red and white for the lighthouse: that is the False Light.
 
 ## How hard the nights are
 G.NIGHT_LEVELS (Settings: Nights). Measured with --test-play: on Normal a half-upgraded island stops the boss about 2 m from the door; on Fierce a fully
 upgraded one stops it about 7 m away and a half-upgraded one loses. Fierce takes roughly a third of the Light on the late nights.
+
+From day 60 on the nights go by how well somebody is doing (`G.word`, "Word gets about"): every night that costs next to nothing makes the next ones 5% to 15% tougher (less the further it has gone already), up to twice as tough (half of that for a
+boss), and it goes back when one costs more than a quarter of the Light, or is lost. Without it whoever can hold day 70 holds everything after it with a full lamp. So the nights themselves are for a middling player,
+and a play with `--test-play` has to be long (ten days or more) before it says anything about them. Not on Gentle, and it does not grow in the Long Watch.
 
 G.KIT is how much tougher every night has been made since the later defences came: `--test-lab=<day>,<tougher>,OLD+NEW` compares a fort of the first nine kinds with one of some of everything.
 Things that stop or throw back creatures must not add up for ever: Enemy.STEADY (stuns), BRACE (Tide Engines), scare_rest (Foghorns) and rewind_rest (Slow Clocks) see to that. Six of one kind in the lab shows at once when one does.
@@ -157,7 +166,8 @@ A lost night comes back weaker (G.mercy, G.note_loss, kept in that morning's sav
 A night cannot go on for ever: Director.patience falls from 1 to 0 a good while after the last creature has come (GRACE, TIRED), and with it everything that stuns, holds, pushes or slows.
 
 How it stands over the whole game is measured with real forts out of saved games: `TL_SAVE=<file> --test-lab=<day,day…>,x1+x1.2,HERE` (TL_TUNE=<n> to tune them all alike).
-It prints how much Light each night costs when nobody lifts a finger: no flares, no fires put out. 50 to 110 of 100 is right; somebody who plays loses far less. A start in the
+It prints how much Light each night costs when nobody lifts a finger: no flares, no fires put out. 50 to 110 of 100 is right; somebody who plays loses far less.
+That is for a middling fort: `TL_FITS=3 TL_TUNE=2` makes one out of any save. (Until the end of 2026 the lab left out Old Wen's fittings, which are worth up to 60%, and the nights after day 80 were far too easy for it.) `TL_HOLD=1` holds the beam by hand. A start in the
 middle of the game (`--test-play=68,72,normal,58,2500`) says nothing about balance: nobody gets to day 58 with a new fort and 44 Light.
 Brass has to be worth something to the end: by day 97 every defence of a careful player has been tuned three times, so there is a fourth in chapter 5 and a fifth in chapter 6 (`G.tune_price`).
 

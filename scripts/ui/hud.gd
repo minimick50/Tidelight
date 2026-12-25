@@ -250,7 +250,7 @@ func _bottom() -> void:
 	flare_btn.custom_minimum_size.x = 150
 	flare_btn.icon = Art.tex("ui/icon_sun")
 	flare_btn.add_theme_constant_override("icon_max_width", 24)
-	flare_btn.tooltip_text = Keys.say("Fire a flare from the lamp room. Red burns and stuns whatever is under it. Later there are star shells, in whose light\nnothing can hide and everything hits harder, and moon flares, which stop them in their tracks. {flare} again: another kind.")
+	flare_btn.tooltip_text = Keys.say("Fire a flare from the lamp room. Red burns and stuns whatever is under it. Later there are star shells, in whose light\nnothing can hide and everything hits twice as hard, and moon flares, which stop them in their tracks. {flare} again: another kind.")
 	night_box.add_child(flare_btn)
 	beam_btn = UI.button("", func(): game.toggle_beam())
 	beam_btn.custom_minimum_size.x = 138
@@ -467,6 +467,11 @@ func refresh_preview() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(b)
 	preview_box.add_child(row)
+	if G.word(d) > 0:
+		var gl := UI.label("- Word gets about: %d%% tougher" % roundi((G.word_k(d) - 1.0) * 100.0), 16, Color(0.95, 0.72, 0.60), "AlegreyaSans-Bold")
+		gl.tooltip_text = "Nights that cost next to nothing make the next ones tougher. As soon as one hurts, it goes back again."
+		gl.mouse_filter = Control.MOUSE_FILTER_PASS
+		preview_box.add_child(gl)
 	for k in Trader.st().tonight:
 		var wl := UI.label("+ " + str(Trader.GOODS[k].name), 16, Color(1.0, 0.84, 0.5), "AlegreyaSans-Bold")
 		wl.tooltip_text = str(Trader.GOODS[k].desc)

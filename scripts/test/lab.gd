@@ -6,7 +6,9 @@ extends Node
 # better, and "nothing" (those pads left empty) says how much there is to gain. No beam, no flares, nobody to put out fires.
 #
 # TL_DARE=thick+many (dark lanterns) TL_SAVE=<a saved game> --test-lab=<day,day…>,x1.0+x1.2…,HERE   the real fort of that game, with all it owns, against those nights at
-# 1, 1.2… times what they are, bosses and beam and all. Says how much of the Light each would have cost.
+# 1, 1.2… times what they are, bosses and beam and all. Says how much of the Light each would have cost. TL_SEEDS=3 plays each so often and
+# takes the middle. TL_FLARE=red|star|moon fires all the flares there are of that kind (or TL_FLARES=8), each into the biggest bunch.
+# TL_FITS=3 TL_TUNE=2 makes a middling fort out of a good one: so many sets of Wen's fittings, everything tuned so often. TL_HOLD=1 holds the beam by hand whenever it can be. TL_BOX=hot+slow is what has been taken out of the glass box.
 
 var main
 var game: Game
@@ -68,39 +70,91 @@ func _forts(days: PackedStringArray, by: PackedStringArray) -> void:
 		var d := int(on)
 		var row: Array = []
 		for k in by:
-			seed(100)
-			for q in ["relics", "woken", "built", "pets", "harbour", "folk", "watch", "lenses", "lighthouse", "zones"]:
-				if had.has(q):
-					G.state[q] = had[q]
-			G.state.lighthouse = int(had.lighthouse)
-			G.state.day = d
-			var dir: Director = game.dir
-			for p in game.world.pads:
-				if p.tower:
-					dir.remove_tower(p)
-			await get_tree().process_frame
-			for t in towers:
-				var tw := dir.place_tower(game.world.pads[int(t.pad)], str(t.kind), int(t.level), str(t.get("master", "")))
-				tw.set_tune(int(OS.get_environment("TL_TUNE")) if OS.has_environment("TL_TUNE") else int(t.get("tune", 0)))
-				tw.aims = str(t.get("aims", "front"))
-			G.state.light = 99999
-			G.state.light_max = 99999
-			dir.dares = Array(OS.get_environment("TL_DARE").split("+", false))
-			dir.start_night(d)
-			dir.tough *= float(k.trim_prefix("x"))
-			var n := 0
-			Engine.time_scale = 16.0
-			Engine.max_physics_steps_per_frame = 24
-			while dir.phase == "night" and int(G.state.light) > 90000 and n < 60000:
-				await get_tree().process_frame
-				n += 1
-			row.append("%s: %4d" % [k, 99999 - int(G.state.light)])
-			Engine.time_scale = 1.0
-			dir.end_night()
-			dir.clear_enemies()
-			dir.phase = "day"
+			var all: Array = []
+			for s in maxi(1, int(OS.get_environment("TL_SEEDS"))):
+				all.append(await _fort_night(had, towers, d, float(k.trim_prefix("x")), 100 + s * 17))
+			row.append("%s: %4d  (%s)" % [k, all.reduce(func(a, b): return a + b, 0) / all.size(), " ".join(all)])
 		print("FORT day %3d  %-26s  Light lost of %d   %s" % [d, Nights.info(d).name, int(had.light_max), "   ".join(row)])
 	print("LAB DONE")
+
+# how much Light that night costs that fort
+func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int) -> int:
+	seed(s)
+	for q in ["relics", "woken", "built", "pets", "harbour", "folk", "watch", "lenses", "lighthouse", "zones", "named", "wen", "catch", "ally"]:
+		if had.has(q):
+			G.state[q] = had[q]
+	G.state.lighthouse = int(had.lighthouse)
+	Trader.st().tonight = []
+	if OS.has_environment("TL_FITS"):
+		Trader.st().fits = int(OS.get_environment("TL_FITS"))
+	G.state.day = d
+	var dir: Director = game.dir
+	for p in game.world.pads:
+		if p.tower:
+			dir.remove_tower(p)
+	await get_tree().process_frame
+	for t in towers:
+		var tw := dir.place_tower(game.world.pads[int(t.pad)], str(t.kind), int(t.level), str(t.get("master", "")))
+		tw.set_tune(int(OS.get_environment("TL_TUNE")) if OS.has_environment("TL_TUNE") else int(t.get("tune", 0)))
+		tw.aims = str(t.get("aims", "front"))
+	G.state.light = 99999
+	G.state.light_max = 99999
+	dir.dares = Array(OS.get_environment("TL_DARE").split("+", false))
+	dir.box = Array(OS.get_environment("TL_BOX").split("+", false))
+	dir.start_night(d)
+	dir.tough *= tougher
+	if OS.has_environment("TL_FLARES"):
+		dir.flares = int(OS.get_environment("TL_FLARES"))
+	var n := 0
+	Engine.time_scale = 16.0
+	Engine.max_physics_steps_per_frame = 24
+	var kind := OS.get_environment("TL_FLARE")
+	while dir.phase == "night" and int(G.state.light) > 90000 and n < 60000:
+		await get_tree().process_frame
+		if kind != "" and n % 6 == 0:
+			_fire(dir, kind)
+		if OS.has_environment("TL_HOLD"):
+			_hold(dir)
+		n += 1
+	var lost := 99999 - int(G.state.light)
+	if kind != "":
+		print("   flares fired %d, the most under one %d, damage %d" % [int(dir.stats.flares), int(dir.stats.get("flare_best", 0)), int(dir.stats.dmg.get("flare", 0))])
+	Engine.time_scale = 1.0
+	dir.end_night()
+	dir.clear_enemies()
+	dir.phase = "day"
+	return lost
+
+# the great lamp held by hand, as often as it can be, on whatever is nearest the door
+func _hold(dir: Director) -> void:
+	var near: Enemy = null
+	for e in dir.enemies:
+		if is_instance_valid(e) and not e.dead and e.visible and (near == null or e.remaining() < near.remaining()):
+			near = e
+	if dir.holding:
+		if near:
+			Game.hand_at = near.global_position
+		else:
+			dir.let_beam_go()
+	elif near and near.remaining() < 30.0 and dir.can_hold():
+		Game.hand_at = near.global_position
+		dir.hold_beam()
+
+# a flare into the biggest bunch that anything can reach, once there is one worth it
+func _fire(dir: Director, kind: String) -> void:
+	# one at a time: not while the last is still in the air, or burning
+	if dir.flares <= 0 or not dir.flare_zones.is_empty() or not dir.sky.flares.is_empty():
+		return
+	var most := 0
+	var at := Vector3.ZERO
+	for e in dir.enemies:
+		if is_instance_valid(e) and not e.dead and e.visible and e.remaining() < 45.0:
+			var n := dir.around(e.global_position, 5.0).size()
+			if n > most:
+				most = n
+				at = e.global_position
+	if most >= (4 if dir.wave < dir.waves.size() - 1 else 3):
+		dir.fire_flare(at, kind)
 
 func _measure(kinds: Array, day: int, tough: float, seeds: int) -> void:
 	var level := 1 if day < G.LEVEL3_DAY else 2

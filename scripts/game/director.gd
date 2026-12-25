@@ -50,6 +50,7 @@ var mods: Array = []
 var stats := {}
 var flares := 0
 var dares: Array = []            # the dark lanterns that hang out tonight (Dares)
+var box: Array = []              # what has been taken out of the glass box for tonight (GlassBox)
 var sky: NightSky
 var strike_t := 0.0
 var sea_strike_t := 0.0
@@ -63,10 +64,12 @@ var tough := 1.0                # how tough tonight's creatures are (Settings: N
 var shutters := 0               # creatures the storm shutters will still turn away tonight
 
 # What there is in the lamp room to fire: from which day, how far it reaches (times flare_r), how many seconds it burns
+const STARLIT := 2.0             # how much harder everything hits in the light of a star shell
+const STARLIT_BOSS := 1.5
 const FLARES := {
 	"red": {"name": "Red flare", "from": 1, "r": 1.0, "light": 6.0, "col": Color(1.0, 0.55, 0.50), "does": "burns and stuns whatever is under it"},
-	"star": {"name": "Star shell", "from": 17, "r": 1.5, "light": 12.0, "col": Color(1.0, 0.92, 0.70), "does": "nothing hides in its light, and everything hits harder there"},
-	"moon": {"name": "Moon flare", "from": 36, "r": 1.4, "light": 5.0, "col": Color(0.60, 0.86, 1.0), "does": "everything round it stops and stares"},
+	"star": {"name": "Star shell", "from": 17, "r": 1.5, "light": 12.0, "col": Color(1.0, 0.92, 0.70), "does": "nothing hides in its light, and everything hits twice as hard"},
+	"moon": {"name": "Moon flare", "from": 36, "r": 1.6, "light": 10.0, "col": Color(0.60, 0.86, 1.0), "does": "everything stops and stares, and what flies comes down to look"},
 }
 const FLARE_R := 4.5
 const DARK_R := 3.6
@@ -122,6 +125,9 @@ func setup(w: World, f: Fx, c: Cam3D) -> void:
 
 func dared(k: String) -> bool:
 	return k in dares
+
+func boxed(k: String) -> bool:
+	return k in box
 
 func has_mod(m: String) -> bool:
 	return m in mods
@@ -265,7 +271,7 @@ func start_night(d: int) -> void:
 	mods = Nights.mods(d).duplicate()
 	mods.append_array(dares.filter(func(k): return k in Nights.MODS))
 	if dared("thick"):
-		tough *= 1.33
+		tough *= 1.25
 	if dared("many"):
 		_crowd()
 	if dared("candle"):
@@ -275,7 +281,10 @@ func start_night(d: int) -> void:
 		"relit": 0, "struck": 0, "brass": 0}
 	finds = 0
 	field.clear()
-	flares = flares_max(d) if not dared("noflare") else 0
+	if boxed("oil"):
+		G.state.light = int(G.state.light) + ceili(int(G.state.light_max) * GlassBox.OIL)
+		G.changed.emit()
+	flares = flares_max(d) + int(boxed("flare")) if not dared("noflare") else 0
 	shutters = Trader.SHUTTERS if Trader.on("shutters") else 0
 	strike_t = randf_range(4.0, 7.0)
 	sea_strike_t = 1.5
@@ -291,13 +300,20 @@ func start_night(d: int) -> void:
 	rush = 0.0
 	wedges = 2 if G.built("wedges") else 0
 	reserve = G.built("reserve")
-	ally_left = 1 + LongWatch.have("serpent") if bool(G.state.get("ally", false)) else 0
+	ally_left = 1 + LongWatch.have("serpent") + int(boxed("call")) if bool(G.state.get("ally", false)) else 0
 	_sings()
 	flare_zones.clear()
 	dark.clear()
 	_snuff_turn = 0
 	lantern_epoch += 1
 	sky.begin(mods)
+	if dared("blackout"):
+		# the road lanterns with it: they can be lit again, one at a time
+		for l in world.lanterns:
+			if l.get("on", true) and not l.get("snuffed", false):
+				world.set_lantern(l, false)
+				dark.append(l)
+				lantern_snuffed.emit(l)
 
 func end_night() -> void:
 	mods = []
@@ -376,13 +392,17 @@ func _turn_tide() -> void:
 		if is_instance_valid(e):
 			e.on_tide_changed(low)
 
-# a quarter more of whatever was coming, but not more of the great ones
+# a fifth more of whatever was coming, big and small alike, but no more ships and not more of the great ones
 func _crowd() -> void:
 	for w in waves:
-		var l: Array = w.filter(func(k): return not AT_ONCE.has(k) and not k in Enemy.BOSSES)
-		if not l.is_empty():
-			for i in ceili(w.size() * 0.25):
-				w.append(l[randi() % l.size()])
+		var l: Array = w.filter(func(k): return not k in Enemy.BOSSES and not G.ENEMIES[k].get("ship", false))
+		if l.is_empty():
+			continue
+		var more: float = w.reduce(func(a, k): return a + float(G.ENEMIES[k].pts), 0.0) * 0.20
+		while more > 0.0:
+			var k: String = l[randi() % l.size()]
+			w.append(k)
+			more -= float(G.ENEMIES[k].pts)
 
 # How well creatures still put up with being stunned, netted, frozen, frightened and pushed about: 1 until a good while after the
 # last of them has come, then less and less, so that no night can go on for ever
@@ -453,6 +473,10 @@ func _physics_process(delta: float) -> void:
 			for e in around(z.pos, z.r):
 				e.shown = maxf(e.shown, 1.0)
 				e.burn_mist(0.35)
+		elif z.kind == "moon":
+			for e in enemies:
+				if is_instance_valid(e) and not e.dead and not e.ship and not e.kind in Enemy.BOSSES and Tower.flat_dist(e.position, z.pos) < z.r:
+					e.gaping = 0.25
 		if z.t <= 0.0:
 			flare_zones.erase(z)
 	if has_mod("gale"):
@@ -863,7 +887,7 @@ func _set_alight(tw, secs: float) -> void:
 		return
 	if tw.can_burn():
 		stats.fires = int(stats.get("fires", 0)) + 1
-	tw.ignite(secs * (1.4 if has_mod("fires") else 1.0) * (0.6 if G.has_pet("otter") else 1.0) * (0.5 if Trader.on("buckets") else 1.0))
+	tw.ignite(secs * (1.4 if has_mod("fires") else 1.0) * (0.6 if G.has_pet("otter") else 1.0) * (0.5 if Trader.on("buckets") or boxed("wicks") else 1.0))
 
 # a ship's guns. Most go at the nearest defence that is not burning already; every third at the lighthouse
 func broadside(e: Enemy, n: int) -> void:
@@ -1050,6 +1074,8 @@ func speed_k(e: Enemy) -> float:
 			break
 	if e.fly and G.has_relic("windrose"):
 		k *= 0.8 if G.woken("windrose") else 0.9
+	if boxed("slow") and not e.fly and not e.ship:
+		k *= GlassBox.SLOW
 	if has_mod("gale"):
 		k *= 1.2 if e.fly else 0.93
 	if not dark.is_empty() and not e.fly:
@@ -1069,7 +1095,7 @@ func speed_k(e: Enemy) -> float:
 func range_k(tw: Tower) -> float:
 	var k := 1.0
 	if has_mod("fog") and not tw.kind in ["lamp", "bell", "prism", "kettle", "horn", "firefly", "burnglass", "lance", "clock", "crane", "fixer"]:
-		k *= 0.85
+		k *= 0.85 if not dared("fog") else 0.76
 	if has_mod("storm") and tw.kind == "bell":
 		k *= 1.1
 	if G.has_relic("flags"):
@@ -1173,7 +1199,7 @@ func _lantern_for(from: Vector3):
 func snuff_lantern(l: Dictionary) -> void:
 	if l.get("snuffed", false):
 		return
-	if Trader.on("proof"):
+	if Trader.on("proof") or boxed("wicks"):
 		# moth-proof glass: it beats its wings on it and gives up
 		stats.proofed = int(stats.get("proofed", 0)) + 1
 		fx.sparks((l.pos as Vector3) + Vector3(0, 0.9, 0), Color(0.7, 0.95, 1.0))

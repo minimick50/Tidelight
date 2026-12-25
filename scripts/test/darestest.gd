@@ -26,6 +26,8 @@ func run(m) -> void:
 	_offers()
 	await _each()
 	await _flares()
+	await _box()
+	_word()
 	await _whole()
 	print("DARES ", "ALL GOOD" if bad == 0 else "FAILURES %d" % bad)
 
@@ -66,10 +68,10 @@ func _each() -> void:
 	var k := dir.speed_k(e)
 	ok("(an ordinary night has flares)", dir.flares > 0, str(dir.flares))
 	await _night(["thick"])
-	ok("thick", absf(dir.tough / tough - 1.33) < 0.001)
+	ok("thick", absf(dir.tough / tough - 1.25) < 0.001)
 	await _night(["many"])
 	var more: int = dir.waves.reduce(func(a, w): return a + w.size(), 0)
-	ok("many", more > n * 1.18 and more < n * 1.35, "%d, then %d" % [n, more])
+	ok("many", more > n * 1.08 and more < n * 1.4, "%d, then %d" % [n, more])
 	await _night(["quick"])
 	e = dir.spawn("crab", "road", 20.0)
 	ok("quick", absf(dir.speed_k(e) / k - 1.17) < 0.01)
@@ -125,7 +127,7 @@ func _flares() -> void:
 	dir._flare_land(at, "star")
 	was = a.hp
 	a.hurt(100.0, "harpoon")
-	ok("star shell: a quarter harder", absf((was - a.hp) / plain - 1.25) < 0.01, "%.0f, then %.0f" % [plain, was - a.hp])
+	ok("star shell: twice as hard", absf((was - a.hp) / plain - Director.STARLIT) < 0.01, "%.0f, then %.0f" % [plain, was - a.hp])
 	var s := dir.spawn("stalker", "road", 3.0)
 	s.position = at
 	s.dist = 30.0
@@ -138,6 +140,11 @@ func _flares() -> void:
 	var b := dir.spawn("moth", "road")
 	b.position = at
 	k_ok("moon flare: a moth too", dir.speed_k(b), at, b, 0.1)
+	await _wait(0.1)
+	dir._flare_land(b.position, "moon")
+	await _wait(1.2)
+	ok("moon flare: and it comes down to look", b.low_down() and b.pup.alt < 1.6, "%.1f" % b.pup.alt)
+	dir.flare_zones.clear()
 	var boss := dir.spawn("boss", "road", 30.0)
 	k_ok("moon flare: a great one only slows", dir.speed_k(boss), boss.position, boss, 0.55)
 	dir.flare_zones.clear()
@@ -168,6 +175,57 @@ func k_ok(what: String, before: float, at: Vector3, e: Enemy, most: float) -> vo
 	ok(what, now < before * most, "%.2f, then %.2f" % [before, now])
 	dir.flare_zones.clear()
 
+func _box() -> void:
+	print("the glass box")
+	G.state.ally = true
+	await _night([])
+	var had := dir.flares
+	var light := int(G.state.light)
+	var calls := dir.ally_left
+	var e := dir.spawn("crab", "road", 20.0)
+	e.maxhp = 1e6
+	e.hp = 1e6
+	var k := dir.speed_k(e)
+	e.hurt(100.0, "harpoon")
+	var plain := 1e6 - e.hp
+	dir.box = GlassBox.LIST.keys()
+	await _night([])
+	ok("one more flare, more Light, one more call", dir.flares == had + 1 and int(G.state.light) == light + 8 and dir.ally_left == calls + 1, "%d %d %d" % [dir.flares, int(G.state.light), dir.ally_left])
+	e = dir.spawn("crab", "road", 20.0)
+	e.maxhp = 1e6
+	e.hp = 1e6
+	e.hurt(100.0, "harpoon")
+	ok("slower, and hit harder", absf(dir.speed_k(e) / k - GlassBox.SLOW) < 0.01 and absf((1e6 - e.hp) / plain - GlassBox.HOT) < 0.01)
+	dir.snuff_lantern(g.world.lanterns[0])
+	ok("lanterns stay lit", dir.dark.is_empty())
+	await _night(["noflare"])
+	ok("no flare out of an empty box", dir.flares == 0)
+	dir.box = []
+	ok("dearer as it goes on", GlassBox.price("hot", 100) > GlassBox.price("hot", 30) * 1.5, "%d, then %d" % [GlassBox.price("hot", 30), GlassBox.price("hot", 100)])
+
+func _word() -> void:
+	print("word gets about")
+	G.state.word = 0
+	G.heard(30, 0)
+	ok("not before day 60", int(G.state.word) == 0 and G.word_k(50) == 1.0)
+	G.heard(70, 0)
+	G.heard(80, 0)
+	ok("three steps up, and none for one of the great ones", int(G.state.word) == 3, str(G.state.word))
+	for i in 20:
+		G.heard(70, 0)
+	ok("up, and no further than it should", int(G.state.word) == G.WORD_MOST and absf(G.word_k(71) - 2.0) < 0.001 and absf(G.word_k(80) - 1.5) < 0.001, "%d %.2f" % [int(G.state.word), G.word_k(71)])
+	G.heard(71, int(G.light_full() * 0.4))
+	ok("and down when it hurts", int(G.state.word) == G.WORD_MOST - 2)
+	G.note_loss(71)
+	ok("and further when a night is lost", int(G.state.word) == G.WORD_MOST - 2 - G.WORD_LOST)
+	G.settings.nights = "gentle"
+	ok("never on Gentle", G.word_k(71) == 1.0)
+	G.settings.nights = "normal"
+	G.heard(130, 0)
+	ok("nor any more in the Long Watch", int(G.state.word) == G.WORD_MOST - 2 - G.WORD_LOST)
+	G.state.word = 0
+	G.state.erase("tries")
+
 # from the page before the night to the morning after
 func _whole() -> void:
 	print("a whole night")
@@ -191,11 +249,22 @@ func _whole() -> void:
 	cards[1].pressed.emit()
 	cards[1].pressed.emit()
 	ok("one is chosen, the other taken back", g.hung == [Dares.offers(d)[0]], str(g.hung))
+	G.state.glass = 100
+	G.state.word = 5
+	var glass_btn: Array = g.hud.dialog_layer.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Glass box"))
+	glass_btn[0].pressed.emit()
+	await _wait(0.2)
+	var takes: Array = g.hud.dialog_layer.get_child(-1).find_children("*", "Button", true, false).filter(func(b): return b.text == "Take it" and not b.disabled)
+	takes[0].pressed.emit()
+	takes[1].pressed.emit()
+	takes[1].pressed.emit()
+	ok("one thing out of the box, another put back", g.taken.size() == 1 and "1 taken" in glass_btn[0].text, glass_btn[0].text)
 	g.hud.close_dialogs()
 	await _wait(0.2)
 	Engine.time_scale = 6.0
 	await g.begin_night()
 	ok("it hangs by the door", g.world.has_node("dark_0") and not g.world.has_node("dark_1") and dir.dared(Dares.offers(d)[0]))
+	ok("paid for when the lamps are lit", int(G.state.glass) == 100 - GlassBox.sum(dir.box, d) and dir.box.size() == 1 and g.taken.is_empty(), str(int(G.state.glass)))
 	var pay := Dares.pays(d, g.hung)
 	var glass := int(G.state.glass)
 	dir.waves = [[]]

@@ -21,6 +21,7 @@ global uniform float g_night;
 global uniform float g_dusk;
 global uniform float g_under;
 global uniform float g_snow;
+global uniform float g_far;            // how far off the camera is, at night: creatures stand out more
 instance uniform float flash = 0.0;
 instance uniform vec4 tint : source_color = vec4(1.0);
 instance uniform float corrupt = 0.0;
@@ -171,7 +172,7 @@ void fragment() {
 	rc = mix(rc, vec3(0.50, 0.24, 1.0) * 0.55, corrupt);
 	// moonlight fills the shadows a little so nothing turns into a black hole; people and creatures get more of it
 	vec3 fill = c * mix(vec3(0.42, 0.62, 0.74), vec3(0.72, 0.66, 0.86), corrupt) * mix(0.10, mix(0.26, 0.42, corrupt), rim) * g_night;
-	EMISSION = e + fill + vec3(1.0, 0.9, 0.8) * flash * 0.6 + rc * fr * rim;
+	EMISSION = e + fill + vec3(1.0, 0.9, 0.8) * flash * 0.6 + rc * fr * rim * (1.0 + 1.2 * g_far) + rc * 0.35 * g_far * max(0.0, rim - 1.0);
 	if (g_under > 0.0) {
 		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;

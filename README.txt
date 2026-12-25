@@ -14,13 +14,28 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
-New: dark lanterns, two more flares, feats, and paint
-----------------------------------------------------
+New: later nights that keep up with you, and a use for sea glass
+----------------------------------------------------------------
+  - The later nights were far too easy for anybody with good defences. More than a dozen soft ones between day 83 and 113 are tougher now, and from day 60 on
+    word gets about: nights that cost you next to nothing make the next ones tougher, a step at a time, and leave more brass behind. As soon as a night
+    hurts it goes back again. The page before the night says how much. (Not if Settings, Nights is on Gentle.)
+  - The glass box. From day 22 there is a box on the page before the night with things in it that are only good for that night: one more flare,
+    more Light, shot that hits harder, a road that is slow to walk on, lanterns nothing can put out, and later one more call for the serpent. It takes sea
+    glass and nothing else, so at last there is something to do with a pile of it.
+  - The creatures can be seen from far off. When the view is a long way out there is a pool of light under every one of them: violet under what has
+    gone wrong, fire under raiders. Close up it goes away.
+  - The two new flares are worth firing now. In the light of a star shell everything hits twice as hard. A moon flare
+    stops them for ten seconds, and what flies comes down to look at it, where every defence can reach.
+  - The dares have been measured again, early, late and in between, and pay for how hard they really are. Lamp Out puts out the road lanterns too, Fog Bank
+    is thicker, A Crowd brings big ones as well as small ones, and Thick Skins is a little thinner.
+
+The update before that: dark lanterns, two more flares, feats, and paint
+-----------------------------------------------------------------------
   - Dark lanterns, if the nights have become too easy. From day 9 there are two on the page before most nights, each with a dare of its own:
     thicker skins, a bigger crowd, no flares, the great lamp dark, somebody with a name coming back for another try, and six more. Hang out
     one, or both, or neither. The night is harder, and if you win it there is extra brass and sea glass in the morning.
   - Two more kinds of flare, out of the same box as the red one. A star shell (from day 17) burns for twelve seconds: nothing can hide in its
-    light, mist burns off, and everything you have hits a quarter harder there. A moon flare (from day 36) stops whatever sees it for five
+    light, mist burns off, and everything you have hits harder there. A moon flare (from day 36) stops whatever sees it for a few
     seconds. Press F for a flare and F again for another kind. A ring shows how far it will reach.
   - Feats: a new part of the Journal, with twenty-five things to be proud of and three steps to each. Every step pays sea glass, and some of
     them a colour that cannot be bought. An old save has the ones it has earned already.
@@ -31,8 +46,8 @@ New: dark lanterns, two more flares, feats, and paint
   - Old graphics cards: on a computer without Vulkan or DirectX 12 (the game uses OpenGL there) the sea was white, everything was far too dark
     and some creatures were black. It looks as it should there now.
 
-The update before that: your own keys, a controller, and a better start and finish
----------------------------------------------------------------------------------
+And before that: your own keys, a controller, and a better start and finish
+--------------------------------------------------------------------------
   - Any key can be another one: Settings, Keys and controller. Everything on the screen that names a key says the new one.
   - Play with a controller, if you like. The left stick moves the pointer, and ashore it walks. What each button does is on the same page.
   - The first two days show a new player what to do, one thing at a time, with an arrow over the place that is meant.
@@ -45,8 +60,8 @@ The update before that: your own keys, a controller, and a better start and fini
     the computer's memory, which could make it fall over as it closed.
   - Some sounds no longer stop with a tick, and "missed" is not the loudest thing in the game any more.
 
-And before that: everything moves properly, and more help
---------------------------------------------------------
+Before that: everything moves properly, and more help
+----------------------------------------------------
   - Walking has been put right. Feet stay where they are put down, and on fast screens (75, 120, 144 Hz) creatures walk smoothly:
     they used to stand stiff for half the time and slide along.
   - More life in what happens: defences kick when they fire, creatures topple over when they are beaten, people run when they are
@@ -62,8 +77,8 @@ And before that: everything moves properly, and more help
   - Mended: moving a volume slider no longer makes the window jump to full size, tunes no longer get stuck at the wrong loudness,
     the rain follows the slider, and what somebody carries stays in their arms.
 
-Before that: the maps gone over
--------------------------------
+And: the maps gone over
+-----------------------
   - Better paving, dock steps you can see, waterfalls that run over their ledges, and no clouds over the island. On the other islands:
     no white sheets on the beaches, better rock and grass, and nothing standing in the middle of a path.
   - A dozen mistakes in the rules put right, among them defences that sold for more than they cost.

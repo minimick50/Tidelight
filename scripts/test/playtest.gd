@@ -9,6 +9,7 @@ var bad := 0
 var favours := 0               # done for the people of the islands
 var met: Array = []
 var dared := 0
+var boxed := 0
 const WANT := ["Leave them", "Thank you", "Good day", "Not today", "Understood", "Keep the light", "Take this one", "Go ashore", "A new day", "Good", "I'll look", "Thank you, Osk", "Light the lamps", "Light them", "Rest", "Sail home", "Continue", "Next", "Close", "Goodbye, Wen", "Try again from this morning"]
 
 func problem(t: String) -> void:
@@ -86,9 +87,23 @@ func settle(limit := 90.0) -> bool:
 					await hit(b)
 			# TL_DARE=1 or 2: so many dark lanterns every night that has them
 			for b in l:
-				if b.has_meta("dare") and g.hung.size() < int(OS.get_environment("TL_DARE")) and not b.get_meta("dare") in g.hung:
+				if is_instance_valid(b) and b.has_meta("dare") and g.hung.size() < int(OS.get_environment("TL_DARE")) and not b.get_meta("dare") in g.hung:
 					await hit(b)
 					dared += 1
+			# out of the glass box, when there is plenty: two things a night
+			for b in l:
+				if is_instance_valid(b) and b.text.begins_with("Glass box") and not "taken" in b.text and int(G.state.glass) > 120:
+					await hit(b)
+					await wait(0.1)
+					for i in 2:
+						var takes := buttons(g.hud.dialog_layer.get_child(-1)).filter(func(q): return q.text == "Take it")
+						if not takes.is_empty():
+							await hit(takes.pick_random())
+							boxed += 1
+					await press("Done")
+					await wait(0.1)
+					l = buttons(g.hud.dialog_layer.get_child(-1))
+					break
 			for w in WANT:
 				for b in l:
 					if not done and is_instance_valid(b) and b.text == w:
@@ -583,7 +598,7 @@ func trip(diving := false) -> String:
 	var place: String = ex.def.name
 	var r := "%s: used %d things, gave up on %s" % [place, did, str(skip.filter(func(q): return not q.get("folk", "") in met).map(func(q): return q.get("id", q.get("folk", q.t))))]
 	if not met.is_empty():
-		r += " (talked to %s, favours so far %d, dark lanterns %d, paint %s)" % [", ".join(met), favours, dared, G.state.paint]
+		r += " (talked to %s, favours so far %d, dark lanterns %d, out of the box %d)" % [", ".join(met), favours, dared, boxed]
 		met.clear()
 	if did < 3:
 		problem("hardly anything worked on " + place)
@@ -698,7 +713,7 @@ func night() -> void:
 				var wp: Vector2 = g.rig.unproject_position(tw.position + Vector3(0, 0.6, 0))
 				if Rect2(320, 160, 1200, 600).has_point(wp) and not (g.keeper_busy and g.jobs.size() > 2):
 					await ck.click(wp)
-		if bool(G.state.get("ally", false)) and g.dir.ally_left > 0 and g.dir.wave >= g.dir.waves.size() - 1 and g.dir.enemies.size() > 7 and not g.flare_aim:
+		if bool(G.state.get("ally", false)) and g.dir.ally_left > 0 and g.dir.ally == null and g.dir.wave >= g.dir.waves.size() - 1 and g.dir.enemies.size() > 7 and not g.flare_aim:
 			await _key(KEY_C)
 			var by = g.dir.boss_ref if is_instance_valid(g.dir.boss_ref) else g.dir.enemies[0]
 			if g.ally_aim and is_instance_valid(by):
@@ -870,9 +885,11 @@ func run(m, arg: String) -> void:
 		g.rig.snap()
 		Engine.time_scale = 1.0
 		var spent := [int(G.state.brass), int(G.state.glass)]
+		var word := G.word(d)
 		await night()
+		var cost: int = int(g.dir.stats.get("light_lost", 0)) if is_instance_valid(g) else 0
 		var phase: String = g.dir.phase if is_instance_valid(g) else "-"
-		print("day %2d: %s | brass %d>%d glass %d>%d towers %d | night %s light %d/%d | %s" % [d, Nights.info(d).name, had[0], spent[0], had[1], spent[1], G.state.towers.size() if not is_instance_valid(g) else g.dir.towers.size(), phase, int(G.state.light), int(G.state.light_max), r])
+		print("day %2d: %s | brass %d>%d glass %d>%d towers %d | night %s light %d/%d cost %d word %d | %s" % [d, Nights.info(d).name, had[0], spent[0], had[1], spent[1], G.state.towers.size() if not is_instance_valid(g) else g.dir.towers.size(), phase, int(G.state.light), int(G.state.light_max), cost, word, r])
 		if phase == "lost":
 			lost += 1
 			var th: Dictionary = g.dir.stats.get("through", {})

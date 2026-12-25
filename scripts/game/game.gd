@@ -32,7 +32,9 @@ var t := 0.0
 var flare_aim := false
 var flare_kind := "red"          # the one that was fired last, until another is picked
 var aim_ring: Fx.Ring            # how far it would reach from where the mouse is
+var marks: Marks                 # a pool of light under every creature, seen from far off
 var hung: Array = []             # the dark lanterns chosen for tonight
+var taken: Array = []            # and what is wanted out of the glass box
 var relight_queue: Array = []
 var relighting := false
 var dark_marks := {}            # lantern pos -> Label3D "!" over a snuffed lantern
@@ -78,6 +80,8 @@ func _ready() -> void:
 	rig.make_current()
 	look_home()
 	rig.snap()
+	marks = Marks.new()
+	world.add_child(marks)
 	fx = Fx.new()
 	add_child(fx)
 	fx.setup(world)
@@ -669,10 +673,12 @@ func _snow(k: float) -> void:
 		snowfall.queue_free()
 		snowfall = null
 
+const BOX_CARD := ["The Glass Box", "I keep a box of things that are made of sea glass, and they only last a night. Chimneys for the road lanterns. Clear oil. A powder that goes in with the shot.\n\nYou will find it on the page before the night begins. Take what we need out of it and it is paid for in sea glass when the lamps are lit. It is no good to anybody in a drawer.", "keeper_point"]
+const WORD_CARD := ["Word Gets About", "They talk, down there. Last night cost us next to nothing, and now they are coming better prepared. It will go on like that for as long as it is easy, a little tougher every time.\n\nThey leave better salvage behind, too. And as soon as a night hurts, they stop bothering. What tonight's lot have heard is on the page before the night.", "keeper_point"]
 const DARES_CARD := ["Dark Lanterns", "There are two old lanterns in the cellar that burn violet, and I have never liked them. Hang one out by the door before a night, and more trouble comes. But it brings its sea glass with it.\n\nYou will find two of them on the page before the night begins, each with a dare of its own. Take one, or both, or neither. Nobody will think the less of you. I would not.", "keeper_point"]
 const FLARE_CARDS := {
-	"star": ["The Star Shell", "There was a second box behind the first. Star shells. They come down slowly on a little parachute, and light up half the road for twelve seconds.\n\nNothing can hide in that light, mist burns off in it, and everything you have hits a quarter harder there. They come out of the same stock as the red ones. Press {flare} for a flare, and {flare} again to change what is in it.", "keeper_point"],
-	"moon": ["The Moon Flare", "The Navigator has found a tin of something pale in the bottom of her boat, and will not say whose it was. It burns cold and blue, and whatever sees it stops where it is, with its mouth open, for five seconds. The great ones only slow down.\n\nIt does them no harm at all. What you do with the five seconds is up to you. Press {flare} until it is the one you want.", "navigator"],
+	"star": ["The Star Shell", "There was a second box behind the first. Star shells. They come down slowly on a little parachute, and light up half the road for twelve seconds.\n\nNothing can hide in that light, mist burns off in it, and everything you have hits twice as hard there. (Half as hard again on the great ones.) They come out of the same stock as the red ones. Press {flare} for a flare, and {flare} again to change what is in it.", "keeper_point"],
+	"moon": ["The Moon Flare", "The Navigator has found a tin of something pale in the bottom of her boat, and will not say whose it was. It burns cold and blue, and whatever sees it stops where it is, with its mouth open, for ten seconds. What flies comes down to have a look. The great ones only slow down.\n\nIt does them no harm at all. What you do with the ten seconds is up to you. Press {flare} until it is the one you want.", "navigator"],
 }
 func _day_events() -> void:
 	var d := int(G.state.day)
@@ -750,6 +756,12 @@ func _day_events() -> void:
 		if d >= int(Director.FLARES[k].from) and not G.state.unlock_seen.has("flare_" + k):
 			G.state.unlock_seen["flare_" + k] = true
 			await _info_card(FLARE_CARDS[k][0], Keys.say(FLARE_CARDS[k][1]), FLARE_CARDS[k][2])
+	if GlassBox.open(d) and not G.state.unlock_seen.has("glass_box"):
+		G.state.unlock_seen["glass_box"] = true
+		await _info_card(BOX_CARD[0], BOX_CARD[1], BOX_CARD[2])
+	if G.word(d) > 0 and not G.is_calm(d) and not G.state.unlock_seen.has("word"):
+		G.state.unlock_seen["word"] = true
+		await _info_card(WORD_CARD[0], WORD_CARD[1], WORD_CARD[2])
 	if d == G.AIM_DAY and not G.state.unlock_seen.has("aims"):
 		G.state.unlock_seen["aims"] = true
 		await _info_card("Taking Aim", "The Keeper will tell each defence what to go for, if you ask him. Click a Harpoon, a Beacon Lamp or a Watchtower and press \"Aims at\" to change it: whatever is nearest the door, the toughest, or the weakest.\n\nNearest the door is safe. The toughest is for when one of them worries you.", "keeper_point")
@@ -1719,7 +1731,10 @@ func toggle_ally() -> void:
 		hud.set_hint("")
 		return
 	if dir.ally_left <= 0:
-		G.toast.emit("She has already come once tonight.")
+		G.toast.emit("She has already come once tonight." if not is_instance_valid(dir.ally) else "She is here.")
+		return
+	if is_instance_valid(dir.ally):
+		G.toast.emit("She is still here. Call her again when she has gone.")
 		return
 	flare_aim = false
 	ally_aim = true
@@ -1968,6 +1983,10 @@ func begin_night() -> void:
 	await tw.finished
 	keeper.set_pose("keeper_point", 2.5)
 	dir.dares = hung.duplicate()
+	dir.box = GlassBox.wanted(taken, hung)
+	if not G.spend({"glass": GlassBox.sum(dir.box, int(G.state.day))}):
+		dir.box = []
+	taken = []
 	Dares.hang(world, hung)
 	dir.start_night(int(G.state.day))
 	_refresh_lying()
@@ -2097,7 +2116,12 @@ func _on_night_won() -> void:
 		gifts.append(["glass", int(won.glass), "It was full of sea glass" if hung.size() == 1 else "They were full of sea glass"])
 	hung = []
 	dir.dares = []
+	dir.box = []
 	Dares.hang(world, [])
+	if _word_pays(d) > 0:
+		G.state.brass = int(G.state.brass) + _word_pays(d)
+		gifts.append(["brass", _word_pays(d), "They had heard of us. Better armour, and they left it behind"])
+	G.heard(d, int(st.get("light_lost", 0)))
 	G.state.brass = int(G.state.brass) + income
 	gifts.append(["brass", income, "The tide left salvage on the beach" if G.is_calm(d) else "Salvage from the night's wreckage"])
 	if not G.is_calm(d) and int(st.get("leaked", 0)) == 0:
@@ -2775,6 +2799,7 @@ func _process(delta: float) -> void:
 		hud.refresh_next()
 	if not hold_marks.is_empty():
 		_watch_holds()
+	marks.follow(dir.enemies if dir.phase == "night" else [], rig.dist if dir.phase == "night" else 0.0)
 	life.set_light(world.night, world.dusk)
 	life.set_calm(dir.phase != "night")
 	if Engine.get_process_frames() % 12 == 0:
@@ -2810,6 +2835,8 @@ func _briefing() -> int:
 	var d := int(G.state.day)
 	var ni := Nights.info(d)
 	var v := hud.dialog("Night %d: %s" % [d, ni.name], 720)
+	var count := func(): pass
+	var glass_btn := UI.button("", func(): pass)
 	v.add_child(hud.scene_image(Nights.image(d), 190))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
@@ -2863,17 +2890,40 @@ func _briefing() -> int:
 			b.add_child(UI.ink("%s x%d" % [nm, pv[k]], 18, "AlegreyaSans-Bold"))
 			row.add_child(b)
 		v.add_child(row)
-		var fl := UI.ink(Keys.say("Signal flares tonight: %d  (press {flare}, then click where it should land)") % _flares_tonight(), 16)
+		var fl := UI.ink("", 16)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(fl)
-	hung = []
-	Dares.show(v, d, hung)
+		if G.word(d) > 0:
+			var heard := UI.ink("Word gets about: they come %d%% tougher, and leave %d brass more behind." % [roundi((G.word_k(d) - 1.0) * 100.0), _word_pays(d)], 17, "AlegreyaSans-Bold")
+			heard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(heard)
+		count = func():
+			var n := 0 if "noflare" in hung else _flares_tonight() + int("flare" in taken)
+			fl.text = Keys.say("Signal flares tonight: %d  (press {flare}, then click where it should land)") % n
+			var out := GlassBox.wanted(taken, hung)
+			glass_btn.text = "Glass box" if out.is_empty() else "Glass box: %d taken, %d" % [out.size(), GlassBox.sum(out, d)]
+	# (what was chosen stays chosen if somebody goes back to look at something first)
+	hung = hung.filter(func(k): return k in Dares.offers(d))
+	taken = taken.filter(func(k): return k in GlassBox.offers()) if GlassBox.open(d) else []
+	Dares.show(v, d, hung, count)
+	count.call()
 	var go := [0]
 	var lbl := "Rest" if G.is_calm(d) else "Light the lamps"
-	hud.button_row(v, [UI.button("Not yet", func(): hud.close(v); go[0] = 1), UI.button(lbl, func(): hud.close(v); go[0] = 2, true, 220)])
+	var row2: Array = [UI.button("Not yet", func(): hud.close(v); go[0] = 1), UI.button(lbl, func(): hud.close(v); go[0] = 2, true, 220)]
+	glass_btn.visible = GlassBox.open(d)
+	glass_btn.icon = Art.tex("ui/icon_glass")
+	glass_btn.add_theme_constant_override("icon_max_width", 24)
+	glass_btn.tooltip_text = "Things for tonight only, for sea glass."
+	glass_btn.pressed.connect(func(): GlassBox.show(hud, taken, hung, count))
+	row2.insert(1, glass_btn)
+	hud.button_row(v, row2)
 	while go[0] == 0:
 		await get_tree().process_frame
 	return 0 if go[0] == 1 else 1
+
+# what is left on the beach by those who have heard of us, and came better prepared
+func _word_pays(d: int) -> int:
+	return G.word(d) * (3 + d / 12)
 
 func _flares_tonight() -> int:
 	return Director.flares_max(int(G.state.day))

@@ -81,6 +81,8 @@ var shade_t := 0.0
 var hold_t := 0.0            # how long an Anchor Squid goes on holding
 var holds := 0
 var spot := Vector3.INF      # the place in the water a squid is making for
+var gaping := 0.0            # standing and staring at a moon flare: what flies has come down to look
+var drop := 0.0              # how far down it has come, 0 to 1
 var low := false             # the Hollow Light has come down to where everything can reach it
 var dark_t := 9.0
 var call_t := 14.0
@@ -363,7 +365,7 @@ func ahead(secs: float) -> Vector3:
 
 # a flyer brought down in a net is within reach of everything
 func low_down() -> bool:
-	return not fly or held > 0.0 or diving > 0.0 or low or iced > 0.0
+	return not fly or held > 0.0 or diving > 0.0 or low or iced > 0.0 or gaping > 0.0
 
 func net(secs: float, tar: bool, with := "net_drape") -> void:
 	secs *= dir.patience
@@ -430,6 +432,10 @@ func shove(metres: float, wet: float, rip: bool) -> void:
 		stagger(1.0)
 
 # ---------- the later defences ----------
+# can somebody with good eyes see it from the lighthouse?
+func can_be_made_out() -> bool:
+	return visible and not misted and swept <= 0.0 and not (sunk and shown <= 0.0) and not (ways and ways.under > 0.0)
+
 func can_be_stopped() -> bool:
 	return visible and dir.patience > 0.4 and not fly and not ship and not heavy and not tall and not sunk and fallen <= 0.0 and held <= 0.0 and hoist <= 0.0 and swept <= 0.0 and fuse <= 0.0 and in_water < 0.35 and not kind in BOSSES and kind != "squid" and not (ways and ways.under > 0.0)
 
@@ -622,8 +628,10 @@ func hurt(amount: float, src: String = "") -> void:
 		amount = ways.takes(amount, src)
 		if amount <= 0.0 or dead:
 			return
+	if dir.boxed("hot") and src != "tide":
+		amount *= GlassBox.HOT
 	if not dir.flare_zones.is_empty() and dir.starlit(position):
-		amount *= 1.25
+		amount *= Director.STARLIT if not kind in BOSSES else Director.STARLIT_BOSS
 	if dir.noise > 0.0 and src in ["harpoon", "watch", "mortar", "net", "sling", "ice", "thunder"] and randf() < 0.72:
 		if randf() < 0.25:
 			dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "wide", Color(0.95, 0.88, 0.65), 17)
@@ -801,6 +809,10 @@ func _spot(d: float) -> Vector3:
 		p.y = maxf(p.y if p.y > 0.05 else -9.0, world.tide - 0.24)
 	return p
 
+# (after it has moved, whichever way it flies)
+func _come_down() -> void:
+	pup.alt = minf(pup.alt, lerpf(6.0, 0.9, smoothstep(0.0, 1.0, drop)))
+
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
@@ -808,6 +820,11 @@ func _physics_process(delta: float) -> void:
 	hit_flash = maxf(0.0, hit_flash - delta)
 	hide_cd -= delta
 	shown = maxf(0.0, shown - delta)
+	if gaping > 0.0 or drop > 0.0:
+		gaping = maxf(0.0, gaping - delta)
+		drop = move_toward(drop, 1.0 if gaping > 0.0 else 0.0, delta * 1.8)
+		if fly:
+			_come_down.call_deferred()
 	if ways or spurred > 0.0 or lit > 0.0 or glowing > 0.0 or barbed > 0.0:
 		spurred = maxf(0.0, spurred - delta)
 		lit = maxf(0.0, lit - delta)

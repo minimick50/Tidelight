@@ -602,13 +602,25 @@ func _loudness() -> void:
 	Audio.play_music("day")
 	await secs(2.6)
 	var on: Array = [Audio.music_a, Audio.music_b].filter(func(q): return q.playing)
-	ok("one tune, as loud as it was set", on.size() == 1 and on[0] == Audio.up and absf(on[0].volume_db - linear_to_db(0.2)) < 0.5, "%d playing, %.1f dB" % [on.size(), on[0].volume_db if on.size() > 0 else 0.0])
+	ok("one tune, as loud as it was set", on.size() == 1 and on[0] == Audio.up and absf(on[0].volume_db - Audio._level()) < 0.5, "%d playing, %.1f dB" % [on.size(), on[0].volume_db if on.size() > 0 else 0.0])
 	ok("the rain follows the slider", absf(Audio.amb.rain.volume_db - linear_to_db(0.5 * 0.3)) < 0.5, "%.1f dB" % Audio.amb.rain.volume_db)
 	Audio.ambient("rain", false)
 	await secs(2.3)
 	Audio.set_volumes(0.2, 1.0)
 	await secs(0.2)
 	ok("and stays off when it is off", not Audio.amb.rain.playing)
+	# a sound that belongs somewhere on the map is heard on that side, and one that belongs nowhere in the middle
+	var heard := []
+	for x in [-22.0, 22.0, INF]:
+		var c := get_viewport().get_camera_3d()
+		var before: Array = Audio.pool.filter(func(q): return q.playing)
+		if x != INF:
+			Audio.at(Vector3(c.global_position.x + x, 1.0, 10.0))
+		Audio.sfx(["chip", "clink", "drip"][heard.size()])
+		for q in Audio.pool:
+			if q.playing and not q in before:
+				heard.append(int(str(q.bus).trim_prefix("Side")))
+	ok("left is left, right is right", heard.size() == 3 and heard[0] < 3 and heard[1] > 3 and heard[2] == 3, str(heard))
 	Audio.set_volumes(had[1], had[2])
 	Audio.play_music(had[0])
 	Engine.time_scale = 3.0

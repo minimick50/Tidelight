@@ -121,7 +121,7 @@ func _sling() -> void:
 	if tw.aim == null:
 		return
 	fire()
-	Audio.sfx("sling", 0.6)
+	Audio.at(tw.position).sfx("sling", 0.6)
 	var from := tw._muzzle()
 	var list: Array = [tw.aim]
 	if tw.master == "three":
@@ -160,7 +160,7 @@ func _kelp() -> void:
 		return
 	_look(best)
 	fire()
-	Audio.sfx("throw", 0.7)
+	Audio.at(tw.position).sfx("throw", 0.7)
 	var to := best.ahead(1.0)
 	to.y = f.top_at(to)
 	var r := num("patch")
@@ -171,7 +171,7 @@ func _kelp() -> void:
 	fx.lob(tw._muzzle(), to, 0.75, "kelp_ball", 1.8, func(at: Vector3):
 		at = d.blown(at)
 		fx.puff(at + Vector3(0, 0.2, 0), Color(0.42, 0.50, 0.20, 0.8), 10, 0.6)
-		Audio.sfx("splat", 0.6)
+		Audio.at(at).sfx("splat", 0.6)
 		f.slick(at, r, secs, slip, sting)
 		for e in d.around(at, r):
 			if e.low_down() and not e.sunk:
@@ -184,7 +184,7 @@ func _kettle() -> void:
 	if list.is_empty():
 		return
 	fire()
-	Audio.sfx("steam", 0.8, 1.25)
+	Audio.at(tw.position).sfx("steam", 0.8, 1.25)
 	fx.steam(tw.position + Vector3(0, 1.0, 0), tw.range_now())
 	var dmg := tw.dmg_now()
 	for e in list:
@@ -214,7 +214,7 @@ func _crane() -> void:
 	_look(best)
 	fire()
 	lifted = best
-	Audio.sfx("ratchet", 0.7)
+	Audio.at(tw.position).sfx("ratchet", 0.7)
 	best.lift_up(1.25, tw.dmg_now())
 	d.stats.lifted = int(d.stats.get("lifted", 0)) + 1
 
@@ -245,7 +245,7 @@ func _lay_pot() -> void:
 		return
 	fire()
 	tw.pup.aim_at(at)
-	Audio.sfx("ratchet", 0.4, 1.4)
+	Audio.at(tw.position).sfx("ratchet", 0.4, 1.4)
 	var hold := num("hold")
 	var dmg := tw.dmg_now()
 	var lids := tw.master == "lids"
@@ -274,7 +274,7 @@ func _barrel() -> void:
 		return
 	_look(best)
 	fire()
-	Audio.sfx("rumble", 0.6)
+	Audio.at(tw.position).sfx("rumble", 0.6)
 	var hoops := tw.master == "hoops"
 	f.roll(tw, best, num("roll") * (1.35 if hoops else 1.0), tw.dmg_now(), 1.0 if hoops else 0.86, tw.master == "herring")
 
@@ -314,7 +314,7 @@ func mend(t: Tower) -> void:
 	if t.disabled > 0.0 or t.inked > 0.0:
 		t.disabled = 0.0
 		t.inked = 0.0
-		Audio.sfx("ratchet", 0.8, 1.2)
+		Audio.at(tw.position).sfx("ratchet", 0.8, 1.2)
 	fx.zap(tw._muzzle(), at, Color(1.0, 0.86, 0.5, 0.9), 0.05)
 	fx.sparks(at, Color(1.0, 0.85, 0.5))
 	fx.text(t.top() + Vector3(0, 0.5, 0), "mended", Color(1.0, 0.9, 0.6), 20)
@@ -334,7 +334,7 @@ func _rod() -> void:
 	var dmg := tw.dmg_now() * (2.5 if big else 1.0)
 	var left := int(num("jumps")) + (2 if tw.master == "mast" else 0) + (1 if G.built("coils") else 0)
 	var done := {}
-	Audio.sfx("zap", 0.7 if not big else 1.0, 0.8 if big else 0.0)
+	Audio.at(tw.position).sfx("zap", 0.7 if not big else 1.0, 0.8 if big else 0.0)
 	world.flash_light(from, 7.0, 4.0 if not big else 8.0, Color(0.85, 0.92, 1.0), 0.22)
 	while e and left >= 0:
 		done[e.get_instance_id()] = true
@@ -413,7 +413,7 @@ func _kites(delta: float) -> void:
 						if tw.master == "tails" and is_instance_valid(e) and not e.dead:
 							e.slow = maxf(e.slow, 0.5)
 						if i == 0 or randf() < 0.4:
-							Audio.sfx("flap", 0.5, 1.4)
+							Audio.at(tw.position).sfx("flap", 0.5, 1.4)
 						k.state = "up"
 						k.cd = tw.reload() - 0.38
 		n.visible = true
@@ -458,7 +458,7 @@ func _horn() -> void:
 		return
 	_look(close[0])
 	fire()
-	Audio.sfx("foghorn")
+	Audio.at(tw.position).sfx("foghorn")
 	d.cam.shake = maxf(d.cam.shake, 0.15)
 	var r := tw.range_now()
 	for i in 3:
@@ -488,7 +488,7 @@ func _ice() -> void:
 	if best == null:
 		return
 	fire()
-	Audio.sfx("chip", 0.6)
+	Audio.at(tw.position).sfx("chip", 0.6)
 	var dmg := tw.dmg_now()
 	var secs := num("freeze") * (1.8 if tw.master == "winter" else 1.0)
 	var bit := 1.0 / (TO_FREEZE - (1 if G.built("saws") else 0))
@@ -537,7 +537,7 @@ func _lance() -> void:
 	_look(who)
 	tw.pup.aim_at(who.global_position)
 	fire()
-	Audio.sfx("lance")
+	Audio.at(tw.position).sfx("lance")
 	d.cam.shake = maxf(d.cam.shake, 0.12)
 	world.clear_light(n)
 	var a := tw._muzzle()
@@ -562,7 +562,7 @@ func _tin() -> void:
 	var hp := num("hp") * G.hp_scale(d.day) * (2.2 if tw.master == "lobster" else 1.0) * (1.0 + G.TUNE * tw.tune)
 	if f.tin_crab(tw, hp, tw.dmg_now(), tw.dmg_now() * 6.0 if tw.master == "powder" else 0.0):
 		fire()
-		Audio.sfx("windup", 0.4, 1.3)
+		Audio.at(tw.position).sfx("windup", 0.4, 1.3)
 	else:
 		tw.cd = 3.0
 
@@ -579,7 +579,7 @@ func _flies() -> void:
 		return
 	fire()
 	tw.aim = best
-	Audio.sfx("shimmer", 0.6)
+	Audio.at(tw.position).sfx("shimmer", 0.6)
 	var dps := tw.dmg_now()
 	var last := num("stay") * (1.5 if G.built("honey") else 1.0)
 	fx.flies(tw._muzzle(), best, func(q): q.settle(tw, dps, last))
@@ -612,7 +612,7 @@ func _clock() -> void:
 	if list.size() < 3 and not list.any(func(e): return e.remaining() < 9.0 or e.kind in Enemy.BOSSES or e.title != ""):
 		return
 	fire()
-	Audio.sfx("strike")
+	Audio.at(tw.position).sfx("strike")
 	var r := tw.range_now()
 	fx.ring(tw.position, r, Color(1.0, 0.93, 0.70, 0.45), 0.9)
 	fx.ring(tw.position, r * 0.6, Color(1.0, 0.93, 0.70, 0.35), 0.6)
@@ -649,7 +649,7 @@ func _thunder() -> void:
 	_look(best)
 	fire()
 	var from := tw._muzzle()
-	Audio.sfx("greatgun")
+	Audio.at(tw.position).sfx("greatgun")
 	d.cam.shake = maxf(d.cam.shake, 0.55)
 	fx.puff(from, Color(0.90, 0.86, 0.80, 0.95), 26, 1.8)
 	fx.sparks(from, Color(1.0, 0.85, 0.5))
@@ -674,7 +674,7 @@ func _great(at: Vector3, r: float, dmg: float) -> void:
 	fx.sparks(at + Vector3(0, 0.4, 0), Color(1.0, 0.85, 0.5))
 	world.flash_light(at + Vector3(0, 0.8, 0), r * 3.0, 6.0, Color(1.0, 0.8, 0.5), 0.3)
 	d.cam.shake = maxf(d.cam.shake, 0.5)
-	Audio.sfx("slam", 0.8)
+	Audio.at(at).sfx("slam", 0.8)
 	for s in d.shards.duplicate():
 		if Tower.flat_dist(s.pos, at) < r + 0.6:
 			d.break_shard(s)

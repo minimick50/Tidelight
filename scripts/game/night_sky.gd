@@ -186,7 +186,7 @@ func strike(pos: Vector3, near := true) -> void:
 		fx.sparks(pos + Vector3(0, 0.4, 0), Color(0.8, 0.9, 1.0))
 		cam.shake = maxf(cam.shake, 0.5)
 	var delay := 0.15 if near else randf_range(0.6, 1.4)
-	get_tree().create_timer(delay).timeout.connect(func(): Audio.sfx("thunder", 1.0 if near else 0.55))
+	get_tree().create_timer(delay).timeout.connect(func(): Audio.at(pos).sfx("thunder", 1.0 if near else 0.55))
 
 # a strike far out to sea, for the look of the storm
 func sea_strike() -> void:
@@ -241,7 +241,7 @@ func launch_flare(from: Vector3, to: Vector3, kind: String, cb: Callable) -> voi
 	n.add_child(l)
 	var dur := clampf(from.distance_to(to) / 18.0, 0.7, 1.6)
 	flares.append({"node": n, "from": from, "to": to, "t": 0.0, "dur": dur, "cb": cb, "kind": kind})
-	Audio.sfx({"star": "flare_star", "moon": "flare_moon"}.get(kind, "flare"))
+	Audio.at(from).sfx({"star": "flare_star", "moon": "flare_moon"}.get(kind, "flare"))
 
 func _flare_burst(to: Vector3, kind: String) -> void:
 	var q: Dictionary = Director.FLARES[kind]

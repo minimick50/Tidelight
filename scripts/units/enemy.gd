@@ -517,7 +517,7 @@ func cool(bit: float, secs: float, burst: float) -> void:
 	var w := clampf(pup.metres() * 0.62 + girth * 0.8, 0.55, 3.2)
 	ice_node.scale = Vector3(w, clampf(pup.metres() * 0.95, 0.6, 3.4), w)
 	pup.set_param("tint", tint * Color(0.62, 0.86, 1.0, 1.0))
-	Audio.sfx("chip", 0.9, 0.7)
+	Audio.at(position).sfx("chip", 0.9, 0.7)
 
 func _thaws() -> void:
 	if ice_node:
@@ -766,7 +766,7 @@ func hurt(amount: float, src: String = "") -> void:
 		pup.pose = "down"
 		dir.fx.puff(global_position + Vector3(0, 0.8, 0), Color(0.45, 0.42, 0.36, 0.8), 12, 0.9)
 		dir.fx.splash(position)
-		Audio.sfx("clatter", 0.8)
+		Audio.at(position).sfx("clatter", 0.8)
 	bar.visible = not kind in BOSSES and title == ""
 	bar_t = 2.2
 	bar.set_alpha(1.0)
@@ -898,7 +898,7 @@ func _physics_process(delta: float) -> void:
 			pup.alt = 0.0
 			alt_was = 0.0
 			dir.fx.puff(global_position, Color(0.75, 0.68, 0.55, 0.8), 10, 0.7)
-			Audio.sfx("thud", 0.5, 1.2)
+			Audio.at(position).sfx("thud", 0.5, 1.2)
 			hurt(hoist_dmg, "crane")
 			if not dead:
 				stagger(0.6)
@@ -946,7 +946,7 @@ func _physics_process(delta: float) -> void:
 			pup.pose = ""
 			dir.stats.rose = int(dir.stats.get("rose", 0)) + 1
 			dir.fx.ring(global_position, 1.8, Color(0.6, 0.35, 1.0, 0.9), 0.5)
-			Audio.sfx("creak", 0.7)
+			Audio.at(position).sfx("creak", 0.7)
 		return
 	if shoved > 0.0:
 		# feet scrabbling, still facing the way it was going
@@ -1138,7 +1138,7 @@ func _stoop(delta: float) -> bool:
 				prey.stun(4.0 if kind == "stormwing" else 2.6)
 				dir.stats.stooped = int(dir.stats.get("stooped", 0)) + 1
 			dir.fx.puff(global_position + Vector3(0, pup.alt, 0), Color(0.45, 0.35, 0.6, 0.8), 12, 0.9)
-			Audio.sfx("throw", 0.8)
+			Audio.at(position).sfx("throw", 0.8)
 		if diving <= 0.0:
 			prey = null
 			pup.hold_pose = ""
@@ -1166,7 +1166,7 @@ func _stoop(delta: float) -> bool:
 	diving = DIVE * 2.0
 	struck = false
 	dive_from = position
-	Audio.sfx("screech", 0.7)
+	Audio.at(position).sfx("screech", 0.7)
 	return true
 
 # brought down half way through a dive: it goes on from where it is now
@@ -1307,7 +1307,7 @@ func _ram(delta: float) -> bool:
 			dir.fx.puff(hit.position + Vector3(0, 0.9, 0), Color(0.72, 0.66, 0.56, 0.9), 18, 1.2)
 			dir.fx.ring(hit.position, 2.6, Color(1.0, 0.9, 0.7, 0.9), 0.4)
 			dir.cam.shake = maxf(dir.cam.shake, 0.5)
-			Audio.sfx("slam", 0.8)
+			Audio.at(position).sfx("slam", 0.8)
 			_ram_off(6.0)
 			stun = 0.7
 		return false
@@ -1338,7 +1338,7 @@ func _ram(delta: float) -> bool:
 	ram_wind = 1.25
 	pup.act("rear", ram_wind)
 	dir.fx.text(hit_point() + Vector3(0, 1.0, 0), "!", Color(1.0, 0.5, 0.3), 34)
-	Audio.sfx("roar", 0.45)
+	Audio.at(position).sfx("roar", 0.45)
 	return true
 
 # a Kelpwife knits whatever is beside her whole again
@@ -1457,7 +1457,7 @@ func _reaches_defence() -> bool:
 				pup.hold_pose = "fuse"
 			else:
 				pup.play_once("hide")
-			Audio.sfx("fuse")
+			Audio.at(position).sfx("fuse")
 			return true
 	return false
 

@@ -1730,7 +1730,7 @@ func _leap_go(dt: float) -> void:
 		_splash(p, 1.0)
 		_ripple(p, 2.1, 1.0, 2.6)
 		if _seen(p):
-			Audio.sfx("splash", 0.10)
+			Audio.at(p).sfx("splash", 0.10)
 	if _leap_t > air + 0.18:
 		_leap_h.hide(0)
 		if int(_leap.more) > 0:

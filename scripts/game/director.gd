@@ -621,7 +621,7 @@ func spawn_named(n: Dictionary) -> Enemy:
 	e.make_named(n)
 	boss_ref = e
 	cam.shake = maxf(cam.shake, 0.4)
-	Audio.sfx("roar", 0.8)
+	Audio.at(e.position).sfx("roar", 0.8)
 	named_came.emit(e)
 	return e
 
@@ -674,7 +674,7 @@ func _on_died(e: Enemy) -> void:
 	if e.ship:
 		fx.sink(e.pup, e.position + Vector3(0, e.pup.alt, 0), {"rowboat": 0.35, "brig": 1.0, "flagship": 1.7}.get(e.kind, 1.5))
 		fx.puff(e.position + Vector3(0, 1.5, 0), Color(0.38, 0.34, 0.34, 0.75), 16, 1.6)
-		Audio.sfx("creak")
+		Audio.at(e.position).sfx("creak")
 	if e.kind == "buoy":
 		_burst(e.global_position, false)
 	if e.kind == "glassback":
@@ -695,7 +695,7 @@ func _on_died(e: Enemy) -> void:
 		fx.text(e.hit_point() + Vector3(0, 0.6, 0), "+%d" % r, Color(1.0, 0.82, 0.38))
 	if G.built("conductor") and int(stats.kills) % 15 == 0:
 		_lightning()
-	Audio.sfx("pop")
+	Audio.at(e.position).sfx("pop")
 	killed.emit(e)
 	if e.kind in Enemy.BOSSES:
 		cam.shake = 1.5
@@ -745,7 +745,7 @@ const BLOWS := 4
 func at_the_door(e: Enemy) -> void:
 	_got_through(e)
 	cam.shake = 0.8
-	Audio.sfx("creak", 1.0, 0.7)
+	Audio.at(e.position).sfx("creak", 1.0, 0.7)
 	boss_says.emit(e, "door", 0)
 
 func beats_on_door(e: Enemy) -> void:
@@ -753,7 +753,7 @@ func beats_on_door(e: Enemy) -> void:
 	fx.ring(MapData.DOOR, 5.0, Color(1.0, 0.45, 0.15) if e.human else Color(0.6, 0.3, 1.0), 0.6)
 	fx.puff(MapData.DOOR + Vector3(0, 1.0, 0.6), Color(0.72, 0.66, 0.56, 0.9), 16, 1.2)
 	world.flash_light(MapData.DOOR + Vector3(0, 1.0, 0), 7.0, 4.0, Color(1.0, 0.72, 0.38), 0.6)
-	Audio.sfx("door")
+	Audio.at(MapData.DOOR).sfx("door")
 	_lose_light(ceili(float(G.light_full()) / BLOWS), "")
 
 # how much more of its brass a Salvage Crane turns up, for something that fell within its reach. The best one counts
@@ -774,7 +774,7 @@ func _ice_breaks(e: Enemy) -> void:
 	fx.ring(at, 2.4, Color(0.70, 0.93, 1.0, 1.0), 0.35)
 	for i in 3:
 		fx.sparks(at + Vector3(randf_range(-0.6, 0.6), 0.6, randf_range(-0.4, 0.4)), Color(0.78, 0.96, 1.0))
-	Audio.sfx("shatter", 0.6, 1.3)
+	Audio.at(at).sfx("shatter", 0.6, 1.3)
 	for o in around(at, 2.4):
 		if o != e and o.low_down():
 			o.hurt(e.ice_burst, "ice")
@@ -795,7 +795,7 @@ func _lose_light(dmg: int, none: String) -> void:
 		fx.ring(MapData.LH, 6.0, Color(1.0, 0.82, 0.45, 1.0), 1.0)
 		none = "The Reserve Lamp is lit"
 		fx.text(world.lamp_pos() + Vector3(0, 0.6, 0), "The Reserve Lamp is lit", Color(1.0, 0.88, 0.55), 26)
-		Audio.sfx("light")
+		Audio.at(MapData.LH).sfx("light")
 	stats.light_lost = int(stats.get("light_lost", 0)) + dmg
 	G.changed.emit()
 	fx.text(world.lamp_pos() + Vector3(0, -1.5, 0), "-%d Light" % dmg if dmg > 0 else none, Color(0.8, 0.6, 1.0) if dmg > 0 else Color(1.0, 0.85, 0.5), 30)
@@ -842,7 +842,7 @@ func anchor_lands(at: Vector3, r: float, dmg: float, stuns: bool) -> void:
 		fx.sparks(at + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.5))
 	fx.ring(at, r, Color(1.0, 0.86, 0.55, 0.9), 0.35)
 	cam.shake = maxf(cam.shake, 0.12)
-	Audio.sfx("thud")
+	Audio.at(at).sfx("thud")
 	for s in shards.duplicate():
 		if Tower.flat_dist(s.pos, at) < r + 0.6:
 			break_shard(s)
@@ -880,7 +880,7 @@ func spill(b: Enemy) -> void:
 		if not e.small:
 			e.make_small()
 	fx.puff(b.hit_point(), Color(0.45, 0.36, 0.28, 0.9), 16, 1.0)
-	Audio.sfx("creak")
+	Audio.at(b.position).sfx("creak")
 
 const BURST_R := 3.0
 func _burst(at: Vector3, on_purpose: bool) -> void:
@@ -890,7 +890,7 @@ func _burst(at: Vector3, on_purpose: bool) -> void:
 	fx.sparks(at + Vector3(0, 0.8, 0), Color(0.9, 0.6, 1.0))
 	world.flash_light(at + Vector3(0, 1.0, 0), 8.0, 6.0, Color(0.75, 0.4, 1.0), 0.45)
 	cam.shake = maxf(cam.shake, 0.45)
-	Audio.sfx("burst")
+	Audio.at(at).sfx("burst")
 	stats.bursts = int(stats.get("bursts", 0)) + 1
 	for tw in towers.values():
 		if Tower.flat_dist(tw.position, at) < BURST_R + 0.3:
@@ -912,7 +912,7 @@ func went_off(e: Enemy) -> void:
 func throw_fire(e: Enemy, tw: Tower) -> void:
 	var from := e.hit_point() + Vector3(0, 0.5, 0)
 	fx.lob(from, tw.position + Vector3(0, tw.pup.metres() * 0.5, 0), 0.6, "firepot", 1.4, func(_at: Vector3): _set_alight(tw, 12.0), 1.0, 6.0)
-	Audio.sfx("throw")
+	Audio.at(e.position).sfx("throw")
 
 func _set_alight(tw, secs: float) -> void:
 	if phase != "night" or not is_instance_valid(tw) or tw.is_queued_for_deletion():
@@ -935,7 +935,7 @@ func broadside(e: Enemy, n: int) -> void:
 		fx.sparks(m, Color(1.0, 0.6, 0.25))
 	world.flash_light(from + side, 9.0, 6.0, Color(1.0, 0.5, 0.18), 0.3)
 	cam.shake = maxf(cam.shake, 0.25 if not big else 0.5)
-	Audio.sfx("broadside")
+	Audio.at(from).sfx("broadside")
 	if n % 3 == 0:
 		var at := MapData.LH + Vector3(0.6, 3.4, 1.6)
 		var by := e.kind
@@ -959,7 +959,7 @@ func put_ashore(b: Enemy) -> void:
 	stats.landed = int(stats.get("landed", 0)) + 1
 	stats.spawned = int(stats.get("spawned", 0)) - 1      # its crew are counted instead
 	fx.splash(b.position)
-	Audio.sfx("landing")
+	Audio.at(b.position).sfx("landing")
 	var spot := b.position
 	# the empty boat stays on the shingle for a while, then the tide has it
 	var p: Puppet = b.pup
@@ -1048,7 +1048,7 @@ func boss_slam(pos: Vector3) -> void:
 	fx.ring(pos, 7.0, Color(0.6, 0.3, 1.0, 1.0), 0.8)
 	fx.splash(pos)
 	cam.shake = 1.0
-	Audio.sfx("slam")
+	Audio.at(pos).sfx("slam")
 	for tw in towers.values():
 		if Tower.flat_dist(tw.position, pos) < 7.5:
 			tw.stun(2.5)
@@ -1192,7 +1192,7 @@ func _flare_land(at: Vector3, kind: String) -> void:
 		if kind != "moon" and Tower.flat_dist(s.pos, at) < r:
 			break_shard(s)
 	flare_zones.append({"pos": at, "t": float(FLARES[kind].light), "r": r, "kind": kind})
-	Audio.sfx({"star": "star_land", "moon": "moon_land"}.get(kind, "burst"), 0.8)
+	Audio.at(at).sfx({"star": "star_land", "moon": "moon_land"}.get(kind, "burst"), 0.8)
 
 # ---------- lightning on storm nights ----------
 func _lightning() -> void:
@@ -1234,14 +1234,14 @@ func snuff_lantern(l: Dictionary) -> void:
 		# moth-proof glass: it beats its wings on it and gives up
 		stats.proofed = int(stats.get("proofed", 0)) + 1
 		fx.sparks((l.pos as Vector3) + Vector3(0, 0.9, 0), Color(0.7, 0.95, 1.0))
-		Audio.sfx("pop", 0.5)
+		Audio.at(l.pos).sfx("pop", 0.5)
 		return
 	world.set_lantern(l, false)
 	dark.append(l)
 	lantern_epoch += 1
 	stats.snuffed = int(stats.get("snuffed", 0)) + 1
 	fx.puff((l.pos as Vector3) + Vector3(0, 0.8, 0), Color(0.3, 0.2, 0.4, 0.8), 10, 0.6)
-	Audio.sfx("snuff")
+	Audio.at(l.pos).sfx("snuff")
 	lantern_snuffed.emit(l)
 	if G.built("wicks"):
 		get_tree().create_timer(15.0, false).timeout.connect(func():
@@ -1258,7 +1258,7 @@ func relight_lantern(l: Dictionary) -> void:
 	fx.ring(l.pos, 2.5, Color(1.0, 0.8, 0.45, 1.0), 0.5)
 	fx.sparks((l.pos as Vector3) + Vector3(0, 0.8, 0), Color(1.0, 0.8, 0.4))
 	lantern_relit.emit(l)
-	Audio.sfx("light")
+	Audio.at(l.pos).sfx("light")
 
 # ---------- chapter 3: wind, mist, shadows, squids and the Hollow Light ----------
 # the gale takes a road lantern (unless it has moth-proof glass)
@@ -1334,7 +1334,7 @@ func squid_holds(e: Enemy, tw: Tower) -> void:
 	fx.ring(tw.position, 3.0, Color(0.55, 0.35, 0.9, 1.0), 0.5)
 	fx.text(tw.top() + Vector3(0, 0.5, 0), "held", Color(0.75, 0.6, 1.0), 22)
 	cam.shake = maxf(cam.shake, 0.3)
-	Audio.sfx("clatter")
+	Audio.at(tw.position).sfx("clatter")
 	grabbed.emit(tw)
 
 # the light it carries is a dark one: it turns it on the defences nearest to it
@@ -1344,7 +1344,7 @@ func hollow_dark(e: Enemy) -> void:
 	var from := e.global_position + Vector3(0, e.pup.alt + e.pup.metres() * 0.6, 0)
 	fx.ring(e.position, 7.0, Color(0.35, 0.95, 0.88, 0.9), 0.7)
 	world.flash_light(from, 16.0, 7.0, Color(0.35, 0.95, 0.88), 0.6)
-	Audio.sfx("horn", 0.7)
+	Audio.at(e.position).sfx("horn", 0.7)
 	for i in mini(4 if e.low else 3, list.size()):
 		var tw: Tower = list[i]
 		fx.ray(from, tw.position + Vector3(0, 1.2, 0), Color(0.40, 0.95, 0.88, 0.5), 0.8)
@@ -1356,7 +1356,7 @@ func hollow_calls(e: Enemy) -> void:
 		var from := e.position + Vector3(randf_range(-3.0, 3.0), 0, randf_range(-3.0, 3.0))
 		from.y = MapData.PLATEAU
 		w.start_flying(from, MapData.DOOR + Vector3(randf_range(-0.8, 0.8), 0, 0))
-	Audio.sfx("screech")
+	Audio.at(e.position).sfx("screech")
 
 # ---------- chapter 4: waves, singing stones, the drowned bell, dark crystals and the First Keeper ----------
 func _chapter4(delta: float) -> void:
@@ -1507,7 +1507,7 @@ func _grow_shards(n: int) -> void:
 		var s := {"pos": at, "node": m, "t": 0.0, "ring": fx.range_ring(at, SHARD_R, Color(0.62, 0.36, 1.0, 0.55))}
 		shards.append(s)
 		fx.puff(at, Color(0.35, 0.22, 0.55, 0.85), 12, 0.9)
-		Audio.sfx("shard", 0.7)
+		Audio.at(at).sfx("shard", 0.7)
 		stats.shards = int(stats.get("shards", 0)) + 1
 		shard_grew.emit(s)
 
@@ -1526,7 +1526,7 @@ func break_shard(s: Dictionary, quietly := false) -> void:
 	fx.sparks(s.pos + Vector3(0, 0.8, 0), Color(0.75, 0.6, 1.0))
 	fx.puff(s.pos + Vector3(0, 0.6, 0), Color(0.45, 0.30, 0.75, 0.9), 14, 0.9)
 	fx.ring(s.pos, 2.6, Color(0.85, 0.75, 1.0, 1.0), 0.4)
-	Audio.sfx("shatter")
+	Audio.at(s.pos).sfx("shatter")
 	shard_broke.emit(s)
 
 func _shields() -> void:
@@ -1541,7 +1541,7 @@ func _shields() -> void:
 
 # a Glassback breaks, and the pieces get up
 func _shatters(e: Enemy) -> void:
-	Audio.sfx("shatter")
+	Audio.at(e.position).sfx("shatter")
 	fx.sparks(e.hit_point(), Color(0.75, 0.6, 1.0))
 	for i in 3:
 		spawn("splinter", e.lane, maxf(0.0, e.dist - 0.7 + 0.7 * i), clampf(e.lateral + (i - 1) * 0.6, -0.9, 0.9))
@@ -1558,7 +1558,7 @@ func turned_back(e: Enemy) -> bool:
 	e.stagger(2.5)
 	fx.ring(MapData.DOOR, 3.0, Color(1.0, 0.85, 0.5, 1.0), 0.5)
 	fx.text(MapData.DOOR + Vector3(0, 2.0, 0), "The Bell Guard threw it back", Color(1.0, 0.88, 0.55), 24)
-	Audio.sfx("bell", 1.2)
+	Audio.at(MapData.DOOR).sfx("bell", 1.2)
 	thrown_back.emit()
 	return true
 
@@ -1571,7 +1571,7 @@ func crust_breaks(e: Enemy) -> void:
 	for i in 4:
 		fx.sparks(at + Vector3(randf_range(-1.2, 1.2), randf_range(-1, 1), randf_range(-0.6, 0.6)), Color(0.75, 0.6, 1.0))
 	world.flash_light(at, 14.0, 6.0, Color(0.65, 0.42, 1.0), 0.6)
-	Audio.sfx("shatter", 1.3)
+	Audio.at(at).sfx("shatter", 1.3)
 	for i in 3:
 		spawn("splinter", e.lane, maxf(0.0, e.dist + randf_range(-0.6, 2.2)), (i - 1) * 0.8)
 	crust_gone.emit(e)
@@ -1581,7 +1581,7 @@ func giant_slam(e: Enemy) -> void:
 	fx.ring(ahead, 8.0, Color(0.85, 0.8, 0.7, 1.0), 0.7)
 	fx.puff(ahead, Color(0.70, 0.66, 0.58, 0.9), 26, 1.6)
 	cam.shake = 1.4
-	Audio.sfx("slam", 1.2)
+	Audio.at(ahead).sfx("slam", 1.2)
 	for tw in towers.values():
 		if Tower.flat_dist(tw.position, ahead) < 8.2:
 			tw.knock(4.0)
@@ -1592,7 +1592,7 @@ func dark_lamp(e: Enemy) -> void:
 	var at: Vector3 = (m as Node3D).global_position if m else e.hit_point()
 	fx.ring(e.position, 15.0, Color(0.55, 0.32, 1.0, 1.0), 1.1)
 	world.flash_light(at, 18.0, 7.0, Color(0.55, 0.32, 1.0), 1.0)
-	Audio.sfx("horn", 0.6)
+	Audio.at(e.position).sfx("horn", 0.6)
 	var out := 0
 	for l in world.lanterns:
 		if out < 5 and l.get("on", true) and not l.get("snuffed", false) and int(l.zone) != 0 and Tower.flat_dist(l.pos, e.position) < 15.0:
@@ -1626,7 +1626,7 @@ func coat_off(e: Enemy, left: int) -> void:
 	for i in 4:
 		fx.sparks(at + Vector3(randf_range(-1.4, 1.4), randf_range(-1, 1), randf_range(-0.8, 0.8)), Color(0.85, 0.96, 1.0) if icy else Color(0.75, 0.6, 1.0))
 	world.flash_light(at, 14.0, 6.0, Color(0.7, 0.9, 1.0) if icy else Color(0.65, 0.42, 1.0), 0.6)
-	Audio.sfx("shatter", 1.2)
+	Audio.at(at).sfx("shatter", 1.2)
 	if e.kind == "falselight":
 		if left == 2:
 			# the lamp is off it, and for the first time it is dark
@@ -1643,7 +1643,7 @@ func call_tide(e: Enemy) -> void:
 	stats.called = int(stats.get("called", 0)) + 1
 	fx.ring(e.position, 14.0, Color(0.78, 0.86, 1.0, 1.0), 1.2)
 	world.flash_light(e.hit_point(), 16.0, 6.0, Color(0.75, 0.85, 1.0), 0.8)
-	Audio.sfx("tide")
+	Audio.at(e.position).sfx("tide")
 	_turn_tide()
 	for tw in towers.values():
 		if tw.position.y < 1.75 and Tower.flat_dist(tw.position, e.position) < 16.0:
@@ -1657,7 +1657,7 @@ func batter(e: Enemy, light: int, r: float) -> void:
 	for i in 3:
 		fx.splash(e.position + Vector3(randf_range(-2.0, 2.0), 0, randf_range(-1.4, 1.4)))
 	cam.shake = 1.2
-	Audio.sfx("slam", 1.1)
+	Audio.at(e.position).sfx("slam", 1.1)
 	stats.battered = int(stats.get("battered", 0)) + 1
 	for tw in towers.values():
 		if Tower.flat_dist(tw.position, e.position) < r:
@@ -1681,7 +1681,7 @@ func dark_sweep(e: Enemy, r: float, n: int) -> void:
 func great_gust(e: Enemy) -> void:
 	sky.gust()
 	fx.ring(e.position, 13.0, Color(0.92, 0.96, 1.0, 1.0), 0.9)
-	Audio.sfx("gust")
+	Audio.at(e.position).sfx("gust")
 	cam.shake = maxf(cam.shake, 0.8)
 	stats.gusts = int(stats.get("gusts", 0)) + 1
 	var list: Array = towers.values().filter(func(tw): return Tower.flat_dist(tw.position, e.position) < 13.0)
@@ -1699,12 +1699,12 @@ func drop_scrap(e: Enemy, n: int) -> void:
 	var list: Array = towers.values().filter(func(tw): return tw.disabled <= 0.0 and Tower.flat_dist(tw.position, e.position) < 17.0)
 	list.shuffle()
 	var from := e.position + Vector3(0, 4.6, 0)
-	Audio.sfx("clatter")
+	Audio.at(e.position).sfx("clatter")
 	for tw in list.slice(0, 2):
 		fx.lob(from, tw.position + Vector3(0, 0.6, 0), 1.0, "scrap_lump", 3.0, func(p: Vector3):
 			fx.puff(p, Color(0.45, 0.34, 0.26, 0.9), 16, 1.2)
 			fx.sparks(p, Color(1.0, 0.8, 0.5))
-			Audio.sfx("thud")
+			Audio.at(p).sfx("thud")
 			if is_instance_valid(tw) and phase == "night":
 				tw.knock(3.6), 1.4, 5.0)
 	if n % 2 == 0:
@@ -1725,7 +1725,7 @@ func spikes(at: Vector3, on_purpose: bool) -> void:
 		tw.stun(4.0 if on_purpose else 2.0)
 	if not on_purpose:
 		fx.puff(at + Vector3(0, 0.8, 0), Color(0.30, 0.22, 0.34, 0.9), 14, 1.0)
-		Audio.sfx("burst", 0.6)
+		Audio.at(at).sfx("burst", 0.6)
 		for e in around(at, 3.0):
 			if e.kind != "spikemine":
 				e.hurt(260.0 + 6.0 * day, "burst")
@@ -1733,7 +1733,7 @@ func spikes(at: Vector3, on_purpose: bool) -> void:
 # it is somebody's lighthouse, and it calls
 func false_call(e: Enemy, coats: int) -> void:
 	fx.ring(e.position, 18.0, Color(1.0, 0.80, 0.45, 1.0) if coats == 3 else Color(0.62, 0.36, 1.0, 1.0), 1.3)
-	Audio.sfx("horn", 0.9)
+	Audio.at(e.position).sfx("horn", 0.9)
 	stats.false_calls = int(stats.get("false_calls", 0)) + 1
 	if coats == 3:
 		lower_boat(e)
@@ -1751,7 +1751,7 @@ func false_call(e: Enemy, coats: int) -> void:
 func heron_goes(e: Enemy) -> void:
 	fx.text(e.hit_point() + Vector3(0, 2.0, 0), "the heron has had enough", Color(0.90, 0.95, 0.80), 24)
 	boss_says.emit(e, "heron", 0)
-	Audio.sfx("screech", 0.4)
+	Audio.at(e.position).sfx("screech", 0.4)
 
 # ---------- how the bosses of these chapters leave ----------
 func _goes(e: Enemy) -> void:
@@ -1811,7 +1811,7 @@ func _goes(e: Enemy) -> void:
 				tw.tween_callback(func():
 					fx.puff(at + Vector3(randf_range(-2, 2), randf_range(0.6, 3.0), randf_range(-1, 1)), Color(0.45, 0.30, 0.75, 0.9), 20, 1.6)
 					fx.sparks(at + Vector3(randf_range(-2, 2), randf_range(1.0, 3.0), 0), Color(0.75, 0.6, 1.0))
-					Audio.sfx("shatter", 0.8))
+					Audio.at(at).sfx("shatter", 0.8))
 				tw.tween_interval(0.45)
 			tw.tween_property(p, "alt", -5.0, 2.0)
 		_:
@@ -1829,7 +1829,7 @@ func _balloon_bursts(e: Enemy) -> void:
 	fx.puff(at + Vector3(0, from + 5.0, 0), Color(0.55, 0.08, 0.08, 0.95), 30, 2.4)
 	fx.sparks(at + Vector3(0, from + 4.0, 0), Color(1.0, 0.6, 0.25))
 	cam.shake = 1.2
-	Audio.sfx("burst")
+	Audio.at(at).sfx("burst")
 	boss_says.emit(e, "falls", 0)
 	var p := Puppet.new()
 	p.position = Vector3(at.x, world.tide, at.z)
@@ -1849,7 +1849,7 @@ func _balloon_bursts(e: Enemy) -> void:
 	for i in 5:
 		fx.splash(Vector3(at.x, world.tide, at.z) + Vector3(randf_range(-2.4, 2.4), 0, randf_range(-1.6, 1.6)))
 	cam.shake = 1.4
-	Audio.sfx("slam", 1.2)
+	Audio.at(at).sfx("slam", 1.2)
 	var s := spawn("liondeck", "channel", d0)
 	s.anchor_d = d0
 	s.pup.yaw = p.body.rotation.y if is_instance_valid(p) else 0.0
@@ -1881,7 +1881,7 @@ func call_ally(at: Vector3) -> bool:
 	world.set_light("serpent", ally.position + Vector3(0, 6.0, 1.6), 17.0, 7.0, Color(1.0, 0.76, 0.42))
 	for i in 3:
 		fx.splash(ally.position + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1, 1)))
-	Audio.sfx("tide")
+	Audio.at(ally.position).sfx("tide")
 	return true
 
 func _ally(delta: float) -> void:

@@ -196,7 +196,7 @@ func act(delta: float) -> bool:
 					dives += 1
 					done[int(tw.pad.index)] = true
 					_face(tw.position)
-					_stand("press", 1.15, 0.78, func(): if is_instance_valid(tw): tw.seal(14.0); d.stats.sealed = int(d.stats.get("sealed", 0)) + 1; d.sealed.emit(tw); d.fx.ring(tw.position, 2.0, Color(0.75, 0.10, 0.16, 1.0), 0.4); Audio.sfx("thud", 0.7))
+					_stand("press", 1.15, 0.78, func(): if is_instance_valid(tw): tw.seal(14.0); d.stats.sealed = int(d.stats.get("sealed", 0)) + 1; d.sealed.emit(tw); d.fx.ring(tw.position, 2.0, Color(0.75, 0.10, 0.16, 1.0), 0.4); Audio.at(e.position).sfx("thud", 0.7))
 		"wickrat":
 			if stolen.size() < 5:
 				for l in e.world.lanterns:
@@ -302,7 +302,7 @@ func takes(amount: float, src: String) -> float:
 					e.world.flash_light(e.hit_point(), 8.0, 6.0, Color(0.7, 0.8, 1.0), 0.25)
 					tw.stun(1.7)
 					d.stats.shocked = int(d.stats.get("shocked", 0)) + 1
-					Audio.sfx("shatter", 0.6)
+					Audio.at(e.position).sfx("shatter", 0.6)
 		"drillmole":
 			if under > 0.0 and src in ["bell", "flare", "horn"]:
 				_up()
@@ -411,12 +411,12 @@ func _freeze(tw: Tower, secs: float) -> void:
 	d.fx.ray(e.hit_point(), tw.position + Vector3(0, 1.0, 0), Color(0.78, 0.94, 1.0, 0.7), 0.5)
 	d.fx.puff(tw.position + Vector3(0, 1.0, 0), Color(0.88, 0.96, 1.0, 0.9), 16, 1.1)
 	d.fx.ring(tw.position, 2.0, Color(0.75, 0.93, 1.0, 1.0), 0.5)
-	Audio.sfx("shard", 0.7)
+	Audio.at(e.position).sfx("shard", 0.7)
 
 func _tune() -> void:
 	d.fx.ring(e.position, 7.5, Color(0.95, 0.80, 0.45, 0.9), 0.9)
 	d.fx.ring(e.position, 4.5, Color(0.95, 0.80, 0.45, 0.8), 0.7)
-	Audio.sfx("pipes", 0.75, 1.0)
+	Audio.at(e.position).sfx("pipes", 0.75, 1.0)
 	var n := 0
 	for o in d.around(e.position, 7.5):
 		if o != e and not o.ship and not o.kind in Enemy.BOSSES:
@@ -433,12 +433,12 @@ func _ink(tw: Tower) -> void:
 		if is_instance_valid(tw) and d.phase == "night":
 			tw.ink(9.0)
 			d.stats.inked = int(d.stats.get("inked", 0)) + 1, 1.0, 5.0)
-	Audio.sfx("ink", 0.8)
+	Audio.at(e.position).sfx("ink", 0.8)
 
 # breath that blows shots aside, and any lantern out
 func _puffs() -> void:
 	d.fx.ring(e.position, 4.2, Color(0.90, 0.88, 0.74, 0.9), 0.6)
-	Audio.sfx("gust", 0.6)
+	Audio.at(e.position).sfx("gust", 0.6)
 	d.shade(e.position, 4.2)
 
 func _lace() -> void:
@@ -457,7 +457,7 @@ func _lace() -> void:
 func _whistle() -> void:
 	d.hurry = maxf(d.hurry, 2.6)
 	d.fx.ring(e.position, 9.0, Color(1.0, 0.78, 0.45, 0.8), 0.7)
-	Audio.sfx("kettle", 0.75, 1.0)
+	Audio.at(e.position).sfx("kettle", 0.75, 1.0)
 	say("!", Color(1.0, 0.7, 0.4), 30)
 	d.stats.whistles = int(d.stats.get("whistles", 0)) + 1
 
@@ -466,7 +466,7 @@ func _bottle() -> void:
 	d.stats.bottles = int(d.stats.get("bottles", 0)) + 1
 	var at := e.hit_point()
 	d.fx.sparks(at, Color(0.6, 1.0, 0.95))
-	Audio.sfx("shatter", 0.8)
+	Audio.at(e.position).sfx("shatter", 0.8)
 	var tw := _nearest(7.0, func(q): return q.disabled <= 0.0)
 	if tw:
 		d.sky.strike(tw.position, true)
@@ -489,7 +489,7 @@ func _dig(delta: float) -> void:
 		under = 4.8
 		e.pup.hold_pose = "dig"
 		d.fx.puff(e.position, Color(0.52, 0.42, 0.30, 0.9), 16, 1.0)
-		Audio.sfx("drill", 0.6, 1.0)
+		Audio.at(e.position).sfx("drill", 0.6, 1.0)
 
 func _up() -> void:
 	under = 0.0
@@ -498,7 +498,7 @@ func _up() -> void:
 	cd = 5.0
 	d.fx.puff(e.position, Color(0.52, 0.42, 0.30, 0.9), 20, 1.2)
 	d.fx.ring(e.position, 2.8, Color(0.85, 0.75, 0.6, 0.9), 0.4)
-	Audio.sfx("slam", 0.5)
+	Audio.at(e.position).sfx("slam", 0.5)
 	for tw in d.towers.values():
 		if Tower.flat_dist(tw.position, e.position) < 2.9:
 			tw.knock(3.0)
@@ -563,7 +563,7 @@ func _dance() -> void:
 		c.strung = true
 		dancers.append(c)
 	d.fx.ring(e.position, 5.0, Color(0.92, 0.80, 1.0, 1.0), 0.7)
-	Audio.sfx("giggle", 0.8, 0.8)
+	Audio.at(e.position).sfx("giggle", 0.8, 0.8)
 	d.boss_says.emit(e, "dance", dances)
 
 func _tree() -> bool:
@@ -585,7 +585,7 @@ func _organ() -> bool:
 			cd = 6.5
 			e.pup.hold_pose = "play"
 			d.boss_says.emit(e, "plays", 0)
-			Audio.sfx("pipeorgan", 0.9, 1.0)
+			Audio.at(e.position).sfx("pipeorgan", 0.9, 1.0)
 		else:
 			return true
 	else:
@@ -682,7 +682,7 @@ func sail(sp: float, delta: float) -> void:
 				cd2 = 19.0
 				_stand("call", 2.6, 1.2, func():
 					d.fx.ring(e.position, 12.0, Color(0.70, 0.92, 1.0, 0.9), 1.2)
-					Audio.sfx("whalesong", 0.9, 1.0)
+					Audio.at(e.position).sfx("whalesong", 0.9, 1.0)
 					for tw in _some(12.0, 3):
 						_freeze(tw, 3.4)
 					if coats > 0:
@@ -696,7 +696,7 @@ func sail(sp: float, delta: float) -> void:
 				moving = 5.2
 				e.pup.hold_pose = "swim"
 				d.boss_says.emit(e, "dives", 0)
-				Audio.sfx("tide")
+				Audio.at(e.position).sfx("tide")
 				d.fx.splash(e.position)
 				return
 			if cd2 <= 0.0:
@@ -769,5 +769,5 @@ func _magnet(delta: float) -> void:
 			e.prey = tw
 			tw.grabbed = e
 			e.hold_t = 5.0
-			Audio.sfx("magnet", 0.8, 1.0)
+			Audio.at(e.position).sfx("magnet", 0.8, 1.0)
 			d.squid_holds(e, tw)

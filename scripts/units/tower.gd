@@ -99,7 +99,7 @@ func ink(secs: float) -> void:
 	inked = maxf(inked, secs * (0.5 if G.built("pipes") else 1.0))
 	dir.fx.text(top() + Vector3(0, 0.5, 0), "inked", Color(0.66, 0.55, 0.95), 20)
 	dir.fx.puff(position + Vector3(0, 1.0, 0), Color(0.36, 0.25, 0.52, 0.80), 11, 0.9)
-	Audio.sfx("pop", 0.7)
+	Audio.at(position).sfx("pop", 0.7)
 
 func seal(secs: float) -> void:
 	sealed = maxf(sealed, secs * (0.5 if G.built("pipes") else 1.0))
@@ -314,7 +314,7 @@ func ignite(secs: float) -> void:
 		add_child(flames)
 		flames.position = Vector3(0, pup.metres() * 0.45, 0.35)
 		world.set_light("fire%d" % int(pad.index), position + Vector3(0, 1.6, 0.9), 6.0, 4.0, Color(1.0, 0.36, 0.08))
-		Audio.sfx("fire")
+		Audio.at(position).sfx("fire")
 		dir.burned.emit(self)
 
 func douse(by_hand: bool) -> void:
@@ -327,7 +327,7 @@ func douse(by_hand: bool) -> void:
 	world.clear_light("fire%d" % int(pad.index))
 	if by_hand:
 		dir.fx.splash(position + Vector3(0, 1.0, 0))
-		Audio.sfx("douse")
+		Audio.at(position).sfx("douse")
 	dir.fx.puff(position + Vector3(0, 1.4, 0), Color(0.85, 0.88, 0.9, 0.7), 12, 1.1)
 	dir.unburned.emit(self)
 
@@ -409,14 +409,14 @@ func _physics_process(delta: float) -> void:
 	match kind:
 		"harpoon":
 			dir.fx.bolt(top(), aim, dmg_now(), "harpoon", 1 if master == "chain" else 0)
-			Audio.sfx("harpoon")
+			Audio.at(position).sfx("harpoon")
 		"watch":
 			var dmg := dmg_now() * (0.5 if aim.low_down() and not aim.tall else 1.0)
 			alt = not alt
 			var off := Vector3(0.25 if alt else -0.25, 0, 0)
 			dir.fx.shell(top() + off, aim, dmg, "watch", 1.9 if master == "flak" else 0.0)
 			dir.fx.sparks(top() + off, Color(1.0, 0.85, 0.5))
-			Audio.sfx("cannon")
+			Audio.at(position).sfx("cannon")
 		"mortar":
 			_throw_anchor(aim, 0.0)
 			if master == "pair" and shots % 2 == 0:
@@ -432,7 +432,7 @@ func _ring_out(k: float) -> void:
 	pup.play_once("ring")
 	dir.fx.ring(position, range_now(), Color(0.55, 0.85, 1.0, 0.9 * (0.4 + 0.6 * k)), 0.55)
 	world.flash_light(position + Vector3(0, 1.0, 0), range_now() * 1.2, 3.0 * k, Color(0.5, 0.85, 1.0), 0.4)
-	Audio.sfx("bell", 0.4 + 0.6 * k)
+	Audio.at(position).sfx("bell", 0.4 + 0.6 * k)
 	for e in dir.enemies.duplicate():
 		if is_instance_valid(e) and _can_hit(e):
 			e.stagger((float(G.TOWERS.bell.stun[level]) + ((0.4 if G.woken("clapper") else 0.2) if G.has_relic("clapper") else 0.0) + 0.1 * LongWatch.have("bell") + Folk.stun()) * k)
@@ -443,7 +443,7 @@ func _ring_out(k: float) -> void:
 func _throw_wave(e: Enemy) -> void:
 	var at := e.global_position
 	var way := Vector2(at.x - position.x, at.z - position.z).normalized()
-	Audio.sfx("wave")
+	Audio.at(position).sfx("wave")
 	dir.fx.puff(_muzzle(), Color(0.80, 0.95, 0.97, 0.8), 12, 0.8)
 	dir.fx.wave(Vector3(position.x, minf(position.y, at.y + 0.6), position.z), at, range_now())
 	dir.wave_goes(self, way)
@@ -469,7 +469,7 @@ func _throw_anchor(e: Enemy, off: float) -> void:
 	var stuns := master == "heavy"
 	dir.fx.puff(from, Color(0.9, 0.86, 0.78, 0.8), 10, 0.8)
 	world.flash_light(from, 5.0, 3.5, Color(1.0, 0.75, 0.4), 0.2)
-	Audio.sfx("mortar")
+	Audio.at(position).sfx("mortar")
 	# (not through self: this defence may have been sold by the time it lands)
 	var d := dir
 	dir.fx.lob(from, to, FLIGHT, "anchor_shot", 2.2 + flat_dist(from, to) * 0.18, func(at: Vector3): d.anchor_lands(at, r, dmg, stuns), 1.0, 8.0)
@@ -483,7 +483,7 @@ func _throw_net(e: Enemy) -> void:
 		secs *= 1.5
 	var dmg := dmg_now()
 	var tar := master == "tar"
-	Audio.sfx("net")
+	Audio.at(position).sfx("net")
 	# it may well be gone before the net comes down
 	var who: WeakRef = weakref(e)
 	var d := dir

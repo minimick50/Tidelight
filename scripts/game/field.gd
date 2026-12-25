@@ -162,7 +162,7 @@ func _pots() -> void:
 func _shut(p: Dictionary, e: Enemy) -> void:
 	pots.erase(p)
 	p.node.queue_free()
-	Audio.sfx("clatter", 0.7, 1.3)
+	Audio.at(e.position).sfx("clatter", 0.7, 1.3)
 	fx.text(p.pos + Vector3(0, 1.0, 0), "caught", Color(1.0, 0.88, 0.6), 20)
 	fx.sparks(p.pos + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.5))
 	d.stats.potted = int(d.stats.get("potted", 0)) + 1
@@ -203,7 +203,7 @@ func _roll(b: Dictionary, delta: float) -> void:
 		var k := clampf(1.0 - float(b.fly) / 0.35, 0.0, 1.0)
 		b.node.position = (b.from as Vector3).lerp(at, k) + Vector3(0, 0.7 * 4.0 * k * (1.0 - k), 0)
 		if b.fly <= 0.0:
-			Audio.sfx("thud", 0.4, 1.4)
+			Audio.at(at).sfx("thud", 0.4, 1.4)
 	else:
 		b.d -= delta * ROLL
 		b.node.position = at + Vector3(0, absf(sin(b.turn * 0.5)) * 0.05, 0)
@@ -220,14 +220,14 @@ func _roll(b: Dictionary, delta: float) -> void:
 			b.dmg *= b.keep
 			d.stats.bowled = int(d.stats.get("bowled", 0)) + 1
 			fx.sparks(at + Vector3(0, 0.2, 0), Color(1.0, 0.85, 0.5))
-			Audio.sfx("thud", 0.5, 1.6)
+			Audio.at(at).sfx("thud", 0.5, 1.6)
 			if is_instance_valid(e) and not e.dead:
 				e.shove(0.8, 0.0, false)
 	b.node.basis = Basis(Vector3.UP, atan2(lp.dir.x, lp.dir.z)) * Basis(Vector3.RIGHT, -b.turn) * Basis.from_scale(Vector3.ONE * 1.15)
 	if b.d <= b.end:
 		barrels.erase(b)
 		b.node.queue_free()
-		Audio.sfx("clatter", 0.6)
+		Audio.at(b.node.position).sfx("clatter", 0.6)
 		fx.puff(at, Color(0.60, 0.45, 0.28, 0.9), 12, 0.8)
 		fx.sparks(at, Color(1.0, 0.85, 0.5))
 		if b.oil:
@@ -351,7 +351,7 @@ func _crab(c: Dictionary, delta: float) -> void:
 			c.hit = 0.4
 			foe.hurt(c.dps * 0.4, "tin")
 			fx.sparks(foe.hit_point(), Color(1.0, 0.85, 0.5))
-			Audio.sfx("clatter", 0.25, 1.8)
+			Audio.at(foe.position).sfx("clatter", 0.25, 1.8)
 	if hurt > 0.0:
 		c.hp -= hurt * delta
 		n.set_param("flash", 0.10 + 0.10 * sin(d.night_time * 24.0))
@@ -367,7 +367,7 @@ func _breaks(c: Dictionary) -> void:
 	d.stats.tins = int(d.stats.get("tins", 0)) + 1
 	fx.sparks(at + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.45))
 	fx.puff(at + Vector3(0, 0.3, 0), Color(0.75, 0.55, 0.40, 0.8), 10, 0.6)
-	Audio.sfx("clatter")
+	Audio.at(at).sfx("clatter")
 	if c.burst > 0.0:
 		fx.ring(at, 2.2, Color(1.0, 0.8, 0.45, 1.0), 0.4)
 		world.flash_light(at + Vector3(0, 0.6, 0), 6.0, 4.0, Color(1.0, 0.75, 0.4), 0.3)

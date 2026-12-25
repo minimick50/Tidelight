@@ -373,14 +373,14 @@ func great_fall(p: Puppet, at: Vector3, flies: bool) -> void:
 		tw.tween_property(p, "rotation:z", (0.035 + 0.012 * i) * (1 if i % 2 == 0 else -1), 0.07).set_delay(t)
 		tw.tween_callback(func():
 			puff(mid + Vector3(randf_range(-0.3, 0.3), randf_range(-0.1, 0.35), randf_range(-0.2, 0.3)) * big, Color(0.45, 0.30, 0.75, 0.8), 9, big * 0.22)
-			Audio.sfx("chip", 0.9)).set_delay(t)
+			Audio.at(mid).sfx("chip", 0.9)).set_delay(t)
 	tw.set_parallel(false)
 	tw.tween_callback(func():
 		world.flash_light(mid, 24.0, 9.0, Color(1.0, 0.76, 0.42), 1.1)
 		ring(Vector3(at.x, maxf(at.y, world.tide), at.z), big * 1.7, Color(1.0, 0.80, 0.45, 1.0), 0.9)
 		_glare(mid, big * 1.9, 0.7)
 		light_home(mid)
-		Audio.sfx("burst"))
+		Audio.at(mid).sfx("burst"))
 	if flies:
 		p.hold_pose = "fly"
 		tw.tween_property(p, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
@@ -388,7 +388,7 @@ func great_fall(p: Puppet, at: Vector3, flies: bool) -> void:
 		tw.parallel().tween_property(p, "alt", p.alt + 3.0, 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	else:
 		tw.tween_callback(func():
-			Audio.sfx("shatter")
+			Audio.at(mid).sfx("shatter")
 			puff(mid, Color(0.72, 0.66, 0.56, 0.9), 20, big * 0.34)
 			for i in BITS.size():
 				var a := i * 2.4 + randf()
@@ -398,7 +398,7 @@ func great_fall(p: Puppet, at: Vector3, flies: bool) -> void:
 				lob(mid + Vector3(cos(a), 0.3, sin(a)) * big * 0.2, to, randf_range(0.8, 1.15), BITS[i], randf_range(1.6, 3.0), func(q: Vector3):
 					if dry > world.tide:
 						puff(q + Vector3(0, 0.2, 0), Color(0.75, 0.68, 0.55, 0.7), 6, 0.7)
-						Audio.sfx("clatter", 0.4)
+						Audio.at(q).sfx("clatter", 0.4)
 					else:
 						splash(q), randf_range(1.0, 1.5), randf_range(6.0, 11.0)))
 		tw.tween_property(p, "scale", Vector3.ONE * 0.03, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -445,7 +445,7 @@ func light_home(from: Vector3) -> void:
 		world.flash_light(to, 30.0, 9.0, Color(1.0, 0.78, 0.45), 1.4)
 		_glare(to, 7.0, 1.0)
 		sparks(to, Color(1.0, 0.86, 0.5))
-		Audio.sfx("light")
+		Audio.at(to).sfx("light")
 		n.queue_free())
 
 # the mist that hangs round a Mist Buoy
@@ -844,6 +844,7 @@ func puff(pos: Vector3, c: Color, n := 10, size := 0.7) -> void:
 
 # water thrown up: a crown of it that opens and drops back, a spout in the middle, drops that fall further out, and a ring running over the water
 func splash(pos: Vector3) -> void:
+	Audio.at(pos).sfx("splash", 0.30)
 	for k in 2:
 		var n := MeshInstance3D.new()
 		n.mesh = _crown()

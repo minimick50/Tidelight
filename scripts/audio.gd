@@ -10,6 +10,10 @@ var sfx_vol := 0.8
 var pool: Array = []
 var cache := {}
 var last_play := {}
+var place = null                 # where the next sound comes from: see at()
+
+# from left to right: a sound that belongs somewhere on the map comes from that side
+const SIDES := [-0.60, -0.42, -0.22, 0.0, 0.22, 0.42, 0.60]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -46,6 +50,14 @@ func _buses() -> void:
 	room.attack_us = 1900.0
 	room.release_ms = 400.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), room)
+	for i in SIDES.size():
+		AudioServer.add_bus()
+		var b := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(b, "Side%d" % i)
+		AudioServer.set_bus_send(b, "Sfx")
+		var pan := AudioEffectPanner.new()
+		pan.pan = SIDES[i]
+		AudioServer.add_bus_effect(b, pan)
 	var top := AudioEffectHardLimiter.new()
 	top.ceiling_db = -0.8
 	top.release = 0.12
@@ -68,7 +80,7 @@ func set_volumes(m: float, s: float) -> void:
 	music_vol = m
 	sfx_vol = s
 	if up and up.playing:
-		_slide(up, linear_to_db(maxf(0.0001, music_vol)), 0.05)
+		_slide(up, _level(), 0.05)
 	for n in amb:
 		if amb[n].playing and amb[n].get_meta("on"):
 			_slide(amb[n], linear_to_db(maxf(0.0001, float(amb[n].get_meta("v")) * sfx_vol)), 0.05)
@@ -82,6 +94,12 @@ func _slide(p: AudioStreamPlayer, to: float, secs: float, then_stop := false) ->
 	tw.tween_property(p, "volume_db", to, secs)
 	if then_stop:
 		tw.tween_callback(p.stop)
+
+# the tunes were made at different times and are not all as loud: so many decibels up or down puts them level. The quiet ones (dark, under) are meant to be
+const LEVEL := {"title": -2.5, "victory": -3.0, "day": -1.0, "day5": -1.0, "day2": -0.8, "day4": -0.4, "isle": -0.6, "fair": -0.6, "night3": -0.5,
+	"boss2": 2.0, "boss3": 1.5, "moon": 0.8, "serpent": 1.0, "night": 1.2, "night4": 0.4}
+func _level() -> float:
+	return linear_to_db(maxf(0.0001, music_vol)) + float(LEVEL.get(current, 0.0))
 
 func play_music(n: String) -> void:
 	if n == current:
@@ -102,10 +120,26 @@ func play_music(n: String) -> void:
 	nxt.volume_db = -50.0
 	nxt.play()
 	up = nxt
-	_slide(nxt, linear_to_db(maxf(0.0001, music_vol)), 2.0)
+	_slide(nxt, _level(), 2.0)
+
+# Audio.at(somewhere in the world).sfx(...): it is heard on that side, and a little softer when it is off the screen
+func at(p: Vector3) -> Node:
+	place = p
+	return self
+
+# which of the SIDES it is on, and how much softer it is
+func _side(p) -> Array:
+	var cam := get_viewport().get_camera_3d()
+	if p == null or cam == null or not cam.is_inside_tree():
+		return [SIDES.size() / 2, 1.0]
+	var q := cam.global_transform.affine_inverse() * (p as Vector3)
+	var x := q.x / (maxf(-q.z, 1.0) * tan(deg_to_rad(cam.fov) * 0.5) * 1.78)            # -1 and 1 are the edges of the picture
+	return [clampi(roundi((clampf(x, -1.0, 1.0) + 1.0) * 0.5 * (SIDES.size() - 1)), 0, SIDES.size() - 1), 1.0 if absf(x) < 1.1 else 0.7]
 
 # pitch: how high, for things that play a tune; left out, every sound is a little different each time
 func sfx(n: String, v: float = 1.0, pitch := 0.0) -> void:
+	var from = place
+	place = null
 	var now := Time.get_ticks_msec()
 	if now - int(last_play.get(n, 0)) < 45:
 		return
@@ -127,8 +161,10 @@ func sfx(n: String, v: float = 1.0, pitch := 0.0) -> void:
 				left = l
 				free = p
 	if free:
+		var side := _side(from)
 		free.stream = s
-		free.volume_db = linear_to_db(maxf(0.0001, v * sfx_vol))
+		free.bus = "Side%d" % side[0]
+		free.volume_db = linear_to_db(maxf(0.0001, v * sfx_vol * float(side[1])))
 		free.pitch_scale = randf_range(0.95, 1.05) if pitch <= 0.0 else pitch
 		free.play()
 

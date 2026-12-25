@@ -1106,7 +1106,7 @@ func _gather(w: Dictionary) -> void:
 			r = "The heron flaps away, offended."
 	fx.puff(w.node.position + Vector3(0, 0.4, 0), Color(1, 0.95, 0.8, 0.8), 8, 0.5)
 	fx.text(w.node.position + Vector3(0, 1.4, 0), r.split(" (")[0], UI.GOLD, 20)
-	Audio.sfx("gather")
+	Audio.at(w.node.position).sfx("gather")
 	var n: Puppet = w.node
 	var tw := create_tween()
 	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.3)
@@ -1417,7 +1417,7 @@ func order_tune(i: int) -> void:
 	if tw == null or tw.master == "" or tw.tune >= G.tune_most() or not G.spend(G.tune_price(tw.tune)):
 		return
 	tw.set_tune(tw.tune + 1)
-	Audio.sfx("build")
+	Audio.at(tw.position).sfx("build")
 	_sync_towers()
 	select_pad(i)
 
@@ -1433,7 +1433,7 @@ func order_master(i: int, m: String) -> void:
 		return
 	tw.set_master(m)
 	keeper.set_pose("keeper_fix", 0.8)
-	Audio.sfx("build")
+	Audio.at(tw.position).sfx("build")
 	_sync_towers()
 	select_pad(i)
 
@@ -1489,7 +1489,7 @@ func order_upgrade(i: int) -> void:
 		return
 	tw.set_level(tw.level + 1)
 	keeper.set_pose("keeper_fix", 0.8)
-	Audio.sfx("build")
+	Audio.at(tw.position).sfx("build")
 	_sync_towers()
 	select_pad(i)
 
@@ -1501,7 +1501,7 @@ func sell(i: int) -> void:
 	dir.remove_tower(p)
 	_sync_towers()
 	select_pad(-1)
-	Audio.sfx("sell")
+	Audio.at(p.pos).sfx("sell")
 
 func _queue_job(j: Dictionary) -> void:
 	jobs.append(j)

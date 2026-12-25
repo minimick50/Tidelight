@@ -57,5 +57,5 @@ func tick(delta: float) -> void:
 	heard[who.kind] = t
 	# from close by it is louder than from the usual height
 	var near := clampf(44.0 / maxf(cam.global_position.distance_to(who.position), 1.0), 0.55, 1.35)
-	Audio.sfx(str(q[0]), float(q[1]) * near * (1.35 if fresh != null else 1.0), float(q[2]) * randf_range(0.94, 1.06))
+	Audio.at(who.position).sfx(str(q[0]), float(q[1]) * near * (1.35 if fresh != null else 1.0), float(q[2]) * randf_range(0.94, 1.06))
 	wait = randf_range(1.6, 3.4)

@@ -23,7 +23,8 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
   - `tools/dev/quality.sh check` knows how much detail every model, picture, sound and graphics setting has, and says so when anything is lower. `session.sh check` runs it at the start, `release.sh` makes no
     build while it complains. Never turn it off, change its numbers by hand or get round it. When something became better: `quality.sh keep`, and that is the least from then on.
   - Numbers are not enough. After every change that can be seen: `quality.sh pictures <the views it touches>` puts how it looked on 25 December beside how it looks now. Look at them, close up. Before every
-    release all of them are taken again (in the background, about a quarter of an hour), and at least the people, the creatures and everything it marks is looked at.
+    release all of them are taken again (in the background, about half an hour, with nothing else running; it also says when a picture has other colours than it had. On 25 December a row of people came out white
+    because release.sh was writing the textures at that moment: the two wait for each other now), and at least the people, the creatures and everything it marks is looked at.
   - Making the game faster or smaller is only allowed when nobody can see or hear the difference. If they could, it is not done. A model, picture or sound is never made simpler to save room.
   - If something turns out worse and cannot be put right within the session, the old one goes back in (git has the scripts, PLAY has the models: tools/unpack.gd).
 - Space is used well: there is no limit on the size of the game, and nothing that makes it better is left out for its size. What is added is stored sensibly (nothing twice, nothing unused, sizes that

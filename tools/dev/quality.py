@@ -65,6 +65,12 @@ def fine(im):
     g = im.convert('L')
     return ImageStat.Stat(ImageChops.difference(g, g.resize((g.width // 2, g.height // 2), Image.BOX).resize(g.size, Image.BILINEAR))).mean[0]
 
+def other_colours(a, b):
+    # how much of a picture has quite another colour than it had, in squares (things that move about are smaller than that)
+    a, b = a.resize((40, 22), Image.BOX), b.resize((40, 22), Image.BOX)
+    pa, pb = a.load(), b.load()
+    return sum(max(abs(pa[x, y][i] - pb[x, y][i]) for i in range(3)) > 40 for x in range(40) for y in range(22)) / 880.0
+
 def pictures(old, new, out, names):
     for f in sorted(glob.glob(old + '/*.webp')):
         n = os.path.basename(f)[:-5]
@@ -76,9 +82,10 @@ def pictures(old, new, out, names):
         a, b = Image.open(f).convert('RGB'), Image.open(g).convert('RGB')
         b = b.resize(a.size, Image.LANCZOS) if a.size != b.size else b
         d = fine(b) / fine(a)
+        c = other_colours(a, b)
         s = Image.new('RGB', (a.width * 2 + 12, a.height), (255, 0, 255))
         s.paste(a, (0, 0)); s.paste(b, (a.width + 12, 0)); s.save('%s/%s.png' % (out, n))
-        print('%s/%s.png  fine detail %d %% of what it was%s' % (out, n, round(d * 100), '   LESS THAN IT WAS: look at it' if d < 0.93 else ''))
+        print('%s/%s.png  fine detail %d %% of what it was, another colour on %.1f %%%s%s' % (out, n, round(d * 100), c * 100, '   LESS DETAIL: look at it' if d < 0.93 else '', '   OTHER COLOURS: look at it' if c > 0.03 else ''))
 
 what = sys.argv[1]
 if what == 'measure': measure(sys.argv[2], sys.argv[3])

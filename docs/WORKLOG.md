@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 11:43 UTC: session 2: full tests (suite s2b), then the 45 pictures, then the build
+State: session under way since 25 Dec 11:47 UTC: session 2: full tests (suite s2c), then the 45 pictures, then the build
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -38,8 +38,8 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **From day 1 to 120** (25 December, two forts, in stretches, after the changes of that day): no problems, every night can be won, a great one is lost to once or twice. The logs are not kept. Do it again after anything that changes the nights.
 - [ ] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). Left: a night with all 32 defences and a crowd (each defence is 2 to 6 pieces, each creature 5 to 14), and 188 small lights and glows. It has to look exactly the same, side by side; if it does not, it stays as it is.
 - [x] **Every screen looked at again** (25 December), at 1280x720 with the largest writing. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure. Left for another time: the signs and pages on the islands, and 1920x1080.
-- [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
-- [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
+- [ ] **The nineteen islands**: since 25 December there are trees, landmarks and flowers on all of them and things on the beaches, and the eighteen pictures of them for the boat were taken again. Left: the drawings in the sketchbook (tools/sketches.py) still show some of the old trees; then the rooms.
+- [ ] **Home, chapter by chapter**, by day, dusk and night: pines and four landmarks since 25 December. What still looks plain beside the paintings?
 - [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Measured again on 25 December in steps as small as in the game (docs/WORKING.md: never measure at a high time_scale): days 20 and 120 are gentler, the Puppeteer, the Moon Shell, the Weather Bird and the Lion are tougher, and the Keeper and the page after a lost night say what a masterwork is worth.
 - [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. Left: the same with a fort in the way (`,FORT`), people and pets walking about by day, what happens when something is beaten.
 - [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 12:35: The eighteen pictures of the islands on the page of the boat taken again, with everything that grows there now
 - 25 Dec 11:47: New creatures of one morning share a page; the glass box comes a day later, on day 23
 - 25 Dec 11:43: Every creature watched through whole nights: raiders, flyers, divers and splinters no longer hop when they appear, turn a corner or come down
 - 25 Dec 11:32: Nights begin to go by how well somebody is doing on day 12; a beginner's small fort was measured on every day of the first chapter and is fine

@@ -276,7 +276,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
   What each of them sends after the first favour stands on Lantern Rock from the next morning: scripts/game/thanks.gd (PLACES), blender/gifts.py; the shooter's `tops=` finds how high a rock is.
   With every favour done they come to supper on the next morning of the Long Watch (scene "table", `supper` in the state). The pictures: pieces7.py `long_table` with everybody stood round it by `who`.
 - Every island has colours, light, something in the air and music of its own: scripts/explore/looks.gd (LOOK, DRIFT, TUNE). Everything green takes the island's `tone` through the global shader value
-  g_tone (land3d and plant3d), at run time: no island has to be built again for a new colour. Home has none (g_tone 0). The pictures on the Chart are taken in the game; after changing a LOOK, take that one again.
+  g_tone (land3d and plant3d), at run time: no island has to be built again for a new colour. Home has none (g_tone 0). The pictures on the Chart are taken in the game: `tools/dev/chart.sh take <isle>`, look, `chart.sh keep <isle>`, after anything that changes how an island looks.
 - What there is on the islands besides the ground: scripts/explore/places.gd (class Places). WHAT has, for each island, a hidden room (its door, lamps, what is solid), a puzzle, the chest in it, a few
   things lying about, and five sights to draw; TREASURE has what the map in each chest leads to (one cross on every island); NOTES the notes in the rooms; PRIZES what so many drawings bring.
   `Places.def(lid)` is Levels.DEFS with all of that put in, and is what a trip is played on. The island models are built from Levels alone: nothing in places.gd needs an island building again.

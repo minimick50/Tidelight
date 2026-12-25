@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 13:20 UTC: session 2: the drawings in the sketchbook, taken again (released c59557c; its Windows test is running, do not push before it is done)
+State: finished 25 Dec 13:32 UTC, nothing half done. Next: released again after this (see the newest build on GitHub and tools/dev/ci.sh: nine Windows checks should be good). Then: balance of the nights in true steps for chapters 5 and 6 with a middling fort at the usual +20%, the rooms of the islands, sound, movement with a fort in the way (walk.sh ... ,FORT), the rest of the writing
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

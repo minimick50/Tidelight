@@ -47,12 +47,13 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **The first chapter as somebody new** (25 December, by eleven whole plays from New Game): something new every morning but two, one to four short pages. But nothing got past the middle of the road for nine nights, and by day 14 there was nothing left to build until day 24. "Word gets about" begins on day 4 now and brings more of them, masterworks begin on day 18, the first boss is ready for them. Somebody who never leaves the island still gets through.
 - [x] **All the writing** (25 December): nights, sayings, islands, rooms, letters, requests, folk, trader and cutscenes read from beginning to end, and every word in the game through a British spelling list: four slips. Left for another time: the longer pages of the Journal.
 - [x] **Random input** (25 December, evening): twelve more seeds from day 1 to 126, half of them with nothing but a controller (`--test-monkey=…,pad`): no faults. The cross of a controller goes from button to button.
-- [x] **The story pictures** (25 December): 28 of them still had the old grainy mist under an empty black sky. Taken again with the new clouds, a moon and stars (tools/dev/story.sh). Left: skerries and cinder_queen, which look down from above.
+- [x] **The story pictures** (25 December): 30 of them still had the old grainy mist under an empty black sky. Taken again with the new clouds, a moon and stars (tools/dev/story.sh).
 - [ ] **Size**: only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
 - [ ] **Unused things and tidying**: dead code, warnings, old notes in docs/WORKING.md that are no longer true (what a frame costs, the size of the download).
 
 ## Done
 <!-- log -->
+- 25 Dec 21:35: The Skerries and the Cinder Queen as well
 - 25 Dec 21:32: Twenty-eight story pictures taken again with a sky; every great one has an ending that is seen; no empty frame on the screen at dawn
 - 25 Dec 21:00: A controller's cross goes from button to button and from pad to pad; a clumsy player with nothing but a controller among the tests
 - 25 Dec 20:46: The view home: the whole of the South Road is to be seen between the two bars, from its foot to the lamp, at every stage of the game

@@ -998,7 +998,10 @@ def place_pieces(isle, own):
 	for k, q in enumerate(LVL.L["pieces"]):
 		kind = q["k"]
 		x, _, z = q["p"]
+		if kind == "tree" and LVL.pal in ("ruin", "misty", "north"):
+			continue                       # a leafy one is a plant, and grows with the rest of them (wild.py)
 		name = "%s_%d" % (kind, k)
+		kit.R.seed(name)                   # so that no piece changes when another one does
 		fn = getattr(own, "pc_" + kind, None) if own else None
 		if kind == "floor":
 			pc = Piece(name, x, z, 0.0, 1.0, y=0.0)

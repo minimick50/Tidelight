@@ -40,6 +40,8 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
   (shooter: `home=12;cam=8.5,2,15;stroll=girl,12.0,1.12,1.4;wait=1;snap=x`).
 - `strip(..., up=True)` for anything seen from above. A road bed that faces down is invisible and the sea shows through the paving.
 - Roads that end in the open have a `road_tail()` of broken slabs, and `tail_ground()` under it. The northern falls follow FALL_E, FALL_F and STREAM.
+- `blender/wild.py -- reef ...` (or `all`, two seconds an island; tools/mki.sh does it after a build) puts the green trees, the drifts of flowers and the landmarks (`lm_*`, blender/landmarks.py) on the islands: data/flora/lvl_<isle>_wild.bin.
+  Trees and landmarks only stand where nobody can walk and where they hide nothing she can walk on; it reads that from shots/pl_<isle>_walk.png, which `levelcheck.tscn -- --places` draws: run that first when a layout has changed. WILD, DRIFTS and THINGS at the top say what grows where. Trees are plants (blender/plants.py `tree`, `palm`, `bare`); only palms on the reef, golden and bare ones are still part of an island's own model.
 - On the exploration islands the leaves of trees are left out of the shore map (`_all_mesh(names, leaves=False)`), or there is a white disc under every tree.
   Nothing in levels.gd that blocks the way may stand on a path: levelcheck finds what cannot be reached, only a picture shows what is merely in the way.
 - Clouds: `World._hang()` keeps them off Lantern Rock. A cloud over a pad is a pad nobody can click, so look at days 12, 41 and 42 after changing them.
@@ -84,7 +86,7 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
 - `--test-arms[=<kinds>|book|mends]` the later defences one by one, the Journal's pages about them, and `mends`: a check for each bug that has been put right once. Add to it
 - `--test-helps[=advice|pages|keys]` what is there to help somebody along: the Keeper's advice on many mornings; calling a wave early, Esc on every kind of page, the size of the writing; changing keys, a controller, the first two days
 - `TEXT_SIZE=larger` in front of any of them runs it with the biggest writing. `--test-clicks` also finds writing that runs into other writing or out of its panel: run it at both sizes
-- `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs
+- `--test-hitch` stutter; `--test-perf` (with a window) what a frame costs, `--test-perf="isle=reef,20|isle=abbey,105"` for places of your own choice
 Button presses made in code do not prove a page works: always run `--test-clicks` too.
 
 - `--test-census=<steps>` what the scene is made of; `--test-cpu=<steps>` which scripts take the time; `--test-cost=<steps>` (with a window) which part of the picture does

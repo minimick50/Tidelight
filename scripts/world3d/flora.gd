@@ -1,7 +1,8 @@
 class_name Flora
 extends Node3D
 # Every plant on an island, drawn in batches. Where they grow was decided in Blender (blender/nature.py, Garden)
-# and written to data/flora/<name>.bin: a list of kinds, then ten numbers for each plant.
+# and written to data/flora/<name>.bin: a list of kinds, then ten numbers for each plant. <name>_wild.bin has the trees
+# and the drifts of flowers (blender/wild.py).
 
 const CELL := 24.0
 const FEW := 9000                 # all of a kind together have no more triangles than this: not worth splitting up
@@ -11,16 +12,22 @@ var flowers: Array[Vector3] = []
 var count := 0
 
 func grow(name: String) -> void:
-	var f := Gfx.unpack("res://data/flora/%s.bin" % name)
-	if f == null:
-		return
-	var head: Dictionary = JSON.parse_string((f.get_data(f.get_32())[1] as PackedByteArray).get_string_from_utf8())
-	var kinds := head.keys()
-	kinds.sort()
-	for k in kinds:
-		var n := int(head[k])
-		var a := (f.get_data(n * 40)[1] as PackedByteArray).to_float32_array()
-		_batch(k, a, n)
+	var all := {}
+	for file in [name, name + "_wild"]:
+		var f := Gfx.unpack("res://data/flora/%s.bin" % file)
+		if f == null:
+			continue
+		var head: Dictionary = JSON.parse_string((f.get_data(f.get_32())[1] as PackedByteArray).get_string_from_utf8())
+		var kinds := head.keys()
+		kinds.sort()
+		for k in kinds:
+			var a := (f.get_data(int(head[k]) * 40)[1] as PackedByteArray).to_float32_array()
+			if all.has(k):
+				a.append_array(all[k])
+			all[k] = a
+	for k in all:
+		var n: int = all[k].size() / 10
+		_batch(k, all[k], n)
 		count += n
 
 func _batch(kind: String, a: PackedFloat32Array, n: int) -> void:

@@ -794,7 +794,7 @@ def palm(pc):
 
 
 def pc_tree(pc):
-	"""palms on the reef, olive trees in the garden, bare storm-bleached ones at the Drowned Light"""
+	"""palms on the reef, golden ones leaning in the wind, bare storm-bleached ones at the Drowned Light. The green ones are plants (wild.py)"""
 	p, pal = pc.name, X.LVL.pal
 	if pal == "tropic":
 		return palm(pc)
@@ -815,8 +815,8 @@ def pc_tree(pc):
 				e = b1 + V(rnd(-0.35, 0.35), rnd(-0.35, 0.35), rnd(0.1, 0.4))
 				tube(p, "bark_pale", [b0.lerp(b1, rnd(0.6, 0.95)), e], [0.022, 0.005], n=4, tint=0.75)
 		return
-	lf = {"ruin": "leaf_olive", "windy": "leaf_gold"}.get(pal, "leaf")
-	hgt, bend = rnd(2.7, 3.3), rnd(0.5, 1.0) if pal != "windy" else rnd(1.4, 1.9)      # leaning away from the wind
+	lf = "leaf_gold"
+	hgt, bend = rnd(2.7, 3.3), rnd(1.4, 1.9)      # leaning away from the wind
 	tr = bez(V(0, 0, g - 0.3), V(-0.25 * bend, 0.1, hgt * 0.45), V(0.8 * bend, 0.15, hgt), 7)
 	for k in range(3):
 		o = around(0.085, k * 2.1, 0)

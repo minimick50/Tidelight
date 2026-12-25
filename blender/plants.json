@@ -1,4 +1,5 @@
 {
+	"pl_bare_a": {"h": 2.9, "r": 0.88, "tris": 716, "hang": false},
 	"pl_broad_a": {"h": 0.2, "r": 0.39, "tris": 170, "hang": false},
 	"pl_broad_b": {"h": 0.18, "r": 0.32, "tris": 200, "hang": false},
 	"pl_bush_a": {"h": 0.51, "r": 0.52, "tris": 507, "hang": false},
@@ -24,6 +25,11 @@
 	"pl_kelp_a": {"h": 1.68, "r": 0.49, "tris": 188, "hang": false},
 	"pl_moss_a": {"h": 0.13, "r": 0.37, "tris": 364, "hang": false},
 	"pl_moss_c": {"h": 0.11, "r": 0.25, "tris": 215, "hang": false},
+	"pl_oak_a": {"h": 3.02, "r": 1.65, "tris": 3935, "hang": false},
+	"pl_palm_a": {"h": 4.25, "r": 2.19, "tris": 1568, "hang": false},
+	"pl_palm_b": {"h": 3.18, "r": 1.81, "tris": 1484, "hang": false},
+	"pl_pine_a": {"h": 3.92, "r": 2.56, "tris": 3746, "hang": false},
+	"pl_pine_b": {"h": 3.1, "r": 1.32, "tris": 2604, "hang": false},
 	"pl_reed_a": {"h": 0.89, "r": 0.37, "tris": 160, "hang": false},
 	"pl_shrub_a": {"h": 1.17, "r": 0.59, "tris": 746, "hang": false},
 	"pl_shrub_b": {"h": 1.82, "r": 0.91, "tris": 954, "hang": false},

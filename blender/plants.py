@@ -1168,6 +1168,94 @@ def cloud(P, c, r, ramp_, mid, size, tufts, fringe, tone=(0.40, 0.90), leaf=(0.2
 		P.leaf(p + o * 0.02, d, leaf[0] * P.rnd(0.82, 1.25), leaf[1] * P.rnd(0.9, 1.1), ramp_, (t - 0.06, t + 0.14 + P.rnd(-0.08, 0.08)), nn, up=UP, droop=0.22, sway=sway, side=0.08, own=0.3, widest=0.5)
 
 
+# ---------------------------------------------------------------- trees
+def tree(name, seed, trunk, crowns, r0, ramp_, size=0.150, tone=(0.30, 0.92), wind=(0, 0, 0), roots=5, leaf=(0.150, 0.074), full=3.6):
+	"""a whole tree: a trunk that has had weather on it, a limb to every cloud of the crown, and the clouds themselves.
+	trunk = points from the ground up; crowns = (x, y, z, across, deep, high, tufts, where on the trunk its limb starts 0..1)"""
+	P = Plant(name, seed)
+	P.shade, P.reach = 0.62, 0.55
+	pts = [Vector(q) for q in trunk]
+	path = [Vector((0, 0, -0.35))]
+	for i in range(len(pts) - 1):
+		for k in range(3):
+			path.append(pts[i].lerp(pts[i + 1], k / 3) + Vector((P.rnd(-1, 1), P.rnd(-1, 1), 0)) * r0 * 0.22)
+	path.append(pts[-1])
+	n = len(path)
+	P.tube(path, [r0 * (1.75 if i == 0 else 1.45 if i == 1 else mix(1.12, 0.46, i / (n - 1))) for i in range(n)], n=7, tone=(0.20, 0.52), ridge=0.12, cap=False, twist=0.9, furrow=0.10)
+	for i in range(roots):
+		a = i * 2 * math.pi / roots + P.rnd(-0.3, 0.3)
+		o = Vector((math.cos(a), math.sin(a), 0))
+		P.tube([Vector((0, 0, r0 * 1.9)) + o * r0 * 0.5, o * r0 * 2.0 + UP * r0 * 0.6, o * r0 * 3.6 - UP * r0 * 0.5], [r0 * 0.62, r0 * 0.42, r0 * 0.16], n=5, tone=(0.24, 0.40), cap=False)
+	mid = Vector((0, 0, 0))
+	for c in crowns:
+		mid += Vector(c[:3]) / len(crowns)
+	mid.z -= 0.5
+	for x, y, z, rx, ry, rz, tufts, at_ in crowns:
+		c = Vector((x, y, z))
+		i = min(n - 2, int(at_ * (n - 1)))
+		a = path[i].lerp(path[i + 1], at_ * (n - 1) - i)
+		out = Vector((c.x - a.x, c.y - a.y, 0))
+		P.tube(curve(a, c - UP * rz * 0.35, out * 0.10 - UP * 0.10, 4), [r0 * 0.46, r0 * 0.36, r0 * 0.27, r0 * 0.16], n=5, tone=(0.28, 0.44), cap=False)
+		cloud(P, c, (rx, ry, rz), ramp_, mid, size, int(tufts * full), int(tufts * full * 1.5), tone=tone, leaf=leaf, sway=(0.05, 0.14), wind=wind, sides=5)
+	return P.finish()
+
+
+def palm(name, seed, h, lean, fronds, length):
+	"""a leaning palm: rings up the trunk, green fronds that arch over, and the old ones hanging dry beneath them"""
+	P = Plant(name, seed)
+	P.shade, P.reach = 0.60, 0.40
+	path = [Vector((0, 0, -0.35))] + [Vector((lean * (i / 9) ** 1.7, -0.22 * math.sin(i / 9 * 3), h * i / 9)) for i in range(10)]
+	r = [0.21, 0.185] + [mix(0.150, 0.095, i / 8) * (1.10 if i % 2 else 0.96) for i in range(9)]
+	P.tube(path, r, n=7, tone=(0.40, 0.74), ridge=0.0, cap=False, twist=0.2, furrow=0.04)
+	top = path[-1]
+	for k in range(fronds + 4):
+		dry = k >= fronds
+		a = k * GOLDEN + P.rnd(-0.12, 0.12)
+		o = Vector((math.cos(a), math.sin(a), 0))
+		up = -0.55 if dry else mix(1.05, -0.05, k / fronds)
+		L = length * (0.62 if dry else P.rnd(0.86, 1.10))
+		rib = [top + o * L * t * (0.55 if dry else mix(1.0, 0.86, t)) + UP * L * (up * t - (0.55 if dry else 0.80) * t * t) for t in [j / 6 for j in range(7)]]
+		ramp_ = "straw" if dry else "fresh"
+		base = 0.30 if dry else mix(0.86, 0.42, k / fronds)
+		g = 0.10 if not dry else 0.06
+		P.tube(rib, [0.030, 0.026, 0.021, 0.017, 0.013, 0.009, 0.004], n=3, tone=(0.40, 0.60), cap=False)
+		for j in range(1, 13):
+			t = j / 12.5
+			i = min(5, int(t * 6))
+			q = rib[i].lerp(rib[i + 1], t * 6 - i)
+			d = unit(rib[i + 1] - rib[i])
+			s = unit(d.cross(UP), (1, 0, 0))
+			w = length * 0.30 * math.sin(math.pi * min(1.0, t * 0.84 + 0.14)) ** 0.7 + 0.05
+			for sg in (-1, 1):
+				P.leaf(q, unit(s * sg + d * 0.62 - UP * 0.18), w * P.rnd(0.9, 1.1), 0.085, ramp_, (base - 0.16, base + 0.10 + P.rnd(-0.06, 0.06)), unit(UP + s * sg * 0.35), up=UP, droop=0.36, sway=(g, g + 0.16), side=0.05, own=0.35, widest=0.42)
+	return P.finish()
+
+
+def bare(name, seed, h, limbs):
+	"""a dead tree, bleached by salt: nothing on it but its own bones"""
+	P = Plant(name, seed)
+	P.shade, P.reach = 0.50, 0.40
+	path = [Vector((0, 0, -0.3))] + [Vector((0.16 * math.sin(i * 0.9 + seed), 0.12 * math.sin(i * 0.7), h * i / 7)) + Vector((0.45 * (i / 7) ** 2, 0, 0)) for i in range(8)]
+	r = [0.24, 0.20, 0.155, 0.135, 0.115, 0.09, 0.065, 0.040, 0.012]
+	P.tube(path, r, n=7, tone=(0.62, 0.98), ridge=0.14, cap=False, twist=1.4, furrow=0.10)
+	for i in range(5):
+		a = i * 1.26 + 0.4
+		o = Vector((math.cos(a), math.sin(a), 0))
+		P.tube([o * 0.10 + UP * 0.34, o * 0.32 + UP * 0.08, o * 0.66 - UP * 0.10], [0.11, 0.075, 0.03], n=5, tone=(0.52, 0.80), cap=False)
+	for k in range(limbs):
+		q = path[3 + k % 5]
+		a = k * GOLDEN + P.rnd(-0.3, 0.3)
+		o = Vector((math.cos(a), math.sin(a), 0))
+		L = P.rnd(0.55, 1.05) * (1 - 0.07 * (k % 5))
+		e = q + o * L + UP * L * P.rnd(0.35, 0.9)
+		arm = curve(q, e, -UP * 0.10 + o.cross(UP) * P.rnd(-0.12, 0.12), 5)
+		P.tube(arm, [0.062, 0.048, 0.036, 0.024, 0.006], n=5, tone=(0.66, 0.98), cap=False)
+		for m in range(2):
+			b = arm[2 + m]
+			P.tube([b, b + unit(o + Vector((P.rnd(-1, 1), P.rnd(-1, 1), P.rnd(0.2, 1.2)))) * P.rnd(0.22, 0.42)], [0.022, 0.003], n=4, tone=(0.70, 1.0), cap=False)
+	return P.finish()
+
+
 # ---------------------------------------------------------------- under water
 
 def coral(name, seed, arms, ramp_, h, r0, fingers=(2, 3), foot=0.0, spread=0.62):
@@ -1420,6 +1508,18 @@ PLANTS = {
 	"wisteria_b": lambda: wisteria("pl_wisteria_b", 54, [(-0.50, 0.0, 0.70, 0.098, "violet"), (-0.22, -0.02, 1.16, 0.122, "violet"), (0.10, -0.03, 1.46, 0.128, "lilac"), (0.40, 0.0, 0.86, 0.108, "violet")], 52, 1.30, florets=52),
 	"shrub_a": lambda: shrub("pl_shrub_a", 61, 1.1, SHRUB_A, [(0.02, 0.0, 0.38), (-0.14, 0.06, 0.55), (0.20, 0.08, 0.53)]),
 	"shrub_b": lambda: shrub("pl_shrub_b", 62, 1.7, SHRUB_B, [(0.02, 0.0, 0.54), (-0.20, -0.02, 0.82), (0.16, 0.08, 0.94), (0.34, -0.16, 0.72)], r0=0.075),
+	"pine_a": lambda: tree("pl_pine_a", 81, [(0, 0, 0), (0.10, 0, 0.9), (0.42, 0.05, 1.8), (0.95, 0.0, 2.7), (1.30, 0.0, 3.35)],
+		[(1.45, 0.05, 3.55, 1.05, 0.86, 0.42, 30, 1.0), (0.35, 0.35, 2.95, 0.86, 0.72, 0.36, 24, 0.66), (1.95, -0.30, 2.80, 0.80, 0.66, 0.32, 22, 0.78), (-0.45, -0.25, 2.25, 0.70, 0.60, 0.30, 18, 0.46), (0.95, -0.55, 2.35, 0.62, 0.52, 0.28, 16, 0.55)],
+		0.145, "deep", tone=(0.34, 1.0), wind=(0.35, 0, 0)),
+	"pine_b": lambda: tree("pl_pine_b", 82, [(0, 0, 0), (-0.12, 0, 0.8), (0.10, 0, 1.7), (-0.10, 0, 2.5)],
+		[(-0.10, 0.0, 2.75, 0.82, 0.74, 0.40, 26, 1.0), (0.62, 0.10, 2.15, 0.66, 0.56, 0.30, 18, 0.70), (-0.78, -0.10, 1.90, 0.64, 0.54, 0.30, 18, 0.56), (0.15, -0.50, 1.62, 0.50, 0.42, 0.24, 12, 0.48)],
+		0.120, "olive", tone=(0.32, 0.96)),
+	"oak_a": lambda: tree("pl_oak_a", 83, [(0, 0, 0), (0.08, 0, 0.6), (-0.06, 0, 1.25), (0.05, 0, 1.75)],
+		[(0.0, 0.0, 2.45, 1.05, 0.95, 0.72, 34, 1.0), (0.85, 0.10, 1.95, 0.80, 0.70, 0.52, 24, 0.80), (-0.88, 0.05, 1.98, 0.82, 0.72, 0.54, 24, 0.76), (0.18, -0.72, 1.85, 0.74, 0.62, 0.48, 20, 0.80), (-0.10, 0.62, 2.05, 0.74, 0.60, 0.50, 16, 0.84)],
+		0.165, "fresh", size=0.165, tone=(0.24, 0.90), leaf=(0.155, 0.082)),
+	"palm_a": lambda: palm("pl_palm_a", 84, 3.7, 0.9, 13, 1.75),
+	"palm_b": lambda: palm("pl_palm_b", 85, 2.7, -0.6, 12, 1.55),
+	"bare_a": lambda: bare("pl_bare_a", 86, 2.9, 9),
 	"coral_a": lambda: coral("pl_coral_a", 71, [(0.10, 0.5, 0.24, 2), (0.62, 0.2, 0.24, 2), (0.66, 1.5, 0.22, 1), (0.60, 2.7, 0.24, 2), (0.70, 3.7, 0.22, 1), (0.62, 4.8, 0.22, 2)], "coral", 0.62, 0.056, foot=0.15),
 	"coral_b": lambda: coral("pl_coral_b", 72, [(0.10, 1.0, 0.17, 2), (0.66, 0.0, 0.16, 1), (0.62, 1.3, 0.16, 1), (0.66, 2.5, 0.16, 2), (0.62, 3.9, 0.15, 1), (0.66, 5.0, 0.16, 1)], "rose", 0.42, 0.044, foot=0.11),
 	"coral_fan": lambda: coral_fan("pl_coral_fan", 73),

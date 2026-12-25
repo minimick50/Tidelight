@@ -61,7 +61,7 @@ func run(m, mode: String) -> void:
 	elif mode.begins_with("--test-perf"):
 		var pf = load("res://scripts/test/perf.gd").new()
 		add_child(pf)
-		await pf.run(main, mode.ends_with("=4"))
+		await pf.run(main, mode.ends_with("=4"), mode.trim_prefix("--test-perf=").split("|") if mode.contains(",") else PackedStringArray())
 	elif mode.begins_with("--test-clicks"):
 		var ck = load("res://scripts/test/clicker.gd").new()
 		add_child(ck)

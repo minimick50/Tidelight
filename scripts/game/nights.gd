@@ -99,7 +99,7 @@ const NIGHTS := {
 		"brief": "Storm, moths, and those burning sails again. Whoever they are, they carry fire, not light."},
 	19: {"name": "The Last Quiet", "mods": ["fog", "snuffers"], "k": 1.0,
 		"brief": "Something huge is moving under the water. Everything comes tonight. Tomorrow, it comes itself."},
-	20: {"name": "The One-Clawed Wreck", "mods": ["boss"], "k": 1.0,
+	20: {"name": "The One-Clawed Wreck", "mods": ["boss"], "k": 0.88,
 		"brief": "It's here. Keep the light burning, whatever happens."},
 
 	# ---------- chapter 2: Sails in the Dark ----------
@@ -141,7 +141,7 @@ const NIGHTS := {
 		"brief": "Hard shells and a hard wind. The lightning doesn't care about armour. Neither does the lamp."},
 	39: {"name": "The Whole Fleet", "mods": ["snuffers"], "k": 1.10, "mix": {"brig": 2.0, "rowboat": 2.4, "skipper": 1.6, "moth": 1.6, "buoy": 1.0, "stalker": 1.0}, "must": "brig",
 		"brief": "All of them at once, except the big one. She's sitting out there with a lighthouse lamp hung under her bow. I know that lamp. That's Heron Point's."},
-	40: {"name": "The Cinder Queen", "mods": ["queen"], "k": 1.08, "mix": {"rowboat": 2.0, "skipper": 1.8, "buoy": 1.0, "stalker": 1.0, "brig": 0.8, "bellcrab": 1.0},
+	40: {"name": "The Cinder Queen", "mods": ["queen"], "k": 0.96, "mix": {"rowboat": 2.0, "skipper": 1.8, "buoy": 1.0, "stalker": 1.0, "brig": 0.8, "bellcrab": 1.0},
 		"brief": "Here she comes. She burns lighthouses down and keeps the lamps. She isn't having this one."},
 
 	# ---------- chapter 3: West Winds ----------
@@ -183,7 +183,7 @@ const NIGHTS := {
 		"brief": "Ships, shells, mist and fire, all at once. If the lighthouse were a harbour town, this is the night they'd write songs about."},
 	59: {"name": "Before the Light", "mods": ["storm", "snuffers"], "k": 0.98, "mix": {"ragwing": 1.0, "stormwing": 1.6, "graveeel": 1.4, "saltback": 1.2, "squid": 0.8, "mistbuoy": 1.0, "crab": 1.4}, "must": "ragwing",
 		"brief": "There's a light out in the west that isn't a light. It went on at Stormhead the night I left, and I've been pretending not to see it for forty years. It's coming tomorrow."},
-	60: {"name": "The Hollow Light", "mods": ["hollow"], "k": 1.05, "mix": {"stormwing": 1.4, "moth": 1.6, "graveeel": 0.8, "crab": 1.8, "bellcrab": 1.2, "skipper": 1.2, "mistbuoy": 0.6},
+	60: {"name": "The Hollow Light", "mods": ["hollow"], "k": 0.97, "mix": {"stormwing": 1.4, "moth": 1.6, "graveeel": 0.8, "crab": 1.8, "bellcrab": 1.2, "skipper": 1.2, "mistbuoy": 0.6},
 		"brief": "That's Stormhead. That's my lighthouse. It learned to fly, and it's coming home. We are going to bring it down as gently as we can, and then I'm going to light it again."},
 
 	# ---------- chapter 4: The Drowned North ----------
@@ -225,7 +225,7 @@ const NIGHTS := {
 		"brief": "South, west, north, both sides of the water, and over the top. I've drawn it on the table for the girl. She said it looks like a drawing of the sun. It does, a bit. We're the middle."},
 	79: {"name": "The Night Before", "mods": ["storm", "toll"], "k": 0.92, "mix": {"strider": 0.6, "kelpwife": 1.0, "glassback": 1.2, "suit": 1.4, "ramhead": 1.2, "tern": 1.0, "squid": 0.6, "crab": 1.8}, "must": "strider",
 		"brief": "I've read every word the girl brought back. He lit the first lamp on this coast. Somebody lit another one, out there, that looked just like it, and his whole town rowed towards it in the dark. He's been looking for his own light ever since. Tomorrow he'll see ours."},
-	80: {"name": "The First Keeper", "mods": ["keeper"], "k": 0.92, "mix": {"crab": 2.0, "suit": 1.4, "glassback": 1.0, "tern": 1.0, "ramhead": 0.6, "kelpwife": 0.5},
+	80: {"name": "The First Keeper", "mods": ["keeper"], "k": 0.87, "mix": {"crab": 2.0, "suit": 1.4, "glassback": 1.0, "tern": 1.0, "ramhead": 0.6, "kelpwife": 0.5},
 		"brief": "He taught whoever taught whoever taught me. I'd like to have met him some other way. Bring him to a stop, that's all. We don't need him broken. We need him to look up."},
 	81: {"name": "First Snow", "mods": ["snow"], "k": 0.86, "tough": 1.15, "mix": {"sealserpent": 1.2, "crab": 2.4, "skipper": 1.4, "glassback": 0.8}, "must": "sealserpent",
 		"brief": "It's snowing on the lighthouse. It has never once snowed on the lighthouse. Something with a white back is coming in under the swell, and the water's freezing behind it. Its breath will lock a winch solid. The lamps don't freeze. Use the lamps."},

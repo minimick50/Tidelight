@@ -68,6 +68,40 @@ static func _shore(g: Game, k: String) -> Dictionary:
 		BuildPanel.last = kind
 		_show_pad(g, pad)}
 
+# ---------- what the brass and glass there is could still do for the defences ----------
+# those that are as good as they get and are no masterworks yet, the one that sees the most of the roads first
+static func _plain(g: Game) -> Array:
+	var l: Array = g.world.pads.filter(func(p): return p.tower and p.tower.master == "" and p.tower.level >= mini(G.MAX_LEVEL_CH1, G.TOWERS[p.tower.kind].cost.size() - 1)) if int(G.state.day) >= G.MASTER_DAY else []
+	var sees := func(p) -> int: return _road_by(g, p, "") - (1000 if G.JOB.get(p.tower.kind, "") in ["hold", "help"] else 0)
+	l.sort_custom(func(a, b): return sees.call(a) > sees.call(b))
+	return l
+
+static func _masters(g: Game, brass: int, glass: int) -> int:
+	return mini(_plain(g).size(), mini(brass / int(G.MASTER_COST.brass), glass / int(G.MASTER_COST.glass)))
+
+# for the page after a lost night, with what there was in the tin that morning. Nothing if it was all spent
+static func unspent(g: Game, brass: int, glass: int) -> String:
+	var l: Array = []
+	var free: Array = g.world.pads.filter(func(p): return p.tower == null and G.zone_open(int(p.zone)))
+	var cheap: int = G.TOWERS.keys().filter(func(k): return G.tower_unlocked(k)).map(func(k): return int(G.TOWERS[k].cost[0])).min()
+	var more := mini(free.size(), brass / cheap)
+	if more > 0:
+		l.append("fill %s" % ("the place that is still empty" if free.size() == 1 else "%s of the places that are still empty" % _count(more).to_lower()))
+	var up := 0
+	var left := brass
+	for p in g.world.pads:
+		if p.tower and p.tower.level < mini(g.MAX_LEVEL(), G.TOWERS[p.tower.kind].cost.size() - 1):
+			left -= G.raise_cost(p.tower.kind, p.tower.level + 1)
+			up += int(left >= 0)
+	if up > 0:
+		l.append("raise %s to the next level" % ("a defence" if up == 1 else _count(up).to_lower() + " defences"))
+	var n := _masters(g, brass, glass)
+	if n > 0:
+		l.append("make %s of them %s, and nothing does more for a defence than that" % [_count(n).to_lower(), "a masterwork" if n == 1 else "masterworks"])
+	if l.is_empty():
+		return ""
+	return "This morning there were %d brass and %d sea glass in the tin. That is enough to %s." % [brass, glass, " or to ".join(l)]
+
 static func open(g: Game) -> void:
 	if g.busy or g.dir.phase != "day" or g.hud.has_dialog():
 		return
@@ -215,15 +249,20 @@ static func _best_pad(g: Game, lane := "") -> int:
 	for p in g.world.pads:
 		if p.tower != null or g.pending.has(int(p.index)) or not G.zone_open(int(p.zone)):
 			continue
-		var n := 0
-		for l in g.world.lanes:
-			if (lane == "" or l == lane) and not g.world.lanes[l].get("ship", false) and G.zone_open(int(g.world.lanes[l].zone)):
-				for q in g.world.lanes[l].pts:
-					n += int(Tower.flat_dist(q, p.pos) < 6.5)
+		var n := _road_by(g, p, lane)
 		if n > most:
 			most = n
 			best = int(p.index)
 	return best
+
+# how much of that road (or of all there are) lies close by a pad
+static func _road_by(g: Game, p: Dictionary, lane: String) -> int:
+	var n := 0
+	for l in g.world.lanes:
+		if (lane == "" or l == lane) and not g.world.lanes[l].get("ship", false) and G.zone_open(int(g.world.lanes[l].zone)):
+			for q in g.world.lanes[l].pts:
+				n += int(Tower.flat_dist(q, p.pos) < 6.5)
+	return n
 
 static func _show_pad(g: Game, i: int) -> void:
 	if i < 0:
@@ -249,6 +288,16 @@ static func _today(g: Game, out: Array) -> void:
 			low = p.tower
 	if low:
 		out.append({"w": 46, "says": "There is enough in the tin to raise the %s to level %d. One good defence is worth more to me than two that are only trying." % [G.TOWERS[low.kind].name, low.level + 2], "go": "Show me", "do": _show_pad.bind(g, int(g.world.pads.filter(func(p): return p.tower == low)[0].index))})
+	# masterworks: what decides the nights of the great ones from the second chapter on
+	var could := _masters(g, brass, int(G.state.glass))
+	if could > 0:
+		var p: Dictionary = _plain(g)[0]
+		var none: bool = not g.world.pads.any(func(q): return q.tower and q.tower.master != "")
+		out.append({"w": 93 if G.losses(d) > 0 or G.is_boss(d) else (60 if none else 47), "says": ("That %s is as good as it gets by ordinary means. " % G.TOWERS[p.tower.kind].name)
+			+ ("Make it a masterwork. Nothing we could buy does more for us." if could == 1 else "Make it a masterwork, and there is enough in the tin for %s like it. Nothing we could buy does more for us." % _count(could).to_lower()), "go": "Show me", "do": _show_pad.bind(g, int(p.index))})
+	var turns: Array = g.world.pads.filter(func(q): return d >= G.TUNE_DAY and q.tower and q.tower.master != "" and q.tower.tune < G.tune_most() and G.can_afford(G.tune_price(q.tower.tune)))
+	if turns.size() > 2 and G.zone_open(10):
+		out.append({"w": 45, "says": "Rook has her spanner out and nobody has given her anything to do. %s of our masterworks could be tuned, and there is brass for it." % _count(turns.size()), "go": "Her bench", "do": g.open_bench})
 	if G.zone_open(10) and G.can_afford(G.wake_cost()) and Levels.RELICS.keys().any(func(r): return G.has_relic(r) and not G.woken(r)):
 		out.append({"w": 44, "says": "There is glass enough to wake one of those relics at the stones. They remember more than I do.", "go": "The stones", "do": g.open_stones})
 	if not bool(G.state.boat_used) and d > 1:

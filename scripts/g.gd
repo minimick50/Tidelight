@@ -169,7 +169,7 @@ const ENEMIES := {
 	"urchin": {"name": "Sea Urchin", "hp": 150.0, "speed": 1.25, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "urchin"},
 	"bellcrab": {"name": "Armored Bell Crab", "hp": 380.0, "speed": 0.95, "armor": 0.4, "reward": 14, "dmg": 2, "pts": 3.0, "fly": false, "h": "bellcrab"},
 	"moth": {"name": "Lantern Moth", "hp": 110.0, "speed": 2.1, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 2.0, "fly": true, "h": "moth"},
-	"boss": {"name": "The One-Clawed Wreck", "hp": 3300.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
+	"boss": {"name": "The One-Clawed Wreck", "hp": 2800.0, "speed": 0.5, "armor": 0.3, "reward": 300, "dmg": 12, "pts": 0.0, "fly": false, "h": "boss"},
 	# chapter 2
 	"skipper": {"name": "Foam Skipper", "hp": 105.0, "speed": 2.7, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.5, "fly": false, "h": "skipper"},
 	"raider": {"name": "Torch Raider", "hp": 170.0, "speed": 1.5, "armor": 0.0, "reward": 7, "dmg": 1, "pts": 1.6, "fly": false, "h": "raider", "human": true},
@@ -178,7 +178,7 @@ const ENEMIES := {
 	"brig": {"name": "Gun-Brig", "hp": 900.0, "speed": 2.0, "armor": 0.2, "reward": 40, "dmg": 0, "pts": 9.0, "fly": false, "h": "brig", "ship": true, "human": true},
 	"stalker": {"name": "Tide Stalker", "hp": 420.0, "speed": 1.35, "armor": 0.3, "reward": 16, "dmg": 2, "pts": 3.8, "fly": false, "h": "stalker"},
 	"wreckback": {"name": "Wreckback", "hp": 1250.0, "speed": 0.72, "armor": 0.35, "reward": 34, "dmg": 5, "pts": 8.0, "fly": false, "h": "wreckback"},
-	"flagship": {"name": "The Cinder Queen", "hp": 13000.0, "speed": 1.1, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "flagship", "ship": true, "human": true},
+	"flagship": {"name": "The Cinder Queen", "hp": 11200.0, "speed": 1.1, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "flagship", "ship": true, "human": true},
 	"captain": {"name": "The Cinder Captain", "hp": 4600.0, "speed": 0.8, "armor": 0.2, "reward": 200, "dmg": 20, "pts": 0.0, "fly": false, "h": "captain", "human": true},
 	# chapter 3
 	"stormwing": {"name": "Stormwing", "hp": 230.0, "speed": 2.2, "armor": 0.0, "reward": 14, "dmg": 2, "pts": 3.6, "fly": true, "h": "stormwing"},
@@ -187,7 +187,7 @@ const ENEMIES := {
 	"ragwing": {"name": "Ragwing Manta", "hp": 900.0, "speed": 0.95, "armor": 0.1, "reward": 36, "dmg": 4, "pts": 9.0, "fly": true, "h": "ragwing"},
 	"graveeel": {"name": "Gravesail Eel", "hp": 720.0, "speed": 1.75, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 6.4, "fly": false, "h": "graveeel"},
 	"squid": {"name": "Anchor Squid", "hp": 640.0, "speed": 3.2, "armor": 0.15, "reward": 32, "dmg": 4, "pts": 7.6, "fly": false, "h": "squid"},
-	"hollow": {"name": "The Hollow Light", "hp": 22000.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
+	"hollow": {"name": "The Hollow Light", "hp": 19500.0, "speed": 0.62, "armor": 0.2, "reward": 800, "dmg": 60, "pts": 0.0, "fly": true, "h": "hollow"},
 	# chapter 4. Terns are counted by the flock
 	"ramhead": {"name": "Ramhead", "hp": 1050.0, "speed": 0.95, "armor": 0.35, "reward": 38, "dmg": 6, "pts": 9.5, "fly": false, "h": "ramhead"},
 	"glassback": {"name": "Glassback", "hp": 820.0, "speed": 0.9, "armor": 0.25, "reward": 26, "dmg": 4, "pts": 8.0, "fly": false, "h": "glassback"},
@@ -196,7 +196,7 @@ const ENEMIES := {
 	"tern": {"name": "Shard Tern", "hp": 88.0, "speed": 2.8, "armor": 0.0, "reward": 4, "dmg": 1, "pts": 6.4, "fly": true, "h": "tern"},
 	"kelpwife": {"name": "Kelpwife", "hp": 740.0, "speed": 0.85, "armor": 0.1, "reward": 34, "dmg": 4, "pts": 8.0, "fly": false, "h": "kelpwife"},
 	"strider": {"name": "Arch Strider", "hp": 2400.0, "speed": 1.05, "armor": 0.3, "reward": 70, "dmg": 10, "pts": 18.0, "fly": false, "h": "strider"},
-	"firstkeeper": {"name": "The First Keeper", "hp": 64000.0, "speed": 0.55, "armor": 0.2, "reward": 1200, "dmg": 80, "pts": 0.0, "fly": false, "h": "firstkeeper"},
+	"firstkeeper": {"name": "The First Keeper", "hp": 58000.0, "speed": 0.55, "armor": 0.2, "reward": 1200, "dmg": 80, "pts": 0.0, "fly": false, "h": "firstkeeper"},
 	# chapters 5 and 6. What they do is in Ways
 	"sealserpent": {"name": "Seal Serpent", "hp": 980.0, "speed": 1.15, "armor": 0.2, "reward": 34, "dmg": 5, "pts": 8.5, "fly": false, "h": "sealserpent"},
 	"spikemine": {"name": "Spiked Mine", "hp": 560.0, "speed": 1.05, "armor": 0.3, "reward": 22, "dmg": 5, "pts": 6.0, "fly": false, "h": "spikemine"},

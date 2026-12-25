@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 25 Dec 10:15 UTC: session 2: the beaches of the islands
+State: session under way since 25 Dec 10:25 UTC: session 2: the great ones of days 20, 92 and 120 with an ordinary fort
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -40,7 +40,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **Every screen looked at again** (25 December), at 1280x720 with the largest writing. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure. Left for another time: the signs and pages on the islands, and 1920x1080.
 - [ ] **The nineteen islands**, one or two at a time: the emptiest corners, repeated props, bare edges, water against the shore, each against its painting in art/scenes. Then their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: what still looks plain beside the paintings.
-- [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Left: each should say by what it does how to fight it; days 20, 92 and 120 want a look with an ordinary fort.
+- [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Days 20, 40, 60 and 80 are gentler since 25 December (an ordinary fort lost two or three lamps there), and the Keeper and the page after a lost night say what a masterwork is worth. Left: day 20 with a plain fort still costs two and a half lamps when nobody lifts a finger.
 - [ ] **Movement**: creatures at the bends and on the stairs, turning on the spot, getting stuck on each other; people and pets walking about by day; what happens when something is beaten.
 - [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment, are there mornings with too many pages one after the other (also for an old save after an update)?
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 10:37: The first four great ones are fairer to an ordinary fort; the Keeper speaks of masterworks and of tuning, and the page after a lost night says what the brass and glass of that morning would have paid for
 - 25 Dec 10:25: Beaches: a line of dried seaweed where the high tide leaves it, clumps of dune grass, shells and pebbles, on eighteen islands
 - 25 Dec 10:15: Home has trees too: pines on the rocks round the island, a cold beacon, a stranded boat, standing stones and a mast; plants no longer stick out of the clouds over parts of the map that are still closed
 - 25 Dec 10:09: The rocks round all nineteen islands are no longer bare: six kinds of new trees (palms, pines, oaks, bare ones), seven landmarks (a cold beacon, a stranded boat, half an arch, a mast, standing stones, a shelter, a snowman), drifts of flowers on the green ground; the old black trees on seven islands are gone

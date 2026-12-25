@@ -2279,6 +2279,11 @@ func _lost_page(eased: bool) -> void:
 		c.add_child(tip)
 		h.add_child(c)
 		v.add_child(h)
+	# and what was left in the tin that could have gone into the defences
+	var dawn = JSON.parse_string(FileAccess.get_file_as_string(G.SAVE_DIR + _this_morning())) if _this_morning() != "" else null
+	var tin := Advice.unspent(self, int(dawn.brass), int(dawn.glass)) if dawn is Dictionary else ""
+	if tin != "":
+		v.add_child(UI.ink(tin, 19))
 	hud.button_row(v, [
 		UI.button("Try again from this morning", func(): hud.close(v); _retry_dawn(), true),
 		UI.button("Save points", func(): hud.close(v); open_saves(true)),

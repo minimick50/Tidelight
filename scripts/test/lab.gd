@@ -108,6 +108,7 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 	if OS.has_environment("TL_FLARES"):
 		dir.flares = int(OS.get_environment("TL_FLARES"))
 	var n := 0
+	var out := ""
 	Engine.time_scale = 16.0
 	Engine.max_physics_steps_per_frame = 24
 	var kind := OS.get_environment("TL_FLARE")
@@ -118,12 +119,18 @@ func _fort_night(had: Dictionary, towers: Array, d: int, tougher: float, s: int)
 				e.set_meta("lab", true)
 				e.maxhp *= tougher
 				e.hp *= tougher
+		if out == "" and 99999 - int(G.state.light) >= int(had.light_max):
+			var b := dir.boss_ref
+			out = "the lamp would have gone out after %d seconds" % int(dir.night_time)
+			if is_instance_valid(b) and not b.dead:
+				out += ", %s %d m from the door with %d%% of its health left%s" % [b.kind, int(b.remaining()), int(100.0 * b.hp / b.maxhp), ", %d pieces still on it" % b.ways.coats if b.ways and b.ways.coats > 0 else ""]
 		if kind != "" and n % 6 == 0:
 			_fire(dir, kind)
 		if OS.has_environment("TL_HOLD"):
 			_hold(dir)
 		n += 1
 	var lost := 99999 - int(G.state.light)
+	print("   x%.2f: lost %d%s  %s" % [tougher, lost, ("; " + out) if out != "" else "", dir.stats.get("through", {})])
 	if kind != "":
 		print("   flares fired %d, the most under one %d, damage %d" % [int(dir.stats.flares), int(dir.stats.get("flare_best", 0)), int(dir.stats.dmg.get("flare", 0))])
 	Engine.time_scale = 1.0

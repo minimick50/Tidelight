@@ -178,6 +178,7 @@ That is for a middling fort: `TL_FITS=3 TL_TUNE=2` makes one out of any save. (U
 middle of the game (`--test-play=68,72,normal,58,2500`) says nothing about balance: nobody gets to day 58 with a new fort and 44 Light.
 **The great ones at the door**: one that walks or flies there (every one in Enemy.BOSSES but those in AFLOAT) does not end the night at a touch. It stands in front of the door (Enemy.DOOR_ROOM: how far off) and beats on it,
 one blow every DOOR_BEAT seconds, each a quarter of a full lamp (Director.BLOWS), and everything that reaches the door goes on shooting. So a boss night can cost nothing, a quarter, half or all of it.
+The lab says when the lamp would have gone out, how much of the great one was left then and what took the light (it stops counting at three lamps: "lost 280" only means lost).
 In the lab x1.25 also makes the great one itself 1.25 times as tough; more than the whole lamp means lost. A middling fort should pay 30 to 110 of 100, a very good one about 10 to 40 at x1.25 (that is what "word" does to it).
 A new one needs a line in DOOR_ROOM and, if it has a movement to hit with, a name for it in `_beats`. Test: `--test-arms=door`.
 Between day 24 and day 45 glass is what holds a player back, not brass (a masterwork is 6 glass), and up to 15,000 brass used to lie there with nothing to buy. Wen sells crates of glass from day 26, as many as somebody can pay for, each dearer

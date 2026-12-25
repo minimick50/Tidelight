@@ -1,5 +1,5 @@
 #!/bin/bash
-# views.sh <folder> [name ...] : the standing views, at the best setting: people, creatures, pets and defences close up, home by day and night in every chapter, all nineteen islands
+# views.sh <folder> [name ...] : (J=2 at a time, more is too much beside anything else; MORE=1 leaves the pictures that are there already) the standing views, at the best setting: people, creatures, pets and defences close up, home by day and night in every chapter, all nineteen islands
 . "$(dirname "$0")/env.sh"; O=$1; shift; mkdir -p $O; export DEV S P O
 VIEWS=(
 "people_1|look|keeper,girl,trader;unit;fit;gap=0.2;pitch=-15;anim=idle"
@@ -33,4 +33,4 @@ for i in reef wreck gulls garden drowned heron cove kites stormhead town stair w
 one() { IFS='|' read -r n how st <<< "$1"; X=$S/ck/view_$n; rm -rf "${X:?}"; mkdir -p $X; rm -f "$O/$n.png"; a=(-- "--test-shoot=$st;snap=$n" --gfx=3); [ $how = look ] && a=(res://scripts/test/look.tscn -- "--look=$st;out=$n")
 	cd $P; XDG_DATA_HOME=$X SHOT_DIR=$O/ timeout 200 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --audio-driver Dummy --resolution 1600x900 "${a[@]}" > $S/logs/view_$n.log 2>&1; rm -rf "${X:?}"; [ -s $O/$n.png ] || echo "no picture: $n"; }
 export -f one
-for v in "${VIEWS[@]}"; do n=${v%%|*}; [ $# -eq 0 ] || [[ " $* " == *" $n "* ]] || continue; printf '%s\0' "$v"; done | xargs -0 -P${J:-3} -I{} bash -c 'one "$1"' _ {}
+for v in "${VIEWS[@]}"; do n=${v%%|*}; [ $# -eq 0 ] || [[ " $* " == *" $n "* ]] || continue; [ -n "$MORE" ] && [ -s "$O/$n.png" ] && continue; printf '%s\0' "$v"; done | xargs -0 -P${J:-2} -I{} bash -c 'one "$1"' _ {}

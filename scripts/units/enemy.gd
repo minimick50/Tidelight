@@ -584,7 +584,7 @@ func _flees(sp: float, delta: float) -> void:
 		_place()
 		in_water = world.tide - position.y
 		if not over_lane:
-			pup.alt = absf(sin(t * 14.0)) * 0.14
+			pup.alt = absf(sin(t * 14.0)) * 0.14 if alt_was > -0.3 else alt_was      # (what is under the water or the ground runs there)
 	if randf() < delta * 1.6:
 		dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "!", Color(1.0, 0.92, 0.6), 26)
 	_face()
@@ -890,11 +890,13 @@ func _physics_process(delta: float) -> void:
 	if hoist > 0.0:
 		hoist -= delta
 		var hk := clampf(1.0 - hoist / hoist_all, 0.0, 1.0)
-		pup.alt = 2.6 * smoothstep(0.0, 0.55, hk) * (1.0 - pow(clampf((hk - 0.86) / 0.14, 0.0, 1.0), 2.0))
+		# (from where it was: a diver is pulled up from under the water, and sinks again from the top of it)
+		pup.alt = lerpf(minf(alt_was, 0.0), 2.6, smoothstep(0.0, 0.55, hk)) if hk < 0.86 else 2.6 * (1.0 - pow((hk - 0.86) / 0.14, 2.0))
 		pup.body.rotation.z = sin(t * 9.0) * 0.22 * (1.0 if hk < 0.86 else 0.0)
 		if hoist <= 0.0:
 			pup.body.rotation.z = 0.0
 			pup.alt = 0.0
+			alt_was = 0.0
 			dir.fx.puff(global_position, Color(0.75, 0.68, 0.55, 0.8), 10, 0.7)
 			Audio.sfx("thud", 0.5, 1.2)
 			hurt(hoist_dmg, "crane")

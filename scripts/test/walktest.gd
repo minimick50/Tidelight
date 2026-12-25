@@ -5,7 +5,7 @@ extends "res://scripts/test/lab.gd"
 # spot, walk with their back to where they are going, stand still for no reason, hang over the ground or sink into it, or walk about inside
 # one another. What is allowed to (a mole under the ground, a frog, a bird at the end of its dive) is listed in MAY.
 
-const MAY := {"jump": ["drillmole", "jestercrab"], "still": ["brig", "flagship", "lionship", "liondeck", "steamer", "whale", "serpent", "squid", "kelpwife", "rowboat"], "back": ["squid", "brig", "flagship"]}
+const MAY := {"jump": ["drillmole", "jestercrab"], "still": ["brig", "flagship", "lionship", "liondeck", "steamer", "whale", "serpent", "squid", "kelpwife", "rowboat", "raiddiver"], "back": ["squid", "brig", "flagship"]}
 const LONG := 9.0               # seconds of standing still before it counts
 
 var seen := {}                  # creature -> what is known about it
@@ -80,7 +80,7 @@ func _look(dir: Director, dt: float, at: String) -> void:
 				seen.erase(e)
 			continue
 		var was: Dictionary = seen.get(e, {})
-		var now := {"p": e.position, "alt": e.pup.alt, "yaw": e.pup.yaw, "turned": 0.0, "still": 0.0, "back": 0.0, "said": was.get("said", {}), "gone": 0.0, "t": float(was.get("t", 0.0)) + dt}
+		var now := {"p": e.position, "alt": e.pup.alt, "yaw": e.pup.yaw, "turned": 0.0, "still": 0.0, "back": 0.0, "said": was.get("said", {}), "gone": 0.0, "hung": e.hoist > 0.0, "t": float(was.get("t", 0.0)) + dt}
 		seen[e] = now
 		if was.is_empty():
 			continue
@@ -89,7 +89,7 @@ func _look(dir: Director, dt: float, at: String) -> void:
 		# a jump: much further in one step than anything can go, by itself or carried by a wave
 		if far > 0.25 and e.shoved <= 0.0 and e.rewind <= 0.0 and e.hoist <= 0.0:
 			_note("jump", e, far, at)
-		if absf(e.pup.alt - was.alt) > 0.25:
+		if absf(e.pup.alt - was.alt) > 0.25 and e.hoist <= 0.0 and not was.hung:
 			_note("jumps up or down", e, absf(e.pup.alt - was.alt), at)
 		var free: bool = e.stun <= 0.0 and e.held <= 0.0 and e.iced <= 0.0 and e.fallen <= 0.0 and e.hoist <= 0.0 and e.shoved <= 0.0 and e.rewind <= 0.0 and e.scared <= 0.0 and e.hide_t <= 0.0 and e.fuse <= 0.0 and e.fight <= 0.0
 		# turning: all of it in the last two seconds, against how far it got

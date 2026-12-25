@@ -41,7 +41,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [ ] **The nineteen islands**: since 25 December there are trees, landmarks and flowers on all of them and things on the beaches, and the eighteen pictures of them for the boat were taken again. So were the drawings in the sketchbook. Left: their rooms.
 - [ ] **Home, chapter by chapter**, by day, dusk and night: pines and four landmarks since 25 December. What still looks plain beside the paintings?
 - [ ] **The great ones**: they beat on the door now (one blow, a quarter of the lamp). Measured again on 25 December in steps as small as in the game (docs/WORKING.md: never measure at a high time_scale): days 20 and 120 are gentler, the Puppeteer, the Moon Shell, the Weather Bird and the Lion are tougher, and the Keeper and the page after a lost night say what a masterwork is worth.
-- [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. Left: the same with a fort in the way (`,FORT`), people and pets walking about by day, what happens when something is beaten.
+- [ ] **Movement**: every creature was watched through 17 whole nights on 25 December (tools/dev/walk.sh) and what it found is mended. With a fort in the way (`,FORT`) a crane or a foghorn made divers and moles snap up and down: mended (in the next build). Left: people and pets walking about by day, what happens when something is beaten.
 - [ ] **Sound**: loudness and seams again, the voices of the creatures of chapters 5 and 6. (The three flares, the door, paint and the glass box have their own sounds since 25 December.)
 - [ ] **The first ten days as somebody new**: is there always something to do, does each new thing come at a good moment? (Mornings with too many pages were seen to on 25 December. A beginner's small fort loses 0 to 20 Light a night in the first chapter: that is right.)
 - [ ] **All the writing** read once from beginning to end: mistakes, things that are no longer true, the same thing said twice. (nights.gd and says.gd were read on 25 December: one mistake. Left: places.gd, levels.gd, letters, folk, cutscenes, the Journal.)
@@ -51,6 +51,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 25 Dec 13:48: Divers and moles no longer snap up and down when a crane lifts them or a foghorn frightens them
 - 25 Dec 13:31: The drawings in the sketchbook taken again; a test that did not know a crane finds glass of its own
 - 25 Dec 13:17: The quality pictures take a third of the time; home and the islands with their trees are what to compare with from now on
 - 25 Dec 12:35: The eighteen pictures of the islands on the page of the boat taken again, with everything that grows there now

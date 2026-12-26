@@ -210,6 +210,8 @@ def finish(name, data=None, paint=None, pose=None, pose_b=None, ao_dist=0.15, ao
 				v.co = built[v.index]
 		me.update()
 		pairs = (used + 1) // 2
+		while me.uv_layers:                       # the ones for grain and moss: here all of them carry numbers for the shader
+			me.uv_layers.remove(me.uv_layers[0])
 		for k in range(pairs):
 			uv = me.uv_layers.new(name="D%d" % k)
 			for lp in me.loops:

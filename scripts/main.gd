@@ -201,7 +201,7 @@ func show_title() -> void:
 	await _fade(0.0, 1.0)
 	if not G.packs_missing.is_empty():
 		var v := _title_dialog("Part of the Game Is Missing", 620)
-		v.add_child(UI.ink("There should be five .pck files in the folder with Tidelight.exe, and this one is not there, or is damaged: %s.\n\nUnzip the whole folder again, somewhere new, and start the game from there. Your saved games are kept somewhere else and are safe." % ", ".join(G.packs_missing), 20))
+		v.add_child(UI.ink("There should be five .pck files in the folder with %s, and this one is not there, or is damaged: %s.\n\nUnzip the whole folder again, somewhere new, and start the game from there. Your saved games are kept somewhere else and are safe." % [OS.get_executable_path().get_file(), ", ".join(G.packs_missing)], 20))
 
 func _process(_delta: float) -> void:
 	if title and is_instance_valid(title):

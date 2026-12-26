@@ -4,7 +4,7 @@ Godot 4.5.1, models made in Blender (as a Python module) by the scripts in `blen
 
 ## On a fresh machine
 Clone the repository to /home/user/tidelight-repo and run `tools/setup.sh`. It copies the project to /home/user/tidelight (the working copy),
-installs Godot, the Windows export template, Blender and the tools slim.py needs, and takes the models out of the two model files in PLAY.
+installs Godot, the export templates for Windows and Linux, Blender and the tools slim.py needs, and takes the models out of the two model files in PLAY.
 Work in /home/user/tidelight. `TL_S` is the folder for logs and pictures. Pictures need a software Vulkan driver at /opt/lavapipe.
 
 ## Working in stretches
@@ -111,8 +111,9 @@ A sphere, a ring or a cylinder made in code has thousands of triangles unless it
 - `scripts/old_cards.gd` puts every shader right there, before anything is drawn: Godot's OpenGL wants colours as they are on the screen, the shaders here reckon with light. A shader written in a script has to go through `OldCards.put_right(code)`. A new shader needs nothing, unless it reads the depth or the screen: that must stand inside `#if CURRENT_RENDERER != RENDERER_COMPATIBILITY`, with something else for OpenGL (see `sea3d`).
 - Give a piece its own settings only through `ModelLib.set_one` or `set_all`, never `set_instance_shader_parameter`: OpenGL has room for 256 pieces that have any.
 
-### On real Windows
-Every new build on GitHub is tried out on Windows computers that GitHub lends out (.github/workflows/windows.yml): all of tools/windows/tests.txt in eight parts
+### On real Windows, and on Linux
+PLAY holds two programs, Tidelight.exe and Tidelight.x86_64 (Godot's own one for Linux, which runs from glibc 2.28 on), and one set of .pck files for both.
+Every new build on GitHub is tried out on Windows and Linux computers that GitHub lends out (.github/workflows/windows.yml): all of tools/windows/tests.txt in eight parts
 (tools/windows/run.sh), and the game in a real window (window.sh), which says whether a picture is drawn. What failed stands beside the commit and under Actions.
 A new test goes into tests.txt: name|test|seconds (it gets twice as long there). Those computers have no graphics card and no sound: nothing they say is about speed.
 The tests need testpack/Tidelight_tests.pck, which release.sh puts beside the build. Nothing in scripts/test may name a folder of the machine it was written on.

@@ -6,10 +6,13 @@ Chapter 5: Four Tides (days 81-100)            Chapter 6: The False Light (days 
 
 How to run
 ----------
-Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the five .pck files beside it.
+Unzip the whole folder (not on top of an older copy) and open it. Keep the five .pck files where they are.
+  Windows:  double-click Tidelight.exe. It may warn about an unknown publisher the first time: click "More info" then "Run anyway".
+  Linux:    double-click Tidelight.x86_64. If nothing happens, allow it to run first: right-click, Properties, Permissions, "Executable as program"
+            (or in a terminal, in this folder:  chmod +x Tidelight.x86_64  and then  ./Tidelight.x86_64 ).
 Day 1 starts with a short story cutscene (click or press Space to skip).
-Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).
+On Linux the saves are in ~/.local/share/godot/app_userdata/Tidelight, on Windows in %APPDATA%\Godot\app_userdata\Tidelight: they can be copied from one to the other.
 
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.

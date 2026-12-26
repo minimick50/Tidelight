@@ -2,11 +2,11 @@
 
 A 3D tower defence game about a tiny lighthouse. Explore islands by day, defend the light by night.
 
-**Play it (Windows):**
+**Play it (Windows and Linux):**
 
 1. [Download the zip](https://github.com/minimick50/Tidelight/archive/refs/heads/main.zip) (or press the green Code button, then Download ZIP).
-2. Right-click the zip and choose Extract All.
-3. Open the `PLAY` folder and run `Tidelight.exe`. Keep all the files in that folder together.
+2. Right-click the zip and choose Extract All (on Linux: Extract Here).
+3. Open the `PLAY` folder and run `Tidelight.exe` on Windows or `Tidelight.x86_64` on Linux. Keep all the files in that folder together.
 
 How to play is in `PLAY/README.txt`.
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup.sh   put the tools back on a fresh machine: Godot, its Windows export template, Blender as a Python module, what slim.py needs,
+# setup.sh   put the tools back on a fresh machine: Godot, its export templates for Windows and Linux, Blender as a Python module, what slim.py needs,
 # and the models, which are taken out of the build in PLAY/.
 set -e
 export TL_S=${TL_S:-/tmp/claude-0/s/398655380597/scratchpad}
@@ -15,9 +15,9 @@ if ! command -v godot > /dev/null; then
 	ln -sf /opt/godot/Godot_v${V}_linux.x86_64 /usr/local/bin/godot
 fi
 T=~/.local/share/godot/export_templates/4.5.1.stable
-if [ ! -f $T/windows_release_x86_64.exe ]; then
+if [ ! -f $T/windows_release_x86_64.exe -o ! -f $T/linux_release.x86_64 ]; then
 	mkdir -p $T; cd $TL_S/dl; curl -fsSLO $U/Godot_v${V}_export_templates.tpz
-	unzip -qojd $T Godot_v${V}_export_templates.tpz templates/windows_release_x86_64.exe templates/version.txt; rm -f *.tpz
+	unzip -qojd $T Godot_v${V}_export_templates.tpz templates/windows_release_x86_64.exe templates/linux_release.x86_64 templates/version.txt; rm -f *.tpz
 fi
 [ -x $TL_S/bvenv/bin/python ] || { python3.13 -m venv $TL_S/bvenv; $TL_S/bvenv/bin/pip -q install bpy numpy pillow; }
 [ -x $TL_S/mv/bin/python ] || { python3 -m venv $TL_S/mv; $TL_S/mv/bin/pip -q install numpy embreex zstandard pillow; }

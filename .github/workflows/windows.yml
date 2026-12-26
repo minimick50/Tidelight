@@ -1,6 +1,6 @@
-name: Windows test
-# Every new build is tried out on real Windows: the files in PLAY/, just as players download them, with the game's own tests beside them.
-# It can be started by hand as well: Actions, Windows test, Run workflow.
+name: Windows and Linux test
+# Every new build is tried out on real Windows and on Linux: the files in PLAY/, just as players download them, with the game's own tests beside them.
+# It can be started by hand as well: Actions, Windows and Linux test, Run workflow.
 on:
   workflow_dispatch:
   push:
@@ -57,6 +57,53 @@ jobs:
         if: always()
         with:
           name: pictures
+          path: |
+            test_work/window/*.png
+            test_work/window/log.txt
+          retention-days: 7
+  linux:
+    name: Linux tests, part ${{ matrix.part }} of 4
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            PLAY
+            testpack
+            tools/windows
+      - run: cp testpack/Tidelight_tests.pck PLAY/
+      - run: GAME=./Tidelight.x86_64 bash tools/windows/run.sh ${{ matrix.part }} 4 PLAY
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: linux-logs-part-${{ matrix.part }}
+          path: test_work/*/log.txt
+          retention-days: 7
+  linux_window:
+    name: The game in a window, on Linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            PLAY
+            testpack
+            tools/windows
+      - run: cp testpack/Tidelight_tests.pck PLAY/
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri libgl1 libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxrender1 libxi6 libxkbcommon0 libfontconfig1
+      - run: GAME=./Tidelight.x86_64 xvfb-run -a -s "-screen 0 1280x720x24" bash tools/windows/window.sh PLAY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux-pictures
           path: |
             test_work/window/*.png
             test_work/window/log.txt

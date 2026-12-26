@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 26 Dec 16:16 UTC: Steam Deck: controls
+State: finished 26 Dec 17:20 UTC, nothing half done. Next: Released with the Steam Deck controls. Not looked at: quality.sh pictures, and GitHub's checks of this build (the new one with a made-up controller is in The game in a window, on Linux: tools/dev/ci.sh). Then Rook's boat trips, unused things, a play from day 1
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

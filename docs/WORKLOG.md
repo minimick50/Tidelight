@@ -66,6 +66,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 26 Dec 14:16: Water a finger deep fades into the sand; down, leaves and petals on the wind drawn properly; sketchbook and boat pictures taken again. 159 of 159 tests good
 - 26 Dec 12:58: Sandstone with grain on every island, fluted columns, sharp stripes on cloth; every model built again
 - 26 Dec 12:21: Everything she finds ashore made anew: lanterns, the day-mark, carved stones, chests, doors, bottles, charts, keys (blender/finds.py); old Pell in a jersey; a lamp where the girl waits at night; kelp round what washes up
 - 26 Dec 11:34: Linux: tested on two versions of Ubuntu; what Godot prints when a tooltip goes away is not a fault

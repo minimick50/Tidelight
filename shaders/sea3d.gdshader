@@ -173,6 +173,8 @@ void fragment() {
 	ALBEDO *= 0.80;
 	EMISSION *= 0.80;
 #else
-	ALPHA = 1.0;
+	// where it is only a finger deep over sand or mud it fades into the ground, in tongues, and does not end in a line
+	float finger = wpos.y - fp.y;
+	ALPHA = 1.0 - (1.0 - smoothstep(0.004 + fb.g * 0.022, 0.050 + fb.b * 0.060, finger)) * smoothstep(0.25, 0.60, beach);
 #endif
 }

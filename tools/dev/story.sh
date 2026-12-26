@@ -39,6 +39,9 @@ declare -A Q=(
 )
 w=$1; shift; [ $# = 0 ] && set -- "${!Q[@]}"
 case $w in
-take) a=(); for n in "$@"; do a+=("size=1;${Q[$n]};wait=0.5;bars=off;hide=Label3D;snap=st_$n"); done; RES=${RES:-1600x900} GFX=${GFX:-2} $DEV/shot.sh "${a[@]}" ;;
+take) t=$P/models/try_long_table.scn; g=$P/build/glb/try_long_table.glb
+  # the table of the supper is not in the game: it is made for the picture and cleared away again
+  case "$*" in *long_table*) (cd $P/blender && $S/bvenv/bin/python pieces7.py -- long_table) > $S/logs/table.log 2>&1; (cd $P && tools/finish.sh try_long_table) >> $S/logs/table.log 2>&1; [ -f $t ] || { echo "no table: see $S/logs/table.log"; exit 1; } ;; esac
+  a=(); for n in "$@"; do a+=("size=1;${Q[$n]};wait=0.5;bars=off;hide=Label3D;snap=st_$n"); done; RES=${RES:-1600x900} GFX=${GFX:-2} $DEV/shot.sh "${a[@]}"; rm -f "${t:?}" "${g:?}" ;;
 keep) for n in "$@"; do convert $S/ab/st_$n.png -quality 90 -sampling-factor 4:4:4 $P/art/scenes/$n.jpg && echo "$n.jpg"; done ;;
 esac

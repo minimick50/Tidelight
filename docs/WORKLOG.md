@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 26 Dec 11:56 UTC: the game as it is played, with the new models: a day and a night of every chapter, close by and from afar
+State: finished 26 Dec 14:52 UTC, nothing half done. Next: Next: release the six story pictures taken again on 26 December (they are saved, not yet in the build). Look at the trips with Rook's boat, then unused code and models and notes that are no longer true, then one unbroken play from day 1, as the sea and every model changed
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

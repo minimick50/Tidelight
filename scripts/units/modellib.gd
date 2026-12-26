@@ -14,11 +14,12 @@ const CLOTH := ["l_cloth", 0.65, 0.8, 0.0, Vector3.ZERO, 0.0]
 const SURFACES := {
 	"stone": STONE, "cobble": STONE, "mortar": STONE, "rock": STONE, "flag": STONE, "kerb": STONE, "wall": STONE, "joint": STONE, "inlay": STONE,
 	"lh": STONE, "coal": STONE, "slate": STONE, "roof": STONE, "barnacle": STONE, "marble": STONE, "tile": STONE, "mosaic": STONE, "bone": STONE, "coral": STONE, "plaster": STONE, "ruin": STONE, "statue": STONE,
+	"sandstone": STONE, "terracotta": STONE, "clay": STONE, "brick": STONE, "chalk": STONE,
 	"plank": WOOD, "timber": WOOD, "thatch": WOOD, "reed": WOOD, "shingle": WOOD,
-	"wood": WOOD, "mask": WOOD, "driftwood": WOOD, "bark": WOOD, "trunk": WOOD, "rope": WOOD,
+	"wood": WOOD, "mask": WOOD, "driftwood": WOOD, "bark": WOOD, "trunk": WOOD, "rope": WOOD, "wicker": WOOD, "twig": WOOD, "straw": WOOD, "cork": WOOD, "door_red": WOOD, "gable_red": WOOD,
 	"metal": METAL, "brass": METAL, "bronze": METAL, "verdigris": METAL, "iron": METAL, "steel": METAL, "gold": METAL, "copper": METAL, "rust": METAL, "lead": METAL, "chain": METAL, "hull": METAL, "whale": METAL,
 	"teal": CLOTH, "cream": CLOTH, "cloth": CLOTH, "navy": CLOTH, "leather": CLOTH, "boot": CLOTH, "yellow": CLOTH, "grey_cloth": CLOTH, "sock": CLOTH,
-	"knit": CLOTH, "coat": CLOTH, "cap": CLOTH, "lining": CLOTH, "scarf": CLOTH, "sail": CLOTH, "canvas": CLOTH, "net": CLOTH, "ribbon": CLOTH, "wool": CLOTH,
+	"knit": CLOTH, "coat": CLOTH, "cap": CLOTH, "lining": CLOTH, "scarf": CLOTH, "sail": CLOTH, "canvas": CLOTH, "net": CLOTH, "ribbon": CLOTH, "wool": CLOTH, "quilt": CLOTH, "apron": CLOTH, "trouser": CLOTH, "velvet": CLOTH, "vest": CLOTH,
 	"shell": STONE, "horn": WOOD, "spike": STONE, "bell": METAL, "silver": METAL, "float": WOOD, "wing": CLOTH, "urchin": STONE, "flesh": CLOTH,
 }
 # old paint: the colour that shows through, how strongly, and how much of it stays covered

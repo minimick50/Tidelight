@@ -317,6 +317,11 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
   "shapes" of the old ones (Enemy._only_a_shape). After each boss one of three presents (GIFTS, `gifts` in the state); they add up. `--test-watch=60` lists the nights to come.
 - The serpent as a friend: `ally` in the state, Director.call_ally, key C.
 - Islands with rooms (`door` items; the moon library, the whale house, the pear cave): the shooter goes in with `door=1`.
+- What lies about ashore (it_*: lanterns, chests, carved stones, bottles, charts, keys, doors): blender/finds.py. `tablet` is a dressed stone with a real carving in it (`cut` with lines, `wave_lines`, `writing`),
+  `ship_lamp` the old lantern, `mound`, `coins`, `paper_roll`, `big_key`. A lid is looked at from below too when slim.py takes away what nobody sees: name the part "lid".
+- A material gets its grain by the start of its name (SURFACES in scripts/units/modellib.gd). One that is not on the list is as smooth as plastic: sandstone was, on every island, until 26 December.
+  A new name on that list only counts for models that go through finish.sh again. data/palette.json has room for 200 kinds. Never delete it or put it in another order: scripts/game/paint.gd knows the roofs and the sails by their numbers.
+- Cloth (`hanging` in skin.py): stripes and borders are sharp where they fall on the edge of two of its squares, and smeared where they do not.
 - What models are made of. Better to improve one of these than one model: all of them get it with `tools/rebuild.sh` (12 minutes). blender/kit.py: rope, barnacles, lathe (`smooth=False` = turned brass, round
   with crisp shoulders); critter.py: barn, weed, coral_fan, cuff, tusk; people.py: boots, fist, lock, pouch, buckle; towers.py: beam (`hewn`), lashing, wave, hang and foot_lantern (`caged_lamp`), pennant,
   big_flag, big_gear, rail, star. heroes.py: `visage` (any face: age, nose, jaw, mood, stern, grin, lash, specs), `eye`, `hand`, `boot`, `satchel`, `limb` and `creased` (a sleeve), `upper_arm` (one over a round shoulder), `trunk` (the body of a coat), `hanging_end` (of a scarf or a sash), `Drape` (a coat or cape),
@@ -326,7 +331,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
   Paint in broad tones and give the piece a finish whose name brings flecks of its own (modellib.gd, WEAR: shell_red is rust with verdigris on it, shell_teal the other way round): patches painted point by point are blurred.
   `skin.lay(…, caps=True)` closed its ends inside out until 26 December: a blunt end was a hole.
 - Models: heroes (the Keeper, Osk, the girl, the seal, the pup), firsts (the creatures of the first nights), ice, theatre, mangrove, bones, moonside, gale, raiders2, strays, last (creatures), pieces5 and pieces6 (set pieces), harbour (the four buildings, the diving bell), skin.py
-  (what they share). data/palette.json is full: 200 materials is all the shader's table holds. slim.py uses the nearest one it has; a new one has to replace something.
+  (what they share). data/palette.json holds 200 materials at most, which is all the shader's table has room for; near the end slim.py uses the nearest one it has.
 - The islands of chapters 1 to 3 were dressed again with blender/pieces7.py (camp, clam, jars, signpost, sleeping stone face) and the docks and flowers of the later ones.
   `python pieces7.py -- stone_face` makes models/try_stone_face to look at by itself; delete it afterwards.
 - Portraits: wares.tscn `-- --chapter5`. Story pictures: `tools/dev/story.sh take [picture…]`, look, `story.sh keep picture…` (the steps for all 30 are in it; those of the islands are in chart.sh). `sky=night|dusk|day,right,up` hangs a sky behind them (scripts/test/sky.gdshader: the game itself looks down and has none). The two of the long table want its model first: `pieces7.py -- long_table`, `tools/finish.sh try_long_table`, and away with it afterwards.

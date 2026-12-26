@@ -139,30 +139,50 @@ def pc_arch(pc):
 
 
 def fluted(p, mat, r0, r1, z0, z1, c=(0, 0), turn=0.0, top=None, tint=None, M=None, n=16):
-	"""a drum of a fluted column; top(a) -> how much is broken away there"""
-	m = n * 2
+	"""a drum of a fluted column: n hollows with a sharp edge between them. top(a) -> how much is broken away there"""
+	m, h = n * 2, 4
 	bm = bmesh.new()
 	el = bm.faces.layers.int.new("edge")
-	rows = []
-	for z, r in ((z0, r0), (z0 + (z1 - z0) * 0.5, (r0 + r1) / 2), (z1, r1)):
-		row = []
-		for k in range(m):
-			a = turn + k * 2 * math.pi / m
-			q = r * (1.0 if k % 2 else 0.900)
-			zz = z - (top(a) if top and z == z1 else 0)
-			row.append(bm.verts.new((c[0] + math.cos(a) * q, c[1] + math.sin(a) * q, zz)))
-		rows.append(row)
-	for i in range(2):
-		for k in range(m):
-			bm.faces.new((rows[i][k], rows[i][(k + 1) % m], rows[i + 1][(k + 1) % m], rows[i + 1][k]))
-	for row, s in ((rows[0], 1), (rows[-1], -1)):
-		f = bm.verts.new(sum((v.co for v in row), Vector()) / m + Vector((0, 0, 0.05 if (top and s < 0) else 0)))
-		for k in range(m):
-			t = (row[k], f, row[(k + 1) % m]) if s > 0 else (row[(k + 1) % m], f, row[k])
-			bm.faces.new(t)[el] = 1 if top else 0
+	gone = [top(turn + k * 2 * math.pi / m) for k in range(m)] if top else [0.0] * m
+	def at(k, z, r, t):
+		"""k = how many hundredths of a hollow round, z and r = height and width there, t = 1 at the broken end"""
+		x = k / h
+		a = turn + (x + 0.5) * 2 * math.pi / n
+		q = r * (1.0 - 0.115 * math.sin(math.pi * (x % 1.0)) ** 0.75)
+		y = (x * 2) % m
+		i = int(y)
+		return Vector((c[0] + math.cos(a) * q, c[1] + math.sin(a) * q, z - (gone[i] + (gone[(i + 1) % m] - gone[i]) * (y - i)) * t))
+	levels = [(z0, r0, 0), (z0 + (z1 - z0) * 0.5, (r0 + r1) / 2, 0), (z1, r1, 1)]
+	hollows = []
+	for k in range(n):
+		rows = [[bm.verts.new(at(k * h + j, z, r, t)) for j in range(h + 1)] for z, r, t in levels]
+		for i in range(2):
+			for j in range(h):
+				hollows.append(bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j])))
+	for (z, r, t), up in ((levels[0], False), (levels[2], True)):
+		rough = bool(top) and up
+		rim = [at(k, z, r, t) for k in range(n * h)]
+		mid = sum(rim, Vector()) / len(rim) + Vector((0, 0, 0.05 if rough else 0.0))
+		rings = [[bm.verts.new(q) for q in rim]]
+		for w in (0.72, 0.40):
+			rings.append([bm.verts.new(mid.lerp(q, w) + Vector((0, 0, 0.055 * noise.noise(q * 9 + Vector((w * 7, 0, 0))) if rough else 0.0))) for q in rim[::2 if w > 0.5 else 4]])
+		out, x = rings[0], len(rim)
+		for w, inner in ((2, rings[1]), (2, rings[2])):
+			for k in range(len(inner)):
+				a_, b_, c_ = out[(k * w) % len(out)], out[(k * w + 1) % len(out)], out[(k * w + 2) % len(out)]
+				i0, i1 = inner[k], inner[(k + 1) % len(inner)]
+				for q in ((a_, b_, i0), (b_, i1, i0), (b_, c_, i1)):
+					bm.faces.new(q if up else q[::-1])[el] = 1 if rough else 0
+			out = inner
+		f = bm.verts.new(mid)
+		for k in range(len(out)):
+			q = (out[k], out[(k + 1) % len(out)], f)
+			bm.faces.new(q if up else q[::-1])[el] = 1 if rough else 0
 	if M is not None:
 		bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
 	kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), rnd(0.88, 1.08) if tint is None else tint, False)
+	for f in hollows:
+		f.smooth = True
 
 
 def pc_column(pc, broken=False):

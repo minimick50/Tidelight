@@ -17,6 +17,14 @@ On Linux the saves are in ~/.local/share/godot/app_userdata/Tidelight, on Window
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: things worth finding
+-------------------------
+  - Everything the girl finds on the islands has been made again: old ship's lanterns green with salt, the big day-mark on its cairn, stones with the wave and
+    an old script cut into them, sea chests bound in brass (and full of coins), stone coffers, bottles with a letter in them, charts, keys, pots, doors.
+  - Sandstone is stone now, with grain and moss, columns have proper hollows, and the stripes on tents and awnings are sharp.
+  - The girl and the seal have a lamp of their own by the steps at night. Old Pell has put on a jersey. What washes up lies in real kelp.
+  - There is a Linux version beside the Windows one: the same folder, Tidelight.x86_64.
+
 New: everybody looks like their drawing
 ---------------------------------------
   - The Keeper, the girl and the seal have been made again from nothing, after their drawings. The Keeper has a face you can read, a beard that is

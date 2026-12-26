@@ -62,8 +62,8 @@ def curve(pts, n):
 	return out
 
 
-def lay(p, mat, grid, colours=None, wrap=False, caps=False, smooth=True, tint=1.0, out=None, crisp=None):
-	"""a sheet from rows of points. colours: one for each point; crisp(i, j): one for each face instead. out(c) = which way it should face at c"""
+def lay(p, mat, grid, colours=None, wrap=False, caps=False, smooth=True, tint=1.0, out=None, crisp=None, cell=None):
+	"""a sheet from rows of points. colours: one for each point; crisp(i, j): one for each face instead; cell(i, j, a, b): one for the corner (a, b) of the face (i, j). out(c) = which way it should face at c"""
 	bm = bmesh.new()
 	pl = bm.loops.layers.float_vector.new("paint")
 	uv = bm.loops.layers.uv.new("UV0")
@@ -97,7 +97,7 @@ def lay(p, mat, grid, colours=None, wrap=False, caps=False, smooth=True, tint=1.
 			faces.append(f)
 			for l in f.loops:
 				a, b = who[l.vert]
-				l[pl] = own if own else (colours[a][b] if colours else (0, 0, 0))
+				l[pl] = own if own else cell(i, j, a, b) if cell else (colours[a][b] if colours else (0, 0, 0))
 				l[uv].uv = (down[a] + o1, over[n if (wrap and j == n - 1 and b == 0) else b] + o2)
 	if caps and wrap:
 		for row, r in ((0, 1), (-1, 0)):
@@ -534,11 +534,15 @@ def tentacle(name, parent, pts, r, paint, segs=3, suck=None, tip=0.10, every=0.5
 
 
 def hanging(p, mat, f, nu, nv, paint, back=None, fringe=0.0, fringe_cols=((0.62, 0.42, 0.13), (0.38, 0.235, 0.07)), out=None, holes=()):
-	"""cloth hanging from f(u, v), u across and v down, painted by paint(u, v, point), lined with back, with a fringe on its lower edge"""
+	"""cloth hanging from f(u, v), u across and v down, painted by paint(u, v, point), lined with back, with a fringe on its lower edge.
+	Where the paint changes from one thread to the next (stripes, borders), it does so sharply, as long as that is where two of the nu by nv squares meet"""
 	grid = [[V(f(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
 	cols = [[paint(i / nu, j / nv, grid[j][i]) for i in range(nu + 1)] for j in range(nv + 1)]
 	gone = lambda j, i: any(((i + 0.5) / nu - hu) ** 2 / wu ** 2 + ((j + 0.5) / nv - hv) ** 2 / wv ** 2 < 1 + 0.5 * noise.noise(V(i * 0.9, j * 0.9, hu * 9)) for hu, hv, wu, wv in holes)
-	lay(p, mat, grid, cols, out=out, crisp=(lambda j, i: False if gone(j, i) else None) if holes else None)
+	def corner(j, i, a, b):
+		own = paint((i + 0.5 + (b - i - 0.5) * 0.92) / nu, (j + 0.5 + (a - j - 0.5) * 0.92) / nv, grid[a][b])
+		return own if max(abs(x - y) for x, y in zip(own, cols[a][b])) > 0.05 else cols[a][b]
+	lay(p, mat, grid, cols, out=out, crisp=(lambda j, i: False if gone(j, i) else None) if holes else None, cell=corner)
 	inner = [[q - (V(out(q)).normalized() * 0.022 if out else V(0, 0.02, 0)) for q in row] for row in grid]
 	lay(p, mat, inner, [[tuple(x * 0.42 for x in c) if not back else back for c in row] for row in cols], out=(lambda c: -V(out(c))) if out else None, crisp=(lambda j, i: False if gone(j, i) else None) if holes else None)
 	if fringe:

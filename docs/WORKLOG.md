@@ -58,13 +58,15 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **The story pictures** (25 December): 30 of them still had the old grainy mist under an empty black sky. Taken again with the new clouds, a moon and stars (tools/dev/story.sh).
 - [x] **The models, side by side** (26 December: `tools/look.sh "a,b,c;fit;corrupt;bg=stone;out=x"`, all creatures, people, pets and the first defences). The ships of chapter 2 were far behind the rest: rowers like skittles, nobody aboard, a gap in the deck with the sea in it. They are new (blender/fleet.py), and so is the Shard Tern. What is plainest now: see the top of this list.
 - [x] **Weather by day** (26 December): every day was the same sunny day. Now there are grey ones, wet ones and mist, at home and on the islands, and before a storm it rains all day. On the way: the snow at home (days 81 to 84) used to be gone after a boat trip; mended.
-- [ ] **The game as it is played, with the new models** (the next thing): one day and one night of every chapter at the distance of the game and close by, on Low and on Best: does anybody stand in the ground, hold a thing
-  beside their hand, cast an odd shadow? The four islanders looked at on 26 December stand well. The other four, home, the trips with Rook's boat, the cutscenes that use models and the raiders on the road are still to do.
+- [x] **The game as it is played, with the new models** (26 December): home close by on nine days, six nights, all eight islanders, three rooms. Nobody stands in the ground. Pell the diver had been forgotten, the girl
+  stood in the dark at night, the seal on the request covered the writing: mended. The things she finds ashore were the plainest models left: all new (blender/finds.py). Sandstone had no grain, stripes were smeared,
+  columns were zigzags: mended for all islands.
 - [ ] **Size**: the paintings and the sketchbook are in a pack of their own (Tidelight_pictures.pck), and the models since 26 December in three (scripts/test/packmodels.gd): GitHub takes no file over 100 MB. Otherwise only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
 - [ ] **Unused things and tidying**: dead code, warnings, old notes in docs/WORKING.md that are no longer true (what a frame costs, the size of the download).
 
 ## Done
 <!-- log -->
+- 26 Dec 12:58: Sandstone with grain on every island, fluted columns, sharp stripes on cloth; every model built again
 - 26 Dec 12:21: Everything she finds ashore made anew: lanterns, the day-mark, carved stones, chests, doors, bottles, charts, keys (blender/finds.py); old Pell in a jersey; a lamp where the girl waits at night; kelp round what washes up
 - 26 Dec 11:34: Linux: tested on two versions of Ubuntu; what Godot prints when a tooltip goes away is not a fault
 - 26 Dec 09:24: Coats with creases, knitted scarves and round shoulders for Rook, the Navigator, the Engineer, the raiders and all islanders; from afar and on Low nobody loses their eyes and no flag its colour; moss lies in patches; the models in three packs

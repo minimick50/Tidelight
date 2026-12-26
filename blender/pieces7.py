@@ -52,7 +52,7 @@ def pc_beach_camp(pc):
 		q = V((u - 0.5) * 1.9, (v - 0.5) * 1.25 - 0.10, 0)
 		q.z = pc.ground(q.x, q.y) + 0.035 + 0.012 * math.sin(u * 17) * math.sin(v * 11)
 		return q
-	hanging(p, "cloth_skin", mat_, 18, 12, lambda u, v, q: (0.52, 0.36, 0.16) if min(u, 1 - u) < 0.06 or min(v, 1 - v) < 0.08 else (col[0] if (int(u * 9) + int(v * 5)) % 2 else (0.50, 0.40, 0.25)), out=lambda q: V(0, 0, 1))
+	hanging(p, "cloth_skin", mat_, 18, 15, lambda u, v, q: (0.52, 0.36, 0.16) if min(u, 1 - u) < 1 / 18 or min(v, 1 - v) < 1 / 15 else (col[0] if (int(u * 9) + int(v * 5)) % 2 else (0.50, 0.40, 0.25)), out=lambda q: V(0, 0, 1))
 	crate_on(p, V(0.55, 0.32, g + 0.02), 0.52, 12)
 	lamp = V(0.55, 0.30, g + 0.90)
 	lantern_big(p, lamp, 0.9)

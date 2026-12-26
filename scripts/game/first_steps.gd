@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 func _say(what: String) -> void:
 	if what != said:
 		said = what
-		g.hud.set_hint(Keys.say(what))
+		g.hud.set_hint(what)
 
 func _first_day() -> String:
 	var up: int = g.dir.towers.size() + g.pending.size()

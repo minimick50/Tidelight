@@ -143,6 +143,7 @@ arms_d|--test-arms=book|200
 helps|--test-helps=advice|400
 helps_p|--test-helps=pages|300
 helps_k|--test-helps=keys|300
+deck|--test-deck|300
 mk_401|--test-monkey=401,2,70|400
 mk_402|--test-monkey=402,12,70|400
 mk_403|--test-monkey=403,24,70|400

@@ -125,6 +125,10 @@ func run(m, mode: String) -> void:
 		var ft = load("res://scripts/test/featstest.gd").new()
 		add_child(ft)
 		await ft.run(main)
+	elif mode.begins_with("--test-deck"):
+		var dk = load("res://scripts/test/decktest.gd").new()
+		add_child(dk)
+		await dk.run(main, mode.get_slice("=", 1) if "=" in mode else "")
 	elif mode.begins_with("--test-helps"):
 		var he = load("res://scripts/test/helptest.gd").new()
 		add_child(he)

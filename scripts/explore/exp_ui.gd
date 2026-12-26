@@ -108,7 +108,8 @@ func _ready() -> void:
 	kl = UI.label("", 17, Color(0.9, 0.92, 0.9))
 	kl.add_to_group("keys")
 	kl.set_meta("says", "{move} or click to walk    {use} or click to use    " + ("{lantern} or right mouse: hold up the lantern    " if ex.def.get("danger", false) else "") + "{map}: map    Esc: menu")
-	kl.text = Keys.say(kl.get_meta("says"))
+	kl.set_meta("says_pad", "Left stick: walk    {a}: use    " + ("{x} or {rt}: hold up the lantern    " if ex.def.get("danger", false) else "") + "{y}: map    D-pad: buttons    {menu}: menu")
+	kl.text = Keys.say(kl.get_meta("says_pad" if Pad.last else "says"))
 	kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp.add_child(kl)
 	swim_btn = UI.button("Swim back with the seal", func(): ex.swim_back(), false, 240)
@@ -202,7 +203,7 @@ func _tag() -> void:
 		return
 	var it: Dictionary = ex.prompt_item
 	tag_lbl.text = what
-	tag_key.text = "A" if Pad.last else Keys.called("use")
+	tag_key.text = Keys.called("use")
 	tag.reset_size()
 	var at: Vector2 = ex.cam.unproject_position((it.node as Node3D).global_position + Vector3(0, float(it.tag_y), 0))
 	tag.position = (at - tag.size * Vector2(0.5, 0.5)).clamp(Vector2(8, 84), root.size - tag.size - Vector2(8, 90)).round()

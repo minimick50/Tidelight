@@ -153,9 +153,13 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
 - `FirstSteps` (scripts/game/first_steps.gd) leads a new player through the first two days with an arrow and one line at a time.
 - `Keys` (scripts/keys.gd) knows which key does what, and players can change them. Never write KEY_X in the game: ask `Keys.hit(event, "flare")` or `Keys.held(...)`,
   and in a text write `{flare}` and pass it through `Keys.say`. A new key goes into ACTIONS and GROUPS there, `HowTo` (scripts/ui/howto.gd) and PLAY/README.txt.
-- `Pad` (scripts/pad.gd) is the controller. It moves the real mouse pointer and presses the same keys, so a new button on a page needs nothing done for it.
-  A controller has only been imitated here (`--test-helps=keys`; with a window it moves the pointer as well), never held.
-- A controller (scripts/pad.gd): the left stick moves the pointer, the cross takes it from one thing that can be clicked to the next (`_things`: buttons, bars, whatever has the pointing hand, and on the map the pads). Something new to click that is no Button needs `mouse_default_cursor_shape = CURSOR_POINTING_HAND` to be found.
+- `Pad` (scripts/pad.gd) is the controller, and the Steam Deck. It has a pointer of its own (`Pad.spot`), draws it (`Mark`), and sends what a mouse and keys would send, so a new button on a page needs nothing done for it.
+  It never moves the system's mouse: the Deck hides that after three seconds and does not let a game move it. So nothing may ask Godot where the mouse is: `Pad.pointer(self)`.
+- The D-pad goes from one thing that can be clicked to the next (`_things`: buttons, bars, whatever has the pointing hand, and on the map `Game.spots`; while a flare is aimed `Game.spots_to_aim`). Something new to click
+  on the map has to be put in `Game.spots`; `--test-deck` checks that the D-pad gets to all of it. Where the pointer goes when a page, a panel or a flare opens: `_arrive`. The button meant is the gold one.
+- Texts name keys as `{flare}` and speak of clicking. With a controller `Keys.say` and `Keys.word` turn both into its buttons (UI.label does it by itself), by kind: Deck, Xbox, PlayStation, Nintendo (Pad.NAMES).
+- `Pad.deck()`: SteamDeck=1 in the environment, or the machine's own name (Jupiter, Galileo), or `--deck`. The first start there sets full screen and Larger (Main._meet_the_deck). `DECK=1 tools/dev/shot.sh "...;joy=a,down;stick=x,y,s"` takes pictures as on one.
+- tools/windows/pad.sh plays the Linux build on GitHub with a controller that Linux takes for a real one (/dev/uinput, pad.py): the only place where that can be tried. Nobody has held a real Deck yet.
   `--test-monkey=<seed>,<day>,<seconds>,pad` plays with nothing else.
 - Writing that stands over an island goes on the screen with something dark behind it (`Hud.plate()`, the plate in ExpUI), not on the ground: sand and snow are as pale as the letters. Anything put into the dictionary of a thing on an island (`e["…"]` in Expedition._spawn) must not have a name that places.gd or levels.gd use for it.
 - Esc presses the first button on the page whose words are in `WAYS_OUT` (main.gd). A new page needs one of those words on the button that does nothing but close it.

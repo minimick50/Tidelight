@@ -2,6 +2,7 @@ class_name Keys
 extends RefCounted
 # Which key does what. Somebody can change them (Settings, Keys and controller); what they chose is kept in G.settings.keys.
 # Nothing else in the game may name a key by itself: ask `hit` or `held`, and write "{flare}" in a text that goes through `say`.
+# With a controller in somebody's hands (Pad.last) the same texts name its buttons.
 
 # what it is for, the key it starts out on, and one more that always does the same
 const ACTIONS := {
@@ -18,6 +19,10 @@ static func key(a: String) -> Key:
 	return int(G.settings.keys.get(a, ACTIONS[a][1])) as Key
 
 static func called(a: String) -> String:
+	return Pad.button(Pad.DOES[a]) if Pad.last and Pad.DOES.has(a) else on_board(a)
+
+# on the keyboard, whatever is in use
+static func on_board(a: String) -> String:
 	return OS.get_keycode_string(key(a))
 
 static func hit(e: InputEventKey, a: String) -> bool:
@@ -32,13 +37,29 @@ static func way() -> Vector2:
 
 # "W A S D", or whatever they are now
 static func four() -> String:
-	return " ".join(GROUPS["Moving about"].map(called))
+	return " ".join(GROUPS["Moving about"].map(on_board))
 
 static func say(t: String) -> String:
 	for a in ACTIONS:
 		if t.contains("{"):
 			t = t.replace("{%s}" % a, called(a))
-	return t.replace("{move}", four())
+	return word(Pad.tell(t.replace("{move}", four())))
+
+# the texts speak of clicking, and of the mouse. Whoever has a controller has neither
+const OTHERWISE := [["Right-click or Esc to cancel", "{b} to cancel"], ["Right-click: never mind", "{b}: never mind"], ["(Click or press Space.)", "({a} stops it.)"], ["wants a click", "wants {a}"],
+	["Move the mouse to point it", "The left stick points it"], ["point it with the mouse", "point it with the left stick"], [", or the right mouse button", ""]]
+static var _clicks: Array = []
+static func word(t: String) -> String:
+	if not Pad.last or not (t.contains("lick") or t.contains("mouse")):
+		return t
+	if _clicks.is_empty():
+		for q in [["\\bClick (?=(where|to|or)\\b)", "Press {a} "], ["\\bclick (?=(where|to|or)\\b)", "press {a} "], ["\\bClick (?!click)(?=\\w)", "Press {a} on "], ["\\bclick (?!click)(?=\\w)", "press {a} on "]]:
+			_clicks.append([RegEx.create_from_string(q[0]), q[1]])
+	for q in OTHERWISE:
+		t = t.replace(q[0], q[1])
+	for q in _clicks:
+		t = (q[0] as RegEx).sub(t, q[1], true)
+	return Pad.tell(t)
 
 # another key for something. Whatever had that key gets the old one, so that nothing is ever left without
 static func give(a: String, k: Key) -> bool:

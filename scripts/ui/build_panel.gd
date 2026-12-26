@@ -59,6 +59,10 @@ static func fill(g: Game, p: Dictionary, box: VBoxContainer) -> void:
 		build.disabled = not G.tower_unlocked(k) or taken(g, k) or not G.can_afford({"brass": G.TOWERS[k].cost[0]})
 		g.show_reach(p, k)
 	for k in tiles:
+		# (a controller has only to stand on one to see what it is, and A builds it)
+		(tiles[k] as Button).mouse_entered.connect(func(): if Pad.on and picked[0] != k: pick.call(k))
+		if Pad.last:
+			tiles[k].tooltip_text = ""
 		(tiles[k] as Button).pressed.connect(func():
 			Audio.sfx("click")
 			if picked[0] == k and not build.disabled:

@@ -14,6 +14,14 @@ const KEYS := [
 	["Anywhere", [["Esc", "Close a page, or open the menu"], ["F11", "Full screen, on and off"], ["F12", "Keep a picture of it"]]],
 ]
 
+# the same, for a controller
+const PAD := [
+	["At the lighthouse", [["Left stick  or  D-pad", "The pointer, or from one thing to the next"], ["{a}", "Choose, build, talk, send somebody"], ["{lb}   {rb}", "The last and the next place to build"], ["{x}", "Ask the Keeper what he would do"], ["{y}", "Light the lamps"]]],
+	["At night", [["{y}", "Time goes faster"], ["{rb}", "Call the next wave early, for brass"], ["{x}", "A signal flare; again, another kind"], ["{lb}", "Hold the beam, once you can"], ["{l3}", "Call the serpent, once she is a friend"]]],
+	["Ashore", [["Left stick", "Walk"], ["{a}", "Use whatever is in front of her"], ["{x}  or  {rt}", "Hold up the lantern"], ["{y}", "The map"]]],
+	["Anywhere", [["Right stick  {lt}  {rt}", "The view; further away, closer"], ["{r3}", "The view from home"], ["{b}", "Close a page, or never mind"], ["{menu}   {view}", "The menu; the Journal"]]],
+]
+
 static func fill(v: VBoxContainer) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 40)
@@ -30,7 +38,7 @@ static func fill(v: VBoxContainer) -> void:
 	var b := VBoxContainer.new()
 	b.add_theme_constant_override("separation", 4)
 	h.add_child(b)
-	for part in KEYS:
+	for part in (PAD if Pad.last else KEYS):
 		b.add_child(head(part[0]))
 		var g := GridContainer.new()
 		g.columns = 2

@@ -74,11 +74,13 @@ func _stop() -> void:
 		hits_list.append(true)
 		flash_col = Color(0.5, 1.0, 0.8)
 		msg = "Hit!"
+		Pad.rumble(0.6, 0.15, 0.10)
 		Audio.sfx("hit_good")
 	else:
 		hits_list.append(false)
 		flash_col = Color(1.0, 0.45, 0.35)
 		msg = "Missed"
+		Pad.rumble(0.1, 0.6, 0.22)
 		Audio.sfx("miss")
 	flash = 1.0
 	pause_t = 0.7

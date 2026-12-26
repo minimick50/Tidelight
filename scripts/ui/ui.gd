@@ -120,6 +120,7 @@ static func parchment_box() -> StyleBoxTexture:
 	return sb_tex("ui/parchment", 40, Vector4(34, 30, 34, 30))
 
 static func gold_button(b: Button) -> void:
+	b.set_meta("gold", true)
 	b.add_theme_stylebox_override("normal", sb_tex("ui/btn_gold", 18, Vector4(22, 8, 22, 10)))
 	b.add_theme_stylebox_override("hover", sb_tex("ui/btn_gold_hover", 18, Vector4(22, 8, 22, 10)))
 	b.add_theme_stylebox_override("pressed", sb_tex("ui/btn_gold_pressed", 18, Vector4(22, 8, 22, 10)))
@@ -129,7 +130,7 @@ static func gold_button(b: Button) -> void:
 
 static func label(text: String, size := 20, col := PALE, f := "AlegreyaSans-Medium") -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = Keys.word(text)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
 	if f != "AlegreyaSans-Medium":

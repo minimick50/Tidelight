@@ -491,10 +491,11 @@ func _cover() -> void:
 		t.position = [Vector2(-7, -7), Vector2(BOOK.x - 97, -7), Vector2(BOOK.x - 97, BOOK.y - 97), Vector2(-7, BOOK.y - 97)][i]
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(t)
-	hint = UI.label(Keys.say("Arrow keys, the wheel or a page corner turn the page.     {journal} or Esc closes the book."), 18, Color(0.93, 0.89, 0.80, 0.92))
+	hint = UI.label(Keys.say("Arrow keys, the wheel or a page corner turn the page.     {journal} or Esc closes the book." if not Pad.last else "{lb} and {rb} turn the page.     {b} closes the book."), 18, Color(0.93, 0.89, 0.80, 0.92))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.position = Vector2(0, BOOK.y + 12)
-	hint.size = Vector2(BOOK.x, 26)
+	hint.add_theme_stylebox_override("normal", Hud.plate())
+	hint.size = hint.get_combined_minimum_size()
+	hint.position = Vector2((BOOK.x - hint.size.x) * 0.5, BOOK.y + 8)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(hint)
 	var x := Button.new()
@@ -573,6 +574,7 @@ static func _box(page: Control, r: Rect2, what: String) -> void:
 
 # Writing in one of the game's fonts. Returns how far down the page it reaches.
 static func put_text(page: Control, text: String, at: Vector2, width: float, fs := 20, opt := {}) -> float:
+	text = Keys.word(text)
 	var f: Font = UI.font(opt.get("font", "Alegreya"))
 	var align: int = opt.get("align", HORIZONTAL_ALIGNMENT_LEFT)
 	var h := f.get_multiline_string_size(text, align, width, fs, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y

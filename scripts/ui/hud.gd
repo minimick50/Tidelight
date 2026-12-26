@@ -20,6 +20,7 @@ var wave_lbl: Label
 var flare_btn: Button
 var mods_lbl: Label
 var speed_btn: Button
+var menu_btn: Button
 var beam_btn: Button
 var ally_btn: Button
 var ctx: PanelContainer
@@ -124,6 +125,7 @@ func _top_bar() -> void:
 	h.add_child(_sep())
 	var mb := UI.button("Menu", func(): game.open_menu())
 	mb.custom_minimum_size = Vector2(90, 40)
+	menu_btn = mb
 	h.add_child(mb)
 
 func _sep() -> Control:
@@ -219,6 +221,8 @@ func _bottom() -> void:
 	hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	hint.visible = false
 	hint.add_theme_stylebox_override("normal", plate())
+	hint.add_to_group("keys")
+	hint.set_meta("says", "")
 	wrap.add_child(hint)
 	next_btn = UI.button("", func(): game.call_wave(), false, 330)
 	next_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -297,6 +301,8 @@ func set_actions(list: Array) -> void:
 		b.tooltip_text = a.get("tip", "")
 		if a.has("look"):
 			a.look.call(b)
+		if a.has("pad"):
+			b.set_meta("pad", a.pad)
 		actions.add_child(b)
 	fit_row()
 
@@ -411,6 +417,7 @@ func _context() -> void:
 	ctx.position.x = -14
 	ctx.custom_minimum_size.x = 330
 	ctx.visible = false
+	ctx.minimum_size_changed.connect(_fit_ctx, CONNECT_DEFERRED)
 	root.add_child(ctx)
 	ctx_box = VBoxContainer.new()
 	ctx_box.add_theme_constant_override("separation", 8)
@@ -425,9 +432,18 @@ func show_ctx(on: bool) -> void:
 	if on:
 		ctx.reset_size()
 		await get_tree().process_frame
-		ctx.reset_size()
-		ctx.position.x = root.size.x - ctx.size.x - 14
-		ctx.position.y = clampf((root.size.y - ctx.size.y) * 0.5, 80, maxf(root.size.y - ctx.size.y - 104, 58))
+		_fit_ctx()
+
+func _fit_ctx() -> void:
+	if not ctx.visible:
+		return
+	ctx.reset_size()
+	# (with larger writing and every defence there is, it would be taller than the screen: then it is drawn a little smaller)
+	var k := minf(1.0, (root.size.y - 72.0) / maxf(ctx.size.y, 1.0))
+	ctx.scale = Vector2(k, k)
+	var big := ctx.size * k
+	var lowest := maxf(root.size.y - big.y - 104.0, minf(58.0, root.size.y - big.y - 8.0))
+	ctx.position = Vector2(root.size.x - big.x - 14.0, clampf((root.size.y - big.y) * 0.5, minf(80.0, lowest), lowest))
 
 # ---------- next night preview ----------
 func _preview() -> void:
@@ -587,16 +603,18 @@ func _banner() -> void:
 
 var _banner_tw: Tween
 func show_banner(text: String, sub := "", col := UI.GOLD, hold := 2.2) -> void:
+	sub = Keys.word(sub)
 	banner.text = text
 	banner_sub.text = sub
 	banner.add_theme_color_override("font_color", col)
 	# between the panels at the sides, however long it is and however big the writing
+	var free := root.size.x - maxf(560.0, 2.0 * (toasts.size.x + 30.0) if toasts.get_child_count() > 0 else 0.0)
 	var wide := UI.font("CinzelDecorative-Bold").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
-	banner.add_theme_font_size_override("font_size", mini(64, int(64.0 * (root.size.x - 560.0) / maxf(wide, 1.0))))
+	banner.add_theme_font_size_override("font_size", mini(64, int(64.0 * free / maxf(wide, 1.0))))
 	var full: int = banner_sub.get_meta("fs", banner_sub.get_theme_font_size("font_size"))
 	banner_sub.set_meta("fs", full)
 	wide = banner_sub.get_theme_font("font").get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, full).x
-	banner_sub.add_theme_font_size_override("font_size", mini(full, int(full * (root.size.x - 560.0) / maxf(wide, 1.0))))
+	banner_sub.add_theme_font_size_override("font_size", mini(full, int(full * free / maxf(wide, 1.0))))
 	if _banner_tw:
 		_banner_tw.kill()
 	_banner_tw = create_tween()
@@ -643,7 +661,8 @@ func toast(text: String) -> void:
 		toasts.get_child(i).queue_free()
 
 func set_hint(t: String) -> void:
-	hint.text = t
+	hint.set_meta("says", t)
+	hint.text = Keys.say(t)
 	hint.visible = t != ""
 
 # ---------- refresh ----------
@@ -665,7 +684,7 @@ func _process(_d: float) -> void:
 		preview.reset_size()
 		preview.position.y = tide_panel.position.y + tide_panel.size.y + 10
 	# messages make room for the panel at a pad
-	toasts.position.x = root.size.x - toasts.size.x - 14 - (ctx.size.x + 10 if ctx.visible else 0.0)
+	toasts.position.x = root.size.x - toasts.size.x - 14 - (ctx.size.x * ctx.scale.x + 10 if ctx.visible else 0.0)
 	if game and game.dir and game.dir.boss_ref and is_instance_valid(game.dir.boss_ref):
 		boss_box.visible = true
 		boss_lbl.text = (game.dir.boss_ref.title if game.dir.boss_ref.title != "" else str(G.ENEMIES[game.dir.boss_ref.kind].name)) + ("  -  at the door" if game.dir.boss_ref.at_door else "")

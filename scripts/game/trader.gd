@@ -236,13 +236,15 @@ func _process(delta: float) -> void:
 
 # is this point on the screen on her barge?
 func hit(p: Vector2) -> bool:
-	if not here or not visible:
-		return false
+	return here and visible and box().has_point(p)
+
+# where the boat is on the screen
+func box() -> Rect2:
 	var rig: Cam3D = game.rig
-	var box := Rect2(rig.unproject_position(position + Vector3(-2.6, 0.2, 1.0)), Vector2.ZERO)
+	var r := Rect2(rig.unproject_position(position + Vector3(-2.6, 0.2, 1.0)), Vector2.ZERO)
 	for q in [Vector3(2.6, 0.2, 1.0), Vector3(-2.6, 2.6, -0.8), Vector3(2.6, 2.6, -0.8)]:
-		box = box.expand(rig.unproject_position(position + q))
-	return box.has_point(p)
+		r = r.expand(rig.unproject_position(position + q))
+	return r
 
 # ---------- the pretty things, on the paving round the lighthouse, clear of the ways creatures walk ----------
 const PLACES := {

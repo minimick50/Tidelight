@@ -203,7 +203,7 @@ func play(id: String) -> void:
 	skip_btn.offset_top = -14
 	skip_btn.offset_bottom = -14
 	add_child(skip_btn)
-	var hint := UI.label("Click to continue", 16, Color(0.7, 0.7, 0.7))
+	var hint := UI.label("Click to continue" if not Pad.last else Keys.say("{a} to go on     {b} to skip it"), 16, Color(0.7, 0.7, 0.7))
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hint.offset_left = 26

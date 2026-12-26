@@ -37,6 +37,7 @@ extends Node
 #   scene=<id>,<page>    a cutscene, held at a page     parcel=<day>   the presents of the Long Watch
 #   harbour=all          everything in the harbour is built
 #   set=key,value        change the saved state (numbers, true/false or text)
+#   joy=a,down,…  stick=x,y,s   the buttons and the left stick of a controller (DECK=1 tools/dev/shot.sh: as on a Steam Deck)
 #   press=Text           press a button in the open page   close   close every page
 #   hide=<class or name>   take something out of the picture
 #   hud=on|off           size=n  scale the picture is saved at (1 = full)
@@ -740,6 +741,26 @@ func _step(key: String, val: String) -> void:
 			var fb := Folk.book()
 			for id in Folk.ORDER:
 				fb[id] = {"met": 90, "done": mini(int(val), Folk.PEOPLE[id].favours.size()), "n": 0}
+		"joy":
+			# buttons of a controller, one after the other: a b x y lb rb l3 r3 menu view up down left right
+			var names := {"a": 0, "b": 1, "x": 2, "y": 3, "view": 4, "menu": 6, "l3": 7, "r3": 8, "lb": 9, "rb": 10, "up": 11, "down": 12, "left": 13, "right": 14}
+			for b in a:
+				for down in [true, false]:
+					var e := InputEventJoypadButton.new()
+					e.button_index = names[b]
+					e.pressed = down
+					Input.parse_input_event(e)
+					await _frames(2)
+				await _run_for(0.5)
+		"stick":
+			# its left stick, for so many seconds
+			for v in [Vector2(float(a[0]), float(a[1])), Vector2.ZERO]:
+				for k in 2:
+					var e := InputEventJoypadMotion.new()
+					e.axis = k as JoyAxis
+					e.axis_value = v[k]
+					Input.parse_input_event(e)
+				await _run_for(float(a[2]) if v != Vector2.ZERO else 0.3)
 		"press":
 			_press(val)
 			await _frames(6)

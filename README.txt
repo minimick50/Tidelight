@@ -17,6 +17,18 @@ On Linux the saves are in ~/.local/share/godot/app_userdata/Tidelight, on Window
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: made for the Steam Deck, and for any controller
+----------------------------------------------------
+  - The game has a pointer of its own now, with a bright frame round whatever A would choose. (A Steam Deck hides the ordinary one after three seconds.)
+  - The D-pad gets to everything: every button, every place to build, and Wen, Rook, the pets, dark lanterns and what washes up. L1 and R1 go from one place to
+    build to the next, and the view goes along. Let go of the stick near something, and the pointer goes the rest of the way by itself.
+  - A page opens with the pointer on its main button. In the Build panel, going to a defence shows what it is, and A builds it.
+  - X at night aims a flare at whatever has come furthest: X, A, done. Y lights the lamps by day. Ashore, L2, R2 or X holds up the lantern.
+  - All the writing names the buttons of the controller in your hands: a Steam Deck's, an Xbox, PlayStation or Nintendo one's. With a mouse it is as it was.
+  - It rumbles (Settings has a switch), and it waits when the controller goes away. A finger can pull the island along, and two bring it closer.
+  - With large writing the Build panel no longer hangs over the edge of the screen.
+  How to get it onto a Steam Deck is further down.
+
 New: things worth finding
 -------------------------
   - Everything the girl finds on the islands has been made again: old ship's lanterns green with salt, the big day-mark on its cairn, stones with the wave and
@@ -408,6 +420,17 @@ Saving:
   - The game saves every dawn. If the light goes out you can retry from that morning,
     load an older save point (last 3 dawns plus the start of each chapter), or start again.
 
+On a Steam Deck
+---------------
+  1. Hold the power button and choose Switch to Desktop.
+  2. Download the zip there, right-click it, and extract it.
+  3. In the PLAY folder, right-click Tidelight.x86_64 and choose Add to Steam.
+  4. Return to Gaming Mode. It is in the Library, under Non-Steam.
+  It comes up on the whole screen with large writing, and everything on it names the Deck's own buttons. Settings changes any of that.
+  The best layout for it is "Gamepad with Mouse Trackpad" (the controller button on the game's page in Steam): the right trackpad moves the pointer as well then. The
+  buttons on the back can be given any key there, and what each key does is below. If the buttons do something else than the game says, it is the layout that is wrong.
+  If step 3 does nothing: right-click the file, Properties, Permissions, Is executable.
+
 Controls
 --------
 (These can be changed: Settings, Keys and controller. What the buttons of a controller do is there too.)
@@ -425,6 +448,19 @@ Controls
   Esc               close a page, or open the menu
   F11               full screen
   F12               screenshot (saved in %APPDATA%\Godot\app_userdata\Tidelight\screenshots)
+
+With a controller
+-----------------
+  Left stick, D-pad   the pointer; from one thing to the next. Ashore the stick walks
+  A                   choose, build, talk. Ashore: use what is in front of her
+  B                   back, close, never mind. Ashore: put down what she carries
+  X                   by day ask the Keeper, at night aim a flare (A fires it). Ashore: the lantern, while held
+  Y                   by day light the lamps, at night faster. Ashore: the map
+  L1, R1 (LB, RB)     by day the last and the next place to build, at night the beam and the next wave. In a book: turn the page
+  L2, R2 (LT, RT)     further away, closer. Ashore: the lantern
+  Right stick         move the view; on a page, up and down
+  L3, R3              call the serpent; the view from home
+  Menu, View          the menu; the Journal
 
 If it runs slowly
 ----------------

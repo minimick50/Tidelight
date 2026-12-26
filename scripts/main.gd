@@ -11,6 +11,7 @@ var test_mode := ""
 
 func _ready() -> void:
 	OldCards.mend()
+	_meet_the_deck()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 20
@@ -45,6 +46,19 @@ func _ready() -> void:
 		tester.run(self, test_mode)
 		return
 	show_title()
+
+# the first time on a Steam Deck: the whole screen, writing that can be read on a small one, and the picture one step down to begin with.
+# (It climbs again by itself if there is time to spare.) From then on it is as somebody leaves it in Settings
+func _meet_the_deck() -> void:
+	if not Pad.deck() or bool(G.settings.get("deck", false)):
+		return
+	G.settings["deck"] = true
+	G.settings.fullscreen = true
+	if str(G.settings.text) == "normal":
+		G.settings.text = "larger"
+	if not G.settings.has("graphics"):
+		G.settings["graphics_auto"] = 1
+	G.save_settings()
 
 func apply_screen() -> void:
 	if test_mode == "" and DisplayServer.get_name() != "headless":
@@ -371,7 +385,7 @@ func open_keys() -> void:
 	p.add_child(HowTo.head("A controller"))
 	for q in Pad.SAYS:
 		var row := HBoxContainer.new()
-		row.add_child(HowTo.cap(q[0], 128.0))
+		row.add_child(HowTo.cap(Pad.tell(q[0]), 128.0))
 		var l := UI.ink(q[1], 17, "AlegreyaSans-Medium")
 		l.custom_minimum_size.x = 226
 		row.add_child(l)
@@ -395,9 +409,9 @@ func _give_key(k: Key) -> void:
 func _name_keys() -> void:
 	for a in key_btns:
 		if is_instance_valid(key_btns[a]):
-			key_btns[a].text = "press one" if a == asking else Keys.called(a)
+			key_btns[a].text = "press one" if a == asking else Keys.on_board(a)
 	for l in get_tree().get_nodes_in_group("keys"):
-		l.text = Keys.say(l.get_meta("says"))
+		l.text = Keys.say(l.get_meta("says_pad" if Pad.last and l.has_meta("says_pad") else "says"))
 	if game and is_instance_valid(game) and game.hud and game.dir.phase == "night":
 		game.hud.refresh_night()
 
@@ -464,6 +478,9 @@ func open_settings() -> void:
 	nb.tooltip_text = "Gentle: fewer and weaker creatures. Fierce: more of them, and tougher.\nCounts from the next night. You can change it whenever you like."
 	_setting(v, "Nights", nb)
 	_setting(v, "Controls", UI.button("Keys and controller", func(): v.get_meta("holder").queue_free(); open_keys()))
+	_setting(v, "Rumble", _choices({"yes": "On", "no": "Off"}, "yes" if bool(G.settings.rumble) else "no", func(k):
+		G.settings.rumble = k == "yes"
+		Pad.rumble(0.5, 0.5, 0.25)))
 	_setting(v, "Screen", _choices({"window": "In a window", "full": "Full screen (F11)"}, "full" if bool(G.settings.fullscreen) else "window", func(k):
 		G.settings.fullscreen = k == "full"
 		apply_screen()))

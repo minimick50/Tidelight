@@ -77,6 +77,7 @@ func _ready() -> void:
 		Gfx.watch(world.env, [world.sun, world.moon])
 	world.build()
 	rig = Cam3D.new()
+	rig.slid.connect(_on_slid)
 	add_child(rig)
 	rig.make_current()
 	look_home()
@@ -1000,7 +1001,7 @@ func _update_actions() -> void:
 	list.append({"text": "Boat Trip", "icon": "chart", "cb": open_boat, "disabled": bool(G.state.boat_used) or d < 2, "tip": "The fog is too thick to take the boat out. It lifts off the first island tomorrow." if d < 2 else "The girl and the seal sail out to explore or salvage. " + ["Once a day.", "Twice a day, with the Navigator's charts.", "Three times a day, now that she knows the way."][G.trips_per_day() - 1]})
 	list.append({"text": "Fishing (%d)" % int(G.state.get("casts", 3)), "icon": "tide", "cb": open_fishing, "disabled": int(G.state.get("casts", 3)) <= 0, "tip": "Cast a line off the pier for brass, sea glass and pets."})
 	list.append({"text": "Pets", "icon": "paw", "cb": open_pets, "tip": "Your pets and what they do."})
-	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": Keys.say("Everything found and learned so far. ({journal})"), "look": Journal.dress})
+	list.append({"text": "Journal", "cb": func(): Journal.open(self), "tip": Keys.say("Everything found and learned so far. ({journal})"), "look": Journal.dress, "pad": "view"})
 	if trader and trader.here:
 		list.append({"text": "Old Wen", "icon": "glass", "cb": trader.open, "tip": "The trader's barge is at the dock today. She sells for sea glass and brass."})
 	if G.zone_open(10):
@@ -1124,7 +1125,7 @@ func _gather(w: Dictionary) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if busy or hud.has_dialog():
 		return
-	if e is InputEventMouseMotion:
+	if e is InputEventMouseMotion and not rig.sliding:
 		var h := _pick_pad(e.position)
 		if h != hovered:
 			hovered = h
@@ -1135,6 +1136,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_flare_off()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		had_selected = selected
 		if dir.phase == "night":
 			if ally_aim:
 				var to := ground_pick(e.position)
@@ -1249,6 +1251,51 @@ func _sprite_rect(at: Vector3, h_m: float, wk: float) -> Rect2:
 	var hh := maxf(foot.y - head.y, 12.0)
 	return Rect2(foot - Vector2(hh * wk, hh), Vector2(hh * wk * 2.0, hh + 8.0))
 
+# everything on the map that a click does something with just now, as rectangles on the screen: a controller goes from one to the next
+func spots() -> Array:
+	var out: Array = []
+	for p in world.pads:
+		if G.zone_open(int(p.zone)):
+			var sc := rig.unproject_position(p.pos)
+			var m := rig.unproject_position(p.pos + Vector3(1, 0, 0)).x - sc.x
+			out.append(Rect2(sc - Vector2(1.35, 1.0) * m, Vector2(2.7, 2.0) * m))
+	if dir.phase == "night":
+		for l in dir.dark:
+			out.append(_round_about(l.pos + Vector3(0, 0.8, 0), 24.0))
+		for s in dir.shards:
+			out.append(_round_about(s.pos + Vector3(0, 1.4, 0), 22.0))
+	elif dir.phase == "day":
+		if trader.here and trader.visible:
+			out.append(trader.box())
+		for w in flotsam.lying:
+			if is_instance_valid(w.node):
+				out.append(_round_about(w.node.position + Vector3(0, 0.35, 0), 18.0))
+		for n in [navigator, pim, engineer, diver]:
+			if n and n.visible:
+				out.append(_sprite_rect(n.global_position, n.metres(), 0.34))
+		for k in moorings:
+			out.append(_sprite_rect((moorings[k] as Node3D).global_position, Harbour.YARDS[k].tall, 0.52))
+		if G.zone_open(10) and bench:
+			out.append(_sprite_rect(bench.global_position, 2.2, 0.5))
+			out.append(_sprite_rect(world.stones.global_position + Vector3(0, 0, 1.6), 2.6, 0.75))
+		for b: Puppet in pet_nodes:
+			out.append(_sprite_rect(b.global_position, maxf(b.metres(), 0.5), 0.6))
+		if seal.strolling or not seal.walking:
+			out.append(_sprite_rect(seal.position, seal.pup.metres(), 0.5))
+		if keeper.strolling or not keeper.walking:
+			out.append(_sprite_rect(keeper.position, keeper.pup.metres(), 0.4))
+		for w in wild:
+			if is_instance_valid(w.node):
+				out.append(_sprite_rect(w.node.global_position, w.node.metres(), 0.6))
+	return out.filter(func(r): return r.size.x > 1.0)
+
+# and what a flare, the serpent or the lamp can be pointed at
+func spots_to_aim() -> Array:
+	return dir.enemies.filter(func(e): return is_instance_valid(e) and not e.dead).map(func(e): return _round_about(e.position, 20.0)).filter(func(r): return r.size.x > 1.0)
+
+func _round_about(at: Vector3, r: float) -> Rect2:
+	return Rect2() if rig.is_position_behind(at) else Rect2(rig.unproject_position(at) - Vector2(r, r), Vector2(r, r) * 2.0)
+
 func _pick_pad(screen: Vector2) -> int:
 	var best := -1
 	var bd := 1.6
@@ -1266,6 +1313,12 @@ func _pick_pad(screen: Vector2) -> int:
 			bd = d
 			best = int(p.index)
 	return best
+
+# somebody took hold of the island and pulled it along: then they did not mean what was under their finger
+var had_selected := -1
+func _on_slid() -> void:
+	if selected != had_selected and not busy and not hud.has_dialog():
+		select_pad(had_selected)
 
 func select_pad(i: int) -> void:
 	if selected >= 0 and world.pads[selected].tower:
@@ -1821,7 +1874,7 @@ func _hold_beam_there() -> void:
 	if dir.phase != "night" or hud.has_dialog():
 		dir.let_beam_go()
 		return
-	var at := ground_pick(get_viewport().get_mouse_position()) if hand_at == Vector3.INF else hand_at
+	var at := ground_pick(Pad.pointer(self)) if hand_at == Vector3.INF else hand_at
 	if at != Vector3.INF:
 		world.beam_to = at
 
@@ -2880,7 +2933,7 @@ func _process(delta: float) -> void:
 		if not flare_aim:
 			_flare_off()
 		else:
-			var over := ground_pick(get_viewport().get_mouse_position())
+			var over := ground_pick(Pad.pointer(self))
 			if over != Vector3.INF:
 				aim_ring.position = over + Vector3(0, 0.12, 0)
 	if dir.phase == "night" and Engine.get_process_frames() % 8 == 0:
@@ -3034,7 +3087,7 @@ func toggle_flare() -> void:
 		Audio.sfx("click", 0.7)
 	flare_aim = true
 	var q: Dictionary = Director.FLARES[flare_kind]
-	hud.set_hint("%s: %s. Click where it should land.%s" % [q.name, q.does, (Keys.say("  {flare}: another kind.") if kinds.size() > 1 else "") + "  Right-click: never mind."])
+	hud.set_hint("%s: %s. Click where it should land.%s" % [q.name, q.does, ("  {flare}: another kind." if kinds.size() > 1 else "") + "  Right-click: never mind."])
 	if aim_ring:
 		aim_ring.queue_free()
 	aim_ring = fx.range_ring(Vector3(0, -50, 0), Director.flare_r() * float(q.r), Color(q.col, 0.9))

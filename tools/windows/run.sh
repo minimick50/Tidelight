@@ -7,8 +7,8 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 W=${WORK:-$PWD/../test_work}; mkdir -p "$W"; W=$(cd "$W" && pwd); : > "$W/table.txt"
 GAME=${GAME:-./Tidelight.exe}
 path() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
-# errors the engine always prints as it closes, whatever was run
-NOISE="RID alloc|resources still|ObjectDB|leaked|Pages in use|SCRIPT ERROR"
+# errors the engine always prints as it closes, whatever was run; and, for Linux, one that Godot 4.5.1 prints each time a tooltip goes away (it lets go of the window twice)
+NOISE="RID alloc|resources still|ObjectDB|leaked|Pages in use|SCRIPT ERROR|nonexistent connection from 'root:<Window"
 one() {
 	local k=$1 a=$2 t=$3 d="$W/$1"; mkdir -p "$d"; local L="$d/log.txt" t0=$SECONDS
 	APPDATA=$(path "$d") LOCALAPPDATA=$(path "$d") XDG_DATA_HOME=$d timeout -k 10 $((t * 2)) $GAME --headless -- "$a" > "$L" 2>&1; local rc=$?

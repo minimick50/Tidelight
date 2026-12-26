@@ -15,7 +15,7 @@ rm -rf $S/ck/rel; mkdir -p $S/ck/rel
 (cd $S/splittest; XDG_DATA_HOME=$S/ck/rel timeout 150 ./Tidelight.x86_64 --headless -- --test-monkey=7,36,45 > $S/logs/rel.log 2>&1 || true)
 grep -q "END seed" $S/logs/rel.log || { echo "THE BUILD DID NOT RUN"; tail -5 $S/logs/rel.log; exit 1; }
 ! grep -m3 "SCRIPT ERROR\|STUCK\|missing model\|missing art" $S/logs/rel.log || exit 1
-! grep "ERROR:" $S/logs/rel.log | grep -v "RID alloc\|resources still\|ObjectDB\|leaked\|Pages in use" | sort | uniq -c | grep . || { echo "NOT RELEASED: the build prints errors ($S/logs/rel.log)"; exit 1; }
+! grep "ERROR:" $S/logs/rel.log | grep -v "RID alloc\|resources still\|ObjectDB\|leaked\|Pages in use\|nonexistent connection from 'root:<Window" | sort | uniq -c | grep . || { echo "NOT RELEASED: the build prints errors ($S/logs/rel.log)"; exit 1; }
 [ -z "$(find build/split -size +99000000c)" ] || { echo "A FILE IS OVER 100 MB"; exit 1; }
 cd $T; for d in .github scripts shaders models blender art audio data design fonts tools docs; do rm -rf $R/$d; done
 tar c --exclude=__pycache__ --exclude=design/tex .github scripts shaders blender art audio data design fonts tools docs project.godot export_presets.cfg main.tscn | tar x -C $R

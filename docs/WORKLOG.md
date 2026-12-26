@@ -55,6 +55,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 26 Dec 04:15: All 158 tests pass, 45 pictures hold their detail, the Windows build runs
 - 26 Dec 03:20: The raiders' first fleet built again: crews, rigging, two decks, the Queen on her own bow; a new Shard Tern; fresh portraits and story pictures
 - 26 Dec 02:57: Not one creature jumps any more: stoops start from the height they are at, waves put things back on the ground
 - 26 Dec 02:26: On the islands: what can be done with a thing stands on a plate that can be read on sand; the clues in the Whale House; the key as it is set

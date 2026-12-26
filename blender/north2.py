@@ -10,6 +10,8 @@ from pets import glow_eye
 from towers import beam, bolt, wave, lashing, around, star, plinth, rail, pennant, foot_lantern, arch_window, hang, shells
 from towers2 import anchor, wheel, swag
 from north import crystal, cluster, hewn, DARK
+from skin import Skin, lay, mix, step, fbm, decal
+from mathutils import noise
 
 
 kit.PAL.update({
@@ -32,6 +34,7 @@ kit.PAL.update({
 	"ruin_moss":  ((0.330, 0.330, 0.090), 0.95, 0.0, None, 0, 1.0),
 	"ray_blue":   ((0.090, 0.260, 0.340), 0.40, 0.0, None, 0, 0.0),
 	"ray_pale":   ((0.640, 0.760, 0.740), 0.45, 0.0, None, 0, 0.0),
+	"serp_skin":  ((0.050, 0.240, 0.250), 0.42, 0.0, None, 0, 0.0),
 	"ray_spot":   ((1.000, 0.760, 0.400), 0.40, 0.0, (1.00, 0.62, 0.22), 0.70, 0.0),
 	"angler":     ((0.330, 0.150, 0.110), 0.55, 0.0, None, 0, 0.0),
 	"angler_pale": ((0.660, 0.420, 0.270), 0.55, 0.0, None, 0, 0.0),
@@ -414,31 +417,74 @@ def bellguard():
 
 
 def sea_ray():
-	"""a small ray the colour of deep water, with a row of warm spots down each wing"""
+	"""an eagle ray, small and the colour of deep water, covered in pale rings, with a row of warm lights down each wing"""
 	reset(671)
-	from storm import ray
 	part("root")
 	part("body", "root", (0, 0, 0.5))
-	b = "body"
-	L, W, H = 0.80, 1.20, 0.22
-	at = ray(b, L, W, H, ("ray_blue", "ray_pale", "ray_pale"), z=0.5, nu=14, nv=30)
+	b, Z, SPAN = "body", 0.5, 0.64
+	deep, sea, rim, milk = (0.022, 0.070, 0.125), (0.045, 0.200, 0.290), (0.260, 0.480, 0.500), (0.720, 0.790, 0.760)
+	def edge(v):
+		"""front and back of the wing at v from the middle (0) to the tip (1)"""
+		a = abs(v)
+		return -0.44 + 0.62 * a ** 1.35 - 0.05 * math.sin(math.pi * min(1.0, a * 2.2)) * (a < 0.455), 0.33 - 0.13 * a ** 1.5 + 0.075 * math.sin(a * math.pi * 1.05)
+	def skin_at(u, v, top=True):
+		y0, y1 = edge(v)
+		a = abs(v)
+		thick = (0.128 if top else 0.075) * (1 - a) ** 1.25 * math.sin(math.pi * min(1.0, 0.06 + 0.94 * u ** 0.75)) ** 0.72 + 0.004
+		return V(v * SPAN, y0 + (y1 - y0) * u, Z + (thick if top else -thick) + 0.050 * a * a)
+	def dyed(u, v, top):
+		q = skin_at(u, v, top)
+		n = fbm(q, 9.0)
+		a = abs(v)
+		if not top:
+			return tuple(x * (1.0 + 0.25 * n) for x in mix(milk, sea, step(0.70, 1.0, a) + step(0.80, 1.0, u) * 0.5))
+		c = mix(sea, deep, 0.45 + 0.9 * n + 0.30 * math.cos(v * 3.0))
+		return mix(c, rim, step(0.86, 1.0, u) * 0.7 + (1 - step(0.0, 0.10, u)) * 0.6 + step(0.90, 1.0, a) * 0.5)
+	def sheet_(pn, v0, v1, n):
+		for top in (True, False):
+			grid = [[skin_at(k / 16, v0 + (v1 - v0) * m / n, top) for m in range(n + 1)] for k in range(17)]
+			lay(pn, "serp_skin", grid, [[dyed(k / 16, v0 + (v1 - v0) * m / n, top) for m in range(n + 1)] for k in range(17)], out=lambda q, top=top: V(0, 0, 1 if top else -1))
+	sheet_(b, -0.52, 0.52, 22)
+	def ring(pn, u, v, r):
+		q = skin_at(u, v)
+		y0, y1 = edge(v)
+		at = lambda x, y: skin_at(max(0.01, min(0.99, u + y / (y1 - y0))), max(-0.99, min(0.99, v + x / SPAN))) + V(0, 0, 0.005 + 0.002 * (abs(x) + abs(y) < 0.001))
+		circle = lambda k: [(math.cos(t * math.tau / 12) * k, math.sin(t * math.tau / 12) * k) for t in range(12)]
+		polys = [(circle(r), mix(milk, rim, 0.25))]
+		if r > 0.026:
+			polys.append((circle(r * 0.55), deep))
+		for pts, c in polys:
+			decal(pn, [(pts, c)], lambda x, y, h=0.0015 * len(pts) * (c == deep): at(x, y) + V(0, 0, 0.004 if c == deep else 0), mat="serp_skin", cuts=0)
+	kit.R.seed(12)
 	for sx in (-1, 1):
-		for kk in range(5):
-			v = 0.16 + 0.15 * kk
-			q = at(0.42 + 0.03 * kk, sx * v) + V(0, 0, 0.004)
-			sphere(b, "ray_spot", 1.0, q, scale=(0.030 - 0.003 * kk, 0.030 - 0.003 * kk, 0.012), seg=8, rings=5)
-		sphere(b, "eye_dark", 0.026, at(0.10, sx * 0.13) + V(0, -0.005, 0.018), seg=8, rings=6)
-		sphere(b, "white", 0.008, at(0.10, sx * 0.13) + V(sx * 0.004, -0.024, 0.032), seg=5, rings=4)
-		# the little horns it steers food in with
-		tube(b, "ray_blue", [at(0.02, sx * 0.09), at(0.02, sx * 0.09) + V(sx * 0.01, -0.10, 0.01), at(0.02, sx * 0.09) + V(-sx * 0.015, -0.17, -0.015)], [0.030, 0.024, 0.008], n=6)
-		# wing tips move on their own
 		wn = "wing_L" if sx < 0 else "wing_R"
-		part(wn, "body", at(0.45, sx * 0.55))
-		slab(wn, "ray_blue", [at(0.45, sx * 0.50), at(0.5, sx * 0.80), at(0.55, sx * 1.0) + V(sx * 0.12, 0.10, -0.02)], (0, 0, 1), [0.30, 0.22, 0.02], 0.022, 0.0)
-	tail = [V(math.sin(t * 5) * 0.03, 0.30 + 0.80 * t, 0.5 + 0.02 * math.sin(t * 6)) for t in [i / 9 for i in range(10)]]
+		part(wn, "body", skin_at(0.5, sx * 0.50, True) - V(0, 0, 0.02))
+		sheet_(wn, sx * 0.49, sx * 1.0, 14)
+		for row, (v, us) in enumerate(((0.13, (0.52, 0.72, 0.88)), (0.24, (0.30, 0.62, 0.82)), (0.35, (0.26, 0.50, 0.90)), (0.46, (0.30, 0.76)), (0.58, (0.24, 0.52, 0.80)), (0.70, (0.34, 0.68)), (0.81, (0.40, 0.70)))):
+			for k, u in enumerate(us):
+				ring(wn if v > 0.5 else b, u + rnd(-0.02, 0.02), sx * (v + rnd(-0.01, 0.01)), max(0.013, 0.041 - 0.030 * v + rnd(-0.004, 0.004)))
+		for kk in range(5):
+			v = 0.18 + 0.155 * kk
+			pn = wn if v > 0.5 else b
+			sphere(pn, "ray_spot", 1.0, skin_at(0.42, sx * v) + V(0, 0, 0.003), scale=(0.024 - 0.002 * kk, 0.024 - 0.002 * kk, 0.012), seg=9, rings=5)
+	# the head stands up out of the wings, with an eye on each side and a blunt snout under it
+	hd = Skin([(0, -0.545, Z + 0.005, 0.040, 0.022, 0.020), (0, -0.49, Z + 0.018, 0.082, 0.050, 0.036), (0, -0.38, Z + 0.040, 0.108, 0.080, 0.060), (0, -0.22, Z + 0.050, 0.100, 0.082, 0.060), (0, 0.02, Z + 0.050, 0.060, 0.070, 0.04), (0, 0.22, Z + 0.040, 0.020, 0.030, 0.02)], fine=60)
+	hd.lay(b, "serp_skin", lambda q, u, a, n: mix(milk, mix(sea, deep, 0.5 + fbm(q, 9.0)), step(-0.35, 0.10, n.z)), 16, 16, caps=True)
+	for sx in (-1, 1):
+		e = V(sx * 0.098, -0.415, Z + 0.062)
+		sphere(b, "white", 0.031, e, seg=11, rings=8)
+		sphere(b, "eye_dark", 0.024, e + V(sx * 0.010, -0.008, 0.004), seg=10, rings=7)
+		sphere(b, "white", 0.008, e + V(sx * 0.026, -0.020, 0.018), seg=6, rings=4)
+		slab(b, "ray_blue", [e + V(-sx * 0.02, -0.030, 0.026), e + V(0, 0, 0.036), e + V(-sx * 0.015, 0.032, 0.024)], (sx * 0.4, 0, 1), [0.02, 0.040, 0.02], 0.010, 0.0)
+		# the little horns it steers food in with
+		tube(b, "ray_blue", [V(sx * 0.050, -0.50, Z + 0.012), V(sx * 0.062, -0.580, Z + 0.018), V(sx * 0.044, -0.645, Z + 0.0)], [0.026, 0.020, 0.006], n=7)
+	tail = [V(math.sin(t * 5) * 0.03, 0.30 + 0.95 * t, Z + 0.035 + 0.02 * math.sin(t * 6)) for t in [i / 13 for i in range(14)]]
 	part("tail", "body", tail[0])
-	tube("tail", "ray_blue", tail, [0.045 * (1 - i / 10) + 0.004 for i in range(10)], n=7)
-	leaf("tail", "ray_pale", [tail[7] + V(0, 0, 0.0), tail[8] + V(0, 0, 0.05), tail[9] + V(0, 0.08, 0.03)], 0.06, (1, 0, 0.2), 0)
+	tube("tail", "ray_blue", tail, [0.034 * (1 - i / 14.5) ** 1.4 + 0.003 for i in range(14)], n=8)
+	for k in range(2, 12, 2):
+		torus("tail", "ray_pale", 0.034 * (1 - k / 14.5) ** 1.4 + 0.003, 0.0035, tail[k], rot=rot_to(tail[k + 1] - tail[k]), seg=9, segr=4)
+	slab("tail", "ray_blue", [tail[1] + V(0, 0, 0.02), tail[2] + V(0, 0.01, 0.075), tail[3] + V(0, 0.03, 0.055)], (1, 0, 0), [0.030, 0.050, 0.006], 0.010, 0.0)
+	tusk("tail", [tail[3] + V(0, 0, 0.012), tail[4] + V(0, 0, 0.030), tail[5] + V(0, 0, 0.034)], 0.008, "ray_pale", "white", 0.5, 5)
 	build_objects()
 	swim = {"body": lambda ph: ((0, 0, S(ph, 0.04)), (S(ph, 4, 0.2), S(ph, 4), 0), None), "wing_L": lambda ph: (None, (0, S(ph, 26), 0), None), "wing_R": lambda ph: (None, (0, -S(ph, 26), 0), None), "tail": lambda ph: (None, (S(ph, 6, 0.3), 0, S(ph, 14, 0.2)), None)}
 	anims({"walk": (26, swim), "swim": (26, swim), "idle": (40, swim)}, n=14)
@@ -452,8 +498,30 @@ def angler():
 	part("body", "root", (0, 0, 0.5))
 	b = "body"
 	c = V(0, 0, 0.5)
-	sphere(b, "angler", 1.0, c, scale=(0.24, 0.30, 0.235), seg=22, rings=14, bump=0.012)
-	sphere(b, "angler_pale", 1.0, c + V(0, -0.02, -0.045), scale=(0.215, 0.275, 0.200), seg=20, rings=12)
+	rust, umber, sand = (0.330, 0.105, 0.050), (0.085, 0.032, 0.030), (0.640, 0.400, 0.225)
+	# (as wide at every y as an egg 0.24 by 0.30 by 0.235, and a little thinner towards the tail: the eyes, the jaw and the teeth are set for that)
+	egg = lambda y: math.sqrt(max(0.004, 1 - (y / 0.306) ** 2)) * (1 - 0.16 * step(0.0, 0.28, y))
+	fat = Skin([(0, y, 0.5, 0.238 * egg(y), 0.233 * egg(y), 0.230 * egg(y)) for y in (0.306, 0.285, 0.24, 0.17, 0.08, -0.02, -0.12, -0.20, -0.26, -0.29, -0.306)], fine=70,
+		bump=lambda u, a, q: 0.006 * noise.noise(V(math.cos(a) * 3.0, math.sin(a) * 3.0, u * 9.0)))
+	def hide(q, u, a, n):
+		m = fbm(q, 7.0)
+		c_ = mix(sand, rust, step(-0.45, 0.10, n.z + 0.35 * m))
+		c_ = mix(c_, umber, step(0.02, 0.14, m + 0.06 * n.z) * step(-0.3, 0.3, n.z) * 0.9)
+		c_ = mix(c_, (0.62, 0.30, 0.12), step(0.04, 0.16, noise.noise(q * 19.0 + V(4, 2, 9)) - 0.6 * max(0.0, m)) * step(-0.2, 0.3, n.z) * 0.7)
+		# stripes down to the belly behind the gills
+		return mix(c_, umber, step(0.55, 0.85, math.sin(q.y * 42 + 3 * m)) * step(-0.05, 0.10, q.y) * 0.55 * step(-0.6, 0.2, n.z))
+	fat.lay(b, "serp_skin", hide, 26, 26, caps=True)
+	# warts, each with a pale tip, and three gill slits
+	kit.R.seed(4)
+	for k in range(26):
+		a_, y = rnd(0.15, math.pi - 0.15), rnd(-0.16, 0.20)
+		f_ = egg(y)
+		q = c + V(math.cos(a_) * 0.238 * f_, y, math.sin(a_) * 0.232 * f_)
+		o = V(math.cos(a_), 0.15, math.sin(a_))
+		cone(b, "angler" if k % 3 else "angler_pale", rnd(0.010, 0.019), rnd(0.014, 0.026), q - o * 0.004, n=7, rot=rot_to(o))
+	for sx in (-1, 1):
+		for k in range(3):
+			tube(b, "mouth", [c + V(sx * 0.218, 0.03 + 0.035 * k, 0.06), c + V(sx * (0.236 - 0.008 * k), 0.045 + 0.035 * k, 0.0), c + V(sx * 0.206, 0.03 + 0.035 * k, -0.07)], [0.003, 0.007, 0.003], n=4)
 	# the under-bite, all needle teeth and good intentions
 	tube(b, "angler", [c + V(math.cos(a) * 0.205, math.sin(a) * 0.265 - 0.045, -0.035 - 0.020 * math.cos(a) ** 2) for a in [math.radians(-168 + 156 * i / 10) for i in range(11)]], [0.022, 0.028, 0.032, 0.034, 0.035, 0.035, 0.035, 0.034, 0.032, 0.028, 0.022], n=7, tint=1.15)
 	sphere(b, "mouth", 1.0, c + V(0, -0.245, 0.005), scale=(0.150, 0.060, 0.035), seg=14, rings=7)

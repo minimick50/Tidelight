@@ -1,11 +1,22 @@
-import sys, os, math
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
 from critter import *
 from creatures import crab_walk_spec, feet
 from people import lantern_big, pouch, goggles
-from towers import star, wave
+from towers import star, wave, around
+from skin import Skin, curve, lay, mix, step, fbm
+from mathutils import noise
+
+# (all of these share one row of data/palette.json with the other smooth wet skins, which is full: rough 0.42, no glow of their own)
+kit.PAL.update({
+	"spirit_skin": ((0.300, 0.550, 0.540), 0.42, 0.0, None, 0, 0.0),
+	"spirit_ring": ((0.040, 0.130, 0.190), 0.42, 0.0, None, 0, 0.0),
+	"spirit_deep": ((0.085, 0.290, 0.340), 0.42, 0.0, None, 0, 0.0),
+	"spirit_fin": ((0.420, 0.680, 0.660), 0.42, 0.0, None, 0, 0.0),
+	"spirit_lip": ((0.740, 0.800, 0.660), 0.42, 0.0, None, 0, 0.0),
+})
 
 # Pets and small wild creatures, from the design sheets. Front = -Y, feet on the ground.
 
@@ -22,6 +33,82 @@ def glow_eye(p, c, look, r, mat="eye", rim="brass"):
 	sphere(p, "white", r * 0.22, c + d * r * 0.85 + V(-r * 0.25, 0, r * 0.35), seg=6, rings=4)
 	if rim:
 		torus(p, rim, r * 1.08, r * 0.24, c + d * r * 0.15, rot=rot_to(d), seg=14, segr=5)
+
+
+# ------------------------------------------------------------------ what grows on them
+def kelp_ribbon(p, path, width, side, seed=0.0, cols=((0.300, 0.400, 0.075), (0.860, 0.600, 0.070)), holes=0.27, ruffle=0.18):
+	"""a long blade of kelp along path, ruffled at the edges, with the holes the sea has worn in it, olive at the root and gold at the end. side(t) = which way its breadth lies"""
+	path = [V(q) for q in curve([tuple(q) for q in path], 26)]
+	nv = 6
+	grid, dy = [], []
+	for k, q in enumerate(path):
+		t = k / 26
+		w = width * (math.sin(math.pi * min(1.0, 0.10 + 0.90 * t ** 0.85)) ** 0.55 * 0.9 + 0.10) * (1.0 - 0.55 * t)
+		sd = V(side(t)).normalized()
+		tn = (path[min(26, k + 1)] - path[max(0, k - 1)]).normalized()
+		up = tn.cross(sd).normalized()
+		row, dr = [], []
+		for m in range(nv + 1):
+			v = (m / nv - 0.5) * 2
+			wave = math.sin(t * 21 + seed * 3 + v * 1.1) * ruffle * w * abs(v) ** 1.4
+			edge = 1.0 + 0.16 * noise.noise(V(t * 9, v * 2, seed)) * (abs(v) > 0.9)
+			row.append(q + sd * v * w * 0.5 * edge + up * wave)
+			c = mix(cols[0], cols[1], step(0.15, 0.95, t + 0.35 * noise.noise(V(t * 5, v * 2.5, seed + 4))))
+			dr.append(tuple(x * (1.25 if abs(v) < 0.2 else 1.0 - 0.25 * abs(v)) for x in c))
+		grid.append(row)
+		dy.append(dr)
+	gone = lambda k, m: False if 0 < m < nv - 1 and 3 < k < 24 and noise.noise(V(k * 0.52, m * 0.9, seed * 5 + 1)) > holes else None
+	o = (path[14] - path[12]).cross(V(side(0.5))).normalized()
+	lay(p, "spirit_skin", grid, dy, out=lambda q: o, crisp=gone)
+	lay(p, "spirit_skin", [[q - o * 0.004 for q in row] for row in grid], [[tuple(x * 0.7 for x in c) for c in row] for row in dy], out=lambda q: -o, crisp=gone)
+
+
+def coral_branch(p, a, d, s, seed=0, mat="coral"):
+	"""thick red coral: a stem that forks and forks again, every end a little knob"""
+	Q = random.Random(seed)
+	def grow(q, d, L, r, depth):
+		e = q + d * L
+		tube(p, mat, [q, q.lerp(e, 0.5) + V(Q.uniform(-1, 1), Q.uniform(-1, 1), 0) * L * 0.08, e], [r, r * 0.86, r * 0.78], n=7, tint=Q.uniform(0.9, 1.1))
+		if depth == 0:
+			sphere(p, mat, r * 1.05, e, seg=8, rings=6, tint=1.2)
+			return
+		side = d.cross(V(0.3, 1, 0.2)).normalized()
+		n = 3 if depth == 2 else 2
+		for k in range(n):
+			t = (k / (n - 1) - 0.5) * 2
+			grow(e - d * L * 0.06, (d + side * t * Q.uniform(0.55, 0.95) + d.cross(side) * Q.uniform(-0.4, 0.4)).normalized(), L * Q.uniform(0.55, 0.80), r * 0.80, depth - 1)
+	grow(V(a), V(d).normalized(), s * 0.42, s * 0.115, 2)
+
+
+def moss_drips(p, pts, seed=0):
+	"""wet moss along an edge, hanging down in threads"""
+	Q = random.Random(seed)
+	for q in pts:
+		q = V(q)
+		sphere(p, "kelp", 1.0, q, scale=(Q.uniform(0.016, 0.026), Q.uniform(0.012, 0.020), Q.uniform(0.008, 0.014)), seg=8, rings=5, tint=Q.uniform(0.8, 1.3))
+		L = Q.uniform(0.02, 0.07)
+		tube(p, "kelp", [q, q - V(0, 0, L * 0.6) + V(Q.uniform(-1, 1), Q.uniform(-1, 1), 0) * 0.006, q - V(0, 0, L)], [0.008, 0.006, 0.001], n=5, tint=Q.uniform(0.8, 1.3))
+
+
+def sickle(name, parent, hip, side, ang, reach, r, lift):
+	"""a leg like the drawing's: a short thigh up to a cuffed knee, and one long blade down from it, bronze outside and sea-green along its inner edge"""
+	hip = V(hip)
+	part(name, parent, hip)
+	a = math.radians(ang)
+	out = V(side * math.cos(a), math.sin(a), 0)
+	knee = hip + out * reach * 0.46 + V(0, 0, lift)
+	tip = V(hip.x + out.x * reach, hip.y + out.y * reach, 0.0)
+	mid = hip.lerp(knee, 0.45) + V(0, 0, lift * 0.10)
+	tube(name, "flesh_red", [hip, mid], [r * 0.75, r * 0.70], n=8)
+	cuff(name, "brass_dull", hip.lerp(mid, 0.45), knee, r * 0.82, r * 1.10)
+	torus(name, "brass_old", r * 1.00, r * 0.22, hip.lerp(mid, 0.55), rot=rot_to(knee - hip), seg=12, segr=5)
+	sphere(name, "shell_rust", 1.0, knee, scale=(r * 1.35, r * 1.35, r * 1.25), seg=12, rings=8, tint=1.15)
+	line = bez(knee + out * r * 0.5, knee + out * reach * 0.42 + V(0, 0, lift * 0.55), tip, 9)
+	tube(name, "shell_tip", line, [r * 1.05, r * 1.12, r * 1.06, r * 0.96, r * 0.84, r * 0.70, r * 0.54, r * 0.38, r * 0.20, r * 0.02], n=9)
+	cuff(name, "shell_rust", line[0], line[2], r * 1.22, r * 1.12, tint=1.15)
+	inner = V(0, 0, 1).cross(out).cross(line[5] - line[4]).normalized()
+	slab(name, "wood_teal", [q - inner * k for q, k in ((line[3], r * 0.86), (line[5], r * 0.62), (line[7], r * 0.34), (line[8], r * 0.18))], inner, [r * 0.30, r * 0.42, r * 0.28, r * 0.04], r * 0.18, 0.0)
+	return out
 
 
 # ------------------------------------------------------------------ driftwood gull
@@ -90,6 +177,7 @@ def gull():
 
 # ------------------------------------------------------------------ lantern hermit
 def hermit():
+	"""after the board: a ship's lamp for a house, lying over at an angle with the light still burning in it, coral and moss on its rim, and a small worried crab looking out from under"""
 	reset(440)
 	part("root")
 	part("body", "root", (0, 0, 0.0))
@@ -100,36 +188,78 @@ def hermit():
 		bmesh.ops.transform(bm, matrix=X, verts=bm.verts)
 	def bp(r_, z, a):
 		return X @ V(math.cos(a) * r_, math.sin(a) * r_, z)
-	put(lathe(l, "brass_dull", [(0.20, -0.02), (0.29, -0.03), (0.31, 0.0), (0.30, 0.04), (0.245, 0.06)], n=24, smooth=False))
-	put(lathe(l, "glass", [(0.235, 0.05), (0.245, 0.13), (0.235, 0.23), (0.20, 0.33)], n=18))
-	put(lathe(l, "bell_in", [(0.0, 0.10), (0.20, 0.04), (0.22, -0.02)], n=18))
+	axis = (bp(0, 1, 0) - bp(0, 0, 0)).normalized()
+	# the foot: a broad flared ring with a rolled edge, dark inside
+	put(lathe(l, "bronze", [(0.21, -0.035), (0.300, -0.045), (0.325, -0.030), (0.332, -0.005), (0.318, 0.020), (0.285, 0.040), (0.262, 0.058), (0.245, 0.062)], n=36, tint=1.25))
+	put(lathe(l, "brass_old", [(0.318, -0.018), (0.340, -0.012), (0.340, 0.006), (0.318, 0.012)], n=36))
+	put(lathe(l, "bell_in", [(0.0, 0.10), (0.20, 0.04), (0.235, -0.036)], n=24))
+	for k in range(18):
+		sphere(l, "brass_old", 0.0105, bp(0.296, 0.033, k * math.tau / 18), seg=6, rings=4)
+	# the glass, with the flame showing through it in the middle and the panes scalloped like shells
+	put(lathe(l, "glass", [(0.238, 0.05), (0.250, 0.12), (0.244, 0.20), (0.226, 0.28), (0.198, 0.335)], n=32))
 	for k in range(9):
-		a = k * 2 * math.pi / 9
-		slab(l, "bronze", [bp(r_, z, a) for r_, z in ((0.245, 0.04), (0.252, 0.13), (0.242, 0.23), (0.205, 0.335))], bp(1, 0.1, a) - bp(0, 0.1, a), 0.034, 0.016, 0, 1.0)
-		sphere(l, "brass", 0.014, bp(0.262, 0.05, a), seg=6, rings=4)
-	put(lathe(l, "bronze", [(0.215, 0.325), (0.235, 0.335), (0.235, 0.36), (0.18, 0.42), (0.10, 0.46), (0.085, 0.50), (0.10, 0.515), (0.05, 0.545), (0.0, 0.55)], n=20, tint=1.3))
-	torus(l, "brass", 0.085, 0.020, bp(0, 0.615, 0), rot=(58, 0, 0), seg=16, segr=6)
-	coral_fan(l, bp(0.20, 0.36, 0.2), (0.6, 0.1, 0.8), 0.15, "coral", 4)
-	coral_fan(l, bp(0.27, 0.05, math.pi * 1.05), (-0.8, 0, 0.5), 0.14, "coral", 4)
-	for k in range(4):
-		barn(l, bp(0.29, 0.05, math.pi * 0.9 + k * 0.16), (-0.8, 0.2, 0.5), 0.035)
-	weed(l, bp(0.10, 0.50, math.pi * 0.9), 0.42, 4, (-0.20, 0.0, 0), 0.085)
-	for a in (4.0, 5.2):
-		weed(l, bp(0.30, 0.02, a), 0.14, 2, (0, -0.02, 0), 0.05)
+		a = (k + 0.5) * math.tau / 9
+		o = (bp(1, 0.17, a) - bp(0, 0.17, a)).normalized()
+		for r_, w in ((0.030, 0.0026), (0.052, 0.0028), (0.074, 0.0028), (0.096, 0.0026)):
+			arc = []
+			for m in range(9):
+				w_ = math.radians(-160 + 140 * m / 8)
+				h_ = 0.175 + r_ * 1.05 * math.sin(w_) + 0.05
+				aa = a + r_ * 0.80 * math.cos(w_) / 0.24
+				arc.append(bp(0.2515 - 0.10 * max(0.0, h_ - 0.20), max(0.055, min(0.33, h_)), aa))
+			tube(l, "brass_dull", arc, w, n=4)
+	# iron straps down it, bolted at both ends
+	for k in range(9):
+		a = k * math.tau / 9
+		o = bp(1, 0.1, a) - bp(0, 0.1, a)
+		slab(l, "iron", [bp(r_, z, a) for r_, z in ((0.262, 0.045), (0.262, 0.12), (0.256, 0.20), (0.238, 0.28), (0.212, 0.338))], o, [0.044, 0.030, 0.028, 0.030, 0.040], 0.018, 0.0, 1.0)
+		for r_, z in ((0.272, 0.062), (0.226, 0.322)):
+			sphere(l, "brass_old", 0.012, bp(r_, z, a), seg=7, rings=5)
+	# the hood, the neck and the ring
+	put(lathe(l, "bronze", [(0.205, 0.322), (0.243, 0.326), (0.250, 0.345), (0.238, 0.362), (0.222, 0.372), (0.200, 0.405), (0.150, 0.440), (0.095, 0.462), (0.072, 0.478), (0.066, 0.510)], n=30, tint=1.30))
+	put(lathe(l, "iron", [(0.246, 0.330), (0.258, 0.338), (0.256, 0.356), (0.240, 0.362)], n=30))
+	put(lathe(l, "bronze", [(0.060, 0.500), (0.082, 0.505), (0.088, 0.522), (0.068, 0.534), (0.062, 0.552), (0.098, 0.560), (0.104, 0.576), (0.070, 0.596), (0.030, 0.604), (0.0, 0.606)], n=22, tint=1.15))
+	for k in range(14):
+		sphere(l, "brass_old", 0.008, bp(0.232, 0.372, k * math.tau / 14), seg=6, rings=4)
+	for k in range(3):
+		put(torus(l, "brass_old", 0.068, 0.006, (0, 0, 0.484 + 0.011 * k), seg=18, segr=4))
+	torus(l, "brass", 0.092, 0.019, bp(0, 0.686, 0), rot=(58, 0, 0), seg=26, segr=8)
+	sphere(l, "brass", 0.030, bp(0, 0.606, 0), seg=10, rings=7)
+	# what has grown on it
+	coral_branch(l, bp(0.225, 0.345, 0.10), (0.65, 0.15, 0.85), 0.200, 1)
+	coral_branch(l, bp(0.300, 0.045, -0.12), (0.85, -0.05, 0.55), 0.170, 2)
+	coral_branch(l, bp(0.305, 0.030, math.pi * 1.06), (-0.85, 0.0, 0.62), 0.185, 3)
+	for k in range(6):
+		barn(l, bp(0.315, 0.020 + 0.014 * (k % 2), math.pi * 0.86 + k * 0.11), (-0.8, 0.2, 0.5), (0.040, 0.030, 0.034, 0.024, 0.028, 0.020)[k])
+	moss_drips(l, [bp(0.325, 0.012, math.radians(a)) for a in range(188, 362, 9) if a % 27], 5)
+	q = bp(0.080, 0.515, math.pi * 0.95)
+	kelp_ribbon(l, [q, q + V(-0.10, 0.02, 0.03), q + V(-0.21, 0.02, -0.08), q + V(-0.25, 0.00, -0.24), q + V(-0.31, -0.02, -0.38), q + V(-0.28, -0.02, -0.50)], 0.120, lambda t: V(math.cos(t * 5.0), 0.35 * math.sin(t * 5.0) + 0.5, 0.35), 2.0)
+	kelp_ribbon(l, [q + V(0.02, -0.02, 0), q + V(-0.06, -0.06, 0.0), q + V(-0.11, -0.09, -0.10), q + V(-0.12, -0.10, -0.22)], 0.070, lambda t: V(math.cos(t * 4.0 + 1), 0.6, 0.3), 5.0)
 	marker("glow", tuple(bp(0, 0.2, 0)), "lamp")
+	# the one who lives in it
 	b = "body"
-	sphere(b, "shell_rust", 1.0, (0, -0.185, 0.115), scale=(0.135, 0.115, 0.085), seg=12, rings=8, tint=1.2)
+	blush, sand, spot_ = (0.430, 0.150, 0.095), (0.700, 0.460, 0.310), (0.260, 0.070, 0.050)
+	def hide(q, u, a, n):
+		c_ = mix(sand, blush, step(-0.3, 0.6, n.z + 0.6 * fbm(q, 14.0)))
+		return mix(c_, spot_, step(0.24, 0.34, noise.noise(q * 42.0)) * 0.7)
+	sk = Skin([(0, -0.330, 0.112, 0.020, 0.014, 0.014), (0, -0.305, 0.116, 0.072, 0.036, 0.034), (0, -0.255, 0.122, 0.118, 0.062, 0.056), (0, -0.180, 0.120, 0.140, 0.080, 0.070), (0, -0.090, 0.115, 0.110, 0.070, 0.060), (0, -0.04, 0.115, 0.04, 0.03, 0.03)], fine=60)
+	sk.lay(b, "shell_skin", hide, 20, 20, caps=True)
 	for sx in (-1, 1):
-		tube(b, "shell_rust", [(sx * 0.045, -0.25, 0.165), (sx * 0.062, -0.30, 0.235)], [0.017, 0.014], n=6)
-		glow_eye(b, (sx * 0.064, -0.315, 0.258), (sx * 0.2, -1, 0.4), 0.036)
+		# cheeks, a small mouth with two teeth, a crease of a brow
+		slab(b, "shell_tip", [(sx * 0.050, -0.322, 0.118), (sx * 0.058, -0.330, 0.092), (sx * 0.036, -0.332, 0.068)], (sx * 0.3, -1, 0), [0.030, 0.034, 0.012], 0.014)
+		tube(b, "shell_dark", [(sx * 0.010, -0.336, 0.128), (sx * 0.052, -0.318, 0.150), (sx * 0.095, -0.282, 0.150)], [0.004, 0.008, 0.004], n=5)
+		cone(b, "white", 0.006, 0.014, (sx * 0.012, -0.334, 0.106), n=4, rot=(180, 0, 0))
+		tube(b, "shell_rust", [(sx * 0.040, -0.268, 0.170), (sx * 0.052, -0.298, 0.212), (sx * 0.060, -0.312, 0.236)], [0.018, 0.013, 0.013], n=8)
+		glow_eye(b, (sx * 0.062, -0.322, 0.262), (sx * 0.18, -1, 0.35), 0.037)
+	tube(b, "eye_dark", [(-0.018, -0.334, 0.108), (0, -0.338, 0.112), (0.018, -0.334, 0.108)], 0.005, n=5)
 	legs, claws = [], []
 	for sd in (-1, 1):
 		for i, (ang, reach) in enumerate(((-28, 0.27), (2, 0.29))):
 			nm = "leg_%s%d" % ("L" if sd < 0 else "R", i)
-			out = leg(nm, "body", (sd * 0.10, -0.17 + i * 0.055, 0.11), sd, ang, reach, 0.030, 0.085, ("shell_rust", "shell_tip"), plate=False)
+			out = leg(nm, "body", (sd * 0.10, -0.17 + i * 0.055, 0.11), sd, ang, reach, 0.033, 0.085, ("shell_rust", "shell_tip"), plate=False)
 			legs.append((nm, sd, out))
 		cn = "claw_" + ("L" if sd < 0 else "R")
-		pincer(cn, "body", (sd * 0.075, -0.25, 0.105), (sd * 0.115, -0.36, 0.075), sd, 0.165, yaw=sd * -14, teeth=2, armour=5, seg=7, mats=("shell_rust", "shell_rust"))
+		pincer(cn, "body", (sd * 0.075, -0.25, 0.105), (sd * 0.120, -0.37, 0.078), sd, 0.200 if sd < 0 else 0.165, yaw=sd * -14, teeth=3, armour=9, seg=9, mats=("shell_rust", "shell_rust"))
 		claws.append((cn, sd))
 	build_objects()
 	sway = {"lamp": lambda ph: (None, (S(ph, 3), S(ph, 4, 0.25), 0), None)}
@@ -142,38 +272,62 @@ def hermit():
 
 # ------------------------------------------------------------------ wave crab and spear crab
 def wavecrab():
+	"""after the board: sea-green tiles edged in gold over a small body on tall sickle legs, big dark eyes out on stalks, a snail and a stump of driftwood for company and a lantern at its side"""
 	reset(450)
 	part("root")
 	part("body", "root", (0, 0, 0.30))
 	b = "body"
 	c = V(0, 0.01, 0.31)
-	dm = Dome(c, (0.245, 0.200, 0.120))
-	sphere(b, "shell_dark", 1.0, c, scale=(0.21, 0.17, 0.09), seg=14, rings=8)
-	for q0, q1, lift, n, a0 in ((0.50, 1.03, 0.022, 7, 0), (0.0, 0.62, 0.012, 5, 20)):
+	dm = Dome(c, (0.262, 0.222, 0.150))
+	sphere(b, "shell_dark", 1.0, c, scale=(0.225, 0.185, 0.120), seg=18, rings=10)
+	kit.R.seed(3)
+	for q0, q1, lift, n, a0, edge in ((0.62, 1.10, 0.030, 11, 0, 0.0165), (0.32, 0.78, 0.022, 9, 14, 0.0140), (0.0, 0.46, 0.012, 6, 30, 0.0115)):
 		for k in range(n):
 			w = 360 / n
-			scale_plate(b, dm, a0 + k * w - w * 0.54, a0 + k * w + w * 0.54, q0, q1, lift, "shell_teal", "brass", 0.0085, 0.05, nu=5, nv=3, th=0.014)
-	sphere(b, "shell_rust", 1.0, (0, -0.13, 0.275), scale=(0.12, 0.08, 0.055), seg=12, rings=8)
-	# a snail shell riding on top
-	s0 = V(-0.055, 0.02, 0.43)
-	for i in range(16):
-		t = i / 15
-		a = t * 3.4 * math.pi
-		r_ = 0.066 * (1 - t) + 0.006
-		q = s0 + V(-0.10 * t, math.cos(a) * r_ * 0.8, 0.028 + math.sin(a) * r_ * 0.8)
-		sphere(b, "shell_tip" if i % 2 else "coral_pink", r_ * 0.78, q, seg=8, rings=6)
+			scale_plate(b, dm, a0 + k * w - w * 0.55, a0 + k * w + w * 0.55, q0, q1 + rnd(-0.02, 0.02), lift + rnd(-0.003, 0.003), ("shell_teal", "verdigris", "shell_teal")[k % 3], "brass", edge, 0.06, nu=6, nv=4, th=0.018)
+	sphere(b, "shell_rust", 1.0, (0, -0.13, 0.265), scale=(0.150, 0.100, 0.065), seg=16, rings=9)
+	sphere(b, "shell_dark", 1.0, (0, -0.195, 0.262), scale=(0.080, 0.040, 0.030), seg=12, rings=7)
 	for sx in (-1, 1):
-		tube(b, "brass", [(sx * 0.06, -0.165, 0.33), (sx * 0.095, -0.215, 0.385), (sx * 0.105, -0.225, 0.43)], [0.015, 0.012, 0.012], n=6)
-		glow_eye(b, (sx * 0.107, -0.235, 0.455), (sx * 0.3, -1, 0.3), 0.036)
-	tube(b, "brass", [(0.20, -0.02, 0.33), (0.285, -0.05, 0.355), (0.30, -0.06, 0.33)], 0.010, n=5)
-	lantern_big(b, V(0.30, -0.06, 0.335), 0.52)
-	weed(b, (0.12, 0.14, 0.36), 0.32, 3, (0.10, 0.10, 0), 0.075)
-	weed(b, (-0.20, 0.05, 0.33), 0.24, 2, (-0.08, 0.04, 0), 0.06)
+		# feelers and little mouth-hooks
+		tusk(b, [V(sx * 0.030, -0.215, 0.255), V(sx * 0.045, -0.250, 0.225), V(sx * 0.022, -0.262, 0.195)], 0.012, "brass_dull", "shell_tip", 0.5, 6)
+		tube(b, "brass_old", bez(V(sx * 0.035, -0.205, 0.285), V(sx * 0.070, -0.300, 0.340), V(sx * 0.120, -0.360, 0.300), 6), [0.006, 0.005, 0.004, 0.003, 0.002, 0.001, 0.0005], n=5)
+		# eyes on stalks, cupped in brass
+		st = bez(V(sx * 0.060, -0.165, 0.300), V(sx * 0.085, -0.250, 0.330), V(sx * 0.118, -0.262, 0.408), 5)
+		tube(b, "brass_dull", st, [0.022, 0.019, 0.016, 0.015, 0.016, 0.019], n=8)
+		for q in (st[1], st[3]):
+			torus(b, "brass_old", 0.020, 0.005, q, rot=rot_to(st[3] - st[1]), seg=10, segr=4)
+		e = st[-1] + V(sx * 0.004, -0.004, 0.036)
+		lathe(b, "brass", [(0.014, -0.046), (0.034, -0.034), (0.046, -0.012), (0.043, -0.006), (0.0, -0.006)], e, n=14)
+		sphere(b, "spirit_ring", 0.046, e, seg=16, rings=11)
+		sphere(b, "eye", 1.0, e + V(sx * 0.010, -0.036, 0.008), scale=(0.026, 0.014, 0.026), seg=12, rings=7)
+		sphere(b, "white", 0.010, e + V(-0.012, -0.036, 0.026), seg=7, rings=5)
+	# a snail asleep on its back: whorls that get smaller towards the point
+	s0, sd_ = V(-0.055, -0.030, 0.462), V(-0.80, -0.10, 0.12).normalized()
+	x = 0.0
+	for k in range(7):
+		r = 0.060 * 0.80 ** k
+		sphere(b, "coral_pink" if k % 2 else "shell_tip", 1.0, s0 + sd_ * x, scale=(r * 0.95, r * 0.95, r * 0.62), rot=rot_to(sd_ + V(0, 0.10, 0.16)), seg=14, rings=9, tint=1.0 + 0.05 * k)
+		torus(b, "shell_tip", r * 0.86, r * 0.14, s0 + sd_ * (x + r * 0.34), rot=rot_to(sd_ + V(0, 0.10, 0.16)), seg=14, segr=5)
+		x += r * 0.72
+	sphere(b, "shell_dark", 1.0, s0 - sd_ * 0.034 + V(0, -0.014, -0.012), scale=(0.018, 0.030, 0.026), seg=9, rings=6)
+	# a stump of driftwood tied on, and barnacles round it
+	for a, e, r in ((V(0.070, 0.050, 0.440), V(0.040, 0.075, 0.585), 0.026), (V(0.100, 0.045, 0.440), V(0.135, 0.075, 0.535), 0.020), (V(0.045, 0.080, 0.440), V(-0.020, 0.110, 0.520), 0.018)):
+		slab(b, "driftwood", [a, a.lerp(e, 0.5) + V(0.006, 0, 0), e], (0.2, -1, 0.1), [r * 2.0, r * 1.8, r * 1.1], r * 1.4, 0.04)
+	torus(b, "rope", 0.036, 0.009, (0.066, 0.055, 0.474), rot=(8, -12, 0), seg=14, segr=5)
+	for q, s_ in (((0.120, 0.000, 0.448), 0.026), ((0.150, 0.035, 0.430), 0.020), ((0.010, 0.120, 0.444), 0.022), ((-0.130, 0.090, 0.425), 0.024), ((-0.160, 0.055, 0.405), 0.018)):
+		barn(b, V(*q), V(q[0], q[1], 0.35), s_)
+	# the lantern on its hook, and kelp trailing behind
+	tube(b, "brass", [(0.215, -0.040, 0.345), (0.285, -0.062, 0.385), (0.318, -0.070, 0.372), (0.318, -0.070, 0.345)], [0.012, 0.010, 0.009, 0.008], n=7)
+	torus(b, "brass_old", 0.020, 0.006, (0.318, -0.070, 0.335), rot=(90, 0, 0), seg=12, segr=5)
+	lantern_big(b, V(0.318, -0.070, 0.325), 0.62)
+	for k, (x0, y0, dx, dy, dz, L, w) in enumerate(((-0.17, 0.10, -0.9, 0.5, 0.25, 0.36, 0.105), (-0.20, 0.03, -1.0, 0.1, 0.05, 0.32, 0.095), (-0.10, 0.17, -0.4, 0.9, 0.15, 0.34, 0.100), (0.06, 0.19, 0.3, 1.0, 0.10, 0.28, 0.085))):
+		q, d = V(x0, y0, 0.37), V(dx, dy, 0).normalized()
+		kelp_ribbon(b, [q, q + d * L * 0.35 + V(0, 0, dz * L * 0.8), q + d * L * 0.75 + V(0, 0, dz * L * 0.4 - 0.03), q + d * L - V(0, 0, 0.12 + 0.03 * k)], w, lambda t, d=d, k=k: V(-d.y, d.x, 0.25 * math.sin(t * 4 + k)), 3.0 + k, holes=0.34)
 	legs, claws = [], []
 	for sd in (-1, 1):
-		for i, (ang, reach) in enumerate(((-24, 0.42), (8, 0.46), (42, 0.42))):
+		for i, (ang, reach) in enumerate(((-30, 0.42), (6, 0.46), (42, 0.42))):
 			nm = "leg_%s%d" % ("L" if sd < 0 else "R", i)
-			out = leg(nm, "body", (sd * 0.14, -0.06 + i * 0.065, 0.275), sd, ang, reach, 0.030, 0.13, ("brass_dull", "shell_rust"), plate=False)
+			out = sickle(nm, "body", (sd * 0.14, -0.06 + i * 0.065, 0.275), sd, ang, reach, 0.032, 0.130)
 			legs.append((nm, sd, out))
 	build_objects()
 	anims(crab_walk_spec("wavecrab", legs, claws, bob=0.020, step=18, lift=20))
@@ -181,41 +335,107 @@ def wavecrab():
 
 
 def spearcrab():
+	"""after the board: a shield of green bronze with a scalloped rim, a beak over its eyes, a little cage on its back and a long banded spike of a tail"""
 	reset(455)
 	part("root")
 	part("body", "root", (0, 0, 0.16))
 	b = "body"
-	c = V(0, 0.0, 0.13)
-	dm = Dome(c, (0.31, 0.27, 0.185))
-	sphere(b, "shell_dark", 1.0, c, scale=(0.27, 0.23, 0.15), seg=16, rings=9)
-	for k in range(9):
-		scale_plate(b, dm, k * 40 - 21, k * 40 + 21, 0.46, 1.04, 0.022, "shell_teal" if k % 3 else "shell_rust", "brass_dull", 0.010, 0.05, nu=5, nv=3, th=0.016)
-	for k in range(5):
-		scale_plate(b, dm, k * 72 - 38, k * 72 + 38, 0.0, 0.58, 0.014, "shell_teal" if k % 2 else "shell_rust", "brass_dull", 0.010, 0.05, nu=5, nv=3, th=0.016)
-	for a in (0.4, 1.35, 2.3):
-		d = V(math.cos(a), math.sin(a), 0)
-		slab(b, "shell_rust", [dm.u(V(d.x * math.sin(q), d.y * math.sin(q), math.cos(q)), 1.10) for q in [(-0.85 + 1.7 * i / 8) for i in range(9)]], [V(d.x * math.sin(q), d.y * math.sin(q), math.cos(q)) for q in [(-0.85 + 1.7 * i / 8) for i in range(9)]], 0.030, 0.014, 0, 1.0)
+	green, pale, rust, edge_ = (0.130, 0.290, 0.250), (0.400, 0.590, 0.500), (0.360, 0.150, 0.055), (0.060, 0.050, 0.040)
+	horns = (-90, -52, -128, -14, -166, 24, 156, 58, 122)           # where the rim runs out into points; the one in front is the beak
+	def spike(a):
+		best = 0.0
+		for k, h in enumerate(horns):
+			d = abs((math.degrees(a) - h + 180) % 360 - 180)
+			best = max(best, max(0.0, 1 - d / (15 if k else 20)) ** 1.6 * (0.8 if k else 1.25))
+		return best
+	def sh(a, k, lift=0.0):
+		"""the shield: a = which way round (-90 in front), k = 0 on top, 1 at the rim"""
+		sp = spike(a)
+		r = math.sin(k * math.pi * 0.5) ** 0.92
+		rx, ry = 0.315 + lift, (0.285 if math.sin(a) < 0 else 0.255) + lift
+		out = 1.0 + 0.20 * sp * step(0.72, 1.0, k)
+		z = 0.105 + 0.215 * math.cos(k * math.pi * 0.5) ** 0.85 + lift - 0.050 * sp * step(0.70, 1.0, k) + 0.030 * step(0.80, 1.0, k) * (math.sin(a) < 0) * (1 - min(1.0, sp * 1.6)) * step(0.35, 0.9, -math.sin(a))
+		return V(math.cos(a) * rx * r * out, math.sin(a) * ry * r * out + 0.02, z)
+	NA, NK = 90, 24
+	def patina(a, k):
+		q = sh(a, k)
+		m = fbm(q, 9.0)
+		c = mix(green, pale, step(-0.15, 0.40, m + 0.25 * noise.noise(q * 4.0)))
+		c = mix(c, rust, step(0.16, 0.26, noise.noise(q * 15.0 + V(9, 2, 5)) + 0.5 * m) * 0.85)
+		# the seams between the plates, and rust along them
+		for h in horns:
+			d = abs((math.degrees(a) - h + 180) % 360 - 180)
+			if k > 0.25:
+				c = mix(c, edge_, max(0.0, 1 - d / 3.4) * 0.85)
+		return mix(c, rust, step(0.86, 1.0, k) * 0.6)
+	grid = [[sh(g * math.tau / NA, max(0.02, k / NK)) for g in range(NA)] for k in range(NK + 1)]
+	lay(b, "shell_skin", grid, [[patina(g * math.tau / NA, k / NK) for g in range(NA)] for k in range(NK + 1)], wrap=True, caps=True, out=lambda q: q - V(0, 0, 0.0))
+	under = [[V(q.x * f, (q.y - 0.02) * f + 0.02, z) for q in grid[-1]] for f, z in ((0.985, 0.088), (0.80, 0.105), (0.40, 0.120))]
+	lay(b, "shell_skin", under, [[(0.055, 0.035, 0.028)] * NA] * 3, wrap=True, caps=True, out=lambda q: V(0, 0, -1))
+	# a bronze edge with rivets in it, and bands of bronze from the top down to the points
+	rim = [sh(g * math.tau / NA, 1.0) + V(0, 0, 0.004) for g in range(NA + 1)]
+	slab(b, "bronze", [q + V(0, 0, 0.004) for q in rim], [V(q.x, q.y, 0.20) for q in rim], 0.034, 0.016, 0.0, 1.0)
+	for g in range(0, NA, 4):
+		q = sh(g * math.tau / NA, 0.955, 0.006)
+		sphere(b, "brass_old", 0.0062, q, seg=6, rings=4)
+	for k_, h in enumerate(horns[:7]):
+		a = math.radians(h)
+		pts = [sh(a, t, 0.006) for t in (0.34, 0.50, 0.66, 0.82, 0.93, 1.0)]
+		slab(b, "bronze", pts, [V(q.x, q.y, 0.35) for q in pts], [0.026, 0.030, 0.032, 0.034, 0.030, 0.010], 0.014, 0.0, 1.05)
+		for t in (0.42, 0.58, 0.74, 0.88):
+			sphere(b, "brass_old", 0.0065, sh(a, t, 0.014), seg=6, rings=4)
+		if k_ < 5:
+			q = sh(a, 0.36, 0.004)
+			tusk(b, [q, q + V(q.x * 0.05, (q.y - 0.02) * 0.05, 0.022), q + V(q.x * 0.22, (q.y - 0.02) * 0.22, 0.040)], 0.017, "bronze", "brass_old", 0.6, 6)
+	# the cage on its back: dark inside, a ring, and bars over it
+	c = V(0.0, 0.055, 0.268)
+	sphere(b, "black", 1.0, c, scale=(0.106, 0.112, 0.062), seg=20, rings=9)
+	torus(b, "bronze", 0.112, 0.015, c + V(0, 0, 0.020), seg=26, segr=6)
 	for k in range(10):
-		a = k * math.pi / 5
-		q = dm.u(V(math.cos(a), math.sin(a), 0.42), 1.10)
-		cone(b, "shell_rust", 0.020, 0.045, q, n=5, rot=rot_to(dm.n(q)), smooth=False)
-	# the broken harpoon it carries
-	a, e = V(0.05, 0.16, 0.30), V(0.12, 0.66, 0.46)
-	tube(b, "bronze", [a - (e - a) * 0.15, a.lerp(e, 0.4)], [0.034, 0.028], n=8)
-	tube(b, "steel", [a.lerp(e, 0.4), e], [0.020, 0.012], n=7)
-	cone(b, "steel", 0.034, 0.12, e, n=4, rot=rot_to(e - a), smooth=False)
-	for t in (0.05, 0.22, 0.38):
-		torus(b, "brass", 0.036, 0.010, a.lerp(e, t), rot=rot_to(e - a), seg=10, segr=4)
-	coral_fan(b, dm.u(V(-0.7, 0.1, 0.7), 1.05), (-0.5, 0, 1), 0.105, "coral", 4)
-	star(b, dm.u(V(0.45, -0.45, 0.75), 1.11), (0.45, -0.45, 0.75), 0.055, 0.3)
-	barn_patch(b, Dome(c, (0.33, 0.29, 0.205)), (0.65, -0.05, 0.75), 4, 0.034, 0.16)
+		a = k * math.tau / 10
+		sphere(b, "brass_old", 0.0075, c + around(0.112, a, 0.036), seg=6, rings=4)
+	for off, turn in ((-0.045, 0), (0.0, 0), (0.045, 0), (-0.032, 90), (0.032, 90)):
+		w = math.sqrt(max(0.0, 0.112 ** 2 - off ** 2))
+		pts = []
+		for m in range(9):
+			t = (m / 8 - 0.5) * 2
+			x, y = off, t * w
+			if turn:
+				x, y = y, x
+			pts.append(c + V(x, y, 0.020 + 0.062 * math.sqrt(max(0.0, 1 - (x * x + y * y) / 0.0126))))
+		tube(b, "bronze", pts, 0.0095, n=6)
+	# the tail: a long spike, banded, with a turn of old rope round it
+	a0, e = V(0.0, 0.245, 0.200), V(0.085, 0.800, 0.400)
+	tl = [a0 + (e - a0) * t + V(0, 0, -0.030 * math.sin(math.pi * t)) for t in [i / 10 for i in range(11)]]
+	sphere(b, "bronze", 1.0, a0 - V(0, 0.01, 0), scale=(0.060, 0.050, 0.055), seg=14, rings=9)
+	tube(b, "bronze", tl, [0.040, 0.037, 0.033, 0.030, 0.026, 0.022, 0.018, 0.014, 0.010, 0.006, 0.001], n=12)
+	for t, r in ((1, 0.044), (2, 0.040), (4, 0.032), (6, 0.023)):
+		torus(b, "brass_old", r, 0.0085, tl[t], rot=rot_to(e - a0), seg=14, segr=5)
+	for k in range(4):
+		torus(b, "rope", 0.0345, 0.0075, tl[2].lerp(tl[4], 0.30 + 0.12 * k), rot=rot_to(e - a0 + V(0.05 * (k % 2), 0, 0)), seg=13, segr=5)
+	tube(b, "rope", [tl[3] + V(0.02, 0, -0.026), tl[3] + V(0.034, 0.012, -0.070), tl[3] + V(0.026, 0.020, -0.105)], [0.007, 0.006, 0.003], n=5)
+	# what has settled on it
+	for h, k, s_, n_ in ((168, 0.62, 0.100, 5), (190, 0.80, 0.075, 4)):
+		coral_fan(b, sh(math.radians(h), k), V(math.cos(math.radians(h)) * 0.7, 0, 1), s_, "coral", n_)
+	kit.R.seed(8)
+	for h, k, s_ in ((8, 0.52, 0.027), (14, 0.64, 0.031), (2, 0.70, 0.024), (22, 0.56, 0.020), (20, 0.74, 0.022), (-4, 0.60, 0.018), (206, 0.60, 0.023), (212, 0.72, 0.020), (200, 0.70, 0.017), (215, 0.62, 0.015)):
+		q = sh(math.radians(h), k)
+		barn(b, q, V(q.x, q.y, 0.35), s_)
+	q = sh(math.radians(-24), 0.66, 0.010)
+	star(b, q, (0.50, -0.30, 0.80), 0.062, 0.3)
+	for h, k, L in ((14, 0.86, 0.09), (24, 0.88, 0.07), (200, 0.88, 0.08)):
+		q = sh(math.radians(h), k, 0.004)
+		o = V(q.x, q.y, 0).normalized()
+		leaf(b, "kelp", [q, q + o * 0.035 - V(0, 0, 0.012), q + o * 0.048 - V(0, 0, L * 0.6), q + o * 0.040 - V(0, 0, L)], 0.030, V(-o.y, o.x, 0.2), 0.3)
+	# its face, in the dark under the beak
+	sphere(b, "shell_dark", 1.0, (0, -0.10, 0.105), scale=(0.190, 0.165, 0.060), seg=16, rings=8)
 	for sx in (-1, 1):
-		glow_eye(b, (sx * 0.075, -0.262, 0.115), (sx * 0.2, -1, 0.4), 0.032, "eye", "bronze")
+		glow_eye(b, (sx * 0.085, -0.258, 0.108), (sx * 0.2, -1, 0.25), 0.027, "eye", "bronze")
 	legs, claws = [], []
 	for sd in (-1, 1):
-		for i, (ang, reach) in enumerate(((-30, 0.23), (4, 0.24), (38, 0.22))):
+		for i, (ang, reach) in enumerate(((-34, 0.25), (0, 0.27), (36, 0.25))):
 			nm = "leg_%s%d" % ("L" if sd < 0 else "R", i)
-			out = leg(nm, "body", (sd * 0.20, -0.09 + i * 0.09, 0.105), sd, ang, reach, 0.030, 0.045, ("shell_rust", "shell_tip"), plate=False)
+			out = leg(nm, "body", (sd * 0.20, -0.09 + i * 0.09, 0.105), sd, ang, reach, 0.030, 0.050, ("bronze", "bronze"), plate=False)
 			legs.append((nm, sd, out))
 	build_objects()
 	anims(crab_walk_spec("wild_spearcrab", legs, claws, bob=0.012, step=18, lift=20))
@@ -287,42 +507,74 @@ def heron():
 
 # ------------------------------------------------------------------ kelp eel
 def kelpeel():
+	"""after the board: night-blue on its back with the light running in it, sea-green and shining underneath, wound about with long blades of golden kelp"""
 	reset(470)
 	part("root")
-	N, SEG = 6, 5
+	N, SEG = 6, 7
 	def at(t):
-		return V(math.sin(t * 5.6 + 0.4) * 0.17 * (0.45 + 0.55 * t), -0.52 + t * 1.10, 0.27 + math.sin(t * 4.2 + 0.6) * 0.07)
+		return V(math.sin(t * 5.6 + 0.4) * 0.19 * (0.45 + 0.55 * t), -0.52 + t * 1.10, 0.27 + math.sin(t * 4.2 + 0.6) * 0.07)
 	def rad(t):
-		return 0.092 * (0.80 + 0.35 * math.sin(min(1, t * 2.2) * math.pi * 0.5)) * (1 - t) ** 0.55 + 0.006
-	prev = "root"
-	names = []
+		return 0.098 * (0.80 + 0.35 * math.sin(min(1, t * 2.2) * math.pi * 0.5)) * (1 - t) ** 0.62 + 0.005
+	deep, sea, shine, vein = (0.014, 0.075, 0.120), (0.045, 0.300, 0.310), (0.300, 0.800, 0.600), (0.480, 0.930, 0.760)
+	def skin(q, a, t):
+		"""a: round the body, 90 = the back"""
+		up = math.sin(a)
+		m = fbm(q, 6.0)
+		c = mix(sea, deep, step(-0.05, 0.60, up + 0.45 * m))
+		c = mix(c, shine, step(0.10, 0.85, -up + 0.35 * m))
+		# light running along it in threads, and flecks of it on the back
+		th = abs(noise.noise(V(math.cos(a) * 1.6 + 3, math.sin(a) * 1.6, t * 13.0)))
+		c = mix(c, vein, (1.0 - step(0.0, 0.055, th)) * (0.85 if up < 0.5 else 0.45))
+		return mix(c, (0.80, 0.98, 0.90), step(0.46, 0.56, noise.noise(q * 46.0)) * step(0.0, 0.5, up) * 0.8)
+	prev, names = "root", []
+	G = 16
 	for i in range(N):
 		t0, t1 = i / N, (i + 1) / N
 		nm = "seg%d" % i if i else "body"
 		part(nm, prev, at(t0))
-		pts = [at(t0 + (t1 - t0) * k / SEG) for k in range(SEG + 1)]
-		tube(nm, "eel", pts, [rad(t0 + (t1 - t0) * k / SEG) for k in range(SEG + 1)], n=12, tint=1.0 + 0.10 * i)
-		up = V(0, 0, 1)
-		tube(nm, "eel_glow", [q + up * rad(t0 + (t1 - t0) * k / SEG) * 0.93 for k, q in enumerate(pts)], [0.010] * (SEG + 1), n=4)
-		for sx in (-1, 1):
-			d = (pts[-1] - pts[0]).normalized()
-			sd = V(-d.y, d.x, 0) * sx
-			for k in (1, 3):
-				q = pts[k]
-				sphere(nm, "eel_glow", 0.011, q + sd * rad(t0) * 0.92 + up * 0.02, seg=6, rings=4)
-			if i:
-				a = pts[1] + sd * rad(t0) * 0.7 + up * 0.02
-				leaf(nm, "kelp_gold" if (i + (sx > 0)) % 2 else "kelp", [a + sd * (0.17 * math.sin(u * 2.4)) + d * 0.34 * u + up * (0.05 * math.sin(u * 7 + i) + 0.05 * u) for u in [j / 7 for j in range(8)]], 0.095, up + sd * 0.3, sx * 0.7)
+		grid, cols = [], []
+		for k in range(SEG + 2):
+			# (every piece reaches a little way into the next, so that nothing gapes when it bends)
+			t = min(1.0, t0 + (t1 - t0) * k / SEG)
+			q, d = at(t), (at(min(1, t + 0.01)) - at(max(0, t - 0.01))).normalized()
+			sd = d.cross(V(0, 0, 1)).normalized()
+			u_ = sd.cross(d).normalized()
+			r = rad(t) * (0.96 if k > SEG else 1.0) * (min(1.0, 0.45 + 0.25 * k) if i == 0 else 1.0)      # (the neck comes out of the head)
+			row = [q + (sd * math.cos(g * math.tau / G) * 0.92 + u_ * math.sin(g * math.tau / G) * 1.06) * r for g in range(G)]
+			grid.append(row)
+			cols.append([skin(w, g * math.tau / G, t) for g, w in enumerate(row)])
+		mid = at((t0 + t1) / 2)
+		lay(nm, "spirit_skin", grid, cols, wrap=True, caps=True, out=lambda q, mid=mid, t0=t0, t1=t1: q - at(max(t0, min(t1, (q.y + 0.52) / 1.10))))
+		# a low fin of light along the back
+		slab(nm, "eel_glow", [at(t0 + (t1 - t0) * k / 5) + V(0, 0, rad(t0 + (t1 - t0) * k / 5) * 1.10) for k in range(6)], (1, 0, 0), [0.020, 0.030, 0.022, 0.030, 0.022, 0.020], 0.005, 0.0)
 		prev = nm
 		names.append(nm)
+	# the head: a long snout with a smile in it, shining, and two lamps for eyes
 	h = "body"
-	hd = at(0) + V(0, -0.02, 0.012)
-	sphere(h, "eel_glow", 1.0, hd, scale=(0.092, 0.150, 0.072), seg=16, rings=10)
-	sphere(h, "eel_glow", 1.0, hd + V(0, -0.115, -0.012), scale=(0.062, 0.078, 0.044), seg=12, rings=8, tint=1.1)
-	tube(h, "eel", [hd + V(-0.058, -0.130, -0.022), hd + V(0, -0.194, -0.020), hd + V(0.058, -0.130, -0.022)], 0.006, n=4)
+	hd = at(0) + V(0, -0.01, 0.004)
+	sk = Skin([(hd.x - 0.006, hd.y - 0.236, hd.z - 0.034, 0.016, 0.012, 0.010), (hd.x - 0.004, hd.y - 0.205, hd.z - 0.026, 0.042, 0.024, 0.022), (hd.x, hd.y - 0.140, hd.z - 0.010, 0.066, 0.046, 0.034), (hd.x, hd.y - 0.065, hd.z + 0.006, 0.086, 0.070, 0.050), (hd.x, hd.y + 0.0, hd.z + 0.004, 0.090, 0.082, 0.064), (at(0.08).x, hd.y + 0.085, at(0.08).z, 0.086, 0.088, 0.080), (at(0.14).x, hd.y + 0.15, at(0.14).z, 0.074, 0.076, 0.070)], fine=60)
+	sk.lay(h, "spirit_skin", lambda q, u, a, n: mix(mix(shine, deep, step(0.30, 0.95, n.z + 0.35 * fbm(q, 8.0)) * step(-0.235, -0.10, q.y - hd.y) * 0.9), vein, step(0.0, 0.05, 0.05 - abs(noise.noise(q * 17.0))) * 0.6), 18, 18, caps=True)
+	jaw = [hd + V(x, y, z) for x, y, z in ((-0.074, -0.085, -0.020), (-0.056, -0.160, -0.030), (-0.026, -0.226, -0.042), (0.014, -0.226, -0.042), (0.050, -0.160, -0.030), (0.074, -0.085, -0.020))]
+	tube(h, "eye_dark", jaw, [0.002, 0.0045, 0.005, 0.005, 0.0045, 0.002], n=5)
 	for sx in (-1, 1):
-		glow_eye(h, hd + V(sx * 0.066, -0.055, 0.036), (sx, -0.5, 0.5), 0.024, "eye", None)
-		leaf(h, "kelp_gold", [hd + V(sx * (0.05 + 0.16 * u), 0.05 + 0.17 * u, 0.045 + 0.09 * math.sin(u * 2.6)) for u in [j / 6 for j in range(7)]], 0.065, (0, 0.3, 1), sx * 0.8)
+		e = hd + V(sx * 0.068, -0.092, 0.030)
+		d = V(sx, -0.45, 0.42).normalized()
+		sphere(h, "eel_glow", 1.0, e, scale=(0.034, 0.034, 0.017), rot=rot_to(d), seg=14, rings=8)
+		sphere(h, "eye", 1.0, e + d * 0.006, scale=(0.024, 0.024, 0.015), rot=rot_to(d), seg=12, rings=7)
+		sphere(h, "eye_dark", 0.005, hd + V(sx * 0.016, -0.216, 0.0), seg=6, rings=4)
+		tube(h, "eel_glow", bez(hd + V(sx * 0.05, -0.02, 0.062), hd + V(sx * 0.10, 0.02, 0.13), hd + V(sx * 0.09, 0.12, 0.17), 5), [0.007, 0.006, 0.004, 0.003, 0.002, 0.001], n=5)
+	# the kelp: each blade starts at the body, swings out and streams away behind
+	for i, (nm, t, sx, L, out, rise, w, sd) in enumerate((("body", 0.06, -1, 0.62, 0.20, 0.10, 0.105, 1.0), ("body", 0.12, 1, 0.70, 0.22, 0.03, 0.110, 2.0), ("seg1", 0.24, -1, 0.66, 0.19, 0.13, 0.115, 3.0), ("seg1", 0.30, 1, 0.55, 0.17, -0.05, 0.100, 4.0),
+			("seg2", 0.40, 1, 0.62, 0.20, 0.15, 0.115, 5.0), ("seg2", 0.46, -1, 0.52, 0.19, -0.04, 0.100, 6.0), ("seg3", 0.56, -1, 0.56, 0.17, 0.12, 0.100, 7.0), ("seg3", 0.62, 1, 0.46, 0.15, 0.02, 0.090, 8.0), ("seg4", 0.76, 1, 0.42, 0.13, 0.09, 0.080, 9.0), ("seg4", 0.80, -1, 0.40, 0.12, -0.02, 0.075, 10.0))):
+		q, d = at(t), (at(min(1, t + 0.05)) - at(t)).normalized()
+		sd_ = d.cross(V(0, 0, 1)).normalized() * -sx
+		r = rad(t)
+		path = [q + sd_ * r * 0.7 + V(0, 0, r * 0.55)] + [q + sd_ * (r + out * math.sin(u * 2.7)) + d * L * u + V(0, 0, r * 0.4 + rise * math.sin(u * 2.4) + 0.035 * math.sin(u * 9 + i)) for u in (0.12, 0.30, 0.48, 0.66, 0.84, 1.0)]
+		kelp_ribbon(nm, path, w * 1.28, lambda u, i=i, sd_=sd_: sd_ * math.cos(u * 3.4 + i * 0.5) * 0.8 + V(0, 0, 1) * (0.55 + 0.6 * math.sin(u * 3.4 + i)), sd)
+	# and two short ones at the very end of the tail
+	for sx in (-1, 1):
+		q = at(0.985)
+		kelp_ribbon("seg5", [q, q + V(sx * 0.04, 0.08, 0.05), q + V(sx * 0.10, 0.17, 0.05), q + V(sx * 0.08, 0.27, 0.10)], 0.060, lambda u, sx=sx: V(sx * 0.3, 0.2, 1), 11.0 + sx)
 	build_objects()
 	def go(amp, up_):
 		s = {"body": lambda ph: ((S(ph, 0.03), 0, S(ph, up_)), (0, 0, S(ph, amp * 0.6)), None)}
@@ -335,56 +587,95 @@ def kelpeel():
 
 # ------------------------------------------------------------------ spirit pufferfish
 def puffer():
+	"""a ghost of a fish, after the board: night in its flanks with an ember alight in the middle of it, sea-green in front and cream underneath, and two pale lamps for eyes"""
 	reset(480)
 	part("root")
 	part("body", "root", (0, 0, 0.36))
 	b = "body"
 	c = V(0, 0, 0.36)
 	bd = Dome(c, (0.265, 0.285, 0.265))
-	for mat, k0, k1 in (("puff_blue", 0.0, 0.60), ("puff_pale", 0.60, 1.0)):
-		lathe(b, mat, [(0.265 * math.sin(math.pi * (k0 + (k1 - k0) * i / 8)), 0.265 * math.cos(math.pi * (k0 + (k1 - k0) * i / 8))) for i in range(9)], c, n=24, scale=(1, 1.075, 1))
-	# the warm heart glowing through its side
+	green, night, violet, cream, amber = (0.120, 0.420, 0.430), (0.030, 0.070, 0.185), (0.150, 0.110, 0.260), (0.760, 0.800, 0.520), (0.900, 0.430, 0.130)
+	heart = V(0.86, -0.02, -0.16).normalized()
+	grid, cols = [], []
+	for i in range(33):
+		th = math.pi * max(0.012, min(0.988, i / 32))
+		row, dy = [], []
+		for j in range(48):
+			ph = j * math.tau / 48
+			d = V(math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th))
+			row.append(c + V(d.x * 0.265, d.y * 0.285, d.z * 0.265))
+			m = fbm(d, 2.4)
+			far = (V(abs(d.x), d.y, d.z) - heart).length
+			k = mix(green, (0.300, 0.640, 0.590), step(0.0, 0.35, noise.noise(d * 3.2 + V(5, 1, 2)) - 0.4 * d.z))
+			k = mix(k, mix(night, violet, 0.5 + 1.4 * m), 1.0 - step(0.55, 1.02, far + 0.55 * m))
+			k = mix(k, cream, step(0.25, 0.80, -d.z + 0.30 * m))
+			# the glow round the ember, in curls
+			curl_ = noise.noise(V(math.atan2(d.z - heart.z, d.y - heart.y) * 1.3 + far * 5.0, far * 6.0, 3 if d.x > 0 else 8))
+			k = mix(k, amber, (1.0 - step(0.10, 0.62, far)) * step(-0.18, 0.20, curl_ + 0.55 * (0.42 - far)))
+			dy.append(k)
+		grid.append(row)
+		cols.append(dy)
+	lay(b, "spirit_skin", grid, cols, wrap=True, caps=True, out=lambda q: q - c)
 	for sx in (-1, 1):
-		g_ = bd.u(V(sx * 0.80, 0.10, -0.12), 0.985)
-		sphere(b, "flame", 1.0, g_, scale=(0.050, 0.050, 0.014), rot=rot_to(bd.n(g_)), seg=12, rings=6)
-		for k in range(6):
-			a = k * math.pi / 3 + 0.3
-			q = bd.u(V(sx * 0.80, 0.10 + math.cos(a) * 0.36, -0.12 + math.sin(a) * 0.34), 1.0)
-			tube(b, "glass", [g_, g_.lerp(q, 0.55) + bd.n(q) * 0.012, q], [0.014, 0.010, 0.003], n=5)
+		h_ = V(sx * heart.x, heart.y, heart.z)
+		g_ = bd.u(h_, 0.985)
+		n_ = bd.n(g_)
+		sphere(b, "flame", 1.0, g_, scale=(0.034, 0.034, 0.014), rot=rot_to(n_), seg=12, rings=6)
+		t1 = V(0, 1, 0) - n_ * n_.y
+		t1.normalize()
+		t2 = n_.cross(t1)
+		for k in range(7):
+			# tongues of it, each curling over at the end
+			a = k * math.tau / 7 + 0.2
+			L = (0.36, 0.52, 0.30, 0.60, 0.40, 0.50, 0.34)[k]
+			pts = []
+			for m in range(8):
+				t = m / 7
+				w = a + 1.5 * t * t * (1 if k % 2 else -1)
+				q = bd.u(h_ + (t1 * math.cos(w) + t2 * math.sin(w)) * L * t, 1.0)
+				pts.append(q + bd.n(q) * 0.002)
+			tube(b, "glass", pts, [0.013, 0.013, 0.012, 0.010, 0.008, 0.006, 0.004, 0.001], n=5)
+		# stars in the dark of it
+		kit.R.seed(3)
+		for k in range(11):
+			d = V(sx * rnd(0.55, 0.95), rnd(-0.25, 0.75), rnd(-0.10, 0.75))
+			q = bd.u(d, 1.0)
+			sphere(b, "flame", 1.0, q, scale=(rnd(0.004, 0.008),) * 2 + (0.003,), rot=rot_to(bd.n(q)), seg=6, rings=4)
 	g = math.pi * (3 - math.sqrt(5))
 	for i in range(46):
 		z = 1 - (i + 0.5) / 46 * 2
 		r_ = math.sqrt(1 - z * z)
 		d = V(math.cos(g * i) * r_, math.sin(g * i) * r_, z)
-		if d.y < -0.62 or (abs(d.x) > 0.55 and d.y < -0.2 and d.z > 0):
+		if d.y < -0.62 or (abs(d.x) > 0.55 and d.y < -0.2 and d.z > 0) or (V(abs(d.x), d.y, d.z) - heart).length < 0.34:
 			continue
-		q = bd.u(d, 0.985)
+		q = bd.u(d, 0.975)
 		n = (bd.n(q) + V(0, 0.18, 0)).normalized()
-		tube(b, "puff_pale" if z > -0.1 else "puff_blue", [q, q + n * 0.045, q + n * 0.095], [0.026, 0.014, 0.002], n=6)
+		torus(b, "spirit_fin", 0.027, 0.006, q + n * 0.008, rot=rot_to(n), seg=9, segr=4)
+		tusk(b, [q, q + n * 0.040, q + n * 0.075, q + n * 0.108], 0.027, "spirit_deep", "spirit_fin", 0.55, 7)
 	for sx in (-1, 1):
-		e = bd.u(V(sx * 0.62, -0.72, 0.34), 0.97)
-		d = V(sx * 0.62, -0.72, 0.34)
-		sphere(b, "white", 0.068, e, seg=14, rings=9)
-		torus(b, "brass", 0.066, 0.013, e + d.normalized() * 0.018, rot=rot_to(d), seg=16, segr=5)
-		sphere(b, "spine_tip", 0.050, e + d.normalized() * 0.026, seg=12, rings=7)
-		sphere(b, "eye_dark", 0.034, e + d.normalized() * 0.048, seg=10, rings=6)
-		sphere(b, "white", 0.013, e + d.normalized() * 0.076 + V(-0.014, 0, 0.018), seg=6, rings=4)
-	torus(b, "puff_pale", 0.040, 0.022, bd.u(V(0, -1, -0.02), 1.0), rot=(90, 0, 0), seg=14, segr=7)
-	sphere(b, "eye_dark", 1.0, bd.u(V(0, -1, -0.02), 0.985), scale=(0.030, 0.014, 0.030), seg=10, rings=6)
+		d = V(sx * 0.62, -0.72, 0.34).normalized()
+		e = bd.u(d, 0.97)
+		torus(b, "spirit_ring", 0.064, 0.020, e + d * 0.014, rot=rot_to(d), seg=20, segr=8)
+		torus(b, "brass", 0.052, 0.006, e + d * 0.028, rot=rot_to(d), seg=20, segr=5)
+		sphere(b, "flame", 1.0, e + d * 0.014, scale=(0.054, 0.054, 0.026), rot=rot_to(d), seg=16, rings=9)
+	mth = bd.u(V(0, -1, -0.02), 1.0)
+	torus(b, "spirit_lip", 0.036, 0.021, mth + V(0, -0.008, 0), rot=(90, 0, 0), seg=16, segr=8)
+	sphere(b, "eye_dark", 1.0, mth + V(0, -0.002, 0), scale=(0.030, 0.014, 0.030), seg=10, rings=6)
 	def fan(p, a, d, up, L, w, n=5):
 		a, d, up = V(a), V(d).normalized(), V(up)
 		for k in range(n):
 			u = (k / (n - 1) - 0.5) * 2
-			e = a + d * L * (1 - 0.18 * abs(u)) + up * u * w
-			leaf(p, "puff_blue", [a.lerp(e, t) for t in (0, 0.35, 0.7, 1.0)], w * 0.62, up, 0.0, 1.0 + 0.12 * (k % 2))
-			tube(p, "puff_pale", [a, a.lerp(e, 0.9)], [0.008, 0.003], n=4)
+			e = a + d * L * (1 - 0.26 * (1 - abs(u))) + up * u * w
+			leaf(p, "spirit_fin", [a.lerp(e, t) for t in (0, 0.35, 0.7, 1.0)], w * 0.66, up, 0.0, 1.0 + 0.10 * (k % 2))
+			tube(p, "spirit_deep", [a, a.lerp(e, 0.55), a.lerp(e, 0.92)], [0.010, 0.006, 0.002], n=5)
 	part("tail", "body", (0, 0.28, 0.36))
-	fan("tail", (0, 0.27, 0.36), (0, 1, 0.05), (0, 0, 1), 0.19, 0.115, 6)
-	fan(b, (0, 0.13, 0.60), (0, 0.8, 0.6), (0, 0.5, -0.5), 0.13, 0.045, 4)
+	tube("tail", "spirit_deep", [(0, 0.26, 0.36), (0, 0.32, 0.363), (0, 0.35, 0.366)], [0.046, 0.032, 0.026], n=9)
+	fan("tail", (0, 0.32, 0.362), (0, 1, 0.05), (0, 0, 1), 0.235, 0.150, 7)
+	fan(b, (0, 0.15, 0.60), (0, 0.8, 0.6), (0, 0.5, -0.5), 0.165, 0.055, 5)
 	for sx, nm in ((-1, "fin_L"), (1, "fin_R")):
-		q = bd.u(V(sx, 0.05, 0.02), 0.98)
+		q = bd.u(V(sx, 0.10, 0.20), 0.98)
 		part(nm, "body", q)
-		fan(nm, q, (sx * 0.75, 0.62, 0.05), (0, 0.15, 1), 0.13, 0.055, 4)
+		fan(nm, q, (sx * 0.75, 0.62, 0.05), (0, 0.15, 1), 0.155, 0.060, 5)
 	build_objects()
 	def go(k):
 		return {"body": lambda ph: ((0, 0, S(ph, 0.03)), (0, 0, S(ph, 7 * k)), (1 + S(ph, 0.04),) * 3), "tail": lambda ph: (None, (0, 0, S(ph * 3, 22 * k)), None),

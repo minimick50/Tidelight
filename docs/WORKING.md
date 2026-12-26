@@ -51,6 +51,8 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
 
 ### How things move
 - Animations start at frame 0 (`cycle()` in blender/kit.py): one that starts at 1 stands still for its first picture every time round.
+- **The drawing is what a model has to come up to.** `tools/dev/art.sh "<picture>=<model>,<pixels a metre>,<turn>"` lays the two side by side. The pictures in art/sprites called gull_side, wild_hermit, wild_heron, wild_spearcrab, wild_kelpeel, wild_puffer, wavecrab, seal_34, keeper_*, crab_main, urchin_main, bellcrab_main, moth_main, boss_main and those of the first defences are drawings by hand:
+  they stay on their pages, never put a picture of the model over them (`quality.sh check` says so when it happens).
 - Feet: use `feet(legs, body, step, lift, way, stand)` in blender/creatures.py, which keeps a foot still on the ground while it bears weight. What walks
   sideways has two walks, `walk` and `walk_b`, one for each way round.
 - `godot --headless --path . res://scripts/test/strides.tscn` measures how fast the feet of every model go and writes data/strides.json. Run it after

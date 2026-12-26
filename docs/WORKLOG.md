@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 26 Dec 00:52 UTC: session 5: nights far harder than their neighbours
+State: finished 26 Dec 05:34 UTC, nothing half done. Next: the seal, the Keeper and the girl against their drawings (list, first line, 2), then the Driftwood Crab and the others of the first night
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 

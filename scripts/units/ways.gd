@@ -538,6 +538,9 @@ func _dancing() -> bool:
 	dancers = dancers.filter(func(c): return is_instance_valid(c) and not c.dead)
 	return not dancers.is_empty()
 
+func busy_hands() -> bool:
+	return e.kind == "puppeteer" and _dancing()
+
 func _puppets() -> bool:
 	# he has both hands full while they dance, and hardly moves
 	var free := not _dancing()

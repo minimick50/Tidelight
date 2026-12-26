@@ -2261,6 +2261,7 @@ func _on_night_lost() -> void:
 	flare_aim = false
 	ally_aim = false
 	hud.set_hint("")
+	var left := dir.great_left()
 	dir.end_night()
 	_clear_dark_marks()
 	_set_speed(1)
@@ -2268,7 +2269,7 @@ func _on_night_lost() -> void:
 	dir.clear_enemies()
 	G.state.stats.lost = int(G.state.stats.get("lost", 0)) + 1
 	var was := G.mercy(int(G.state.day))
-	G.note_loss(int(G.state.day))
+	G.note_loss(int(G.state.day), left)
 	Audio.play_music("")
 	Audio.sfx("lose")
 	_lost_page(G.mercy(int(G.state.day)) < was)
@@ -2281,6 +2282,9 @@ func _lost_page(eased: bool) -> void:
 	v.add_child(UI.ink("The creatures reached the lamp and the light failed. You can try this night again from this morning's save point, pick an older save point, or start the whole game over.", 20))
 	if eased:
 		v.add_child(UI.ink("The Keeper has been up with a file and a pot of oil. Try this night again and what comes will be a little weaker than it was.", 20))
+	var w := G.wound(int(G.state.day))
+	if w < 0.98:
+		v.add_child(UI.ink("%s did not come out of it whole either, and what was done tonight still counts: %d%% is left to do." % [str(G.ENEMIES[Nights.boss(int(G.state.day)).k].name), ceili(w * 100.0)], 20, "AlegreyaSans-Bold"))
 	# what did the most harm, and what works against it
 	var through: Dictionary = dir.stats.get("through", {})
 	var worst := ""
@@ -2963,8 +2967,8 @@ func _briefing() -> int:
 		var fl := UI.ink("", 16)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		left.add_child(fl)
-		if G.word(d) > 0:
-			var heard := UI.ink("Word gets about: %s, and they leave %d brass more behind." % [G.word_says(d), _word_pays(d)], 17, "AlegreyaSans-Bold")
+		if G.wound(d) < 0.98 or G.word_out(d):
+			var heard := UI.ink("%s is still hurt from last time: %d%% left to do." % [str(G.ENEMIES[Nights.boss(d).k].name), ceili(G.wound(d) * 100.0)] if G.wound(d) < 0.98 else "Word gets about: %s, and they leave %d brass more behind." % [G.word_says(d), _word_pays(d)], 17, "AlegreyaSans-Bold")
 			heard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			left.add_child(heard)
 		count = func():

@@ -234,6 +234,24 @@ func _word() -> void:
 	ok("and down when it hurts", int(G.state.word) == G.WORD_MOST - 2)
 	G.note_loss(71)
 	ok("and further when a night is lost", int(G.state.word) == G.WORD_MOST - 2 - G.WORD_LOST)
+	var kept := int(G.state.word)
+	var hard := G.word_k(88)
+	G.note_loss(88)
+	ok("one of the great ones that has won is let off, and only he", G.word_k(88) < hard - 0.15 and int(G.state.word) == kept and G.word(89) == kept, "%.2f, then %.2f" % [hard, G.word_k(88)])
+	ok("nothing done to him, nothing off", G.wound(88) == 1.0)
+	G.note_loss(88, 0.5)
+	ok("what was done to him counts", absf(G.wound(88) - 0.625) < 0.001, "%.3f" % G.wound(88))
+	G.note_loss(88, 0.5)
+	ok("and adds up", absf(G.wound(88) - 0.390625) < 0.001, "%.3f" % G.wound(88))
+	G.state.great = 0
+	G.heard(88, 0, 0.0)
+	ok("he won three times: the next of them is weaker", int(G.state.great) == -6 and G.great_k(92) < G.word_k(92))
+	G.state.erase("tries")
+	G.state.great = 0
+	G.heard(92, 0, 0.0)
+	G.heard(96, int(G.light_full() * 0.2), 0.0)
+	ok("two that did next to nothing: the next is tougher", int(G.state.great) == 4 and G.great_k(100) > G.word_k(100))
+	G.state.great = 0
 	G.settings.nights = "gentle"
 	ok("never on Gentle", G.word_k(71) == 1.0)
 	G.settings.nights = "normal"

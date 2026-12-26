@@ -280,6 +280,7 @@ func start_night(d: int) -> void:
 	stats = {"spawned": 0, "kills": 0, "leaked": 0, "light_lost": 0, "dmg": {}, "flares": 0, "snuffed": 0,
 		"relit": 0, "struck": 0, "brass": 0}
 	finds = 0
+	fell = []
 	field.clear()
 	if boxed("oil"):
 		G.state.light = int(G.state.light) + ceili(int(G.state.light_max) * GlassBox.OIL)
@@ -625,6 +626,21 @@ func spawn_named(n: Dictionary) -> Enemy:
 	named_came.emit(e)
 	return e
 
+# how much of tonight's great one is still to be done, from 1 to 0. (Two of them get up again as something else)
+var fell: Array = []
+func great_left() -> float:
+	var k := str(Nights.boss(day).get("k", ""))
+	if k == "":
+		return 1.0
+	var all := 0.0
+	var left := 0.0
+	for q: String in {"flagship": ["flagship", "captain"], "lionship": ["lionship", "liondeck"]}.get(k, [k]):
+		var hp := float(G.ENEMIES[q].hp)
+		all += hp
+		if not q in fell:
+			left += hp * (clampf(boss_ref.hp / boss_ref.maxhp, 0.0, 1.0) if is_instance_valid(boss_ref) and boss_ref.kind == q else 1.0)
+	return left / all
+
 # the great ones that had a light in them somewhere, and let go of it (the Wreck and the Hollow Light do so in Fx.great_fall)
 # so many seconds after they are beaten: each has something of its own to do first, and the night waits for it
 const LIT := {"captain": 1.2, "whale": 2.4, "puppeteer": 2.8, "walkingtree": 2.6, "organfish": 2.6, "serpent": 3.0, "moonammonite": 2.6, "galebird": 1.8, "liondeck": 1.8, "steamer": 1.8}
@@ -699,6 +715,7 @@ func _on_died(e: Enemy) -> void:
 	Audio.at(e.position).sfx("pop")
 	killed.emit(e)
 	if e.kind in Enemy.BOSSES:
+		fell.append(e.kind)
 		cam.shake = 1.5
 		if LIT.has(e.kind):
 			var from := e.hit_point()

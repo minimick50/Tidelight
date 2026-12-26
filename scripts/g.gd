@@ -218,11 +218,11 @@ const ENEMIES := {
 	"cook": {"name": "Fire-Pot Cook", "hp": 430.0, "speed": 2.0, "armor": 0.0, "reward": 20, "dmg": 3, "pts": 5.4, "fly": false, "h": "cook", "human": true},
 	"raiddiver": {"name": "Raider Diver", "hp": 570.0, "speed": 1.25, "armor": 0.2, "reward": 26, "dmg": 4, "pts": 7.0, "fly": false, "h": "raiddiver", "human": true},
 	"whale": {"name": "The Chained Whale", "hp": 30000.0, "speed": 1.5, "armor": 0.2, "reward": 600, "dmg": 0, "pts": 0.0, "fly": false, "h": "whale"},
-	"puppeteer": {"name": "The Puppeteer", "hp": 52000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
-	"walkingtree": {"name": "The Tree That Walked", "hp": 60000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
-	"organfish": {"name": "The Pipe Organ", "hp": 148000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
+	"puppeteer": {"name": "The Puppeteer", "hp": 42000.0, "speed": 0.5, "armor": 0.2, "reward": 620, "dmg": 60, "pts": 0.0, "fly": false, "h": "puppeteer"},
+	"walkingtree": {"name": "The Tree That Walked", "hp": 54000.0, "speed": 0.46, "armor": 0.25, "reward": 640, "dmg": 60, "pts": 0.0, "fly": false, "h": "walkingtree"},
+	"organfish": {"name": "The Pipe Organ", "hp": 125000.0, "speed": 0.52, "armor": 0.25, "reward": 660, "dmg": 60, "pts": 0.0, "fly": false, "h": "organfish"},
 	"serpent": {"name": "The Lighthouse Serpent", "hp": 62000.0, "speed": 1.8, "armor": 0.2, "reward": 1200, "dmg": 0, "pts": 0.0, "fly": false, "h": "serpent"},
-	"moonammonite": {"name": "The Moon Shell", "hp": 165000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
+	"moonammonite": {"name": "The Moon Shell", "hp": 100000.0, "speed": 0.5, "armor": 0.25, "reward": 700, "dmg": 60, "pts": 0.0, "fly": false, "h": "moonammonite"},
 	"galebird": {"name": "The Weather Bird", "hp": 70000.0, "speed": 0.55, "armor": 0.15, "reward": 720, "dmg": 60, "pts": 0.0, "fly": true, "h": "galebird"},
 	"lionship": {"name": "The Lion of the Air", "hp": 36000.0, "speed": 1.5, "armor": 0.15, "reward": 400, "dmg": 0, "pts": 0.0, "fly": true, "h": "lionship", "human": true},
 	"liondeck": {"name": "The Lion, Grounded", "hp": 38000.0, "speed": 1.0, "armor": 0.25, "reward": 500, "dmg": 0, "pts": 0.0, "fly": false, "h": "liondeck", "human": true, "ship": true},
@@ -352,7 +352,22 @@ func night_tough(day: int) -> float:
 	return _tough(day) * mercy(day) * word_k(day)
 
 func boss_tough() -> float:
-	return minf(_tough(CHAPTER_DAYS), 1.1) * mercy(int(state.day)) * word_k(int(state.day))
+	return minf(_tough(CHAPTER_DAYS), 1.1) * mercy(int(state.day)) * great_k(int(state.day)) * wound(int(state.day))
+
+# The great ones do not only go by how the nights go, but by how the last of them went: what holds a crowd and what brings down one very big thing
+# are not the same, and of two forts that both hold every night one can hurt a great one three times as much as the other.
+# One that goes down without having hurt anybody makes the next one tougher, and one that has won makes it weaker, 5% a step
+const GREAT_STEP := 0.05
+const GREAT := [-8, 10]
+func great_k(day: int) -> float:
+	return word_k(day) * (1.0 + GREAT_STEP * clampi(int(state.get("great", 0)), GREAT[0], GREAT[1]) if str(settings.get("nights", "normal")) != "gentle" else 1.0)
+
+# A great one that has put the light out did not get away whole. It comes back with what it has left and a quarter of what it had lost, so that
+# every try is worth something and nobody is stuck at one for good (26 December 2026: a fort out of a play from New Game could do less than half of what the Puppeteer
+# took, and a night that has been lost only came back 8% weaker). Not in the Long Watch
+const HEALS := 0.25
+func wound(day: int) -> float:
+	return float((state.get("tries", {}) as Dictionary).get("w", 1.0)) if losses(day) > 0 else 1.0
 
 # Word gets about. No list of nights can be right for everybody by day 80: one player has thirty-two tuned masterworks with ten sets of
 # fittings on them, and another has half of that, and it takes nights almost twice as tough to trouble the first as the second (--test-lab, TL_FITS, TL_TUNE).
@@ -365,10 +380,12 @@ const WORD_FROM := 4
 const WORD_STEP := 0.05
 const WORD_MANY := 0.06
 const WORD_MOST := 20
-const WORD_LOST := 5             # how many steps back when a night is lost
+const WORD_LOST := 5             # how many steps back when a night is lost (for a great one: only for that night)
 
 func word(day: int) -> int:
-	return clampi(int(state.get("word", 0)), 0, word_most(day)) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
+	# (a great one that has won is let off a good deal of it the next time: for that night alone, it says nothing about the others)
+	var off := WORD_LOST * losses(day) if is_boss(day) else 0
+	return clampi(int(state.get("word", 0)) - off, 0, word_most(day)) if day >= WORD_FROM and str(settings.get("nights", "normal")) != "gentle" else 0
 
 func word_most(day: int) -> int:
 	return clampi(maxi(mini(3 + (day - WORD_FROM) * 3 / 2, 12), 2 + day / 2), 3, WORD_MOST)
@@ -383,7 +400,11 @@ func word_many(day: int) -> float:
 	return 1.0 + WORD_MANY * word(day) if day <= CHAPTER_DAYS and not is_boss(day) else 1.0
 
 func word_says(day: int) -> String:
-	return ("more of them, " if word_many(day) > 1.0 else "") + "%d%% tougher" % roundi((word_k(day) - 1.0) * 100.0)
+	return ("more of them, " if word_many(day) > 1.0 else "") + "%d%% tougher" % roundi(((great_k(day) if is_boss(day) else word_k(day)) - 1.0) * 100.0)
+
+# is there anything to say about it on the page before the night?
+func word_out(day: int) -> bool:
+	return word(day) > 0 if not is_boss(day) else great_k(day) > 1.02 and wound(day) == 1.0
 
 # a night has been won, cost so much Light, and nothing came nearer to the door than so many metres
 func heard(day: int, lost: int, near: float) -> void:
@@ -395,6 +416,9 @@ func heard(day: int, lost: int, near: float) -> void:
 	var step := (3 if now < 6 else (2 if now < 12 else 1)) if part <= 0.03 else (1 if part <= 0.10 else (0 if part <= 0.25 else (-2 if part <= 0.50 else -4)))
 	if day <= CHAPTER_DAYS:
 		step = mini(step, 3 if near > 14.0 else (2 if near > 7.0 else (1 if near > 2.5 else 0)))
+	if is_boss(day) and day <= LAST_DAY:
+		var on := (3 if part <= 0.03 else (2 if part <= 0.10 else (1 if part <= 0.30 else (0 if part <= 0.60 else -1)))) if losses(day) == 0 else -2 * losses(day)
+		state.great = clampi(int(state.get("great", 0)) + on, GREAT[0], GREAT[1])
 	# a night with one of the great ones in it says little about the others
 	if day > LAST_DAY or is_boss(day) or str(settings.get("nights", "normal")) == "gentle":
 		step = mini(step, 0)
@@ -412,11 +436,13 @@ func losses(day: int) -> int:
 func mercy(day: int) -> float:
 	return 1.0 - (MERCY_FIERCE if str(settings.get("nights", "normal")) == "fierce" else MERCY) * mini(losses(day), MERCY_MOST)
 
-# written into the save points of that morning, so it is remembered whichever way somebody comes back to it
-func note_loss(day: int) -> void:
-	var t := {"day": day, "n": losses(day) + 1}
+# written into the save points of that morning, so it is remembered whichever way somebody comes back to it (left: how much of the great one there was
+# still to do, from 1, not touched, to 0)
+func note_loss(day: int, left := 1.0) -> void:
+	var t := {"day": day, "n": losses(day) + 1, "w": maxf(0.2, wound(day) * (1.0 - (1.0 - HEALS) * (1.0 - left)))}
 	state.tries = t
-	state.word = maxi(0, int(state.word) - WORD_LOST)
+	if not is_boss(day):
+		state.word = maxi(0, int(state.word) - WORD_LOST)
 	for pre in ["dawn", "chapter"]:
 		var file := SAVE_DIR + "%s_%03d.json" % [pre, day]
 		if not FileAccess.file_exists(file):
@@ -455,7 +481,7 @@ func new_state() -> Dictionary:
 		"seen": {}, "unlock_seen": {}, "nights_won": 0, "relics": [], "stats": {"lost": 0},
 		"sent_back": {}, "night_log": [], "read_notes": [], "request": {}, "requests_done": [],
 		"casts": 3, "chapter_done": false, "levels": {}, "explored": [], "built": [], "woken": [], "journal": [], "wen": Trader.fresh(), "osk": false, "named": [],
-		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {}, "dares": 0, "paint": {"own": []}, "feats": {}, "did": {}, "word": 0,
+		"harbour": [], "lenses": 0, "flower": "", "dived": false, "ally": false, "gifts": {}, "dares": 0, "paint": {"own": []}, "feats": {}, "did": {}, "word": 0, "great": 0,
 	}
 
 func start_new() -> void:
@@ -644,7 +670,7 @@ func load_save(file: String) -> bool:
 	for k in base:
 		if not data.has(k):
 			data[k] = base[k]
-	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses", "dares", "word"]:
+	for k in ["day", "brass", "glass", "charts", "light", "light_max", "lighthouse", "kills", "nights_won", "casts", "lenses", "dares", "word", "great"]:
 		data[k] = int(data[k])
 	var zs: Array = []
 	for z in data.zones:

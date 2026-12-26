@@ -479,7 +479,7 @@ func refresh_preview() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(b)
 	preview_box.add_child(row)
-	if G.word(d) > 0:
+	if G.word_out(d):
 		var gl := UI.label("- Word gets about: " + G.word_says(d), 16, Color(0.95, 0.72, 0.60), "AlegreyaSans-Bold")
 		gl.tooltip_text = "Nights that cost next to nothing make the next ones tougher. As soon as one hurts, it goes back again."
 		gl.mouse_filter = Control.MOUSE_FILTER_PASS

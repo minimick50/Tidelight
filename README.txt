@@ -14,6 +14,14 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: the great ones, once more
+------------------------------
+  - One of the great ones that puts your light out does not get away whole. When you try again it is still hurt, and the page before the night says how
+    much of it is left to do. Before this, some forts could be stuck for good at the Puppeteer (day 88) or the ones after him.
+  - They go by how you did against the last of them, not only by how the nights went, so they are a fight for a strong fort and a fair one for a small one.
+  - The Puppeteer cannot beat on the door while his crabs are dancing. He has both hands full.
+  - Four nights that were far harder than the ones before and after them are not any more, and four that never troubled anybody may do so now.
+
 New: the first weeks, and how the great ones end
 ------------------------------------------------
   - The first three weeks have some danger in them. Whoever explored every island had a defence on every pad by day 5, and then nothing got past the

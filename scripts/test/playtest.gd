@@ -98,7 +98,7 @@ func settle(limit := 90.0) -> bool:
 			var done := false
 			# a favour for somebody, when there is brass to spare
 			for b in l:
-				if not done and b.text.begins_with("Give ") and int(G.state.brass) >= 2500:
+				if not done and b.text.begins_with("Give ") and int(G.state.brass) >= 2500 and int(G.state.glass) >= 150:
 					done = true
 					favours += 1
 					await hit(b)

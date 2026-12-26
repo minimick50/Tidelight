@@ -1370,6 +1370,10 @@ func _beats(delta: float) -> void:
 		pup.alt = move_toward(pup.alt, 1.9 + sin(t * 1.1) * 0.22, delta * 3.0)
 	if dir.phase != "night":
 		return
+	# (the Puppeteer has both hands full while his crabs dance)
+	if ways and ways.busy_hands():
+		beat = maxf(beat, 1.6)
+		return
 	var before := beat
 	beat -= delta
 	if before > 1.0 and beat <= 1.0:

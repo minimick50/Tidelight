@@ -15,6 +15,14 @@ var along: Puppet                # the pet that has gone with the girl
 func setup(game: Game) -> void:
 	g = game
 	wait = {g.keeper: randf_range(5.0, 12.0), g.girl: randf_range(3.0, 9.0)}
+	place()
+
+# everybody on a spot of their own, one after another
+func place() -> void:
+	for b in g.pet_nodes:
+		if is_instance_valid(b) and not b.get_meta("post"):
+			b.position = spot(b, b.get_meta("pool"))
+			b.set_meta("tgt", b.position)
 
 func at_leisure() -> bool:
 	return is_inside_tree() and g.dir.phase == "day" and not g.busy and int(G.state.day) >= FROM_DAY and not g.hud.exploring
@@ -300,19 +308,30 @@ func _pets(delta: float) -> void:
 			continue
 		if _step(b, b.get_meta("tgt"), delta * (0.5 if pool else 0.95)):
 			b.set_meta("rest", randf_range(0.4, 2.5) if pool else randf_range(2.5, 10.0))
-			b.set_meta("tgt", _spot(b, pool))
+			b.set_meta("tgt", spot(b, pool))
 
-# somewhere to go that nobody else is standing on or going to
-func _spot(b: Puppet, pool: bool) -> Vector3:
+# somewhere to go with as much room round it as there is: away from where the others stand and where they are going
+func spot(b: Puppet, pool: bool) -> Vector3:
 	var home: Vector3 = b.get_meta("home")
-	var r := 0.7 if pool else 1.9
-	var at := home
-	for i in 8:
+	var enough := 0.40 if pool else 1.05
+	var best := home
+	var most := -1.0
+	for i in 24:
 		# (not further to the right than this: there the steps to the dock begin)
-		at = home + Vector3(randf_range(-r * (1.0 if pool else 1.25), r if pool else 0.7), 0, randf_range(-r * 0.4, r * 0.6))
-		if not g.pet_nodes.any(func(o): return o != b and is_instance_valid(o) and (Tower.flat_dist(o.position, at) < (0.35 if pool else 0.7) or Tower.flat_dist(o.get_meta("tgt"), at) < (0.35 if pool else 0.7))):
+		var at := home + (Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.28, 0.42)) if pool else Vector3(randf_range(-3.6, 0.7), 0, randf_range(-0.55, 1.25)))
+		var room := 9.0
+		for o in g.pet_nodes:
+			if o != b and is_instance_valid(o):
+				room = minf(room, minf(Tower.flat_dist(o.position, at), Tower.flat_dist(o.get_meta("tgt"), at)))
+		if not pool:
+			for w in [g.keeper, g.girl, g.seal]:
+				room = minf(room, Tower.flat_dist(w.position, at))
+		if room > most:
+			most = room
+			best = at
+		if most > enough:
 			break
-	return at
+	return best
 
 func _step(b: Puppet, to: Vector3, far: float) -> bool:
 	var mv := to - b.position

@@ -36,11 +36,11 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## The list, worst first
 - [ ] **The oldest models against their drawings** (found on 26 December with `tools/dev/art.sh`, which lays the drawing in art/sprites above the model as the game has it). The later creatures were made with blender/skin.py (lofts, painted skins, feathers, decals); the first ones were not, and next to their drawings it shows. Build them again with it, two or three a session, the same size, parts, animations and markers, a picture beside the drawing each time, and the drawing stays on the page of the Journal:
-  1. the pets: Heron (no wings to speak of; in the drawing it is all planks and bolts, with an eye on a brass joint), Gull (a bundle of sticks);
+  1. the pets: done on 26 December. The Heron, the Gull and "nobody stands inside anybody by the station" are saved but not in a released build yet: put them in README.txt with the next one;
   2. who is always there: the seal (plain grey, spots like buttons; the drawing has a dappled coat, a plaited scarf with patterned ends), the Keeper, the girl;
   3. the first creatures: Driftwood Crab, Sea Urchin, Bell Crab (the bell hangs with its mouth open and a clapper in it), Lantern Moth, the One-Clawed Wreck;
   4. the first defences: compare each of the three levels.
-  Done: the Spirit Pufferfish, the Kelp Eel, the Spear Crab, the Wave Crab, the Hermit, the ray, the angler, the raiders' ships, the Shard Tern. data/palette.json is full (200 rows): a new material has to share the finish (rough, metal, glow) of one that is there; its colour is its own.
+  Done: the Spirit Pufferfish, the Kelp Eel, the Spear Crab, the Wave Crab, the Hermit, the Heron, the Gull, the ray, the angler, the raiders' ships, the Shard Tern. data/palette.json is full (200 rows): a new material has to share the finish (rough, metal, glow) of one that is there; its colour is its own.
 - [x] **From day 1 to 124** (25 December, in true steps, five stretches): no problems, no night lost by a careful player, and from day 14 on most nights cost something: 5 of 45 on day 20, 29 of 63 on day 40, 54 of 85 on day 78. Do it again after anything that changes the nights.
 - [x] **What a picture costs.** Clouds and plants are done (802 things drawn on day 1, now 376, the same picture). On 25 December the most crowded night (118, 32 defences) was gone through: the gold line on every pad was a ring of 2,560 triangles that also cast a shadow, and a mortar shell a ball of 4,096; each defence worked out its reach again for every creature it looked at. The scripts take 2.8 ms a frame there instead of 4.5. Counted again that evening: 1,020 things to draw and 1.1M triangles in that picture, 80 lights. That is light work for a graphics card; nothing left that is worth a risk to the look.
 - [x] **Every screen looked at again** (25 December), at 1280x720 with the largest writing. A page that is too tall gets smaller by itself (UI.keep_on_screen): writing that is no larger at "Larger" is the sign of it; `hud.roll` or two columns is the cure. The signs and pages on the islands at 1920x1080 on 26 December: what can be done with a thing stands on a plate on the screen now, with the key as it is set (or A, with a controller), and not in gold letters on golden sand; the clues at the stands of the Whale House had never been seen, because the old writing took their place.
@@ -62,6 +62,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 26 Dec 05:34: The Heron and the Gull after their drawings; the animals no longer stand inside one another
 - 26 Dec 05:24: Six of the first animals built again after their drawings; all 159 tests pass, 45 pictures hold their detail
 - 26 Dec 04:29: Weather by day: grey, wet and misty days at home and on the islands; the snow at home stays after a trip
 - 26 Dec 04:15: All 158 tests pass, 45 pictures hold their detail, the Windows build runs

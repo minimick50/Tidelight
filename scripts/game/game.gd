@@ -239,6 +239,8 @@ func _refresh_buildings() -> void:
 		b.set_meta("tgt", b.position)
 		b.set_meta("pet", p)
 		pet_nodes.append(b)
+	if day_life:
+		day_life.place()
 
 # somebody has clicked on one of them, and it is very pleased about that
 func _pet(b: Puppet, p: String) -> void:

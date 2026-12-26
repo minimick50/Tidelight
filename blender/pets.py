@@ -113,41 +113,85 @@ def sickle(name, parent, hip, side, ang, reach, r, lift):
 
 # ------------------------------------------------------------------ driftwood gull
 def gull():
+	"""after the board: painted boards for feathers, sea-green and salt-bleached with rust at the tips, a hooked beak and a crest like a second one, an amber eye, a garden of coral and barnacles on its back and a little caged light on its chest"""
 	reset(430)
 	part("root")
 	part("body", "root", (0, 0, 0.40))
 	b = "body"
-	mats = ["wood_teal", "driftwood", "wood_teal", "wood_orange", "driftwood"]
-	bd = Dome((0, 0.02, 0.42), (0.125, 0.25, 0.125))
-	sphere(b, "wood_grey", 1.0, bd.c, scale=(0.105, 0.23, 0.105), seg=12, rings=8)
-	for i in range(5):
-		for k in range(8):
-			a = k * math.pi / 4 + (i % 2) * math.pi / 8
-			y = -0.20 + i * 0.085
-			q = math.sqrt(max(0.05, 1 - (y / 0.27) ** 2))
-			n = V(math.cos(a), 0.0, math.sin(a))
-			s = bd.c + V(n.x * 0.110 * q, y, n.z * 0.110 * q)
-			feather(b, mats[(i + k) % 5], s, s + V(n.x * 0.03, 0.150, n.z * 0.03), 0.070, n, 0.012)
-	# neck, crested head, great hooked beak
-	tube(b, "driftwood", [(0, -0.16, 0.45), (0, -0.235, 0.52), (0, -0.265, 0.585)], [0.085, 0.072, 0.075], n=9)
-	h = V(0, -0.285, 0.615)
-	sphere(b, "driftwood", 0.088, h, scale=(0.92, 1.1, 0.95), seg=12, rings=8)
-	tube(b, "shell_tip", [h + V(0, -0.075, 0.005), h + V(0, -0.155, 0.0), h + V(0, -0.205, -0.045), h + V(0, -0.205, -0.090)], [0.048, 0.036, 0.022, 0.004], n=8)
-	tube(b, "shell_tip", [h + V(0, -0.07, -0.028), h + V(0, -0.150, -0.045)], [0.030, 0.008], n=6, tint=0.8)
+	kit.R.seed(7)
+	mats = ["wood_teal", "driftwood", "wood_teal", "wood_orange", "driftwood", "wood_grey"]
+	grain, dark, pale = (0.330, 0.215, 0.130), (0.110, 0.070, 0.045), (0.560, 0.410, 0.270)
+	def wood(q, u, a, n):
+		k = noise.noise(V(q.x * 34, q.y * 6, q.z * 34))
+		return mix(mix(grain, pale, 0.5 + k), dark, step(0.22, 0.40, noise.noise(V(q.x * 50, q.y * 8, q.z * 50 + 5))) * 0.8)
+	hull_ = Skin([(0, -0.215, 0.500, 0.060, 0.060, 0.060), (0, -0.150, 0.460, 0.095, 0.085, 0.090), (0, -0.040, 0.430, 0.118, 0.105, 0.112), (0, 0.080, 0.415, 0.108, 0.092, 0.098), (0, 0.190, 0.405, 0.066, 0.056, 0.058), (0, 0.260, 0.400, 0.030, 0.028, 0.028)], fine=60)
+	hull_.lay(b, "shell_skin", wood, 18, 16, caps=True)
+	for i in range(8):
+		x, y, z, w, up, dn = hull_.row(0.06 + 0.108 * i)
+		n = 10
+		for k in range(n):
+			a = k * math.tau / n + (i % 2) * 0.31
+			o = V(math.cos(a), 0, math.sin(a))
+			q = V(x + o.x * w * 0.94, y, z + o.z * (up if o.z > 0 else dn) * 0.94)
+			feather(b, mats[(i * 2 + k) % 6], q, q + V(o.x * 0.020, 0.105 + 0.010 * i + rnd(-0.01, 0.01), o.z * 0.020 - 0.010), 0.054 + rnd(-0.006, 0.006), o, 0.012)
+	# the neck, ruffed with small boards, and the head
+	nk = [V(0, -0.165, 0.470), V(0, -0.230, 0.530), V(0, -0.262, 0.595)]
+	tube(b, "driftwood", nk, [0.088, 0.072, 0.070], n=11)
+	for i in range(4):
+		q0 = nk[0].lerp(nk[2], 0.15 + 0.25 * i)
+		for k in range(9):
+			a = k * math.tau / 9 + i * 0.35
+			o = V(math.cos(a), math.sin(a) * 0.8, 0.25 * math.sin(a))
+			feather(b, mats[(i + k) % 6], q0 + o * 0.060 + V(0, 0, 0.030), q0 + o * 0.090 + V(0, 0.030, -0.060), 0.044, o, 0.010)
+	h = V(0, -0.285, 0.625)
+	sk = Skin([(0, -0.375, 0.620, 0.036, 0.034, 0.034), (0, -0.340, 0.626, 0.062, 0.055, 0.052), (0, -0.285, 0.632, 0.080, 0.074, 0.066), (0, -0.225, 0.632, 0.072, 0.066, 0.062), (0, -0.175, 0.622, 0.040, 0.036, 0.040)], fine=50)
+	sk.lay(b, "shell_skin", wood, 14, 16, caps=True)
+	# upper beak, lower beak, and the crest: a second hook curling forward over the brow
+	tube(b, "shell_tip", [h + V(0, -0.075, 0.008), h + V(0, -0.140, 0.010), h + V(0, -0.195, -0.008), h + V(0, -0.225, -0.045), h + V(0, -0.224, -0.084)], [0.050, 0.041, 0.030, 0.017, 0.003], n=11)
+	tube(b, "shell_tip", [h + V(0, -0.075, -0.030), h + V(0, -0.140, -0.034), h + V(0, -0.185, -0.046)], [0.032, 0.022, 0.004], n=9, tint=0.82)
+	tube(b, "eye_dark", [h + V(-0.036, -0.090, -0.012), h + V(0, -0.196, -0.030), h + V(0.036, -0.090, -0.012)], [0.004, 0.005, 0.004], n=5)
 	for sx in (-1, 1):
-		glow_eye(b, h + V(sx * 0.070, -0.045, 0.026), (sx, -0.45, 0.25), 0.031, "fire_eye")
-	for k in range(5):
-		feather(b, mats[k], h + V((k - 2) * 0.026, 0.0, 0.065), h + V((k - 2) * 0.045, 0.125, 0.150 + 0.02 * (k % 2)), 0.042, (0, -0.6, 0.8))
-	coral_fan(b, h + V(0.02, 0.03, 0.075), (0.1, 0.1, 1), 0.105, "coral", 4)
-	star(b, (0.085, -0.085, 0.475), (0.75, -0.3, 0.6), 0.042, 0.4)
+		sphere(b, "eye_dark", 0.0055, h + V(sx * 0.030, -0.125, 0.026), seg=6, rings=4)
+	tube(b, "driftwood", [h + V(0, 0.030, 0.055), h + V(0, -0.010, 0.115), h + V(0, -0.075, 0.150), h + V(0, -0.135, 0.138), h + V(0, -0.160, 0.108)], [0.044, 0.040, 0.030, 0.017, 0.003], n=10, tint=1.1)
 	for k in range(7):
 		u = (k - 3) / 3
-		feather(b, mats[(k * 2) % 5], (u * 0.05, 0.20, 0.42), (u * 0.19, 0.52 - 0.05 * abs(u), 0.385), 0.070, (0, 0.1, 1))
-	leaf(b, "teal_cloth", [V(-0.05 - 0.02 * t, 0.02 + 0.55 * t, 0.53 + 0.05 * math.sin(t * 7)) for t in [i / 8 for i in range(9)]], 0.055, (1, 0, 0.3), 0.8)
+		q = h + V(u * 0.046, 0.012, 0.062 - 0.012 * abs(u))
+		feather(b, mats[(k + 1) % 6], q, q + V(u * 0.055, 0.150 - 0.02 * abs(u), 0.050 + 0.040 * (1 - abs(u))), 0.040, (0, -0.4, 1), 0.011)
 	for sx in (-1, 1):
-		tube(b, "brass_dull", [(sx * 0.055, 0.02, 0.33), (sx * 0.060, 0.05, 0.19), (sx * 0.060, 0.0, 0.025)], [0.030, 0.018, 0.014], n=6)
+		slab(b, "driftwood", [h + V(sx * 0.036, -0.078, 0.052), h + V(sx * 0.070, -0.030, 0.066), h + V(sx * 0.066, 0.045, 0.056)], (sx * 0.6, 0, 1), [0.026, 0.044, 0.014], 0.016, 0.0, 1.2)
+		e, d = h + V(sx * 0.068, -0.040, 0.020), V(sx, -0.45, 0.20)
+		torus(b, "brass", 0.036, 0.009, e, rot=rot_to(d), seg=16, segr=6)
+		glow_eye(b, e, d, 0.032, "fire_eye", None)
+	coral_branch(b, h + V(0.030, 0.050, 0.075), (0.25, 0.45, 1), 0.115, 4)
+	# what grows on its back
+	coral_branch(b, V(0.045, -0.050, 0.530), (0.35, 0.25, 1), 0.185, 6)
+	coral_branch(b, V(-0.020, 0.040, 0.505), (-0.30, 0.40, 1), 0.130, 7)
+	for q, s_ in (((-0.030, -0.085, 0.545), 0.034), ((0.012, -0.050, 0.545), 0.028), ((-0.055, -0.030, 0.525), 0.026), ((0.020, 0.020, 0.520), 0.022), ((-0.010, -0.010, 0.536), 0.020), ((0.075, 0.000, 0.505), 0.019)):
+		barn(b, V(*q), (q[0] * 5, 0.1, 1), s_)
+	kelp_ribbon(b, [(0.00, 0.060, 0.505), (0.05, 0.200, 0.545), (0.02, 0.360, 0.500), (0.07, 0.520, 0.520), (0.05, 0.640, 0.450)], 0.075, lambda t: V(1, 0.3 * math.sin(t * 6), 0.5 * math.cos(t * 5)), 1.0, ((0.030, 0.170, 0.160), (0.060, 0.330, 0.320)), 0.5)
+	kelp_ribbon(b, [(-0.04, 0.080, 0.500), (-0.09, 0.210, 0.510), (-0.07, 0.350, 0.440), (-0.12, 0.470, 0.440), (-0.11, 0.560, 0.360)], 0.070, lambda t: V(1, 0.3 * math.sin(t * 6 + 2), 0.5 * math.cos(t * 5)), 2.0)
+	# a long tail, the outer boards rusty at the ends
+	for k in range(9):
+		u = (k - 4) / 4
+		q, e = V(u * 0.040, 0.200, 0.412 - 0.012 * (k % 2)), V(u * 0.185, 0.560 - 0.07 * abs(u) + 0.03 * (k % 2), 0.330)
+		feather(b, ("wood_teal", "driftwood", "wood_teal", "wood_grey")[k % 4], q, e, 0.062, (0, 0.1, 1), 0.012)
+		feather(b, "wood_orange", q.lerp(e, 0.70) + V(0, 0, 0.004), e + V(0, 0.012, 0.002), 0.050, (0, 0.1, 1), 0.012)
+	# the light it carries: a glass float in a brass cage, on a chain round its neck
+	c = V(0, -0.292, 0.440)
+	for sx in (-1, 1):
+		tube(b, "brass_old", bez(V(sx * 0.062, -0.215, 0.545), V(sx * 0.050, -0.300, 0.515), c + V(0, 0, 0.052), 6), 0.0055, n=5)
+	sphere(b, "glass", 0.034, c, seg=14, rings=10)
+	for k in range(6):
+		a = k * math.tau / 6
+		tube(b, "brass_dull", [c + V(0, 0, 0.044)] + [c + V(math.cos(a + t * 0.9) * 0.037 * math.sin(math.pi * t), math.sin(a + t * 0.9) * 0.037 * math.sin(math.pi * t), 0.042 - 0.084 * t) for t in (0.2, 0.4, 0.6, 0.8)] + [c - V(0, 0, 0.044)], 0.0045, n=5)
+	for z in (0.044, -0.044):
+		sphere(b, "brass", 0.010, c + V(0, 0, z), seg=8, rings=6)
+	for sx in (-1, 1):
+		slab(b, "driftwood", [(sx * 0.055, 0.015, 0.350), (sx * 0.060, 0.030, 0.290), (sx * 0.060, 0.040, 0.225)], (sx, 0, 0), [0.076, 0.062, 0.034], 0.046, 0.01)
+		tube(b, "brass_dull", [(sx * 0.060, 0.045, 0.245), (sx * 0.060, 0.030, 0.120), (sx * 0.060, 0.0, 0.025)], [0.018, 0.014, 0.014], n=8)
+		torus(b, "brass_old", 0.020, 0.006, (sx * 0.060, 0.044, 0.232), seg=12, segr=5)
 		for a in (-0.6, 0, 0.6, math.pi):
-			tusk(b, bez((sx * 0.060, 0.0, 0.03), (sx * 0.060 + math.sin(a) * 0.05, -math.cos(a) * 0.05, 0.05), (sx * 0.060 + math.sin(a) * 0.085, -math.cos(a) * 0.085, 0.0), 3), 0.014, "brass_dull", "shell_tip", 0.5, 5)
+			tusk(b, bez((sx * 0.060, 0.0, 0.032), (sx * 0.060 + math.sin(a) * 0.055, -math.cos(a) * 0.055, 0.056), (sx * 0.060 + math.sin(a) * 0.095, -math.cos(a) * 0.095, 0.0), 5), 0.0150, "brass_dull", "iron", 0.6, 7)
 	for side in (-1, 1):
 		wn = "wing_" + ("L" if side < 0 else "R")
 		hg = V(side * 0.085, -0.065, 0.490)
@@ -444,62 +488,140 @@ def spearcrab():
 
 # ------------------------------------------------------------------ old grey heron
 def heron():
+	"""after the board: a bird built of grey driftwood and brass, its wings half open on round brass joints with a porthole in each, a bright eye, a painted board on its flank and kelp hanging off it"""
 	reset(460)
 	part("root")
 	part("body", "root", (0, 0, 0.62))
 	b = "body"
-	bd = Dome((0, 0.05, 0.76), (0.150, 0.27, 0.155))
-	sphere(b, "wood_grey", 1.0, bd.c, scale=(0.13, 0.25, 0.135), seg=12, rings=8)
-	mats = ["wood_grey", "driftwood", "wood_teal", "wood_grey"]
-	for i in range(5):
-		for k in range(9):
-			a = k * 2 * math.pi / 9 + (i % 2) * 0.35
-			y = -0.22 + i * 0.095
-			q = math.sqrt(max(0.05, 1 - (y / 0.29) ** 2))
-			n = V(math.cos(a), 0, math.sin(a))
-			s = bd.c + V(n.x * 0.140 * q, y, n.z * 0.145 * q)
-			feather(b, mats[(i * 2 + k) % 4], s, s + V(n.x * 0.035, 0.160, n.z * 0.035), 0.080, n, 0.014)
-	for k in range(6):
-		u = (k - 2.5) / 2.5
-		feather(b, mats[k % 4], (u * 0.05, 0.25, 0.74), (u * 0.13, 0.58 - 0.05 * abs(u), 0.62), 0.075, (0, 0.2, 1))
+	kit.R.seed(11)
+	c = V(0, 0.05, 0.77)
+	grain, dark, pale = (0.235, 0.180, 0.140), (0.085, 0.062, 0.052), (0.400, 0.330, 0.265)
+	def wood(q, u, a, n):
+		k = noise.noise(V(q.x * 30, q.y * 5, q.z * 30))
+		return mix(mix(grain, pale, 0.5 + k), dark, step(0.22, 0.40, noise.noise(V(q.x * 46, q.y * 7, q.z * 46 + 5))) * 0.8)
+	hull_ = Skin([(0, -0.245, 0.870, 0.050, 0.050, 0.055), (0, -0.190, 0.830, 0.098, 0.085, 0.100), (0, -0.080, 0.790, 0.140, 0.120, 0.140), (0, 0.060, 0.765, 0.146, 0.118, 0.142), (0, 0.200, 0.740, 0.106, 0.086, 0.096), (0, 0.310, 0.715, 0.052, 0.046, 0.046)], fine=70)
+	hull_.lay(b, "shell_skin", wood, 22, 18, caps=True)
+	mats = ["wood_grey", "driftwood", "wood_grey", "wood_grey"]
+	# planks for feathers, lapping backwards, longer towards the tail
+	for i in range(8):
+		u = 0.10 + 0.105 * i
+		x, y, z, w, up, dn = hull_.row(u)
+		n = 11
+		for k in range(n):
+			a = k * math.tau / n + (i % 2) * 0.28
+			o = V(math.cos(a), 0, math.sin(a))
+			q = V(x + o.x * w * 0.94, y, z + o.z * (up if o.z > 0 else dn) * 0.94)
+			L = 0.115 + 0.012 * i + rnd(-0.01, 0.01)
+			feather(b, mats[(i * 3 + k) % 4], q, q + V(o.x * 0.024, L, o.z * 0.024 - 0.012), 0.066 + rnd(-0.008, 0.008), o, 0.014)
+	# the tail: long split boards, some with the old paint still on
+	for k in range(9):
+		u = (k - 4) / 4
+		q = V(u * 0.040, 0.27, 0.735 - 0.016 * (k % 2))
+		feather(b, ("wood_grey", "wood_teal", "driftwood")[k % 3], q, q + V(u * 0.130, 0.36 - 0.07 * abs(u) + 0.03 * (k % 2), -0.120), 0.058, (0, 0.2, 1), 0.013)
+	# the painted board on each flank, bolted on, with a wave and the tail of one on it
+	for sx in (-1, 1):
+		f_ = lambda x, y: V(sx * (0.150 - 0.35 * (x + 0.02) ** 2 - 0.55 * y * y), 0.035 + x, 0.775 + y - 0.10 * x)
+		out = V(sx, 0, 0.12)
+		slab(b, "wood_teal", [f_(x, 0) for x in (-0.150, -0.110, -0.030, 0.060, 0.130, 0.180)], out, [0.070, 0.120, 0.140, 0.124, 0.080, 0.012], 0.022, 0.0, 1.0)
+		lathe(b, "brass", [(0.0, 0.016), (0.014, 0.016), (0.024, 0.008), (0.026, 0.0), (0.0, 0.0)], f_(-0.112, 0.012) + out * 0.010, n=12, rot=rot_to(out), smooth=False)
+		wv = [(0.120, -0.030), (0.070, -0.030), (0.020, -0.012), (-0.010, 0.022), (-0.050, 0.034), (-0.074, 0.016), (-0.060, -0.002), (-0.044, 0.010)]
+		tube(b, "shell_tip", [f_(x, y) + out * 0.016 for x, y in wv], [0.002, 0.005, 0.007, 0.007, 0.006, 0.005, 0.004, 0.002], n=5)
+		tube(b, "shell_tip", [f_(x, y) + out * 0.016 for x, y in ((0.100, -0.046), (0.040, -0.044), (-0.010, -0.026), (-0.050, -0.022))], [0.001, 0.004, 0.004, 0.002], n=5)
+	for q, s_ in (((0.040, -0.235, 0.830), 0.030), ((-0.020, -0.250, 0.850), 0.024), ((0.066, -0.205, 0.800), 0.022), ((-0.055, -0.225, 0.812), 0.026), ((0.010, -0.235, 0.795), 0.019)):
+		barn(b, V(*q), (q[0] * 6, -1, 0.1), s_)
+	# the neck, of short overlapping boards round a stem, and the head
 	part("neck", "body", (0, -0.17, 0.82))
 	h = "neck"
-	nk = [V(0, -0.15, 0.80), V(0, -0.255, 0.90), V(0, -0.245, 1.02), V(0, -0.215, 1.13), V(0, -0.255, 1.225)]
-	tube(h, "wood_grey", nk, [0.085, 0.062, 0.050, 0.048, 0.055], n=9)
-	for i in range(1, 4):
-		for k in range(5):
-			a = k * 2 * math.pi / 5 + i
-			n = V(math.cos(a), math.sin(a), 0)
-			feather(h, mats[(i + k) % 4], nk[i] + n * 0.045 + V(0, 0, 0.05), nk[i] + n * 0.062 - V(0, 0, 0.075), 0.055, n, 0.010)
-	hd = V(0, -0.285, 1.265)
-	sphere(h, "wood_grey", 0.072, hd, scale=(0.85, 1.25, 0.9), seg=12, rings=8, tint=1.15)
-	tube(h, "shell_tip", [hd + V(0, -0.07, 0), hd + V(0, -0.22, -0.012), hd + V(0, -0.37, -0.052)], [0.034, 0.022, 0.004], n=7, tint=0.85)
+	nk = [V(0, -0.165, 0.815), V(0, -0.255, 0.895), V(0, -0.262, 1.000), V(0, -0.225, 1.095), V(0, -0.235, 1.175)]
+	tube(h, "wood_grey", nk, [0.088, 0.066, 0.052, 0.048, 0.056], n=11)
+	for t, r in ((1, 0.072), (3, 0.054)):
+		torus(h, "brass_dull", r, 0.010, nk[t], rot=rot_to(nk[t + 1] - nk[t - 1]), seg=16, segr=5)
+	for i in range(1, 9):
+		t = i / 9 * 4
+		q0 = nk[int(t)].lerp(nk[min(4, int(t) + 1)], t - int(t))
+		for k in range(6):
+			a = k * math.tau / 6 + i * 0.5
+			o = V(math.cos(a), math.sin(a), 0)
+			r = 0.075 - 0.006 * t * 1.2
+			feather(h, mats[(i + k) % 4], q0 + o * (r - 0.018) + V(0, 0, 0.045), q0 + o * (r + 0.004) - V(0, 0, 0.060), 0.050, o, 0.011)
+	hd = V(0, -0.275, 1.225)
+	sk = Skin([(0, -0.365, 1.215, 0.030, 0.030, 0.030), (0, -0.335, 1.222, 0.052, 0.048, 0.046), (0, -0.280, 1.230, 0.068, 0.066, 0.060), (0, -0.215, 1.230, 0.066, 0.064, 0.060), (0, -0.160, 1.220, 0.040, 0.036, 0.040)], fine=50)
+	sk.lay(h, "shell_skin", wood, 14, 16, caps=True)
+	# brows and cheeks of split board, and a crest laid back
 	for sx in (-1, 1):
-		glow_eye(h, hd + V(sx * 0.054, -0.035, 0.018), (sx, -0.35, 0.3), 0.024)
-	for k in range(3):
-		feather(h, mats[k], hd + V((k - 1) * 0.02, 0.03, 0.045), hd + V((k - 1) * 0.04, 0.22 + 0.03 * k, 0.075), 0.036, (0, 0, 1), 0.010)
-	weed(h, (0.02, -0.21, 1.10), 0.24, 2, (0.05, 0.05, 0), 0.05)
-	weed(b, (-0.10, 0.12, 0.86), 0.34, 3, (-0.06, 0.05, 0), 0.07)
+		slab(h, "wood_grey", [(sx * 0.030, -0.350, 1.262), (sx * 0.058, -0.290, 1.296), (sx * 0.060, -0.200, 1.292), (sx * 0.045, -0.105, 1.300)], (sx * 0.5, 0, 1), [0.030, 0.060, 0.056, 0.016], 0.018, 0.0, 1.15)
+		slab(h, "driftwood", [(sx * 0.046, -0.335, 1.196), (sx * 0.066, -0.270, 1.182), (sx * 0.056, -0.190, 1.180)], (sx, 0, -0.3), [0.022, 0.046, 0.018], 0.016, 0.0)
+		e, d = hd + V(sx * 0.063, -0.012, 0.006), V(sx, -0.30, 0.10)
+		torus(h, "spirit_ring", 0.036, 0.011, e, rot=rot_to(d), seg=16, segr=6)
+		torus(h, "brass", 0.045, 0.006, e - V(sx * 0.004, 0, 0), rot=rot_to(d), seg=16, segr=5)
+		glow_eye(h, e, d, 0.031, "eye", None)
+	for k in range(5):
+		u = (k - 2) / 2
+		q = hd + V(u * 0.026, 0.045, 0.052)
+		feather(h, mats[k % 4], q, q + V(u * 0.035, 0.175 + 0.05 * (2 - abs(k - 2)), 0.010 + 0.016 * (k % 2)), 0.034, (0, 0, 1), 0.011)
+	# the beak: brass above and below, dark and hooked at the tip
+	tube(h, "brass", [hd + V(0, -0.070, 0.004), hd + V(0, -0.170, 0.006), hd + V(0, -0.255, -0.002), hd + V(0, -0.318, -0.022), hd + V(0, -0.340, -0.052)], [0.038, 0.030, 0.024, 0.016, 0.003], n=10)
+	tube(h, "brass_dull", [hd + V(0, -0.070, -0.026), hd + V(0, -0.170, -0.026), hd + V(0, -0.265, -0.032), hd + V(0, -0.300, -0.038)], [0.026, 0.020, 0.013, 0.003], n=9)
+	tube(h, "iron", [hd + V(0, -0.252, 0.002), hd + V(0, -0.318, -0.020), hd + V(0, -0.343, -0.056)], [0.0265, 0.018, 0.003], n=10)
+	torus(h, "brass_old", 0.038, 0.008, hd + V(0, -0.082, -0.006), rot=(90, 0, 0), seg=16, segr=5)
+	for sx in (-1, 1):
+		sphere(h, "eye_dark", 0.0055, hd + V(sx * 0.026, -0.120, 0.016), seg=6, rings=4)
+	chain(h, [hd + V(0.030, -0.060, -0.052), hd + V(0.032, -0.062, -0.120)], 0.012, 0.0035, "brass_old")
+	kelp_ribbon(h, [hd + V(0.02, 0.05, 0.02), hd + V(0.06, 0.14, 0.00), hd + V(0.08, 0.22, -0.08), hd + V(0.07, 0.27, -0.18)], 0.060, lambda t: V(0.6, 0.3 * math.sin(t * 6), 1), 1.0)
+	kelp_ribbon(b, [(0.03, 0.33, 0.730), (0.06, 0.42, 0.700), (0.05, 0.49, 0.610), (0.08, 0.53, 0.510)], 0.070, lambda t: V(1, 0.4 * math.sin(t * 5), 0.3), 2.0)
+	kelp_ribbon(b, [(-0.05, 0.29, 0.725), (-0.10, 0.36, 0.670), (-0.10, 0.41, 0.570), (-0.14, 0.44, 0.480)], 0.060, lambda t: V(1, 0.4 * math.sin(t * 5 + 2), 0.3), 3.0)
+	# legs of brass rod with a round joint in each, coming out of blocks of wood
 	for sx, nm in ((-1, "leg_L"), (1, "leg_R")):
 		part(nm, "root", (sx * 0.07, 0.04, 0.64))
-		tube(nm, "wood_grey", [(sx * 0.07, 0.04, 0.68), (sx * 0.075, 0.03, 0.55)], [0.045, 0.026], n=7)
-		tube(nm, "brass_dull", [(sx * 0.075, 0.03, 0.56), (sx * 0.075, 0.075, 0.33), (sx * 0.075, 0.03, 0.03)], [0.018, 0.017, 0.015], n=6)
-		sphere(nm, "brass", 0.032, (sx * 0.075, 0.075, 0.33), seg=8, rings=6)
-		for a in (-0.55, 0, 0.55, math.pi):
-			L = 0.13 if a != math.pi else 0.08
-			tusk(nm, bez((sx * 0.075, 0.03, 0.035), (sx * 0.075 + math.sin(a) * L * 0.5, 0.03 - math.cos(a) * L * 0.5, 0.05), (sx * 0.075 + math.sin(a) * L, 0.03 - math.cos(a) * L, 0.0), 3), 0.014, "brass_dull", "shell_tip", 0.6, 5)
+		slab(nm, "wood_grey", [(sx * 0.072, 0.045, 0.700), (sx * 0.080, 0.040, 0.620), (sx * 0.078, 0.032, 0.540)], (sx, 0, 0), [0.110, 0.092, 0.050], 0.070, 0.02)
+		tube(nm, "brass_dull", [(sx * 0.077, 0.032, 0.560), (sx * 0.076, 0.072, 0.345)], [0.021, 0.017], n=9)
+		tube(nm, "brass_dull", [(sx * 0.076, 0.072, 0.330), (sx * 0.075, 0.030, 0.060)], [0.018, 0.016], n=9)
+		lathe(nm, "brass", [(0.0, -0.026), (0.030, -0.026), (0.038, -0.016), (0.038, 0.016), (0.030, 0.026), (0.0, 0.026)], (sx * 0.076, 0.074, 0.338), n=16, rot=(0, 90, 0), smooth=False)
+		sphere(nm, "iron", 0.014, (sx * 0.103, 0.074, 0.338), seg=8, rings=6)
+		for z in (0.500, 0.105):
+			torus(nm, "brass_old", 0.024, 0.007, (sx * 0.0755, 0.041 if z > 0.3 else 0.037, z), seg=12, segr=5)
+		for a in (-0.60, 0, 0.60, math.pi):
+			L = 0.150 if a != math.pi else 0.090
+			o = V(math.sin(a), -math.cos(a), 0)
+			q = V(sx * 0.075, 0.03, 0.040)
+			tusk(nm, [q, q + o * L * 0.35 + V(0, 0, 0.018), q + o * L * 0.72 - V(0, 0, 0.014), q + o * L - V(0, 0, 0.038)], 0.0165, "brass_dull", "iron", 0.66, 7)
+			sphere(nm, "brass", 0.0165, q + o * L * 0.42 + V(0, 0, 0.012), seg=7, rings=5)
+	# the wings, half open: an arm of timber, a brass joint with a porthole in it, and the long boards spread from there
 	for sx, wn in ((-1, "wing_L"), (1, "wing_R")):
-		hg = V(sx * 0.125, -0.10, 0.84)
+		hg = V(sx * 0.118, -0.095, 0.850)
+		jt = V(sx * 0.300, 0.020, 1.035)
 		part(wn, "body", hg)
-		slab(wn, "wood_grey", [hg, hg + V(sx * 0.030, 0.22, 0.0), hg + V(sx * 0.02, 0.36, -0.05)], (sx, 0, 0.35), [0.11, 0.10, 0.05], 0.022, 0.02, 1.1)
-		for k in range(7):
-			a = hg + V(sx * 0.03, 0.03 + 0.045 * k, -0.02)
-			feather(wn, mats[(k + (sx > 0)) % 4], a, a + V(sx * 0.015, 0.30 - 0.012 * k, -0.17 + 0.012 * k), 0.070, (sx, 0, 0.3), 0.012)
-		lathe(wn, "brass", [(0.0, 0.03), (0.022, 0.03), (0.040, 0.015), (0.044, 0.0), (0.0, 0.0)], hg + V(sx * 0.03, 0.03, 0.0), n=12, rot=(0, 90 * sx, 0), smooth=False)
+		slab(wn, "wood_grey", [hg, hg.lerp(jt, 0.5) + V(0, 0.010, 0.012), jt], (0, -1, 0.3), [0.092, 0.080, 0.066], 0.050, 0.03, 1.1)
+		for t in (0.10, 0.80):
+			q = hg.lerp(jt, t)
+			torus(wn, "brass_dull", 0.050 - 0.008 * t, 0.012, q, rot=rot_to(jt - hg), seg=14, segr=5)
+		o = V(sx * 0.40, -0.90, 0.20).normalized()
+		lathe(wn, "brass", [(0.0, -0.030), (0.052, -0.030), (0.060, -0.018), (0.060, 0.020), (0.052, 0.030), (0.040, 0.030), (0.038, 0.018), (0.0, 0.018)], jt, n=22, rot=rot_to(o), smooth=False)
+		sphere(wn, "white", 1.0, jt + o * 0.018, scale=(0.036, 0.036, 0.013), rot=rot_to(o), seg=16, rings=7, tint=0.75)
+		sphere(wn, "spirit_ring", 1.0, jt + o * 0.026, scale=(0.019, 0.019, 0.010), rot=rot_to(o), seg=12, rings=6)
+		sphere(wn, "brass", 1.0, jt + o * 0.033, scale=(0.009, 0.009, 0.006), rot=rot_to(o), seg=9, rings=5)
+		for k in range(10):
+			# from straight out to straight back and down
+			t = k / 9
+			a = math.radians(12 + 98 * t)
+			L = 0.52 - 0.13 * t + 0.03 * (k % 2)
+			d = V(sx * math.cos(a), math.sin(a), 0.20 - 0.52 * t)
+			q = jt + V(sx * (0.030 - 0.10 * t), 0.030 + 0.02 * t, -0.012 - 0.055 * t)
+			feather(wn, ("wood_grey", "driftwood", "wood_grey", "wood_teal" if k > 6 else "wood_grey")[k % 4], q, q + d.normalized() * L, 0.074, (0, -0.25, 1), 0.014)
+			if k < 9:
+				feather(wn, mats[(k + 1) % 4], q + V(0, 0, 0.018), q + d.normalized() * L * 0.46 + V(0, 0, 0.012), 0.066, (0, -0.25, 1), 0.012)
+		for k in range(6):
+			# and the ones that hang from the arm
+			q = hg.lerp(jt, 0.08 + 0.15 * k) + V(0, 0.030, -0.012)
+			feather(wn, mats[k % 4], q, q + V(sx * 0.055, 0.265 - 0.01 * k, -0.150), 0.070, (sx * 0.4, -0.2, 1), 0.013)
+		q = jt + V(sx * 0.20, 0.16, -0.01)
+		kelp_ribbon(wn, [q, q + V(sx * 0.02, 0.05, -0.09), q + V(sx * 0.05, 0.04, -0.19), q + V(sx * 0.03, 0.07, -0.30)], 0.056, lambda t, sx=sx: V(1, 0.5 * math.sin(t * 6 + sx), 0.2), 4.0 + sx)
 	build_objects()
-	idle = {"neck": lambda ph: (None, (S(ph, 7, 0.1), 0, S(ph, 16)), None), "body": lambda ph: ((0, 0, S(ph, 0.008)), None, None), "wing_L": lambda ph: (None, (0, max(0, S(ph, 6)), 0), None), "wing_R": lambda ph: (None, (0, -max(0, S(ph, 6)), 0), None)}
+	idle = {"neck": lambda ph: (None, (S(ph, 7, 0.1), 0, S(ph, 16)), None), "body": lambda ph: ((0, 0, S(ph, 0.008)), None, None),
+		"wing_L": lambda ph: (None, (S(ph, 3), 14 + 7 * S(ph), -10 + S(ph, 5)), None), "wing_R": lambda ph: (None, (S(ph, 3), -14 - 7 * S(ph), 10 - S(ph, 5)), None)}
 	walk = {"neck": lambda ph: ((0, S(ph * 2, 0.02), 0), (S(ph * 2, 9), 0, 0), None),
-		"body": lambda ph: ((0, 0, abs(S(ph, 0.02))), (S(ph * 2, 2), 0, 0), None)}
+		"body": lambda ph: ((0, 0, abs(S(ph, 0.02))), (S(ph * 2, 2), 0, 0), None),
+		"wing_L": lambda ph: (None, (0, 20 + S(ph * 2, 5), -14), None), "wing_R": lambda ph: (None, (0, -20 - S(ph * 2, 5), 14), None)}
 	walk.update(feet(["leg_L", "leg_R"], walk["body"], 45, 50))
 	anims({"idle": (80, idle), "walk": (24, walk)}, n=14)
 	export("wild_heron", ao_dist=0.14)

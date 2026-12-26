@@ -80,6 +80,7 @@ var gust_t := 8.0               # until the next gust, on an island that has the
 var gusting := 0.0
 var streaks: CPUParticles3D
 var snowfall: CPUParticles3D
+var weather: Weather
 var drift: CPUParticles3D       # petals, leaves, embers: whatever is in the air here
 var t := 0.0
 var warned := 0
@@ -175,7 +176,8 @@ func start(g, level_id: String) -> void:
 func _exit_tree() -> void:
 	if is_queued_for_deletion():
 		RenderingServer.global_shader_parameter_set("g_under", 0.0)
-		RenderingServer.global_shader_parameter_set("g_snow", 0.0)
+		Weather.tell("g_snow", 0.0)
+		Weather.none()
 		Looks.dress_home()
 
 func paused() -> bool:
@@ -184,13 +186,18 @@ func paused() -> bool:
 func _environment() -> void:
 	sky = World.make_sky(self)
 	RenderingServer.global_shader_parameter_set("g_under", 1.0 if under else 0.0)
-	RenderingServer.global_shader_parameter_set("g_snow", float(def.get("snow", 0.0)))
+	Weather.tell("g_snow", float(def.get("snow", 0.0)))
 	Looks.dress(id, str(def.palette))
+	Weather.none()
 	if under:
 		return
 	if def.has("snow"):
 		snowfall = NightSky.snowfall()
 		add_child(snowfall)
+	else:
+		weather = Weather.new()
+		add_child(weather)
+		weather.begin(Weather.today())
 	drift = Looks.drift(id)
 	if drift:
 		add_child(drift)
@@ -793,7 +800,7 @@ func _daylight() -> void:
 		return
 	d = Looks.low(id, d)
 	var n := Looks.night(id)
-	World.sky_light(sky, n, d, float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4), true)
+	World.sky_light(sky, n, d, maxf(float(def.get("fog", 0.0)) * 0.45 * (1.0 - tday * 0.4), weather.mist(tday) if weather else 0.0), 1.0)
 	Looks.tint(id, sky)
 	life.set_light(n, d)
 
@@ -1060,10 +1067,12 @@ func _through(it: Dictionary) -> void:
 		l.visible = in_room
 	if sea:
 		sea.visible = not in_room
-	RenderingServer.global_shader_parameter_set("g_snow", float(def.get("snow", 0.0)) if not in_room else 0.0)
+	Weather.tell("g_snow", float(def.get("snow", 0.0)) if not in_room else 0.0)
 	for fall in [snowfall, drift, streaks]:
 		if fall:
 			fall.visible = not in_room
+	if weather:
+		weather.inside(in_room)
 	boat.visible = not in_room
 	life.visible = not in_room
 	for a in ambient:
@@ -1819,6 +1828,8 @@ func _physics_process(delta: float) -> void:
 		drift.position = cam.target + Vector3(-1.0, 3.4 if float(Looks.DRIFT[id].up) > 0.0 else 6.0, 1.0)
 	if snowfall:
 		snowfall.position = cam.target + Vector3(-1.5, 12.0, 0.0)
+	if weather:
+		weather.follow(cam.target)
 	# moving
 	var mv := Keys.way()
 	var speed := SPEED * (0.84 if under else 1.0) * (1.2 if boots else 1.0) * (0.88 if carrying != null else 1.0)

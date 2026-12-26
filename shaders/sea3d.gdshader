@@ -27,6 +27,7 @@ uniform float choppy = 1.0;
 
 global uniform float g_night;
 global uniform float g_dusk;
+global uniform float g_rain;
 global uniform float g_tide;
 
 varying vec3 wpos;
@@ -136,6 +137,23 @@ void fragment() {
 	float horse = smoothstep(0.84, 0.93, w2.r) * smoothstep(0.70, 0.88, fa.r) * smoothstep(1.6, 4.0, dist) * clamp(choppy - 0.55, 0.0, 1.0);
 	foam = max(foam, horse * 0.6);
 	foam = clamp(foam, 0.0, 1.0);
+
+	// rain: rings that open and are gone, two sizes of them, and the colour goes out of the water a little
+	if (g_rain > 0.0) {
+		float drops = 0.0;
+		for (int k = 0; k < 2; k++) {
+			vec2 q = p * (1.15 + float(k) * 0.85) + float(k) * 7.31;
+			vec2 cell = floor(q);
+			vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+			float beat = t * (0.9 + 0.5 * h.x) + h.y * 11.0;
+			float age = fract(beat);
+			vec2 at = fract(q) - 0.5 - (fract(h * 31.7 + floor(beat) * 0.37) - 0.5) * 0.45;
+			float ring = 1.0 - smoothstep(0.0, 0.055, abs(length(at) - age * 0.30));
+			drops += ring * (1.0 - age) * (1.0 - age) * (k == 0 ? 1.0 : 0.75);
+		}
+		col = mix(col, vec3(dot(col, vec3(0.30, 0.55, 0.15))) * vec3(0.84, 1.0, 1.04), 0.30 * g_rain * (1.0 - g_night));
+		col += mix(bright, foam_col, 0.55) * drops * g_rain * 0.42 * (1.0 - foam);
+	}
 
 	// dusk warms the sea, night turns it deep blue-green
 	col = mix(col, col * vec3(1.05, 0.92, 0.88) + vec3(0.018, 0.010, 0.006), g_dusk * 0.6);

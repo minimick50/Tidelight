@@ -14,6 +14,13 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: weather
+------------
+  - The days are not all the same any more. There are grey ones, wet ones, and mornings with mist on the water. Before a night with a storm it rains all
+    day. Wet stone shines, the sea is full of rings, and somebody lights the lamps early. The board with the tide on it says what it is like.
+  - The fish like rain (one more cast), and mist leaves something on the shore.
+  - The snow at home on days 81 to 84 used to be gone when you came back from a boat trip. It stays now.
+
 New: the great ones, once more
 ------------------------------
   - One of the great ones that puts your light out does not get away whole. When you try again it is still hurt, and the page before the night says how

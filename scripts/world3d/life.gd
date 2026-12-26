@@ -1063,7 +1063,7 @@ func _hop(f: Fly) -> void:
 func _flies_go(dt: float) -> void:
 	if _flies.is_empty():
 		return
-	_fly_show = move_toward(_fly_show, 0.0 if night > 0.2 or dusk > 0.85 or not calm else 1.0, dt * 0.8)
+	_fly_show = move_toward(_fly_show, 0.0 if night > 0.2 or dusk > 0.85 or not calm or World.grey > 0.9 else 1.0, dt * 0.8)
 	_fly_h.node.visible = _fly_show > 0.0
 	if _fly_show <= 0.0:
 		return

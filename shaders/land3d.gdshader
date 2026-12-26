@@ -29,6 +29,7 @@ uniform float shade_depth = 1.0;      // how dark the cracks go
 global uniform float g_tide;
 global uniform float g_night;
 global uniform float g_under;
+global uniform float g_wet;             // how wet the rain has made everything
 global uniform float g_snow;            // how much snow lies on whatever faces up
 global uniform vec4 g_tone;             // the colour everything green takes on this island, and how far it goes towards it
 
@@ -178,6 +179,15 @@ void fragment() {
 		c = mix(c, sn, k);
 		nr = normalize(mix(nr, n, k * 0.85));
 		wet *= 1.0 - k;
+	}
+
+	// ---- rain: dark and shining wherever it can lie, with puddles where the ground is flat
+	if (g_wet > 0.0) {
+		float up = smoothstep(0.05, 0.75, n.y);
+		float w = g_wet * mix(0.45, 1.0, up) * (1.0 - bk);
+		c *= mix(vec3(1.0), vec3(0.66, 0.70, 0.73), w);
+		wet = max(wet, w * 0.92);
+		pool = max(pool, g_wet * smoothstep(0.955, 0.985, n.y) * smoothstep(0.56, 0.66, fl2.r * 0.5 + fl.b * 0.5) * (1.0 - bk) * step(g_tide, p.y) * 0.85);
 	}
 
 	// ---- shade between the stones, cool and deep

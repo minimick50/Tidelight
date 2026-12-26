@@ -179,6 +179,8 @@ func refresh_tide() -> void:
 		tip = ("Four roads are always open: South, West, Gale and North. " if G.zone_open(9) else "The South Road, the West Causeway and the Gale Road are always open. " if G.zone_open(10) else ("The South Road and the West Causeway are always open. " if G.zone_open(3) else "The South Road is always open. ")) + " ".join(parts)
 	if G.is_spring(d):
 		tip += "\nSpring tide tonight: expect more creatures."
+	if Weather.SAYS.has(Weather.of(d)):
+		tip += "\n" + str(Weather.SAYS[Weather.of(d)])
 	var l := UI.label(tip, 15, Color(0.82, 0.9, 0.9))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 250

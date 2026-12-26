@@ -21,6 +21,7 @@ global uniform float g_night;
 global uniform float g_dusk;
 global uniform float g_under;
 global uniform float g_snow;
+global uniform float g_wet;
 global uniform float g_far;            // how far off the camera is, at night: creatures stand out more
 instance uniform float flash = 0.0;
 instance uniform vec4 tint : source_color = vec4(1.0);
@@ -141,6 +142,13 @@ void fragment() {
 		c = mix(c, mix(vec3(0.46, 0.56, 0.74), vec3(0.76, 0.81, 0.88), 0.35 + 0.65 * sf.r), k);
 		gloss = mix(gloss, 0.92, k);
 		metal *= 1.0 - k;
+	}
+	if (g_wet > 0.0 && emit_k < 0.01) {
+		// rain runs off people and creatures, but it leaves stone and wood dark, and shining on top
+		float up = smoothstep(-0.10, 0.80, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+		float w = g_wet * mix(0.35, 1.0, up) * (rim < 0.5 ? 1.0 : 0.35);
+		c *= mix(1.0, 0.72, w * smoothstep(0.35, 0.75, rough));
+		gloss = mix(gloss, gloss * 0.42, w);
 	}
 	c = mix(c, vec3(1.0, 0.96, 0.9), flash);
 	ALBEDO = c;

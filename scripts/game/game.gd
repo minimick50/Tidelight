@@ -596,6 +596,7 @@ func start_day(fresh: bool) -> void:
 	busy = false
 	dir.phase = "day"
 	hud.set_night(false)
+	_weather()
 	world.set_daylight(0.0, 0.0)
 	var d := int(G.state.day)
 	world.set_tide(World.LOW_TIDE if Director.dusk_low(d) else World.HIGH_TIDE, true)
@@ -643,10 +644,10 @@ func start_day(fresh: bool) -> void:
 
 # the first days of chapter 5: it snows on the lighthouse, for the first time anybody can remember
 var snowfall: CPUParticles3D
-static func home_snow() -> float:
-	if LongWatch.on(int(G.state.day)):
-		return 0.58 if Nights.has(int(G.state.day), "snow") else 0.0
-	return {81: 0.50, 82: 0.62, 83: 0.62, 84: 0.55}.get(int(G.state.day), 0.0)
+static func home_snow(d := int(G.state.day)) -> float:
+	if LongWatch.on(d):
+		return 0.58 if Nights.has(d, "snow") else 0.0
+	return {81: 0.50, 82: 0.62, 83: 0.62, 84: 0.55}.get(d, 0.0)
 
 # the mornings take turns: two tunes in chapter 1, and one more with every chapter until there are five
 static func home_music(d: int) -> String:
@@ -661,9 +662,13 @@ static func night_music(d: int) -> String:
 		return "boss" + ["3", "2", ""][(d / 4) % 3] if G.is_boss(d) else "night" + ["3", "2", "4", ""][d % 4]
 	return ("boss" if G.is_boss(d) else "night") + ("3" if d > 80 else "2" if d > 40 else "4" if d > 20 and not G.is_boss(d) else "")
 
+# fair, grey, wet or misty: how the day is until dusk
+func _weather() -> void:
+	dir.sky.day(Weather.today())
+
 func _snow(k: float) -> void:
 	Looks.dress_home()
-	RenderingServer.global_shader_parameter_set("g_snow", k)
+	Weather.tell("g_snow", k)
 	if k > 0.0 and snowfall == null:
 		snowfall = NightSky.snowfall(420)
 		snowfall.emission_box_extents = Vector3(34, 1.0, 26)
@@ -2021,6 +2026,7 @@ func begin_night() -> void:
 	trader.dusk()
 	thanks.dusk()
 	_indoors()
+	dir.sky.weather.over(Nights.has(int(G.state.day), "storm") and not G.is_calm(int(G.state.day)))
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.6)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 2.0)
@@ -2073,6 +2079,7 @@ func _calm_night() -> void:
 	trader.dusk()
 	thanks.dusk()
 	_indoors()
+	dir.sky.weather.over(Nights.has(int(G.state.day), "storm") and not G.is_calm(int(G.state.day)))
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(0.0, v), 0.0, 1.0, 1.4)
 	tw.tween_method(func(v): world.set_daylight(v, 1.0 - v), 0.0, 1.0, 1.6)
@@ -2150,6 +2157,8 @@ func _on_night_won() -> void:
 		Audio.play_music("victory")
 	else:
 		Audio.sfx("dawn")
+	# it gets light, and it is the next day's light already
+	dir.sky.day(Weather.of(d + 1))
 	var tw := create_tween()
 	tw.tween_method(func(v): world.set_daylight(1.0 - v, v * (1.0 - v) * 2.0), 0.0, 1.0, 2.6)
 	keeper.set_pose("keeper_cheer", 2.5)
@@ -2220,6 +2229,8 @@ func _on_night_won() -> void:
 		quit_to_title.emit()
 		return
 	var v := hud.dialog("Morning, Day %d" % nd, 640)
+	if Weather.says(nd) != "":
+		v.add_child(UI.ink(Weather.says(nd), 19, "Alegreya"))
 	if not G.is_calm(d):
 		_night_report(v, d, st)
 		v.add_child(UI.title("This Morning", 22, Color(0.35, 0.2, 0.06)))
@@ -2725,7 +2736,9 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 	var res: Dictionary = await ex.finished
 	Audio.play_music(home_music(int(G.state.get("day", 1))))
 	await main._fade(1.0, 0.6)
+	# (out of the tree at once: it clears up after itself, and that must not come after home has been made ready)
 	ex.queue_free()
+	ex.get_parent().remove_child(ex)
 	add_child(world)
 	if world.env:
 		Gfx.watch(world.env, [world.sun, world.moon])
@@ -2734,6 +2747,7 @@ func _boat_trip(lid: String, explore: bool, by_bell := false) -> void:
 	rig.make_current()
 	hud.set_explore(false)
 	_snow(home_snow())
+	_weather()
 	world.set_daylight(0.0, 0.0)
 	world.set_tide(world.tide_target, true)
 	G.state.brass = int(G.state.brass) + int(res.brass)

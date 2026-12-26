@@ -12,7 +12,7 @@ var storm := false
 var gale := false
 var streaks: CPUParticles3D        # the wind made visible: long pale threads, leaves and spray going by from the west
 var rain: CPUParticles3D
-var ripple_t := 0.0
+var weather: Weather              # of the day
 var flash := 0.0
 var ship: Node3D
 var ship_t := -1.0
@@ -30,6 +30,15 @@ func setup(w: World, c: Cam3D, f: Fx) -> void:
 	fx = f
 	_make_rain()
 	_make_streaks()
+	weather = Weather.new()
+	add_child(weather)
+
+# the morning: it is like this until dusk
+func day(kind: String) -> void:
+	weather.begin(kind)
+	fog_goal = Weather.much("mist", kind)
+	world.fog = fog_goal
+	world.fog_low = 1.0
 
 func begin(mods: Array) -> void:
 	fog_goal = 0.0
@@ -41,6 +50,7 @@ func begin(mods: Array) -> void:
 	if storm:
 		fog_goal = maxf(fog_goal, 0.32)
 	rain.emitting = storm
+	weather.over(storm)
 	Audio.ambient("rain", storm, 0.55)
 	Audio.ambient("wind", "fog" in mods or storm or gale, 0.45 if not gale else 0.85)
 	if "raiders" in mods:
@@ -67,30 +77,7 @@ func end() -> void:
 
 # ---------- rain ----------
 func _make_rain() -> void:
-	rain = CPUParticles3D.new()
-	rain.amount = 1800
-	rain.lifetime = 1.0
-	rain.preprocess = 1.0
-	rain.local_coords = false
-	rain.emitting = false
-	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	rain.emission_box_extents = Vector3(26, 0.5, 20)
-	rain.direction = Vector3(0.18, -1, 0.05)
-	rain.spread = 3.0
-	rain.initial_velocity_min = 20.0
-	rain.initial_velocity_max = 25.0
-	rain.gravity = Vector3(0, -12, 0)
-	var q := QuadMesh.new()
-	q.size = Vector2(0.018, 0.7)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.72, 0.84, 0.95, 0.26)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	m.billboard_keep_scale = true
-	q.material = m
-	rain.mesh = q
-	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rain = Weather.drops(1800)
 	add_child(rain)
 
 # ---------- wind ----------
@@ -286,20 +273,17 @@ func _flare_burst(to: Vector3, kind: String) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	# fog eases in and out
-	if absf(world.fog - fog_goal) > 0.002:
+	if absf(world.fog - fog_goal) > 0.002 or (world.fog_low > 0.0 and weather.kind == ""):
 		world.fog = move_toward(world.fog, fog_goal, delta * 0.12)
+		if weather.kind == "":
+			world.fog_low = move_toward(world.fog_low, 0.0, delta * 0.25)
 		world.set_daylight(world.night, world.dusk)
 	if streaks.emitting:
 		streaks.global_position = cam.target + Vector3(-10.0, 5.0, 0.0)
 	# rain follows the camera
+	weather.follow(cam.target)
 	if rain.emitting:
 		rain.global_position = cam.target + Vector3(-3.0, 15.0, 0.0)
-		ripple_t -= delta
-		if ripple_t <= 0.0:
-			ripple_t = 0.07
-			var p := cam.target + Vector3(randf_range(-22, 22), 0, randf_range(-16, 16))
-			if world.ground_y(p.x, p.z) < world.tide - 0.1:
-				fx.ring(Vector3(p.x, world.tide + 0.02, p.z), 0.5, Color(0.8, 0.9, 1.0, 0.45), 0.5)
 	# lightning flash on the whole scene
 	if flash > 0.0:
 		flash = maxf(0.0, flash - delta * 3.5)

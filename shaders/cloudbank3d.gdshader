@@ -15,6 +15,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
 #endif
 uniform float night = 0.0;
 uniform float dusk = 0.0;
+uniform float grey = 0.0;        // a shut sky (Weather)
 varying flat float seed;
 varying flat float there;
 varying flat vec3 which;        // which of the four, and whether it is turned round
@@ -59,6 +60,8 @@ void fragment() {
 	vec3 lo = mix(mix(vec3(0.30, 0.39, 0.52), vec3(0.40, 0.27, 0.27), dusk), vec3(0.042, 0.062, 0.105), night);
 	vec3 mid = mix(mix(vec3(0.60, 0.68, 0.76), vec3(0.80, 0.52, 0.40), dusk), vec3(0.078, 0.108, 0.165), night);
 	vec3 hi = mix(mix(vec3(0.90, 0.89, 0.87), vec3(1.0, 0.77, 0.50), dusk), vec3(0.150, 0.195, 0.275), night);
+	mid = mix(mid, vec3(0.37, 0.43, 0.49), grey * 0.85);
+	hi = mix(hi, vec3(0.52, 0.57, 0.62), grey * 0.9);
 	ALBEDO = mix(mix(lo, mid, smoothstep(0.0, 0.5, lit)), hi, smoothstep(0.42, 1.0, lit));
 	ALPHA = a * there * 0.96;
 }

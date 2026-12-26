@@ -19,6 +19,7 @@ uniform vec3 night_tint : source_color = vec3(0.34, 0.80, 0.86);      // leaves 
 uniform float night_lift = 0.075;
 global uniform float g_night;
 global uniform float g_snow;
+global uniform float g_wet;
 global uniform vec4 g_tone;                                           // the colour everything green takes on this island
 
 void vertex() {
@@ -56,9 +57,10 @@ void fragment() {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		c = mix(c, vec3(0.84, 0.89, 0.96), smoothstep(0.35, 0.85, up) * g_snow * 0.85);
 	}
+	c *= 1.0 - 0.16 * g_wet;
 	ALBEDO = c;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
+	ROUGHNESS = 1.0 - 0.45 * g_wet;
+	SPECULAR = 0.30 * g_wet;
 	float l = dot(c, vec3(0.30, 0.59, 0.11));
 	EMISSION = mix(c, vec3(l), 0.35) * shade_tint * fill * (1.0 - g_night)
 		+ (mix(c, vec3(l), 0.65) + 0.012) * night_tint * night_lift * g_night;

@@ -531,7 +531,7 @@ func explored(lid: String) -> bool:
 	return lid in state.get("explored", [])
 
 func casts_per_day() -> int:
-	return 3 + (1 if has_pet("heron") else 0) + (2 if moored("tackleshop") else 0) + Catch.casts()
+	return 3 + (1 if has_pet("heron") else 0) + (2 if moored("tackleshop") else 0) + Catch.casts() + (Weather.CAST if Weather.today() == "rain" else 0)
 
 func zone_open(z: int) -> bool:
 	return z in state.get("zones", [])

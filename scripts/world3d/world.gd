@@ -41,6 +41,7 @@ var dusk := 0.0
 var t := 0.0
 var lights := {}                # id -> OmniLight3D (towers, flashes)
 var fog := 0.0                  # sea fog on fog nights
+var fog_low := 0.0             # 1 = it lies on the water and leaves the land clear (a misty morning), 0 = it is everywhere (the sea fog of a night)
 
 func build() -> void:
 	_environment()
@@ -75,6 +76,9 @@ func _environment() -> void:
 	sky_mat = s.sky
 	sun = s.sun
 	moon = s.moon
+
+# how much of the sky is shut by day (Weather): the sun goes in, the light comes from everywhere and is colder
+static var grey := 0.0
 
 # the sky, sun, moon and light shared by the home island and the places the girl explores
 static func make_sky(parent: Node) -> Dictionary:
@@ -125,7 +129,7 @@ static func make_sky(parent: Node) -> Dictionary:
 	Gfx.watch(e, [su, mo])
 	return {"env": e, "sky": sm, "sun": su, "moon": mo}
 
-static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0, fog_low := false) -> void:
+static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0, fog_low := 0.0) -> void:
 	RenderingServer.global_shader_parameter_set("g_night", n)
 	RenderingServer.global_shader_parameter_set("g_dusk", d)
 	var sm: ProceduralSkyMaterial = s.sky
@@ -149,18 +153,31 @@ static func sky_light(s: Dictionary, n: float, d: float, fog_k := 0.0, fog_low :
 	e.ambient_light_energy = lerpf(lerpf(0.42, 0.46, d), 0.72, n) * (1.0 + fog_k * 0.4)
 	e.fog_light_color = Color(0.70, 0.80, 0.88).lerp(Color(0.82, 0.86, 0.88), fog_k).lerp(Color(0.78, 0.62, 0.56), d).lerp(Color(0.08, 0.14, 0.2), n)
 	# mist lies on the water and thins out above it, so what stands on the land keeps its colour
-	e.fog_density = lerpf(lerpf(0.0004, 0.0012, d), 0.0022, n) + fog_k * (0.007 if fog_low else 0.018)
+	e.fog_density = lerpf(lerpf(0.0004, 0.0012, d), 0.0022, n) + fog_k * lerpf(0.018, 0.0022, fog_low)
 	e.fog_height = 1.3
-	e.fog_height_density = fog_k * 0.42 if fog_low else 0.0
+	e.fog_height_density = fog_k * 0.42 * fog_low
 	e.adjustment_brightness = lerpf(1.0, 1.08, n)
+	var g := grey * (1.0 - n)
+	e.adjustment_saturation = 1.12 - 0.17 * g
+	if g > 0.0:
+		var low := Color(0.50, 0.58, 0.64).lerp(Color(0.56, 0.52, 0.54), d)
+		sm.sky_top_color = sm.sky_top_color.lerp(low * 0.86, g * 0.9)
+		sm.sky_horizon_color = sm.sky_horizon_color.lerp(low * 1.18, g * 0.85)
+		sm.ground_horizon_color = sm.sky_horizon_color
+		su.light_energy *= 1.0 - 0.62 * g
+		su.light_color = su.light_color.lerp(Color(0.88, 0.94, 1.0), g * 0.8)
+		e.ambient_light_color = e.ambient_light_color.lerp(Color(0.66, 0.74, 0.80), g * 0.7)
+		e.ambient_light_energy *= 1.0 + 0.75 * g
+		e.fog_light_color = e.fog_light_color.lerp(low * 1.1, g * 0.7)
 
 # day 0..1 night, dusk 0..1
 func set_daylight(n: float, d: float) -> void:
 	night = n
 	dusk = d
-	sky_light({"env": env, "sky": sky_mat, "sun": sun, "moon": moon}, n, d, fog)
+	sky_light({"env": env, "sky": sky_mat, "sun": sun, "moon": moon}, n, d, fog, fog_low)
 	Looks.tint_home(n, env, moon)
-	var lit := clampf(n + d * 0.5, 0.0, 1.0)
+	# (on a grey day somebody has lit them early)
+	var lit := clampf(n + maxf(d * 0.5, grey * 0.34 * (1.0 - n)), 0.0, 1.0)
 	for l in lanterns:
 		(l.light as OmniLight3D).light_energy = 2.8 * lit
 		(l.light as OmniLight3D).visible = lit > 0.02 and l.get("on", true) and not l.get("snuffed", false)

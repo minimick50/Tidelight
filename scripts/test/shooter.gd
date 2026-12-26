@@ -19,6 +19,7 @@ extends Node
 #   heights=x0,x1,z0,z1   write the heights of the ground there, every half metre
 #   slay=1               everything out there drops, no more waves come, and the night is won
 #   bars=off             no health bars
+#   weather=fair|grey|rain|mist|own      from the next home=, isle= or night= on (without it every day is fair)
 #   near=kind,dist       the camera over the first creature of that kind
 #   follow=girl|enemy|boss|none     great=dist   look at the great one that is out, from so far away
 #   tday=0..1            time of day on a trip    tide=low|high
@@ -62,6 +63,7 @@ func run(m, spec: String) -> void:
 	if od != "":
 		shots_dir = od.trim_suffix("/") + "/"
 	DirAccess.make_dir_recursive_absolute(shots_dir)
+	Weather.force = "fair"           # so that pictures of different days can be laid side by side
 	RenderingServer.render_loop_enabled = false
 	get_viewport().disable_3d = true
 	for raw in spec.split(";", false):
@@ -191,6 +193,9 @@ func _step(key: String, val: String) -> void:
 			gl.light_energy = float(a[5]) if a.size() > 5 else 4.0
 			gl.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
 			(_ex() if _ex() else game.world).add_child(gl)
+		"weather":
+			# from the next day or trip on: fair, grey, rain, mist, or own (what the day has)
+			Weather.force = "" if val == "own" else val
 		"near":
 			# the camera over the first one of a kind that is out: near=brig,16
 			for e in game.dir.enemies:

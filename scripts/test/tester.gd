@@ -157,6 +157,10 @@ func run(m, mode: String) -> void:
 		var pl = load("res://scripts/test/playtest.gd").new()
 		add_child(pl)
 		await pl.run(main, mode.substr("--test-play=".length()))
+	elif mode == "--test-weather":
+		var wt = load("res://scripts/test/weathertest.gd").new()
+		add_child(wt)
+		await wt.run(main)
 	elif mode.begins_with("--test-tide"):
 		var td = load("res://scripts/test/tidetest.gd").new()
 		add_child(td)

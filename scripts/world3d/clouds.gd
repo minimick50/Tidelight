@@ -39,6 +39,7 @@ func done() -> void:
 func light(night: float, dusk: float) -> void:
 	stuff.set_shader_parameter("night", night)
 	stuff.set_shader_parameter("dusk", dusk)
+	stuff.set_shader_parameter("grey", World.grey * (1.0 - night))
 
 func _much(i: int, there: float) -> void:
 	puffs[i].there = there

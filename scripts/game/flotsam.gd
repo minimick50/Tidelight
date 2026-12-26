@@ -170,6 +170,8 @@ func dawn() -> void:
 	var last := Nights.info(d - 1).mods as Array
 	if "storm" in last or "spring" in last or "swarm" in last or "calm" in last:
 		n = 3
+	if Weather.of(d) == "mist":
+		n += 1
 	var kinds: Array = []
 	# letters are caught up on: a day's delay does not lose one
 	var due := LETTER_DAYS.filter(func(x): return x <= d).size()

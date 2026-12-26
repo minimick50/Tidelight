@@ -1132,7 +1132,13 @@ func _stamp(show_it: bool) -> void:
 	seal.set_meta("on", on)
 	on.add_child(hold)
 	hold.add_child(seal)
-	seal.position = Vector2(WIDE - 74.0, -26.0)
+	if on == slim:
+		# the small card is all writing at the top: there it sits at the end of the last line, which only says "Done"
+		seal.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		for q in [[SIDE_LEFT, -58.0], [SIDE_TOP, -36.0], [SIDE_RIGHT, 4.0], [SIDE_BOTTOM, 26.0]]:
+			seal.set_offset(q[0], q[1])
+	else:
+		seal.position = Vector2(WIDE - 74.0, -26.0)
 	seal.tree_exiting.connect(hold.queue_free)
 	if show_it:
 		seal.scale = Vector2(2.4, 2.4)

@@ -73,6 +73,9 @@ and the swell never rises above the tide line, so a mistake shows as wet sand an
 (steps are listed at the top of scripts/test/shooter.gd; `GFX=0..3` picks the graphics level).
 
 ## Tests
+- `suite.sh`: only "bad=0" is good, and the last line says how many are. On 26 December fifteen errors in every test were taken for a pass, and the faulty build was up for a quarter of an hour. release.sh now
+  refuses a build that prints an error, and suite.sh says FAILED.
+- The small animals (blender/life.py) keep the numbers that move their wings and legs where other models keep grain and moss. After anything that changes what `colorize` in kit.py writes: build them, and run the test `day_1`.
 `godot --headless --path . -- <test>`, each with its own XDG_DATA_HOME so saves never mix:
 - `--test-flows` trip, fishing, saving, losing and retrying
 - `--test-clicks` real mouse from New Game to the first night, then every page checked for buttons off the screen; `--test-clicks=2`, `=3` and `=4` the pages of chapters 2 to 4 (`=5` those of chapters 5 and 6) and the panels at the pads

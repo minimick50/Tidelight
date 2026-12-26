@@ -73,7 +73,7 @@ def pc_dock(pc):
 		y = -L / 2 + (i + 0.5) * L / n
 		box(p, "timber" if i % 3 else "wood", (W + rnd(-0.05, 0.05), L / n * 0.93, 0.085), (rnd(-0.02, 0.02), y, z + rnd(-0.01, 0.01)), (rnd(-0.8, 0.8), rnd(-0.6, 0.6), rnd(-1, 1)), bevel=0.014, tint=rnd(0.74, 1.12))
 	for sx in (-1, 1):
-		beam(p, (sx * W / 2, L / 2, z - 0.10), (sx * W / 2, -L / 2, z - 0.10), 0.12, 0.24, "timber", tint=0.85) if False else beam(p, (sx * W / 2, L / 2, z - 0.10), (sx * W / 2, -L / 2, z - 0.10), 0.12, 0.24, "timber")
+		beam(p, (sx * W / 2, L / 2, z - 0.10), (sx * W / 2, -L / 2, z - 0.10), 0.12, 0.24, "timber")
 		tops = []
 		for yy in (-L / 2 + 0.15, -0.7, L / 2 - 0.35):
 			g = pc.ground(sx * (W / 2 + 0.05), yy)
@@ -251,7 +251,6 @@ def pc_winter_cabin(pc):
 	beam(p, (-hw, -hd - 0.06, H - 0.02), (hw, -hd - 0.06, H - 0.02), 0.12, 0.20, "timber")
 	face = gable_roof(p, hw, hd, H, rz, 0.42, 0.55, kind="snow", thick=0.12)
 	for sx in (-1, 1):
-		beam(p, (sx * (hw + 0.44), -hd - 0.52, H - slope * 0.44), (0, -hd - 0.52, rz + 0.02), 0.16, 0.26, "timber_dark", up=(0, 1, 0)) if False else None
 		a, b = V(sx * (hw + 0.46), -hd - 0.50, H - slope * 0.46 - 0.02), V(0, -hd - 0.50, rz - 0.02)
 		slab(p, "timber_dark", [a, b], (0, -1, 0), 0.26, 0.10, 0.0, 0.95)
 		slab(p, "timber_dark", [V(a.x, hd + 0.50, a.z), V(0, hd + 0.50, b.z)], (0, 1, 0), 0.26, 0.10, 0.0, 0.95)
@@ -1135,7 +1134,6 @@ def arch_stones(p, a, b, z, rise, w=0.42, d=0.46, mat="marble_warm", n=9):
 	for k in range(n):
 		t = math.pi * (k + 0.5) / n
 		q = m + s * (-math.cos(t) * half) + V(0, 0, z + math.sin(t) * rise)
-		box(p, mat, (math.pi * (half + rise) / 2 / n * 1.04, d, w), q, (0, math.degrees(t) - 90 if False else -(90 - math.degrees(t)), yaw) if False else (0, 0, 0), bevel=0.03) if False else None
 		up = V(0, 0, math.sin(t) * half) + s * (-math.cos(t) * rise)
 		up = up.normalized()
 		al = (s * (math.sin(t) * half) + V(0, 0, math.cos(t) * rise)).normalized()
@@ -1218,7 +1216,7 @@ def pc_moon_well(pc):
 				marble_post(p, q[0], q[1], pc.ground(q[0], q[1]), 3.05, 0.205)
 			top = arch_stones(p, A, B, 3.02 + pc.ground(A[0], A[1]) * 0, 0.85, 0.40, 0.52)
 			c = (V(*A) + V(*B)) * 0.5 + V(0, 0, 3.02 + 0.80)
-			f = V(sx * 0.35, -1, 0).normalized() if False else V(-0.24 * sx * -1, -1, 0).normalized()
+			f = V(-0.24 * sx * -1, -1, 0).normalized()
 			cyl(p, "tile_night", 0.17, 0.05, c + V(0, -0.27, 0), n=16, rot=(90, 0, 0))
 			torus(p, "brass", 0.18, 0.028, c + V(0, -0.30, 0), rot=(90, 0, 0), seg=18, segr=5)
 		for y in (-1.45, 1.85):

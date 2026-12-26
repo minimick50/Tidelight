@@ -2,9 +2,9 @@
 Each is built round its own origin (front = -y) by explore.py, which then turns it and stands it on the ground."""
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, tusk, leaf, barn, barn_patch, chain, coral_fan, Dome, cracked, weed
-from towers import beam, bolt, wave, lashing, star, shells, around
-from buildings import ashlar, block_wall, door_arch, barrel_on, crate_on, coil
+from critter import V, slab, bez, rot_to, leaf, barn, barn_patch, Dome, cracked, weed
+from towers import beam, bolt, wave, lashing, around
+from buildings import ashlar, door_arch, barrel_on, crate_on, coil
 from people import cloth, lantern_big
 
 X = None      # explore.py, set when it loads us

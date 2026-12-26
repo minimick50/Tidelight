@@ -1,9 +1,9 @@
 """What the tide brings to Lantern Rock in the night: small things lying on the shore, each worth a walk. Built to be seen from high up."""
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, leaf, barn, weed
-from towers import beam, bolt, wave, lashing, star, around
-from buildings import barrel_on, crate_on, coil
+from critter import V, slab, bez, leaf, barn, weed
+from towers import beam, star, around
+from buildings import barrel_on, crate_on
 from people import lantern_big
 import explore as X
 from critter import tilt

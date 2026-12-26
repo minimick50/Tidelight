@@ -6,9 +6,8 @@ import kit
 import critter
 from critter import *
 from creatures import crab_walk_spec
-from towers import beam, bolt, wave, lashing, around, star
-from towers2 import anchor
-from deep import dead_lantern, ribbons, buoy_ball, stalk, net_orb
+from towers import beam, lashing, around, star
+from deep import dead_lantern
 
 kit.PAL.update({
 	"driftwood_grey": ((0.300, 0.245, 0.195), 0.92, 0.0, None, 0, 0.0),
@@ -322,7 +321,7 @@ def saltback():
 	claws = []
 	for side, s in ((-1, 1.22), (1, 1.02)):
 		cn = "claw_" + ("L" if side < 0 else "R")
-		pincer(cn, "body", (side * 0.72, -0.60, 0.92), (side * 0.98, -1.14, 0.68), side, s, yaw=side * -10, tilt=-4, mats=("shell_plum", "shell_teal"), rim="shell_bone", teeth=5, armour=20, seg=12, core="vein")
+		pincer(cn, "body", (side * 0.72, -0.60, 0.92), (side * 0.98, -1.14, 0.68), side, s, yaw=side * -10, tilt=-4, mats=("shell_plum", "shell_teal"), rim="shell_bone", core="vein")
 		claws.append((cn, side))
 	build_objects()
 	anims(crab_walk_spec("saltback", legs, claws, bob=0.05, step=12, lift=13), n=16)

@@ -6,11 +6,11 @@ import kit
 import critter
 from critter import *
 from creatures import crab_walk_spec, feet
-from towers import beam, bolt, wave, lashing, around, star
+from towers import beam, star
 from towers2 import anchor
-from deep import dead_lantern, ribbons, stalk
-from storm import membrane, shard, band, wisps, billow, bone
-from people import boots, cloth, walk_spec, limbs
+from deep import dead_lantern
+from storm import shard, band, wisps, bone
+from people import boots, walk_spec, limbs
 from skin import Skin, mix, step, dye
 
 kit.PAL.update({
@@ -308,7 +308,7 @@ def glassback():
 	claws = []
 	for side, s in ((-1, 0.74), (1, 0.54)):
 		cn = "claw_" + ("L" if side < 0 else "R")
-		pincer(cn, "body", (side * 0.32, -0.46, 0.52), (side * 0.52, -0.86, 0.36), side, s, yaw=side * -8, tilt=-5, mats=("shell_plum", "crystal_dark"), rim="shell_bone", teeth=4, armour=12, seg=9, core="fissure")
+		pincer(cn, "body", (side * 0.32, -0.46, 0.52), (side * 0.52, -0.86, 0.36), side, s, yaw=side * -8, tilt=-5, mats=("shell_plum", "crystal_dark"), rim="shell_bone", core="fissure")
 		claws.append((cn, side))
 	build_objects()
 	anims(crab_walk_spec("glassback", legs, claws, bob=0.035, step=16, lift=18), n=16)

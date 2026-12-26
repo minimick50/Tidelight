@@ -2,8 +2,8 @@
 Built like those in pieces.py: round their own origin, front = -y, standing on pc.ground."""
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, leaf, barn, barn_patch, chain, Dome, weed
-from towers import beam, bolt, lashing, around, arch_window
+from critter import V, slab, bez, barn_patch, Dome, weed
+from towers import beam, lashing, around, arch_window
 from buildings import ashlar, block_wall, door_arch, barrel_on, crate_on, coil
 from pieces import rubble_blocks
 

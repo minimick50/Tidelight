@@ -4,7 +4,7 @@ from kit import *
 import kit
 from critter import *
 from creatures import crab_walk_spec, feet
-from people import lantern_big, pouch, goggles
+from people import lantern_big, pouch
 from towers import star, wave, around
 from skin import Skin, curve, lay, mix, step, fbm
 from mathutils import noise
@@ -303,7 +303,7 @@ def hermit():
 			out = leg(nm, "body", (sd * 0.10, -0.17 + i * 0.055, 0.11), sd, ang, reach, 0.033, 0.085, ("shell_rust", "shell_tip"), plate=False)
 			legs.append((nm, sd, out))
 		cn = "claw_" + ("L" if sd < 0 else "R")
-		pincer(cn, "body", (sd * 0.075, -0.25, 0.105), (sd * 0.120, -0.37, 0.078), sd, 0.200 if sd < 0 else 0.165, yaw=sd * -14, teeth=3, armour=9, seg=9, mats=("shell_rust", "shell_rust"))
+		pincer(cn, "body", (sd * 0.075, -0.25, 0.105), (sd * 0.120, -0.37, 0.078), sd, 0.200 if sd < 0 else 0.165, yaw=sd * -14, mats=("shell_rust", "shell_rust"))
 		claws.append((cn, sd))
 	build_objects()
 	sway = {"lamp": lambda ph: (None, (S(ph, 3), S(ph, 4, 0.25), 0), None)}

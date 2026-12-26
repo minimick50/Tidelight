@@ -6,8 +6,8 @@ from critter import *
 from raiders import flame, brazier, torch, skull_torch
 from raiders2 import ship_line
 from skin import *
-from towers import beam, bolt, lashing, around
-from buildings import barrel_on, crate_on, coil
+from towers import beam, around
+from buildings import barrel_on, crate_on
 import pieces as PC
 
 BLOOD, BLOOD2, ASH, ASH2, CHAR = (0.300, 0.020, 0.014), (0.640, 0.075, 0.040), (0.200, 0.150, 0.110), (0.470, 0.370, 0.270), (0.030, 0.025, 0.024)

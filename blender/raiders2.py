@@ -5,9 +5,9 @@ import kit
 from critter import *
 from raiders import flame, brazier
 from skin import *
-from towers import beam, bolt, lashing, around
-from towers2 import anchor
-from people import boots, fist, pouch, buckle, walk_spec, limbs, lock, curl
+from towers import beam, around
+from people import boots, fist, pouch, buckle, walk_spec, limbs
+from heroes import visage
 from storm import band
 from buildings import barrel_on, crate_on, coil
 
@@ -301,19 +301,7 @@ def lionship(kind):
 # ------------------------------------------------------------------ the cook
 def face(p, hc, s=1.0, brow="coat_char", grin=True):
 	"""a weathered face with something to say"""
-	sphere(p, "skin_wind", 0.195 * s, hc, scale=(0.94, 0.98, 1.10), seg=18, rings=13)
-	sphere(p, "skin_wind", 1.0, hc + V(0, -0.09 * s, -0.13 * s), scale=(0.115 * s, 0.10 * s, 0.085 * s), seg=11, rings=8)
-	sphere(p, "skin_wind", 1.0, hc + V(0, -0.215 * s, -0.012 * s), scale=(0.042 * s, 0.060 * s, 0.055 * s), seg=9, rings=7, tint=0.88)
-	for sx in (-1, 1):
-		e = hc + V(sx * 0.076 * s, -0.168 * s, 0.045 * s)
-		sphere(p, "white", 0.034 * s, e, scale=(1.1, 0.6, 0.80), seg=9, rings=7)
-		sphere(p, "eye_dark", 0.016 * s, e + V(-sx * 0.004, -0.018, -0.002) * s, seg=7, rings=5)
-		slab(p, brow, [e + V(-sx * 0.055, -0.026, 0.012) * s, e + V(sx * 0.010, -0.034, 0.050) * s, e + V(sx * 0.070, -0.004, 0.056) * s], (0, -1, 0.3), [0.030 * s, 0.042 * s, 0.018 * s], 0.024 * s)
-		sphere(p, "skin_wind", 1.0, hc + V(sx * 0.188, 0.01, -0.010) * s, scale=(0.022 * s, 0.040 * s, 0.050 * s), seg=8, rings=6, tint=0.9)
-	if grin:
-		sphere(p, "mouth", 1.0, hc + V(0, -0.168, -0.115) * s, scale=(0.092 * s, 0.032 * s, 0.040 * s), seg=11, rings=7)
-		slab(p, "ivory", [hc + V(-0.075, -0.180, -0.095) * s, hc + V(0, -0.204, -0.104) * s, hc + V(0.075, -0.180, -0.095) * s], (0, -1, 0), 0.026 * s, 0.012 * s, 0.0, 1.15)
-		slab(p, "ivory", [hc + V(-0.060, -0.180, -0.128) * s, hc + V(0, -0.198, -0.136) * s, hc + V(0.060, -0.180, -0.128) * s], (0, -1, 0), 0.020 * s, 0.012 * s, 0.0, 1.05)
+	visage(p, hc, 1.03 * s, "skin_wind", 1.0, 1.15, 1.45, 0.7, 0.6, 0.9, (0.060, 0.050, 0.035), brow, grin=grin, bushy=True)
 
 
 def patch(p, c, n, w, h, mat, turn=0.0):
@@ -792,7 +780,7 @@ def steamer():
 		slab("crane", "timber_red", [a0 + u * sx * (W0 + 0.05) - n_ * 0.10, a0 + u * sx * (W0 + 0.04) + d * 0.45 + n_ * 0.16], (sx, 0, 0), [0.50, 0.30], 0.05, 0.0, 1.2)
 	for t in (0.42, 0.72, 0.93):
 		c = a0.lerp(tip, t) + n_ * 0.12
-		box("crane", "brass_dull", (0.46 - 0.20 * t, 0.14, 0.36 - 0.12 * t), c, (math.degrees(math.atan2(d.z, -d.y)) * -1 + 90 if False else 40, 0, 0), bevel=0.02, tint=1.05)
+		box("crane", "brass_dull", (0.46 - 0.20 * t, 0.14, 0.36 - 0.12 * t), c, (40, 0, 0), bevel=0.02, tint=1.05)
 	cyl("crane", "brass_dull", 0.20, 0.34, tip - V(0.17, 0, 0), n=18, rot=(0, 90, 0), bevel=0.02, tint=1.1)
 	for x in (-0.09, 0.0, 0.09):
 		torus("crane", "iron", 0.19, 0.030, tip + V(x, 0, 0), rot=(0, 90, 0), seg=20, segr=5)

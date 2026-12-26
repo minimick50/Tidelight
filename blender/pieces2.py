@@ -2,11 +2,11 @@
 Built like those in pieces.py: round their own origin, front = -y, standing on pc.ground."""
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, leaf, barn, barn_patch, chain, Dome, cracked, weed
-from towers import beam, bolt, lashing, around, arch_window, hang
+from critter import V, slab, rot_to, leaf, barn, barn_patch, chain, Dome, weed
+from towers import beam, lashing, around, arch_window
 from buildings import ashlar, block_wall, door_arch, tile_roof, barrel_on, crate_on, coil
 import pieces
-from pieces import rubble_blocks, strakes
+from pieces import strakes
 import raiders
 from deep import dead_lantern
 

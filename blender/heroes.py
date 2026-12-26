@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
 from critter import V, slab, bez, rot_to
-from people import boots, walk_spec, limbs
+from people import walk_spec, limbs
 from mathutils import Matrix, noise
 import skin
 from skin import mix, step, fbm, curve, dye
@@ -219,9 +219,10 @@ def eye(p, head, x, z, s, iris, lash, side, look=0.0, happy=0.0, lid=None):
 	dye(tube(p, "hair_skin", low, [s * (0.012 + 0.026 * math.sin(math.pi * i / (len(low) - 1))) for i in range(len(low))], n=5), mix(lash, (0.55, 0.22, 0.13), 0.45))
 
 
-def boot(p, x, s, sd):
-	"""a laced ankle boot: round toe with a cap, a strap and buckle, a thick stitched sole"""
-	hide, dark_, worn = (0.255, 0.150, 0.096), (0.130, 0.076, 0.050), (0.460, 0.300, 0.200)
+def boot(p, x, s, sd, z0=0.0, col=(0.255, 0.150, 0.096), strapped=True):
+	"""a laced ankle boot: round toe with a cap, a strap and buckle where strapped, a thick stitched sole"""
+	hide, dark_, worn = col, tuple(c * 0.51 for c in col), skin.mix(col, (0.62, 0.46, 0.33), 0.45)
+	n0 = len(P(p).chunks)
 	def tan(q, n, t):
 		c = mix(hide, dark_, 0.45 + 0.9 * fbm(q, 14.0))
 		c = mix(c, worn, step(0.35, 1.0, n.z + 0.5 * noise.noise(q * 30)) * 0.55)
@@ -262,9 +263,19 @@ def boot(p, x, s, sd):
 	for a, b in pts:
 		for sx in (-1, 1):
 			sphere(p, "brass", 0.0085 * s, (x + sx * 0.040 * s, a * s, b * s), seg=7, rings=5)
+	if not strapped:
+		return lift_all(p, n0, z0)
 	ring = [V(x + math.cos(m * math.tau / 24) * 0.0925 * s, 0.024 * s + math.sin(m * math.tau / 24) * 0.0945 * s, (0.222 - 0.006 * math.sin(m * math.tau / 24)) * s) for m in range(25)]
 	skin.lay(p, "face_skin", [[q + V(0, 0, 0.017 * s) for q in ring], [q + V((q.x - x) * 0.07, (q.y - 0.024 * s) * 0.07, 0) for q in ring], [q - V(0, 0, 0.017 * s) for q in ring]], [[dark_] * 25, [hide] * 25, [dark_] * 25], out=lambda q: V(q.x - x, q.y - 0.024 * s, 0))
 	frame(p, (x + sd * 0.030 * s, -0.074 * s, 0.226 * s), (sd * 0.30, -1, 0), (0, 0, 1), 0.044 * s, 0.046 * s, 0.0068 * s)
+	lift_all(p, n0, z0)
+
+
+def lift_all(p, n0, z):
+	"""raise what has been added to this part since it had n0 pieces"""
+	if z:
+		for bm, _, _ in P(p).chunks[n0:]:
+			bmesh.ops.translate(bm, vec=(0, 0, z), verts=bm.verts)
 
 
 def spyglass(p, a, b, s=1.0):
@@ -280,12 +291,12 @@ def spyglass(p, a, b, s=1.0):
 	dye(lathe(p, "face_skin", [(0.0345 * s, 0.735 * L), (0.0375 * s, 0.745 * L), (0.0375 * s, 0.87 * L), (0.0345 * s, 0.88 * L)], a, n=16, rot=R_), (0.150, 0.066, 0.034))
 
 
-def satchel(p, c, n, w, h, d, tilt=0.0):
+def satchel(p, c, n, w, h, d, col=(0.300, 0.150, 0.080)):
 	"""a small leather bag against her side: a soft box, a flap with a worn edge, a strap and buckle"""
 	c, n = V(c), V(n).normalized()
 	up = (V(0, 0, 1) - n * n.z).normalized()
 	s_ = up.cross(n).normalized()
-	hide, dark_, worn = (0.300, 0.150, 0.080), (0.150, 0.072, 0.040), (0.520, 0.300, 0.170)
+	hide, dark_, worn = col, tuple(x * 0.49 for x in col), mix(col, (0.74, 0.48, 0.28), 0.50)
 	def soft(k0, zz, ww, hh, dd, off, shade_):
 		rows, cs = [], []
 		for i in range(7):
@@ -338,7 +349,7 @@ def ribbed(p, c, ax, prof, n, deep, cols, sy=1.0, slump=0.004):
 	skin.lay(p, "cloth_skin", rows, cs, wrap=True, out=out)
 
 
-def limb(p, pts, rr, paint, n=20, deep=0.0055, k0=0.0):
+def limb(p, pts, rr, paint, n=20, deep=0.0055, k0=0.0, mat="flesh_skin"):
 	"""a sleeve full of small folds along pts, as wide as rr says. Gives back its middle line and its rings"""
 	pts = [V(*q) for q in curve([tuple(q) for q in pts], 14)]
 	rad = curve([(r,) for r in rr], 14)
@@ -356,7 +367,7 @@ def limb(p, pts, rr, paint, n=20, deep=0.0055, k0=0.0):
 			dy.append(paint(row[-1], o, i / 14))
 		rows.append(row)
 		cs.append(dy)
-	skin.lay(p, "flesh_skin", rows, cs, wrap=True, caps=True, out=lambda c: c - min(pts, key=lambda q: (q - c).length))
+	skin.lay(p, mat, rows, cs, wrap=True, caps=True, out=lambda c: c - min(pts, key=lambda q: (q - c).length))
 	return pts, rows
 
 
@@ -803,6 +814,98 @@ def girl():
 		"body": lambda ph: (None, (-3 + S(ph, 2), 0, 0), None), "head": lambda ph: (None, (6 + S(ph, 2), 0, S(ph, 6)), None), "rod": here})
 	anims(limbs({"walk": (16, walk), "run": (12, run), "idle": (64, idle), "point": (24, point), "scope": (56, scope), "cheer": (16, cheer), "dig": (16, dig), "pick": (17, pick), "cast": (50, cast)}), n=14)
 	export("girl", ao_dist=0.20, ao_k=0.55)
+
+
+# ------------------------------------------------------------------ everybody else's face
+def visage(h, hc, s=1.0, flesh="skin", tint=1.0, jaw=1.0, nose=1.0, age=0.0, mood=1.0, stern=0.0, iris=(0.170, 0.066, 0.026), brow="hair_nut", lash=False, specs=False, grin=False, freckles=0, bushy=None):
+	"""a painted head about hc, for a hat or hair that would sit on a ball 0.19 s wide. flesh = the finish that gives the colour of the skin; age 0 to 1 = wrinkles and heavier brows;
+	mood = how far the corners of the mouth go up (below 0: down); stern = brows drawn together; grin = mouth open, all teeth. Gives back the head, to put things on"""
+	hc = V(hc)
+	c = tuple(x * tint for x in kit.PAL[flesh][0])
+	SKIN, WARM, DEEP = (c[0] * 0.98, c[1] * 0.87, c[2] * 0.78), (min(1, c[0] * 1.05), c[1] * 0.99, c[2] * 0.93), (c[0] * 0.62, c[1] * 0.40, c[2] * 0.30)
+	ROSE, DARK = (min(1, c[0] * 1.02), c[1] * 0.40, c[2] * 0.32), (c[0] * 0.20, c[1] * 0.10, c[2] * 0.075)
+	at = lambda x, y, z: hc + V(x, y, z) * s
+	head = Blob(at(0, -0.030, -0.035), [(at(0, 0, 0.004), tuple(V(0.184, 0.182, 0.204) * s)), (at(0, -0.044, -0.088), (0.150 * jaw * s, 0.136 * s, 0.112 * s)), (at(0, -0.078, -0.138), (0.078 * jaw * s, 0.092 * s, 0.072 * s))], 8.0)
+	at_ = lambda x, z: (head.front(hc.x + x * s, hc.z + z * s) - head.c).normalized()
+	n_ = 0.55 + 0.45 * nose
+	head.bumps = [(at_(0, -0.030), 0.036 * nose * s, 0.150 * n_), (at_(0, 0.006), 0.017 * nose * s, 0.140), (at_(-0.026 * n_, -0.038), 0.007 * nose * s, 0.080), (at_(0.026 * n_, -0.038), 0.007 * nose * s, 0.080),
+		(at_(-0.092, -0.044), 0.011 * s, 0.30), (at_(0.092, -0.044), 0.011 * s, 0.30), (at_(-0.068, 0.026), -0.009 * s, 0.24), (at_(0.068, 0.026), -0.009 * s, 0.24), (at_(-0.062, 0.068), (0.004 + 0.008 * age) * s, 0.24), (at_(0.062, 0.068), (0.004 + 0.008 * age) * s, 0.24),
+		(at_(0, -0.158), 0.006 * s, 0.20)]
+	cheeks, tip = [at_(sx * 0.102, -0.048) for sx in (-1, 1)], at_(0, -0.032)
+	def face(q, n, d):
+		k = mix(SKIN, WARM, 0.52 + 0.65 * n.z)
+		k = mix(k, DEEP, 0.20 * step(0.0, -0.9, n.z) + (0.14 + 0.20 * age) * max(0, fbm(q, 10.0)))
+		for t in cheeks:
+			k = mix(k, ROSE, 0.36 * math.exp(-((d - t).length / 0.30) ** 2))
+		return mix(k, ROSE, (0.16 + 0.22 * age) * math.exp(-((d - tip).length / 0.15) ** 2))
+	head.lay(h, "face_skin", face, 52, 38)
+	hair = kit.PAL[brow][0] if isinstance(brow, str) else brow
+	line = mix(DEEP, DARK, 0.55)
+	stroke = lambda pts, r, col, lift=0.0004, m=9: dye(tube(h, "face_skin", [head.at(at_(x, z), lift * s) for x, z in curve(pts, m)], [r * s * math.sin(math.pi * (0.06 + 0.88 * i / m)) for i in range(m + 1)], n=5), col)
+	bushy = age > 0.5 if bushy is None else bushy
+	for sx in (-1, 1):
+		eye(h, head, hc.x + sx * 0.068 * s, hc.z + 0.024 * s, (0.037 if lash else 0.0345) * s, iris, mix(DARK, (0.02, 0.012, 0.01), 0.6), sx, 0.0, 0.3, None if lash else mix(SKIN, DEEP, 0.12))
+		if not lash:
+			arc = [(sx * 0.034, 0.030), (sx * 0.050, 0.0475), (sx * 0.070, 0.0515), (sx * 0.090, 0.0445), (sx * 0.104, 0.028)]
+			stroke(arc, 0.0040, line, 0.0045)
+		in_, mid, out = 0.072 - 0.020 * stern, 0.084 - 0.002 * stern, 0.068 + 0.016 * stern
+		if bushy:
+			for k in range(6):
+				t = k / 5
+				x, z = 0.024 + 0.066 * t, in_ + (mid - in_) * math.sin(math.pi * 0.5 * min(1, t * 1.6)) + (out - mid) * max(0, t - 0.5) * 2 + 0.003 * (k % 2)
+				q = head.at(at_(sx * x, z), 0.003 * s)
+				d = V(sx * 0.9, -0.30, 0.38 - 0.75 * t + 0.15 * (k % 2)).normalized() * s
+				locks(h, [q - d * 0.006, q + d * 0.016 + V(0, -0.005, 0.003) * s, q + d * 0.036], 0.0095 * s, (tuple(x * 0.70 for x in hair), tuple(min(1, x * 1.15) for x in hair)), 7, 6, 0.75)
+		else:
+			stroke([(sx * 0.024, in_), (sx * 0.050, mid), (sx * 0.078, mid - 0.002), (sx * 0.106, out)], 0.0088, hair, 0.0028)
+		if age > 0.15:
+			w = mix(SKIN, line, 0.45 + 0.4 * age)
+			for z0, z1 in ((0.030, 0.042), (0.020, 0.014)):
+				stroke([(sx * 0.112, z0), (sx * 0.126, (z0 + z1) / 2), (sx * 0.138, z1)], 0.0017, w)
+			stroke([(sx * 0.044, -0.008), (sx * 0.068, -0.016), (sx * 0.094, -0.008)], 0.0018, w)
+			stroke([(sx * 0.038, -0.032), (sx * 0.056, -0.052), (sx * 0.066, -0.080)], 0.0026, w)
+			if stern > 0.3:
+				stroke([(sx * 0.011, 0.040), (sx * 0.012, 0.056), (sx * 0.017, 0.070)], 0.0022, w)
+		head.spot(h, "face_skin", at_(sx * 0.0145 * n_, -0.0475 - 0.004 * nose), 0.0056 * s * n_, 0.0038 * s, 0, line, 0.0012, 9)
+		e, o = at(sx * 0.182, 0.006, -0.012), V(sx * 0.80, -0.60, 0.06).normalized()
+		dye(sphere(h, "face_skin", 1.0, e, scale=(0.025 * s, 0.038 * s, 0.049 * s), rot=(0, 0, -sx * 24), seg=14, rings=10), mix(SKIN, ROSE, 0.26))
+		dye(sphere(h, "face_skin", 1.0, e + o * 0.0155 * s, scale=(0.0125 * s, 0.022 * s, 0.031 * s), rot=(0, 0, -sx * 24), seg=10, rings=7), mix(DEEP, ROSE, 0.35))
+		for k in range(freckles):
+			x, z = 0.046 + 0.0145 * (k % 5) + rnd(-0.003, 0.003), -0.030 - 0.012 * (k // 5) + rnd(-0.004, 0.005)
+			head.spot(h, "face_skin", at_(sx * x, z), 0.0026 * s, 0.0026 * s, 0, mix(DEEP, SKIN, 0.35), 0.0010, 6)
+		if specs:
+			q = head.front(hc.x + sx * 0.068 * s, hc.z + 0.022 * s) + V(0, -0.030 * s, 0)
+			dye(torus(h, "brass", 0.0475 * s, 0.0052 * s, q, rot=(90, 0, sx * 12), seg=26, segr=7), kit.PAL["brass"][0])
+			tube(h, "brass", [q + V(sx * 0.046, 0.010, 0.004) * s, at(sx * 0.150, -0.110, 0.030), at(sx * 0.186, 0.0, 0.026)], 0.0042 * s, n=6)
+	if specs:
+		q = head.front(hc.x, hc.z + 0.028 * s)
+		tube(h, "brass", [q + V(-0.025, -0.012, -0.004) * s, q + V(0, -0.016, 0.008) * s, q + V(0.025, -0.012, -0.004) * s], 0.0044 * s, n=6)
+	z0 = -0.094
+	if grin:
+		w = 0.074
+		top = curve([(-w, z0 + 0.020), (-w * 0.55, z0 + 0.008), (0.0, z0 + 0.004), (w * 0.55, z0 + 0.008), (w, z0 + 0.020)], 14)
+		low = curve([(w, z0 + 0.020), (w * 0.80, z0 - 0.016), (w * 0.40, z0 - 0.034), (0.0, z0 - 0.038), (-w * 0.40, z0 - 0.034), (-w * 0.80, z0 - 0.016), (-w, z0 + 0.020)], 18)
+		on = lambda lift: (lambda x, z: head.at(at_(x, z), lift * s))
+		skin.decal(h, [((top + low[1:-1])[::-1], (0.075, 0.016, 0.014))], on(0.0016), mat="face_skin", cuts=1)
+		bone = (0.830, 0.740, 0.560)
+		for a0, dz in ((top, -0.017), (low[::-1], 0.014)):
+			for k in range(1, 13 if a0 is top else 16, 2):
+				(x0, za), (x1, zb) = a0[k], a0[k + 2] if k + 2 < len(a0) else a0[-1]
+				gap = (x1 - x0) * 0.07
+				pts = [(x0 + gap, za), (x1 - gap, zb), (x1 - gap * 1.6, zb + dz), (x0 + gap * 1.6, za + dz)]
+				skin.decal(h, [(pts if dz > 0 else pts[::-1], tuple(x * (0.86 + 0.20 * ((k // 2) % 2)) for x in bone))], on(0.0042), mat="face_skin", cuts=0)
+		stroke(top, 0.0052, mix(ROSE, DEEP, 0.5), 0.003, 14)
+		stroke(low, 0.0060, mix(SKIN, ROSE, 0.55), 0.003, 18)
+	else:
+		up = 0.013 * mood
+		ln = [(-0.052, z0 + up), (-0.030, z0 + up * 0.12), (0.0, z0 - up * 0.22 + 0.001), (0.032, z0 + up * 0.12), (0.056, z0 + up * 1.12)]
+		stroke(ln, 0.0036, line, 0.0004, 12)
+		stroke([(-0.032, z0 - 0.0125 + up * 0.05), (0.0, z0 - 0.0175 - up * 0.12), (0.034, z0 - 0.0125 + up * 0.05)], 0.0072 if lash else 0.0060, mix(SKIN, ROSE, 0.62 if lash else 0.42), -0.0016)
+		stroke([(-0.036, z0 + 0.0075 + up * 0.2), (-0.010, z0 + 0.0115), (0.0, z0 + 0.0095), (0.010, z0 + 0.0115), (0.038, z0 + 0.0075 + up * 0.2)], 0.0044, mix(SKIN, ROSE, 0.55 if lash else 0.36), -0.0010)
+		if mood > 0.4:
+			for x in (-0.060, 0.064):
+				stroke([(x, z0 + up + 0.008), (x * 1.08, z0 + up), (x * 1.04, z0 + up - 0.009)], 0.0020, mix(DEEP, ROSE, 0.3))
+	return head
 
 
 # ------------------------------------------------------------------ the Keeper

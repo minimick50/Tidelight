@@ -3,7 +3,6 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt
 from ice import rusty
 from creatures import feet
 

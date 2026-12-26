@@ -2,8 +2,7 @@
 Front = -Y. The part "turret" turns to the enemy. Clean amber lamps only."""
 from towers import *
 import kit
-from critter import barn, barn_patch, weed, Dome
-from buildings import door_arch
+from critter import barn_patch, weed, Dome
 from critter import tilt
 
 kit.PAL.update({

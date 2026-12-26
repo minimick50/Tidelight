@@ -2,8 +2,8 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, tusk, leaf, barn, chain, coral_fan
-from towers import beam, bolt, lashing, wave, hang, star, shells, around, rail, deck, pennant, big_flag, arch_window, crate as crate_on, big_gear, foot_lantern
+from critter import V, slab, leaf, chain
+from towers import beam, bolt, wave, hang, star, shells, around, pennant, big_flag, arch_window, crate as crate_on, big_gear
 from people import lantern_big
 
 # The lighthouse, the Keeper's buildings and the harbour, from the design boards. Front = -Y.

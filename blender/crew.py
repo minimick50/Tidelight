@@ -6,10 +6,10 @@ from kit import *
 import kit
 from critter import *
 from people import cloth, lock, curl, boots, fist, goggles, lantern_big, pouch, buckle, walk_spec, limbs
-from pets import glow_eye
+from heroes import visage
 from creatures import feet
-from towers import wave, star, around, beam, bolt, hang, arch_window, foot_lantern
-from buildings import ashlar, door_arch, tile_roof, barrel_on, crate_on, coil
+from towers import wave, star, around, beam, hang, arch_window
+from buildings import ashlar, door_arch, barrel_on, crate_on, coil
 
 kit.PAL.update({
 	"coat_teal":  ((0.075, 0.27, 0.285), 0.85, 0.0, None, 0, 0.10),
@@ -83,21 +83,9 @@ def navigator():
 	part("head", "body", (0, 0, 1.27))
 	h = "head"
 	hc = V(0, -0.020, 1.470)
-	sphere(h, "skin", 0.196, hc, scale=(0.96, 0.95, 1.06), seg=22, rings=15, tint=0.94)
-	sphere(h, "skin", 0.098, hc + V(0, -0.070, -0.128), scale=(1.05, 1.0, 0.75), seg=12, rings=8, tint=0.94)
-	tube(h, "skin", [hc + V(0, -0.182, 0.022), hc + V(0, -0.208, -0.020), hc + V(0, -0.196, -0.036)], [0.016, 0.024, 0.018], n=7, tint=0.92)
+	visage(h, hc, 1.03, "skin", 0.96, 0.94, 1.0, 0.1, 1.0, brow="hair_nut", lash=True)
 	for sx in (-1, 1):
-		e = hc + V(sx * 0.070, -0.166, 0.022)
-		sphere(h, "white", 0.036, e, scale=(1.0, 0.42, 0.95), rot=(0, 0, sx * 18), seg=12, rings=8)
-		sphere(h, "iris", 0.024, e + V(-sx * 0.002, -0.011, 0), scale=(1, 0.5, 1.05), seg=10, rings=7)
-		sphere(h, "eye_dark", 0.014, e + V(-sx * 0.002, -0.018, 0), scale=(1, 0.6, 1.05), seg=8, rings=6)
-		sphere(h, "white", 0.0072, e + V(0.009, -0.025, 0.012), seg=6, rings=4)
-		tube(h, "hair_nut", [e + V(-sx * 0.034, -0.006, 0.030), e + V(sx * 0.004, -0.014, 0.041), e + V(sx * 0.038, 0.008, 0.026)], [0.007, 0.009, 0.004], n=4, tint=0.6)
-		tube(h, "hair_nut", [e + V(-sx * 0.036, -0.006, 0.058), e + V(sx * 0.006, -0.014, 0.078), e + V(sx * 0.046, 0.012, 0.062)], [0.010, 0.013, 0.005], n=4)
-		sphere(h, "knit_red", 0.028, hc + V(sx * 0.112, -0.143, -0.040), scale=(1, 0.40, 0.7), seg=8, rings=5, tint=1.3)
-		sphere(h, "skin", 0.036, hc + V(sx * 0.186, 0.005, -0.015), scale=(0.5, 0.85, 1.15), seg=8, rings=6, tint=0.90)
 		torus(h, "brass", 0.026, 0.0065, hc + V(sx * 0.196, -0.004, -0.076), rot=(0, 90, 20), seg=14, segr=5)
-	tube(h, "mouth", [hc + V(-0.048, -0.180, -0.082), hc + V(0, -0.193, -0.098), hc + V(0.052, -0.178, -0.076)], [0.006, 0.010, 0.006], n=5)
 	# hair: a big wind-blown knot of curls with a white streak over her brow
 	sphere(h, "hair_nut", 0.208, hc + V(0, 0.026, 0.030), scale=(1.0, 0.98, 1.0), seg=18, rings=12, tint=0.7)
 	tie = hc + V(0.02, 0.130, 0.170)

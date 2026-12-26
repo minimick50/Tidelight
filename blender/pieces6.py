@@ -4,10 +4,9 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt, lashing, around
-from towers2 import anchor
+from towers import beam, lashing
 from people import lantern_big
-from buildings import barrel_on, crate_on, coil
+from buildings import barrel_on, crate_on
 from pieces5 import *
 import pieces5
 X = None

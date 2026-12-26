@@ -222,10 +222,12 @@ def horn(p, a, d, L, r, n=7):
 
 
 def barn(p, a, d, s, n=8):
-	"""a barnacle: ribbed cone with a dark mouth"""
-	rt = rot_to(V(d) + V(rnd(-0.25, 0.25), rnd(-0.25, 0.25), rnd(-0.1, 0.25)))
-	lathe(p, "barnacle", [(s * 0.75, -s * 0.2), (s * 0.70, s * 0.3), (s * 0.50, s * 0.95), (s * 0.34, s * 0.98), (s * 0.28, s * 0.6)], a, n=n, rot=rt, smooth=False, tint=rnd(0.82, 1.1))
-	lathe(p, "barnacle_in", [(s * 0.32, s * 0.72), (0.0, s * 0.45)], a, n=n, rot=rt, smooth=False)
+	"""a barnacle: a fluted cone with a dark mouth"""
+	with aside(5):
+		d = V(d) + V(rnd(-0.25, 0.25), rnd(-0.25, 0.25), rnd(-0.1, 0.25))
+		a0, t, ribs = rnd(0, 6), rnd(0.86, 1.12), 8 if s > 0.07 else 6
+		fluted(p, "barnacle", a, d, s * 0.80, s, ribs, a0, t, ((-0.20, 1.00, 0.08), (0.32, 0.90, 0.11), (0.74, 0.74, 0.10), (1.00, 0.61, 0.08), (0.93, 0.46, 0.02)))
+		fluted(p, "barnacle_in", a, d, s * 0.80, s, ribs, a0, 1.0, ((0.94, 0.47, 0.02), (0.50, 0.02, 0.0)))
 
 
 def barn_patch(p, dome, d, count, s, spread):
@@ -274,48 +276,116 @@ def leaf(p, mat, pts, w, side, twist=0.0, tint=None):
 
 
 def weed(p, a, L=0.45, n=3, out=(0, 0, 0), w=0.1):
-	"""a bunch of kelp leaves hanging from a"""
+	"""a bunch of kelp hanging from a: long blades, ruffled at the edges, going gold towards the end"""
+	import skin
 	a, out = V(a), V(out)
+	olive = kit.PAL["kelp"][0]
 	for k in range(n):
-		l = L * rnd(0.65, 1.1)
-		dx, dy = rnd(-0.18, 0.18) * L * 1.5, rnd(-0.18, 0.18) * L * 1.5
-		o = out * rnd(0.6, 1.2)
-		ph = rnd(0, 6)
-		pts = [a + V(dx * t + o.x * t + math.sin(t * 5 + ph) * 0.05 * L, dy * t + o.y * t, 0.10 * L * math.sin(t * 3) - l * t * t * 0.55 - l * t * 0.45 + o.z * t) for t in [i / 6 for i in range(7)]]
-		leaf(p, "kelp", pts, w * rnd(0.8, 1.2), V(rnd(-1, 1), rnd(-1, 1), 0.2), rnd(-1.5, 1.5), rnd(0.75, 1.25))
+		with aside(10):
+			l = L * rnd(0.65, 1.1)
+			dx, dy = rnd(-0.18, 0.18) * L * 1.5, rnd(-0.18, 0.18) * L * 1.5
+			o, ph, ww, t0 = out * rnd(0.6, 1.2), rnd(0, 6), w * rnd(0.9, 1.35), rnd(0.75, 1.25)
+			m = 11
+			pts = [a + V(dx * t + o.x * t + math.sin(t * 5 + ph) * 0.05 * L, dy * t + o.y * t, 0.10 * L * math.sin(t * 3) - l * t * t * 0.55 - l * t * 0.45 + o.z * t) for t in [i / m for i in range(m + 1)]]
+			side, turn = V(rnd(-1, 1), rnd(-1, 1), 0.2).normalized(), rnd(-1.5, 1.5)
+			rows, cs = [], []
+			for i, q in enumerate(pts):
+				t = i / m
+				f = (pts[min(m, i + 1)] - pts[max(0, i - 1)]).normalized()
+				s_ = Matrix.Rotation(turn * t, 3, f) @ (side - f * side.dot(f)).normalized()
+				u_ = f.cross(s_)
+				h = ww * 0.62 * (0.16 + 0.84 * math.sin(math.pi * min(1.0, 0.10 + 0.86 * t ** 0.85)) ** 0.7) * (1.0 - 0.45 * t) if i < m else ww * 0.02
+				row, dy_ = [], []
+				for v in (-1.0, -0.5, 0.0, 0.5, 1.0):
+					row.append(q + s_ * h * v * (1 + 0.14 * math.sin(i * 2.1 + ph + v)) + u_ * h * (0.30 * abs(v) ** 1.5 * math.sin(t * 19 + ph + v * 1.3) - 0.16 * (1 - abs(v))))
+					c = skin.mix(olive, (0.520, 0.400, 0.070), skin.step(0.25, 1.05, t + 0.12 * math.sin(ph + v * 3)))
+					dy_.append(tuple(x * t0 * (1.18 if v == 0 else 1.0 - 0.18 * abs(v)) for x in c))
+				rows.append(row)
+				cs.append(dy_)
+			nn = (pts[6] - pts[4]).cross(rows[5][4] - rows[5][0])
+			skin.lay(p, "kelp", rows, cs, out=lambda q: nn)
+			skin.lay(p, "kelp", rows, [[tuple(x * 0.8 for x in c) for c in r] for r in cs], out=lambda q: -nn)
 
 
 def coral_fan(p, a, d, s, mat="coral", n=5):
-	"""branching coral growing along d"""
+	"""branching coral growing along d: stems that fork, every end a round knob"""
 	a, d = V(a), V(d).normalized()
 	t = d.cross(V(0, 1, 0.2)).normalized()
+	def stem(q0, q1, r, bow):
+		m = q0.lerp(q1, 0.55) + bow
+		tube(p, mat, [q0, q0.lerp(m, 0.6) + bow * 0.2, m, q1], [r, r * 0.86, r * 0.76, r * 0.72], n=7, tint=rnd(0.90, 1.08))
+		sphere(p, mat, r * 0.98, q1, seg=8, rings=6, tint=rnd(1.10, 1.25))
+		return m
 	for k in range(n):
-		q = (k / (n - 1) - 0.5) * 2 if n > 1 else 0
-		tip = a + (d + t * q * 0.8 + V(rnd(-0.15, 0.15), rnd(-0.15, 0.15), 0)) * s * rnd(0.75, 1.1)
-		mid = a.lerp(tip, 0.5) + t * q * 0.05 * s
-		tube(p, mat, [a, mid, tip], [s * 0.10, s * 0.075, s * 0.045], n=5)
-		sphere(p, mat, s * 0.06, tip, seg=6, rings=4)
-		for sg in (-1, 1):
-			tube(p, mat, [mid, mid + (d * 0.7 + t * sg * 0.55) * s * 0.35], [s * 0.06, s * 0.035], n=4)
+		with aside(7):
+			q = (k / (n - 1) - 0.5) * 2 if n > 1 else 0
+			tip = a + (d + t * q * 0.8 + V(rnd(-0.15, 0.15), rnd(-0.15, 0.15), 0)) * s * rnd(0.75, 1.1)
+			mid = stem(a, tip, s * 0.085, t * q * 0.06 * s)
+			for sg in (-1, 1):
+				q0 = a.lerp(tip, 0.42 if sg < 0 else 0.62).lerp(mid, 0.5)
+				stem(q0, q0 + (d * rnd(0.6, 0.8) + t * sg * rnd(0.45, 0.65) + V(rnd(-0.2, 0.2), rnd(-0.2, 0.2), 0)) * s * 0.36, s * 0.060, d * s * 0.03)
 
 
 def cuff(p, mat, a, b, r0, r1, n=9, tint=None):
-	"""one flared piece of leg armour"""
-	a, b = V(a), V(b)
-	return tube(p, mat, [a.lerp(b, t) for t in (0.0, 0.10, 0.55, 0.86, 1.0)], [r0 * 0.8, r0, (r0 + r1) * 0.53, r1 * 1.18, r1 * 0.95], n=n, tint=tint)
+	"""one flared piece of leg armour with a rolled rim, worn pale where it rubs"""
+	import skin
+	with aside(1 if tint is None else 0):
+		a, b, k = V(a), V(b), rnd(0.92, 1.06) if tint is None else tint
+		f = (b - a).normalized()
+		s_ = f.cross(V(0, 0, 1) if abs(f.z) < 0.9 else V(1, 0, 0)).normalized()
+		u_ = s_.cross(f)
+		n = max(n, 12)
+		col = tuple(x * k for x in kit.PAL[mat][0])
+		pale = skin.mix(col, (0.800, 0.560, 0.330), 0.45) if mat.startswith(("shell", "flesh")) else tuple(min(1.0, x * 1.2) for x in col)
+		rm = (r0 + r1) * 0.53
+		rows, cs = [], []
+		for t, r, c in ((0.0, r0 * 0.72, 0), (0.02, r0 * 0.98, 0), (0.07, r0 * 1.04, 1), (0.13, r0 * 1.0, 0), (0.50, rm * 1.02, 0), (0.80, r1 * 1.06, 0), (0.87, r1 * 1.17, 1), (0.95, r1 * 1.15, 1), (1.0, r1 * 0.96, 0)):
+			rows.append([a.lerp(b, t) + (s_ * math.cos(j * math.tau / n) + u_ * math.sin(j * math.tau / n)) * r for j in range(n)])
+			cs.append([pale if c else col] * n)
+		return skin.lay(p, mat, rows, cs, wrap=True, caps=True, out=lambda q: (q - a) - f * (q - a).dot(f))
 
 
 def tusk(p, pts, r, base="shell_rust", tip="shell_tip", cut=0.45, n=8):
-	"""a curved pointed claw: coloured at the root, pale at the point"""
-	m = len(pts) - 1
-	k = max(1, int(round(m * cut)))
-	rs = [max(r * (1.0 - (i / m) ** 1.35), r * 0.05) for i in range(m + 1)]
-	tube(p, base, pts[:k + 1], rs[:k + 1], n=n)
-	tube(p, tip, pts[k:], [q * 1.02 for q in rs[k:]], n=n)
+	"""a curved pointed claw: crust at the root that breaks off in a jagged line, then bare horn, ridged, pale at the point"""
+	import skin
+	with aside(2):
+		pts = [V(q) for q in skin.curve([tuple(q) for q in pts], 12)]
+		n, seed = max(n, 10), rnd(0, 9)
+		if n % 2:
+			n += 1
+		c0, c1 = kit.PAL[base][0], kit.PAL[tip][0]
+		frames, s_ = [], None
+		for i in range(13):
+			f = (pts[min(12, i + 1)] - pts[max(0, i - 1)]).normalized()
+			if s_ is None:
+				s_ = f.cross(V(0, 0, 1) if abs(f.z) < 0.9 else V(1, 0, 0))
+			s_ = (s_ - f * s_.dot(f)).normalized()
+			frames.append((f, s_, s_.cross(f).normalized()))
+		wide = lambda t: max(r * (1.0 - t ** 1.45), r * 0.03)
+		def ring(t, k, jag=0.0, ridge=0.0):
+			row = []
+			for j in range(n):
+				u = max(0.0, min(0.9999, t + jag * (0.7 if j % 2 else -0.6) + jag * 0.5 * noise.noise(V(j * 1.3, seed, 0)))) * 12
+				i = int(u)
+				f, a_, b_ = frames[i]
+				ang = j * math.tau / n
+				row.append(pts[i].lerp(pts[i + 1], u - i) + (a_ * math.cos(ang) + b_ * math.sin(ang)) * wide(u / 12) * k * (1 + (ridge if j % 2 else -ridge)))
+			return row
+		near = lambda c: min(pts, key=lambda q: (q - c).length_squared)
+		out = lambda c: c - near(c)
+		dark = tuple(x * 0.45 for x in c0)
+		rows = [ring(cut * t, k, 0.07 * (t > 0.95)) for t, k in ((0.0, 0.92), (0.06, 1.05), (0.35, 1.04), (0.70, 1.05), (1.0, 1.05), (1.0, 0.93))]
+		skin.lay(p, base, rows, [[c0] * n, [c0] * n, [c0] * n, [c0] * n, [skin.mix(c0, c1, 0.45)] * n, [dark] * n], wrap=True, caps=False, out=out)
+		ts = [max(0.0, cut - 0.12)] + [cut + (1 - cut) * q for q in (0.10, 0.30, 0.50, 0.70, 0.86, 1.0)]
+		rows = [ring(t, 0.965, 0.0, 0.035) for t in ts]
+		cs = [[tuple(x * (1.06 if j % 2 else 0.84) * (0.62 + 0.50 * i / 6) for x in c1) for j in range(n)] for i in range(7)]
+		return skin.lay(p, tip, rows, cs, wrap=True, caps=True, out=out)
 
 
 def leg(name, parent, hip, side, ang, reach, r, lift=0.3, mats=("shell_rust", "shell_teal"), rim=None, plate=True):
-	"""an armoured crab leg: two cuffs up to the knee, one down, then a curved point. Returns the way it reaches."""
+	"""an armoured crab leg in the colours of mats: two hard pieces with rolled rims, a saddle of the second finish over the shin (plate), bound in rim, then a curved horn. Returns the way it reaches."""
+	from wreckage import plate as shell, talon, tones
+	import skin
 	hip = V(hip)
 	part(name, parent, hip)
 	a = math.radians(ang)
@@ -324,76 +394,51 @@ def leg(name, parent, hip, side, ang, reach, r, lift=0.3, mats=("shell_rust", "s
 	ank = hip + out * reach * 0.92 + V(0, 0, lift * 0.35)
 	tip = V(hip.x + out.x * reach * 0.98, hip.y + out.y * reach * 0.98, 0.0)
 	mid = hip.lerp(knee, 0.48) + V(0, 0, lift * 0.12)
-	cuff(name, "flesh_red", hip, mid, r * 0.80, r * 0.85, tint=0.9)
-	cuff(name, mats[0], hip.lerp(mid, 0.35), knee, r * 0.95, r * 1.12)
-	sphere(name, "brass_old", r * 0.62, knee + V(0, 0, r * 0.1), scale=(1.45, 1.45, 1.1), seg=8, rings=5)
-	cuff(name, mats[0], knee, ank, r * 1.12, r * 1.0, tint=rnd(0.85, 1.1))
+	of = lambda m, k: tones(*[tuple(min(1.0, x * q) for x in kit.PAL[m][0]) for q in (0.55, 0.95, 1.35)], k, 0.45 / r)
+	k0 = ang * 0.3 + side
+	base, over = of(mats[0], k0), of(mats[1], k0 + 4)
+	pale = lambda m: skin.mix(kit.PAL[m][0], (0.800, 0.600, 0.400), 0.50)
+	dark = tuple(x * 0.40 for x in kit.PAL[mats[0]][0])
+	skin.dye(sphere(name, mats[0], r * 0.84, hip, seg=10, rings=7), dark)
+	shell(name, [hip + out * r * 0.15, mid, knee], [r * 0.78, r * 0.98, r * 1.08], base, 12, pale(mats[0]), rows=4, mat=mats[0])
+	skin.dye(sphere(name, mats[0], r * 0.94, knee, seg=10, rings=7), dark)
+	bow = knee.lerp(ank, 0.5) + V(out.x, out.y, 0.8) * r * 0.22
+	shell(name, [knee + out * r * 0.12, bow, ank], [r * 1.12, r * 1.12, r * 0.98], base, 12, pale(mats[0]), rows=5, mat=mats[0])
 	if plate:
-		up = V(out.x * 0.55, out.y * 0.55, 0.85)
-		q0, q1 = knee + out * r * 0.2, ank
-		pts = [q0.lerp(q1, t) + up * r * 0.82 for t in (0.02, 0.35, 0.7, 0.98)]
-		slab(name, mats[1], pts, up, [r * 1.0, r * 1.75, r * 1.6, r * 0.5], r * 0.32)
+		line = [V(q) for q in skin.curve([tuple(q) for q in (knee + out * r * 0.12, bow, ank)], 12)]
+		rows, cs = [], []
+		for i in range(1, 12):
+			t = i / 12
+			f = (line[i + 1] - line[i - 1]).normalized()
+			s_ = f.cross(V(0, 0, 1)).normalized()
+			u_ = s_.cross(f)
+			w = 1.16 * (0.62 + 0.52 * math.sin(math.pi * min(1.0, 0.16 + t * 0.80)))
+			row, dy = [], []
+			for j in range(9):
+				q = (j / 4 - 1) * w
+				h = 1.30 - 0.05 * abs(j - 4) + (0.07 if j == 4 else 0.0) - (0.14 if j in (0, 8) else 0.0) - (0.12 if i in (1, 11) else 0.0)
+				row.append(line[i] + (s_ * math.sin(q) + u_ * math.cos(q)) * r * h)
+				dy.append(skin.mix(over(row[-1]), pale(mats[1]), 0.75 if j in (0, 8) or i in (1, 11) else 0.0))
+			rows.append(row)
+			cs.append(dy)
+		skin.lay(name, mats[1], rows, cs, out=lambda q: q - min(line, key=lambda v: (v - q).length))
 		if rim:
-			tube(name, rim, [pts[0] + up * r * 0.3, pts[1] + up * r * 0.42, pts[2] + up * r * 0.42, pts[3] + up * r * 0.3], r * 0.13, n=4)
-	tusk(name, bez(ank + V(0, 0, r * 0.3), ank + out * r * 1.5 - V(0, 0, ank.z * 0.35), tip, 6), r * 0.98, mats[0])
+			tube(name, rim, [row[0] for row in rows] + rows[-1][1:] + [row[8] for row in rows[-2::-1]] + rows[0][-2::-1], r * 0.10, n=6)
+			for row in (rows[2], rows[-3]):
+				sphere(name, rim, r * 0.15, row[4], seg=8, rings=6)
+	talon(name, bez(ank + V(0, 0, r * 0.35), ank + out * r * 1.5 - V(0, 0, ank.z * 0.35), tip, 6), r * 1.0, base, 10, k0, 0.36, kit.PAL["shell_tip"][0], flat=0.88, m=11)
 	return out
 
 
-def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("shell_rust", "shell_teal"), rim=None, teeth=4, armour=10, seg=10, core=None, tip="shell_tip"):
-	"""an arm and a real pincer that opens sideways, so its jaws show from above. name+'_f' is the jaw that moves.
-	side = which way the big outer jaw curves; s = size of the hand"""
-	sh, wr = V(shoulder), V(wrist)
-	part(name, parent, sh)
-	el = sh.lerp(wr, 0.5) + V(side * 0.35 * (wr - sh).length, 0, 0.22 * (wr - sh).length)
-	cuff(name, "flesh_red", sh, el, s * 0.15, s * 0.17)
-	cuff(name, mats[0], sh.lerp(el, 0.3), el, s * 0.17, s * 0.21)
-	cuff(name, mats[0], el, wr, s * 0.20, s * 0.24)
-	M = Euler((math.radians(tilt), 0, math.radians(yaw))).to_matrix()
-	def L(x, y, z):
-		return wr + M @ (V(side * x, y, z) * s)
-	hand = Dome((0, 0, 0), (0.37 * s, 0.44 * s, 0.27 * s))
-	hc = L(0.03, -0.28, 0.0)
-	# core: something bright showing between the plates of the hand
-	k = 1.0 if core is None else 0.94
-	sphere(name, core or mats[0], 1.0, hc, scale=(0.35 * s * k, 0.42 * s * k, 0.25 * s * k), rot=(tilt, 0, yaw), seg=seg + 4, rings=8, tint=0.75 if core is None else 1.0)
-	n0 = len(P(name).chunks)
-	cracked(name, hand, armour, [(mats[1], 3), (mats[0], 1.2)], thick=0.06 * s, gap=(0.012 if core is None else 0.020) * s, sub=3 if armour > 8 else 2,
-		keep=(lambda d: d.z > -0.35 and d.y > -0.75) if core is None else None, rough=0.012 * s)
-	X = Matrix.Translation(hc) @ M.to_4x4()
-	for bm, _, _ in P(name).chunks[n0:]:
-		bmesh.ops.transform(bm, matrix=X, verts=bm.verts)
-	if rim:
-		ring = []
-		for i in range(13):
-			a = math.pi * (i / 12)
-			ring.append(hc + M @ V(math.cos(a) * 0.40 * s, 0.10 * s + 0.04 * s * math.sin(a * 6), math.sin(a) * 0.30 * s))
-		tube(name, rim, ring, 0.035 * s, n=5)
-	# outer jaw, fixed: long and sweeping in
-	big = bez(L(0.20, -0.48, 0.0), L(0.52, -1.00, -0.02), L(-0.04, -1.30, -0.03), 9)
-	rs = [0.235, 0.25, 0.24, 0.22, 0.195, 0.165, 0.13, 0.095, 0.055, 0.012]
-	tube(name, mats[1] if rim else mats[0], big[:4], [q * s for q in rs[:4]], n=seg)
-	tube(name, tip, big[3:], [q * s * 1.01 for q in rs[3:]], n=seg)
-	inn = (M @ V(-side, 0, 0))
-	for i in range(teeth):
-		t = 0.32 + 0.5 * i / max(1, teeth - 1)
-		k = t * 9
-		q = big[int(k)].lerp(big[min(9, int(k) + 1)], k - int(k))
-		r_ = rs[int(k)] * s
-		cone(name, tip, r_ * 0.72, r_ * 0.95, q + inn * r_ * 0.65, n=5, rot=rot_to(inn + M @ V(0, 0.25, 0)), smooth=False)
-	# inner jaw, moving
-	hinge = L(-0.20, -0.52, 0.0)
-	fn = name + "_f"
-	part(fn, name, hinge)
-	sm = bez(L(-0.20, -0.46, 0.0), L(-0.46, -0.86, 0.0), L(-0.12, -1.10, 0.0), 7)
-	r2 = [0.16, 0.165, 0.155, 0.135, 0.11, 0.08, 0.05, 0.01]
-	tube(fn, mats[0], sm[:3], [q * s for q in r2[:3]], n=seg)
-	tube(fn, tip, sm[2:], [q * s * 1.01 for q in r2[2:]], n=seg)
-	for i in range(max(2, teeth - 1)):
-		k = 2.4 + 3.0 * i / max(1, teeth - 2)
-		q = sm[int(k)].lerp(sm[min(7, int(k) + 1)], k - int(k))
-		r_ = r2[int(k)] * s
-		cone(fn, tip, r_ * 0.72, r_ * 0.9, q - inn * r_ * 0.65, n=5, rot=rot_to(-inn + M @ V(0, 0.25, 0)), smooth=False)
-	return hc
+def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("shell_rust", "shell_teal"), rim=None, core=None, tip="shell_tip"):
+	"""an arm and a real pincer that opens sideways, so its jaws show from above. name+'_f' is the jaw that moves. mats = the arm and the hand, tip = the jaws,
+	rim = what its armour is bound in, core = what glows in its cracks; side = which way the big outer jaw curves; s = size of the hand"""
+	from wreckage import nipper, tones
+	import skin
+	of = lambda m, k, f: tones(*[tuple(min(1.0, x * q) for x in kit.PAL[m][0]) for q in (0.55, 0.95, 1.35)], k, f)
+	bone = kit.PAL[tip][0]
+	nipper(name, parent, shoulder, wrist, side, s, of(mats[0], side + s, 2.2 / s), yaw, tilt, side + s * 3, 18 if s > 0.7 else 14, of(mats[1], side + 5, 1.9 / s), mats[1], rim, of(mats[0], side + 9, 2.2 / s),
+		mats[0], tip, (tuple(x * 0.62 for x in bone), bone), core, skin.mix(kit.PAL[mats[1]][0], (0.800, 0.600, 0.400), 0.50))
 
 
 def chain(p, pts, r=0.06, th=0.018, mat="bronze"):

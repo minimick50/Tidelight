@@ -1,10 +1,11 @@
 """Old Wen the lamp-oil trader, her barge, the things she sells, and what they look like once they stand on the island."""
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, leaf, barn, chain, Dome
-from towers import beam, bolt, wave, lashing, star, around, pennant, harpoon_head, foot_lantern
-from buildings import barrel_on, crate_on, coil, mooring
+from critter import V, slab, bez, rot_to, leaf
+from towers import beam, bolt, wave, lashing, star, around, pennant
+from buildings import barrel_on, crate_on, coil
 from people import cloth, lock, boots, fist, lantern_big, pouch, buckle, walk_spec, limbs
+from heroes import visage
 import explore as X
 import pieces as PC
 
@@ -86,19 +87,8 @@ def trader():
 	part("head", "body", (0, 0, 1.22))
 	h = "head"
 	hc = V(0, -0.045, 1.475)
-	sphere(h, "skin", 0.225, hc, scale=(1.04, 0.95, 0.99), seg=22, rings=15)
-	sphere(h, "skin", 0.13, hc + V(0, -0.075, -0.125), scale=(1.25, 0.95, 0.75), seg=12, rings=8)
-	sphere(h, "skin", 0.050, hc + V(0, -0.222, -0.020), scale=(1.05, 0.95, 0.90), seg=10, rings=7, tint=0.92)
+	visage(h, hc, 1.16, "skin", 1.0, 1.16, 1.25, 0.5, 1.3, brow="hair_silver", specs=True, bushy=False)
 	for sx in (-1, 1):
-		e = hc + V(sx * 0.084, -0.188, 0.038)
-		sphere(h, "white", 0.034, e, scale=(1.05, 0.5, 0.75), seg=10, rings=7)
-		sphere(h, "eye_dark", 0.019, e + V(0, -0.014, 0), seg=8, rings=6)
-		sphere(h, "white", 0.007, e + V(0.008, -0.031, 0.009), seg=5, rings=4)
-		torus(h, "brass", 0.056, 0.0085, e + V(0, -0.028, -0.004), rot=(84, 0, sx * 12), seg=18, segr=5)
-		tube(h, "brass", [e + V(sx * 0.054, -0.018, 0.0), hc + V(sx * 0.215, -0.02, 0.040)], 0.006, n=4)
-		lock(h, "hair_silver", bez(e + V(-sx * 0.040, -0.018, 0.055), e + V(sx * 0.005, -0.030, 0.082), e + V(sx * 0.058, 0.004, 0.050), 4), 0.018, 5, 1.0)
-		sphere(h, "knit_red", 0.040, hc + V(sx * 0.132, -0.158, -0.052), scale=(1, 0.45, 0.8), seg=8, rings=5, tint=1.25)
-		sphere(h, "skin", 0.046, hc + V(sx * 0.222, 0.0, -0.005), scale=(0.5, 0.85, 1.1), seg=8, rings=6, tint=0.92)
 		torus(h, "gold", 0.024, 0.006, hc + V(sx * 0.236, -0.005, -0.068), rot=(0, 90, 0), seg=10, segr=4)
 		for k in range(4):
 			a = math.radians(-60 + 18 * k)
@@ -114,8 +104,6 @@ def trader():
 		torus(h, "knit_red", 0.030, 0.012, q, seg=10, segr=5)
 		for k in range(4):
 			lock(h, "hair_silver", [q, q + V(0.012 * (k - 1.5), -0.005, -0.040), q + V(0.018 * (k - 1.5), 0, -0.085)], 0.017, 4)
-	tube(h, "brass", [hc + V(-0.032, -0.224, 0.040), hc + V(0, -0.232, 0.050), hc + V(0.032, -0.224, 0.040)], 0.007, n=4)
-	tube(h, "mouth", [hc + V(-0.062, -0.200, -0.080), hc + V(-0.020, -0.222, -0.104), hc + V(0.030, -0.220, -0.102), hc + V(0.074, -0.194, -0.070)], [0.006, 0.013, 0.013, 0.006], n=6)
 	# the sou'wester: a stitched crown, brim turned up in front and long behind
 	lathe(h, "yellow", [(0.236, 0.070), (0.246, 0.110), (0.238, 0.190), (0.195, 0.265), (0.110, 0.312), (0.0, 0.325)], hc, n=24, scale=(1.0, 1.02, 1.0))
 	for k in range(6):

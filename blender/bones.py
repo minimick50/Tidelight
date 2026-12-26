@@ -3,7 +3,7 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt
+from towers import beam
 from deep import dead_lantern
 from storm import band
 

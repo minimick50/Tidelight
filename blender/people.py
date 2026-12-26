@@ -2,51 +2,67 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to, leaf, Dome
-from towers import wave
+from mathutils import noise
+from critter import V, bez, rot_to
 
 # The Keeper and his brother, from the character sheets (the girl and the seal are in heroes.py), and what everybody wears. Front = -Y, feet on the ground.
 # Legs and arms bend: leg_L > shin_L, arm_L > fore_L (and the same on the right).
 
 
 def cloth(p, mat, prof, a0, a1, folds=8, deep=0.03, sx=1.0, sy=1.0, c=(0, 0, 0), nu=36, trim=None, trim_r=0.012, back=None, ragged=0.0, front_trim=True, phase=0.0):
-	"""hanging cloth: rings (radius, height) swept from angle a0 to a1 (degrees, -90 = front), folds growing towards the hem"""
+	"""hanging cloth: rings (radius, height) swept from angle a0 to a1 (degrees, -90 = front), folds growing towards the hem, dark in their hollows and worn pale on their backs. Gives back its rings"""
+	import skin
 	c = V(c)
 	nv = len(prof) - 1
-	A, B = [], []
-	for j, (r_, z) in enumerate(prof):
-		t = j / nv
-		ra, rb = [], []
-		for i in range(nu + 1):
-			u = i / nu
-			a = math.radians(a0 + (a1 - a0) * u)
-			f = math.sin(u * folds * 2 * math.pi + phase) * deep * t ** 1.3
-			q = r_ + f
-			zz = z + (rnd(-ragged, ragged) if j == nv else 0) + f * 0.35
-			ra.append(c + V(math.cos(a) * q * sx, math.sin(a) * q * sy, zz))
-			rb.append(c + V(math.cos(a) * (q - 0.018) * sx, math.sin(a) * (q - 0.018) * sy, zz + 0.004))
-		A.append(ra)
-		B.append(rb)
-	for rows, m, flip in ((A, mat, False), (B, back or mat, True)):
-		bm = bmesh.new()
-		vs = [[bm.verts.new(q) for q in row] for row in rows]
-		for j in range(nv):
-			for i in range(nu):
-				f = (vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1])
-				bm.faces.new(tuple(reversed(f)) if flip else f)
-		kit._put(p, bm, m, (0, 0, 0), (0, 0, 0), 1.0 if not flip else 0.75, True)
-	if trim:
-		tube(p, trim, A[nv], trim_r, n=5)
-		if front_trim and abs(a1 - a0) < 355:
-			for i in (0, nu):
-				tube(p, trim, [A[j][i] for j in range(nv + 1)], trim_r, n=5)
-	return A
+	hem = [rnd(-ragged, ragged) for _ in range(nu + 1)]
+	def at(u, t, inn=0.0):
+		x = max(0.0, min(0.99999, t)) * nv
+		k, f = int(x), x - int(x)
+		a_, b_, c_, d_ = prof[max(k - 1, 0)], prof[k], prof[k + 1], prof[min(k + 2, nv)]
+		r_, z = [0.5 * (2 * b_[i] + (c_[i] - a_[i]) * f + (2 * a_[i] - 5 * b_[i] + 4 * c_[i] - d_[i]) * f * f + (3 * b_[i] - a_[i] - 3 * c_[i] + d_[i]) * f ** 3) for i in (0, 1)]
+		a = math.radians(a0 + (a1 - a0) * u)
+		w = math.sin(u * folds * 2 * math.pi + phase)
+		s_ = (w + 0.30 * math.sin(u * folds * 3.37 * math.pi + 1.9 + phase) * (1 - abs(w) * 0.5)) * deep * t ** 1.3
+		q = r_ + s_ + (0.006 * noise.noise(V(math.cos(a) * 5, math.sin(a) * 5, t * 9)) if t < 1 else 0.0) - inn
+		j = u * nu
+		ragg = hem[int(j)] + (hem[min(nu, int(j) + 1)] - hem[int(j)]) * (j - int(j))
+		return c + V(math.cos(a) * q * sx, math.sin(a) * q * sy, z + ragg * max(0.0, t * nv - nv + 1) + s_ * 0.35 + inn * 0.2), w * t ** 0.8
+	NU, NV = max(nu, int(folds * 7 * abs(a1 - a0) / 360)), nv * 3
+	hard = mat.startswith(("marble", "stone", "bone"))
+	base = kit.PAL[mat][0]
+	low, high = tuple(x * (0.80 if hard else 0.58) for x in base), tuple(min(1.0, x * (1.10 if hard else 1.32) + (0.0 if hard else 0.012)) for x in base)
+	with aside(0 if not trim else (3 if front_trim and abs(a1 - a0) < 355 else 1)):
+		mid = lambda q: V((q.x - c.x) / sx, (q.y - c.y) / sy, 0)
+		rows, cs = [], []
+		for j in range(NV + 1):
+			row, dy = [], []
+			for i in range(NU + 1):
+				q, w = at(i / NU, j / NV)
+				k = 0.45 * skin.fbm(q, 8.0, folds)
+				d = skin.mix(skin.mix(base, low, max(0.0, -w) * 0.75 + k), high, max(0.0, w) * 0.50 + max(0.0, -k) * 0.8 + (0.35 if j == NV and not hard else 0.0))
+				row.append(q)
+				dy.append(d)
+			rows.append(row)
+			cs.append(dy)
+		skin.lay(p, mat, rows, cs, out=mid)
+		inside = tuple(x * 0.75 for x in kit.PAL[back or mat][0])
+		skin.lay(p, back or mat, [[at(i / (NU // 2), j / (NV // 2), 0.018)[0] for i in range(NU // 2 + 1)] for j in range(NV // 2 + 1)], [[inside] * (NU // 2 + 1) for _ in range(NV // 2 + 1)], out=lambda q: -mid(q))
+		if trim:
+			tube(p, trim, [at(i / NU, 1.0, 0.004)[0] for i in range(NU + 1)], trim_r, n=7, tint=1.0)
+			tube(p, trim, [at(i / NU, 1.0 - 0.13 / nv, -0.003)[0] for i in range(NU + 1)], trim_r * 0.24, n=4, tint=0.85)
+			if front_trim and abs(a1 - a0) < 355:
+				for u in (0, 1):
+					tube(p, trim, [at(u, j / NV, 0.004)[0] for j in range(NV + 1)], trim_r, n=7, tint=1.0)
+	return [[at(i / nu, j / nv)[0] for i in range(nu + 1)] for j in range(nv + 1)]
 
 
 def lock(p, mat, pts, r, n=5, tint=None):
-	"""one thick lock of hair, fat near the root and pointed at the end"""
-	m = len(pts) - 1
-	tube(p, mat, pts, [r * (0.55 + 1.1 * math.sin(math.pi * min(1.0, 0.15 + 0.62 * i / m)) - 0.65 * (i / m) ** 2.5) if i < m else r * 0.10 for i in range(m + 1)], n=n, tint=rnd(0.82, 1.18) if tint is None else tint)
+	"""one thick lock of hair, fat near the root and curling to a point, ridged and streaked along its length"""
+	with aside(1 if tint is None else 0):
+		import heroes
+		k = rnd(0.82, 1.18) if tint is None else tint
+		c = kit.PAL[mat][0]
+		heroes.locks(p, pts, r * 1.04, (tuple(x * k * 0.62 for x in c), tuple(min(1.0, x * k * 1.22) for x in c)), 8, 10, 0.72)
 
 
 def curl(p, mat, a, d, L, r, turns=0.9, wide=0.05, n=5, seed=0.0):
@@ -64,27 +80,25 @@ def curl(p, mat, a, d, L, r, turns=0.9, wide=0.05, n=5, seed=0.0):
 
 
 def boots(p, x, s=1.0, z=0.0, mat="boot"):
-	"""a big laced boot with a welted sole"""
-	sphere(p, mat, 1.0, (x, -0.075 * s, z + 0.075 * s), scale=(0.100 * s, 0.135 * s, 0.080 * s), seg=14, rings=9)
-	sphere(p, mat, 1.0, (x, 0.040 * s, z + 0.075 * s), scale=(0.088 * s, 0.085 * s, 0.078 * s), seg=12, rings=8, tint=0.9)
-	lathe(p, mat, [(0.082 * s, 0.06 * s), (0.088 * s, 0.14 * s), (0.094 * s, 0.20 * s), (0.104 * s, 0.215 * s), (0.104 * s, 0.245 * s), (0.092 * s, 0.25 * s)], (x, 0.030 * s, z), n=14)
-	pts = [(math.cos(a) * 0.112 * s, -0.030 * s + math.sin(a) * 0.185 * s) for a in [i / 14 * 2 * math.pi for i in range(14)]]
-	poly_prism(p, "lining", pts, 0.032 * s, (x, 0, z), tint=0.55)
-	poly_prism(p, "cloth_trim", [(a * 0.96, b * 0.97) for a, b in pts], 0.010 * s, (x, 0, z + 0.032 * s), tint=0.8)
-	for k in range(4):
-		zz = z + (0.115 + k * 0.032) * s
-		y = (-0.115 + k * 0.022) * s
-		tube(p, "rope", [(x - 0.040 * s, y, zz), (x + 0.040 * s, y, zz + 0.012 * s)], 0.0085 * s, n=4)
+	"""a big laced boot with a stitched sole"""
+	with aside(6):
+		import heroes
+		heroes.boot(p, x, s, 0, z, kit.PAL[mat][0], False)
 
 
 def fist(p, c, s=1.0, mat="leather", fingers=None, side=1):
-	"""a closed hand: palm, four knuckled fingers and a thumb"""
-	c = V(c)
-	sphere(p, mat, 1.0, c, scale=(0.058 * s, 0.062 * s, 0.070 * s), seg=10, rings=8)
-	for k in range(4):
-		y = (-0.040 + k * 0.026) * s
-		tube(p, fingers or mat, [c + V(side * 0.030 * s, y, -0.035 * s), c + V(side * 0.022 * s, y, -0.078 * s), c + V(-side * 0.020 * s, y, -0.080 * s), c + V(-side * 0.030 * s, y, -0.050 * s)], 0.0165 * s, n=5)
-	tube(p, fingers or mat, [c + V(-side * 0.020 * s, -0.050 * s, 0.0), c + V(-side * 0.036 * s, -0.070 * s, -0.030 * s), c + V(-side * 0.022 * s, -0.062 * s, -0.058 * s)], 0.018 * s, n=5)
+	"""a closed hand: a palm, four fingers bent over at the knuckles, a thumb across them"""
+	with aside(6):
+		c, fm = V(c), fingers or mat
+		sphere(p, mat, 1.0, c, scale=(0.055 * s, 0.062 * s, 0.070 * s), seg=16, rings=11, tint=1.0)
+		for k in range(4):
+			y, L = (-0.039 + k * 0.026) * s, (0.94, 1.0, 0.98, 0.88)[k]
+			pts = bez(c + V(side * 0.030 * s, y, -0.030 * s), c + V(side * 0.036 * s, y, -0.104 * s * L), c + V(-side * 0.026 * s, y, -0.078 * s * L), 4) + [c + V(-side * 0.036 * s, y, -0.046 * s)]
+			tube(p, fm, pts, [0.0150 * s, 0.0172 * s, 0.0170 * s, 0.0165 * s, 0.0158 * s, 0.0110 * s], n=8, tint=0.95 + 0.04 * (k % 2))
+			sphere(p, fm, 0.0112 * s, pts[-1], seg=8, rings=5, tint=0.97)
+		th = bez(c + V(-side * 0.016 * s, -0.048 * s, 0.014 * s), c + V(-side * 0.046 * s, -0.078 * s, -0.016 * s), c + V(-side * 0.036 * s, -0.052 * s, -0.062 * s), 4)
+		tube(p, fm, th, [0.0190 * s, 0.0205 * s, 0.0190 * s, 0.0170 * s, 0.0120 * s], n=8, tint=1.0)
+		sphere(p, fm, 0.0122 * s, th[-1], seg=8, rings=5, tint=1.0)
 
 
 def goggles(p, c, look, gap, s=1.0):
@@ -115,20 +129,17 @@ def lantern_big(p, top, s=1.0):
 
 
 def pouch(p, c, w, h, d, rot=0.0, mat="leather"):
-	c = V(c)
-	M = Euler((0, 0, math.radians(rot))).to_matrix()
-	box(p, mat, (w, d, h), c, (0, 0, rot), bevel=0.018)
-	box(p, mat, (w * 1.08, d * 1.15, h * 0.42), c + V(0, 0, h * 0.32), (0, 0, rot), bevel=0.018, tint=0.8)
-	box(p, "brass", (w * 0.20, 0.016, h * 0.22), c + M @ V(0, -d * 0.60, h * 0.10), (0, 0, rot), bevel=0.004)
+	"""a leather bag with a flap and a buckle"""
+	with aside(2):
+		import heroes
+		a = math.radians(rot)
+		heroes.satchel(p, c, (math.sin(a), -math.cos(a), 0.0), w, h, d, kit.PAL[mat][0])
 
 
 def buckle(p, c, w, h, n=(0, -1, 0)):
-	c = V(c)
-	for sx in (-1, 1):
-		box(p, "brass", (0.018, 0.026, h), c + V(sx * w / 2, 0, 0), bevel=0.005)
-	for sz in (-1, 1):
-		box(p, "brass", (w + 0.018, 0.026, 0.018), c + V(0, 0, sz * h / 2), bevel=0.005)
-	box(p, "brass_old", (w * 0.55, 0.020, 0.014), c + V(w * 0.10, -0.004, 0), bevel=0.003)
+	with aside(5):
+		import heroes
+		heroes.frame(p, c, n, (0, 0, 1), w, h, 0.0105)
 
 
 def walk_spec(step=26, knee=34, swing=22, elbow=18, bob=0.035, sway=4.0, extra_walk=None, extra_idle=None):

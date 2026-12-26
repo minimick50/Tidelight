@@ -4,8 +4,8 @@ from kit import *
 import kit
 import critter
 from critter import *
-from creatures import crab_walk_spec, lens_eye
-from towers import beam, bolt, wave, lashing, around, star
+from creatures import crab_walk_spec
+from towers import beam, lashing, around
 from people import lantern_big
 from critter import tilt
 
@@ -186,7 +186,7 @@ def buoy(name="buoy", bands=("wood_dark", "white", "float_red", "white", "float_
 	claws = []
 	for side in (-1, 1):
 		cn = "claw_" + ("L" if side < 0 else "R")
-		pincer(cn, "body", (side * 0.36, -0.36, 0.52), (side * 0.52, -0.74, 0.34), side, 0.48, yaw=side * -10, tilt=-6, mats=("shell_orange", "shell_teal"), teeth=3, armour=8)
+		pincer(cn, "body", (side * 0.36, -0.36, 0.52), (side * 0.52, -0.74, 0.34), side, 0.48, yaw=side * -10, tilt=-6, mats=("shell_orange", "shell_teal"))
 		claws.append((cn, side))
 	build_objects()
 	sp = crab_walk_spec(name, legs, claws, bob=0.04, step=16, lift=18)
@@ -382,7 +382,7 @@ def wreckback():
 	claws = []
 	for side, s in ((-1, 1.12), (1, 0.94)):
 		cn = "claw_" + ("L" if side < 0 else "R")
-		pincer(cn, "body", (side * 0.70, -0.66, 0.98), (side * 0.98, -1.20, 0.74), side, s, yaw=side * -12, tilt=-4, mats=("shell_red", "shell_teal"), rim="shell_gold", teeth=5, armour=16, seg=12)
+		pincer(cn, "body", (side * 0.70, -0.66, 0.98), (side * 0.98, -1.20, 0.74), side, s, yaw=side * -12, tilt=-4, mats=("shell_red", "shell_teal"), rim="shell_gold")
 		claws.append((cn, side))
 		barn_patch(cn, Dome(P(cn).pivot + V(side * 0.32, -0.86, -0.22), (0.46 * s, 0.50 * s, 0.34 * s)), (side * 0.4, 0.1, 1), 5, 0.12, 0.25)
 	build_objects()

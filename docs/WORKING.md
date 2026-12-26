@@ -310,7 +310,15 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
   "shapes" of the old ones (Enemy._only_a_shape). After each boss one of three presents (GIFTS, `gifts` in the state); they add up. `--test-watch=60` lists the nights to come.
 - The serpent as a friend: `ally` in the state, Director.call_ally, key C.
 - Islands with rooms (`door` items; the moon library, the whale house, the pear cave): the shooter goes in with `door=1`.
-- Models: ice, theatre, mangrove, bones, moonside, gale, raiders2, strays, last (creatures), pieces5 and pieces6 (set pieces), harbour (the four buildings, the diving bell), skin.py
+- What models are made of. Better to improve one of these than one model: all of them get it with `tools/rebuild.sh` (12 minutes). blender/kit.py: rope, barnacles, lathe (`smooth=False` = turned brass, round
+  with crisp shoulders); critter.py: barn, weed, coral_fan, cuff, tusk; people.py: boots, fist, lock, pouch, buckle; towers.py: beam (`hewn`), lashing, wave, hang and foot_lantern (`caged_lamp`), pennant,
+  big_flag, big_gear, rail, star. heroes.py: `visage` (any face: age, nose, jaw, mood, stern, grin, lash, specs), `eye`, `hand`, `boot`, `satchel`, `limb` (a creased sleeve), `Drape` (a coat or cape),
+  `ribbed` (knitting), `laid` (rope), `strip` and `swirl` (paint in one piece: loose scraps vanish when a model is drawn simpler from afar), `Blob` (one skin over several eggs). wreckage.py: plank, barnacle, plate,
+  talon, scuttler (a leg), nipper (a claw), orb (an eye), slate, hoop.
+  Everything is laid out by one stream of random numbers (`rnd`). A shared part must take exactly as many from it as it did before, or every stone after it moves: do the work inside `with aside(n)`, n = how many the old one took.
+  Paint in broad tones and give the piece a finish whose name brings flecks of its own (modellib.gd, WEAR: shell_red is rust with verdigris on it, shell_teal the other way round): patches painted point by point are blurred.
+  `skin.lay(…, caps=True)` closed its ends inside out until 26 December: a blunt end was a hole.
+- Models: heroes (the Keeper, Osk, the girl, the seal, the pup), firsts (the creatures of the first nights), ice, theatre, mangrove, bones, moonside, gale, raiders2, strays, last (creatures), pieces5 and pieces6 (set pieces), harbour (the four buildings, the diving bell), skin.py
   (what they share). data/palette.json is full: 200 materials is all the shader's table holds. slim.py uses the nearest one it has; a new one has to replace something.
 - The islands of chapters 1 to 3 were dressed again with blender/pieces7.py (camp, clam, jars, signpost, sleeping stone face) and the docks and flowers of the later ones.
   `python pieces7.py -- stone_face` makes models/try_stone_face to look at by itself; delete it afterwards.

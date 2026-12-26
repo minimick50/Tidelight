@@ -5,7 +5,6 @@ import critter
 from critter import *
 from skin import *
 from deep import dead_lantern
-from storm import membrane, band
 import storm
 
 

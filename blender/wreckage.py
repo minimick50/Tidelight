@@ -183,17 +183,19 @@ def scuttler(nm, parent, hip, side, ang, reach, r, knee, paint, seed=0.0):
 	return out
 
 
-def nipper(name, parent, shoulder, wrist, side, s, paint, yaw=0.0, tilt=0.0, seed=0.0, m=16, hand=None, mat="shell_red", trim=None, jawpaint=None):
+def nipper(name, parent, shoulder, wrist, side, s, paint, yaw=0.0, tilt=0.0, seed=0.0, m=16, hand=None, mat="shell_red", trim=None, jawpaint=None, arm="shell_red", jaws="shell_tip", horn=(HONEY, BONE), core=None, edge=WORN):
 	"""an arm and a claw that opens sideways, so that it shows from above. name + '_f' is the jaw that moves. hand = how the hand is painted
-	where that is not like the arm, trim = a metal round the edges of its armour, which then has a second plate over the first"""
+	where that is not like the arm, trim = a metal round the edges of its armour, which then has a second plate over the first.
+	arm, jaws = their finishes, horn = the two colours of the jaws, core = something that glows in the cracks of the hand"""
 	hand, jawpaint = hand or paint, jawpaint or paint
 	sh, wr = V(shoulder), V(wrist)
 	part(name, parent, sh)
 	el = sh.lerp(wr, 0.48) + V(side * 0.36 * (wr - sh).length, 0, 0.24 * (wr - sh).length)
-	dye(sphere(name, "crust_skin", s * 0.17, sh, seg=10, rings=7), WINE)
-	plate(name, [sh, sh.lerp(el, 0.5) + V(0, 0, 0.02), el], [s * 0.15, s * 0.19, s * 0.21], paint, rows=5)
-	dye(sphere(name, "crust_skin", s * 0.185, el, seg=10, rings=7), WINE)
-	plate(name, [el, el.lerp(wr, 0.5) + V(side * 0.03 * s, 0, 0.03 * s), wr], [s * 0.21, s * 0.24, s * 0.23], paint, rows=5)
+	dark = tuple(x * 0.45 for x in paint(sh))
+	dye(sphere(name, "crust_skin", s * 0.17, sh, seg=10, rings=7), dark)
+	plate(name, [sh, sh.lerp(el, 0.5) + V(0, 0, 0.02), el], [s * 0.15, s * 0.19, s * 0.21], paint, rows=5, mat=arm, edge=edge)
+	dye(sphere(name, "crust_skin", s * 0.185, el, seg=10, rings=7), dark)
+	plate(name, [el, el.lerp(wr, 0.5) + V(side * 0.03 * s, 0, 0.03 * s), wr], [s * 0.21, s * 0.24, s * 0.23], paint, rows=5, mat=arm, edge=edge)
 	M = Euler((math.radians(tilt), 0, math.radians(yaw))).to_matrix()
 	L = lambda x, y, z: wr + M @ (V(side * x, y, z) * s)
 	out = lambda pts: (lambda c: c - min(pts, key=lambda q: (q - c).length))
@@ -212,7 +214,7 @@ def nipper(name, parent, shoulder, wrist, side, s, paint, yaw=0.0, tilt=0.0, see
 			jag = fw * s * 0.085 * (1 if j % 2 else -0.6) * step(0.80, 1.0, i / 12)
 			o = sx * math.cos(a) * size[i][0] * s + up_ * math.sin(a) * size[i][1] * s
 			row.append(q + o * (1 + 0.05 * noise.noise((q + o) * 9 / s * 0.4)) * (1.03 if i == 12 else 1.0) + jag)
-			dy.append(mix(hand(row[-1], o, i / 12), WORN, 0.85 * step(0.86, 0.98, i / 12)))
+			dy.append(mix(hand(row[-1], o, i / 12), edge, 0.85 * step(0.86, 0.98, i / 12)))
 		grid.append(row)
 		cs.append(dy)
 	skin.lay(name, mat, grid, cs, wrap=True, caps=True, out=out(mid))
@@ -222,11 +224,16 @@ def nipper(name, parent, shoulder, wrist, side, s, paint, yaw=0.0, tilt=0.0, see
 		for i in range(8):
 			q, k = mid[i], 1.09 + 0.05 * math.sin(math.pi * i / 7)
 			over.append([q + (v - q) * k + fw * s * 0.055 * (1 if j % 2 else -0.5) * step(5, 7, i) for j, v in enumerate(grid[i])])
-			oc.append([mix(hand(v * 1.1, None, 0), WORN, 0.6 * step(5.5, 7, i)) for v in over[-1]])
+			oc.append([mix(hand(v * 1.1, None, 0), edge, 0.6 * step(5.5, 7, i)) for v in over[-1]])
 		skin.lay(name, mat, over, oc, wrap=True, out=out(mid))
 		tube(name, trim, over[-1] + over[-1][:1], 0.028 * s, n=6)
 		for j in range(0, m, 2):
 			sphere(name, trim, 0.026 * s, over[5][j], seg=8, rings=6)
+	if core:
+		for k in range(4):
+			j0 = int(m * (0.10 + 0.13 * k))
+			vein = [mid[i] + (grid[i][(j0 + (1 if (i // 2) % 2 else 0)) % m] - mid[i]) * 1.02 for i in range(1 + k % 2, 12, 2)]
+			tube(name, core, vein, [0.004 * s + 0.022 * s * math.sin(math.pi * (i + 0.5) / len(vein)) for i in range(len(vein))], n=6)
 	def jaw(p, pts, w, inner, seed, n):
 		pts = [V(q) for q in curve([tuple(q) for q in pts], 15)]
 		grid, cs = [], []
@@ -244,12 +251,12 @@ def nipper(name, parent, shoulder, wrist, side, s, paint, yaw=0.0, tilt=0.0, see
 					bite = ww * (0.46 if i % 2 else -0.10)
 				row.append(q + in_ * (ca * ww + bite) + in_.cross(f) * math.sin(a) * ww * 0.80)
 				k = noise.noise(V(math.cos(a) * 2, math.sin(a) * 2, t * 3 + seed))
-				c = mix(mix(HONEY, BONE, 0.45 + 0.8 * t + 0.5 * k), (0.92, 0.80, 0.60), max(0.0, t - 0.6) * 1.6)
+				c = mix(mix(horn[0], horn[1], 0.45 + 0.8 * t + 0.5 * k), tuple(min(1.0, x * 1.15 + 0.08) for x in horn[1]), max(0.0, t - 0.6) * 1.6)
 				c = mix(jawpaint(row[-1], in_, t), c, step(0.16, 0.24, t + 0.13 * k + 0.03 * (j % 2)))
-				dy.append(mix(c, EMBER, 0.45 * step(0.25, 0.5, noise.noise(V(math.cos(a) * 5, math.sin(a) * 5, t * 5 + seed)))))
+				dy.append(mix(c, mix(horn[0], EMBER, 0.6 if horn[1] == BONE else 0.0), 0.45 * step(0.25, 0.5, noise.noise(V(math.cos(a) * 5, math.sin(a) * 5, t * 5 + seed)))))
 			grid.append(row)
 			cs.append(dy)
-		skin.lay(p, "shell_tip", grid, cs, wrap=True, caps=True, out=out(pts))
+		skin.lay(p, jaws, grid, cs, wrap=True, caps=True, out=out(pts))
 	jaw(name, [L(0.17, -0.42, 0.0), L(0.33, -0.72, -0.01), L(0.27, -1.02, -0.03), L(0.02, -1.28, -0.05)], 0.255, -sx, seed, 14)
 	hinge = L(-0.17, -0.48, 0.0)
 	part(name + "_f", name, hinge)

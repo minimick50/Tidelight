@@ -2,9 +2,12 @@
 with her Gran. Front = -Y, feet on the ground. They stand, look about, and lift a hand when they talk."""
 from kit import *
 import kit
+from mathutils import noise
 from critter import V, slab, bez, rot_to
-from skin import lay, mix, shade, leaves, turned, disc
-from people import boots, fist, lock, curl, walk_spec, limbs, lantern_big, buckle, pouch
+from skin import lay, shade, turned, disc
+from people import boots, fist, lock, curl, walk_spec, limbs, buckle, pouch
+from heroes import visage, limb
+from skin import curve, mix, step, fbm
 import crew
 
 kit.PAL.update({
@@ -23,64 +26,49 @@ BRASSY = (0.62, 0.42, 0.13)
 
 
 def robe(p, prof, paint, folds=7, deep=0.0, sx=1.0, sy=0.84, a0=0.0, a1=360.0, nu=40, c=(0, 0, 0), mat="cloth_skin", inside=None):
-	"""cloth turned on a wheel: prof = [(radius, height)], painted by paint(u round, v down), with folds that grow towards the hem"""
+	"""cloth turned on a wheel: prof = [(radius, height)], painted by paint(u round, v down), with folds that grow towards the hem, darker in their hollows. Gives back its rings"""
 	c = V(c)
 	m = len(prof) - 1
 	full = abs(a1 - a0) > 359
+	tall = sum(math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(prof, prof[1:]))
+	sub = 4 if tall / m > 0.06 else 2                       # finely enough that a painted border has an edge
+	fine = curve(prof, m * sub)
 	n = nu if full else nu + 1
 	F, K = [], []
-	for j, (r, z) in enumerate(prof):
+	for j, (r, z) in enumerate(fine):
+		t = j / (m * sub)
 		row, col = [], []
 		for i in range(n):
 			u = i / nu
 			a = math.radians(a0 + (a1 - a0) * u - 90)
-			q = r + deep * (j / m) ** 1.4 * math.sin(u * folds * math.tau)
+			w = math.sin(u * folds * math.tau)
+			q = max(0.0, r) + deep * t ** 1.4 * w
 			row.append(c + V(math.cos(a) * q * sx, math.sin(a) * q * sy, z))
-			k = paint(u, j / m)
-			col.append(tuple(x * (1.0 + 0.16 * math.sin(u * folds * math.tau) * (j / m) if deep else 1.0) for x in k))
+			g = (1.0 + 0.24 * w * t if deep else 1.0) * (1.0 + 0.24 * fbm(row[-1], 9.0, folds))
+			col.append(tuple(min(1.0, x * g) for x in paint(u, min(0.9999, t))))
 		F.append(row)
 		K.append(col)
 	lay(p, mat, F, K, wrap=full, out=lambda q: V(q.x - c.x, q.y - c.y, 0.05))
 	if inside:
-		lay(p, mat, [[V(c.x + (q.x - c.x) * 0.95, c.y + (q.y - c.y) * 0.95, q.z + 0.004) for q in row] for row in F], [[inside for _ in row] for row in F], wrap=full, out=lambda q: -V(q.x - c.x, q.y - c.y, 0.0))
-	return F
+		lay(p, mat, [[V(c.x + (q.x - c.x) * 0.95, c.y + (q.y - c.y) * 0.95, q.z + 0.004) for q in row] for row in F[::sub]], [[inside for _ in row] for row in F[::sub]], wrap=full, out=lambda q: -V(q.x - c.x, q.y - c.y, 0.0))
+	return F[::sub]
 
 
-def sleeve(p, pts, rs, col, cuff=None, mat="cloth_skin", n=11):
-	"""a painted tube along pts"""
-	pts = [V(q) for q in pts]
-	rows, cols = [], []
-	for i, (q, r) in enumerate(zip(pts, rs)):
-		d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-		s = d.cross(V(0, 1, 0))
-		s = s.normalized() if s.length > 1e-3 else V(1, 0, 0)
-		u = d.cross(s)
-		rows.append([q + (s * math.cos(k * math.tau / n) + u * math.sin(k * math.tau / n)) * r for k in range(n)])
-		c = cuff if cuff and i >= len(pts) - 2 else col
-		cols.append([tuple(x * (0.90 + 0.14 * math.sin(k * math.tau / n + 1.0)) for x in c) for k in range(n)])
-	mid = sum(pts, V(0, 0, 0)) / len(pts)
-	lay(p, mat, rows, cols, wrap=True, caps=True, out=lambda c: c - min(pts, key=lambda q: (q - c).length))
+def sleeve(p, pts, rs, col, cuff=None, mat="cloth_skin", n=16):
+	"""a sleeve or a trouser leg along pts, creased, darker in its folds, with the end of it in another colour where there is a cuff"""
+	k0 = len(P(p).chunks) * 1.7 + pts[0][0] * 9
+	low, high = tuple(x * 0.66 for x in col), tuple(min(1.0, x * 1.24 + 0.01) for x in col)
+	def paint(q, nn, t):
+		w = math.sin(t * 17 + k0 + 2.2 * math.atan2(nn.y, nn.x) + 3 * noise.noise(q * 14))
+		c = mix(col, low, 0.55 * step(0.1, -1.0, w) + 0.30 * fbm(q, 9.0, k0))
+		c = mix(c, high, 0.50 * step(0.1, 1.0, w) + 0.22 * nn.z)
+		return mix(c, cuff, step(0.80, 0.84, t)) if cuff else c
+	r0, r1 = rs[0], rs[-1]
+	limb(p, pts, [r0 * 0.94] + list(rs[1:]), paint, n, 0.0045, k0, mat)
 
 
-def face(h, hc, tint=1.0, brow="hair_nut", age=0.0, smile=1.0, eye="iris", specs=False, nose=1.0):
-	sphere(h, "skin", 0.190, hc, scale=(0.96, 0.95, 1.08), seg=22, rings=15, tint=tint)
-	sphere(h, "skin", 0.098, hc + V(0, -0.066, -0.130), scale=(1.05, 1.0, 0.75), seg=12, rings=8, tint=tint)
-	tube(h, "skin", [hc + V(0, -0.176, 0.022), hc + V(0, -0.176 - 0.034 * nose, -0.022), hc + V(0, -0.188, -0.040)], [0.016, 0.026 * nose, 0.019], n=7, tint=tint * 0.96)
-	for sx in (-1, 1):
-		e = hc + V(sx * 0.068, -0.160, 0.022)
-		sphere(h, "white", 0.034, e, scale=(1.0, 0.42, 0.95), rot=(0, 0, sx * 18), seg=12, rings=8)
-		sphere(h, eye, 0.023, e + V(-sx * 0.002, -0.011, 0), scale=(1, 0.5, 1.05), seg=10, rings=7)
-		sphere(h, "eye_dark", 0.013, e + V(-sx * 0.002, -0.018, 0), scale=(1, 0.6, 1.05), seg=8, rings=6)
-		sphere(h, "white", 0.007, e + V(0.009, -0.025, 0.012), seg=6, rings=4)
-		tube(h, brow, [e + V(-sx * 0.036, -0.006, 0.054), e + V(sx * 0.006, -0.014, 0.074), e + V(sx * 0.046, 0.012, 0.056)], [0.010 + 0.006 * age, 0.013 + 0.008 * age, 0.005], n=4)
-		sphere(h, "skin", 0.036, hc + V(sx * 0.180, 0.005, -0.015), scale=(0.5, 0.85, 1.15), seg=8, rings=6, tint=tint * 0.92)
-		sphere(h, "blush", 0.034, hc + V(sx * 0.106, -0.133, -0.042), scale=(1, 0.34, 0.72), rot=(0, 0, sx * 34), seg=10, rings=6, tint=tint)
-		if specs:
-			torus(h, "brass", 0.048, 0.0062, e + V(0, -0.030, 0), rot=(90, 0, sx * 10), seg=20, segr=5)
-			tube(h, "brass", [e + V(sx * 0.048, -0.024, 0.004), hc + V(sx * 0.178, 0.0, 0.020)], 0.0045, n=4)
-	if specs:
-		tube(h, "brass", [hc + V(-0.022, -0.196, 0.030), hc + V(0, -0.206, 0.036), hc + V(0.022, -0.196, 0.030)], 0.0050, n=4)
-	tube(h, "mouth", [hc + V(-0.046, -0.176, -0.082), hc + V(0, -0.190, -0.082 - 0.016 * smile), hc + V(0.050, -0.174, -0.080 + 0.004 * smile)], [0.006, 0.010, 0.006], n=5)
+def face(h, hc, tint=1.0, brow="hair_nut", age=0.0, smile=1.0, specs=False, nose=1.0, **more):
+	return visage(h, hc, 1.0, "skin", tint, nose=nose, age=min(1.0, age), mood=smile, brow=brow, specs=specs, **more)
 
 
 def beard(h, hc, col, col2, L=0.16, wide=1.0, n=22, tash=True):
@@ -273,7 +261,7 @@ def quill():
 	part("head", "body", (0, 0, 1.33))
 	h = "head"
 	hc = V(0, -0.020, 1.505)
-	face(h, hc, 1.0, "hair_white", 0.2, 1.1, specs=True)
+	face(h, hc, 1.0, "hair_white", 0.45, 1.1, specs=True, lash=True, bushy=False)
 	sphere(h, "hair_white", 0.200, hc + V(0, 0.026, 0.030), scale=(1.0, 0.98, 1.0), seg=18, rings=12, tint=0.80)
 	bun = hc + V(0, 0.110, 0.200)
 	for k in range(22):
@@ -361,7 +349,7 @@ def finch():
 	part("head", "body", (0, 0, 1.14))
 	h = "head"
 	hc = V(0, -0.024, 1.330)
-	face(h, hc, 0.93, "hair_nut2", 1.0, -0.3, nose=1.5)
+	face(h, hc, 0.93, "hair_nut2", 0.8, -0.2, nose=1.4, stern=0.4, jaw=1.1)
 	thatch(h, hc + V(0, 0, -0.03), "hair_nut2", "hair_nut", 12, 0.09, 0.20)
 	for k in range(16):
 		a = math.radians(-70 + 140 * k / 15)
@@ -455,7 +443,7 @@ def ilse():
 	part("head", "body", (0, 0, 1.26))
 	h = "head"
 	hc = V(0, -0.020, 1.435)
-	face(h, hc, 0.86, "hair_nut", 0.2, 1.5)
+	face(h, hc, 0.90, "hair_nut", 0.0, 1.3, lash=True, freckles=8)
 	sphere(h, "hair_nut", 0.197, hc + V(0, 0.024, 0.022), scale=(1.0, 0.98, 1.0), seg=16, rings=11, tint=0.7)
 	for k in range(9):
 		a = math.radians(-46 + 92 * k / 8)
@@ -491,7 +479,7 @@ def pim():
 	part("head", "body", (0, 0, 0.99))
 	h = "head"
 	hc = V(0, -0.018, 1.165)
-	face(h, hc, 1.0, "hair_nut2", 0.0, 1.8)
+	face(h, hc, 1.0, "hair_nut2", 0.0, 1.5, lash=True, freckles=9, nose=0.8)
 	sphere(h, "hair_nut2", 0.198, hc + V(0, 0.024, 0.026), scale=(1.0, 0.98, 1.0), seg=16, rings=11, tint=0.8)
 	for k in range(13):
 		a = math.radians(-60 + 120 * k / 12)

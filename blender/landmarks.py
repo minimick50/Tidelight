@@ -3,11 +3,10 @@ One small model each, all of one piece, so that many can be drawn together; wild
   python landmarks.py -- lm_beacon lm_boat ...     then tools/finish.sh lm_beacon ..."""
 from kit import *
 import kit
-from critter import V, slab, bez, leaf, barn_patch
-from towers import beam, lashing, around, star
+from critter import V, slab, leaf
+from towers import lashing, around, star
 from buildings import ashlar, coil, crate_on
 from pieces import strakes, vine, wedge
-from pieces3 import bunting
 from pieces6 import ivy
 
 kit.PAL.update({

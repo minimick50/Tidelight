@@ -5,9 +5,10 @@ import kit
 import critter
 from critter import *
 from creatures import crab_walk_spec
-from people import boots, fist, goggles, lantern_big, pouch, buckle, cloth, lock, curl, walk_spec, limbs
+from people import boots, fist, goggles, lantern_big, pouch, buckle, cloth, curl, walk_spec, limbs
+from heroes import visage
 from pets import glow_eye
-from towers import beam, bolt, wave, lashing, around, star, big_flag, arch_window, rail, shells, pennant
+from towers import beam, bolt, wave, around, star, big_flag, arch_window, shells
 from pieces import foliage
 
 kit.PAL.update({
@@ -154,7 +155,7 @@ def prism(lvl):
 	if lvl >= 2:
 		torus(b, "brass", 0.085, 0.018, (0, 0, z + 0.14), rot=(90, 0, 25), seg=18, segr=6)
 		cone(b, "brass", 0.030, 0.20, (0, 0, z + 0.20), n=8)
-		star(b, (0, 0, z + 0.30), (0, -1, 0), 0.05, 0.3) if False else sphere(b, "brass", 0.030, (0, 0, z + 0.27), seg=8, rings=6)
+		sphere(b, "brass", 0.030, (0, 0, z + 0.27), seg=8, rings=6)
 	if lvl == 3:
 		big_flag(b, around(rd * 0.86, 0.35, z - hd * 0.62), 0.52, 0.42)
 	barn_patch(b, Dome((0, 0, 0.12), (R0, R0, 0.3)), (-0.75, -0.75, 0.1), 5, 0.055, 0.12)
@@ -218,18 +219,7 @@ def engineer():
 	part("head", "body", (0, 0, 1.30))
 	h = "head"
 	hc = V(0, -0.018, 1.490)
-	sphere(h, "skin_tan", 0.188, hc, scale=(0.95, 0.95, 1.06), seg=22, rings=15)
-	sphere(h, "skin_tan", 0.092, hc + V(0, -0.066, -0.122), scale=(1.0, 1.0, 0.80), seg=12, rings=8)
-	tube(h, "skin_tan", [hc + V(0, -0.174, 0.020), hc + V(0, -0.204, -0.022), hc + V(0, -0.190, -0.036)], [0.015, 0.025, 0.018], n=7, tint=0.95)
-	for sx in (-1, 1):
-		e = hc + V(sx * 0.066, -0.160, 0.020)
-		sphere(h, "white", 0.036, e, scale=(1.0, 0.42, 1.05), rot=(0, 0, sx * 18), seg=12, rings=8)
-		sphere(h, "iris", 0.024, e + V(-sx * 0.001, -0.011, 0.001), scale=(1, 0.5, 1.05), seg=10, rings=7, tint=0.7)
-		sphere(h, "eye_dark", 0.014, e + V(-sx * 0.001, -0.018, 0.001), scale=(1, 0.6, 1.05), seg=8, rings=6)
-		sphere(h, "white", 0.0072, e + V(0.009, -0.025, 0.012), seg=6, rings=4)
-		tube(h, "hair_black", [e + V(-sx * 0.032, -0.008, 0.052), e + V(sx * 0.008, -0.014, 0.074 + 0.008 * (sx > 0)), e + V(sx * 0.044, 0.012, 0.056)], [0.011, 0.014, 0.005], n=4)
-		sphere(h, "skin_tan", 0.035, hc + V(sx * 0.180, 0.005, -0.012), scale=(0.5, 0.85, 1.15), seg=8, rings=6, tint=0.92)
-	tube(h, "mouth", [hc + V(-0.044, -0.176, -0.078), hc + V(0.004, -0.188, -0.092), hc + V(0.054, -0.170, -0.066)], [0.006, 0.011, 0.006], n=5)
+	visage(h, hc, 0.99, "skin_tan", 1.0, 0.96, 1.05, 0.0, 1.2, iris=(0.070, 0.030, 0.014), brow="hair_black")
 	# a smear of soot on one cheek
 	sphere(h, "coal", 1.0, hc + V(0.098, -0.146, -0.040), scale=(0.030, 0.010, 0.014), rot=(0, 24, 30), seg=8, rings=5)
 	sphere(h, "hair_black", 0.202, hc + V(0, 0.026, 0.034), scale=(1.0, 0.98, 1.0), seg=18, rings=12)
@@ -364,7 +354,7 @@ def helmcrab():
 			out = leg(nm, "body", (sd * 0.14, -0.03 + i * 0.065, 0.230), sd, ang, reach, 0.038, 0.10, ("shell_rust", "shell_rust"), plate=False)
 			legs.append((nm, sd, out))
 		cn = "claw_" + ("L" if sd < 0 else "R")
-		pincer(cn, "body", (sd * 0.13, -0.10, 0.22), (sd * 0.19, -0.25, 0.15), sd, 0.21, yaw=sd * -12, tilt=-6, mats=("shell_rust", "shell_rust"), teeth=3, armour=6)
+		pincer(cn, "body", (sd * 0.13, -0.10, 0.22), (sd * 0.19, -0.25, 0.15), sd, 0.21, yaw=sd * -12, tilt=-6, mats=("shell_rust", "shell_rust"))
 		claws.append((cn, sd))
 	build_objects()
 	anims(crab_walk_spec("helmcrab", legs, claws, bob=0.018, step=18, lift=20))

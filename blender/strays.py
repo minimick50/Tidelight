@@ -5,8 +5,8 @@ import kit
 from critter import *
 from creatures import crab_walk_spec, feet
 from skin import *
-from towers import beam, bolt, lashing, around, wave
-from people import fist, buckle, pouch, walk_spec, limbs
+from towers import beam, around, wave
+from people import fist, buckle, walk_spec, limbs
 from deep import dead_lantern
 from storm import band
 from ice import rusty
@@ -74,8 +74,8 @@ def treelobster():
 		pts = [V(sx * 0.13, -0.98, z + 0.03), V(sx * 0.36, -1.28, z + 0.24), V(sx * 0.80, -1.30, z + 0.30), V(sx * 1.18, -1.00, z + 0.50), V(sx * 1.24, -0.62, z + 0.80)]
 		tube(b, "feeler_red", [V(*q) for q in curve([tuple(q) for q in pts], 16)], [0.036 - 0.0019 * i for i in range(17)], n=6)
 	# claws: one like a door, one like a pair of scissors
-	pincer("clawL", b, (-0.42, -0.55, z), (-0.98, -1.05, z - 0.12), -1, 1.42, 6, -8, ("shell_viol", "shell_viol2"), None, 5, 10, 11, "vein_dim", "shell_viol2")
-	pincer("clawR", b, (0.42, -0.55, z), (0.92, -1.02, z - 0.05), 1, 0.78, -4, -4, ("shell_viol", "shell_viol2"), None, 5, 8, 9, None, "shell_viol2")
+	pincer("clawL", b, (-0.42, -0.55, z), (-0.98, -1.05, z - 0.12), -1, 1.42, 6, -8, ("shell_viol", "shell_viol2"), None, "vein_dim", "shell_viol2")
+	pincer("clawR", b, (0.42, -0.55, z), (0.92, -1.02, z - 0.05), 1, 0.78, -4, -4, ("shell_viol", "shell_viol2"), None, None, "shell_viol2")
 	barn_patch("clawL", Dome((-1.05, -1.45, z - 0.05), (0.50, 0.60, 0.38)), (-0.8, 0.2, 0.8), 9, 0.085, 0.4)
 	coral_fan("clawL", (-1.42, -1.20, z + 0.12), (-0.5, 0, 1), 0.36, "coral_red", 5)
 	barn_patch("clawR", Dome((0.95, -1.25, z), (0.26, 0.32, 0.20)), (0.3, 0.2, 1), 5, 0.06, 0.4)
@@ -148,7 +148,7 @@ def kingfisher():
 			blade(b, q - d * 0.04, d, rnd(0.17, 0.25), rnd(0.11, 0.15), n, mix(G1, G2, rnd(0, 1)), "ice_dark", 0.05, 3, 0.2, False, rib=1.9)
 	gash(b, bk.at, [(0.45, 4.2), (0.55, 4.5), (0.66, 4.25), (0.75, 4.6)], 0.030, 0.006, forks=2, seed=2)
 	for y in (-0.10, 0.20):
-		pts = [bk.at(bk.where(-1) if False else (0.42 - y) / 1.02, k * math.tau / 18, 0.045) for k in range(19)]
+		pts = [bk.at((0.42 - y) / 1.02, k * math.tau / 18, 0.045) for k in range(19)]
 		slab(b, "brass_dull", [q for q, _ in pts], [n for _, n in pts], 0.055, 0.02, 0.0, 1.1)
 	lathe(b, "brass_dull", [(0.10, 0.0), (0.11, 0.03), (0.05, 0.05)], (0, 0.06, z + 0.255), n=14, smooth=False)
 	tube("key", "brass_dull", [(0, 0.06, z + 0.27), (0, 0.06, z + 0.44)], 0.030, n=8, tint=1.1)
@@ -497,7 +497,7 @@ def pursebeast():
 			dye(sphere(nm, "shell_skin", 0.052, tp, scale=(1, 1, 0.8), seg=8, rings=6), (0.26, 0.205, 0.10))
 		for a_, c_ in zip(tips, tips[1:]):
 			m_ = (a_ + c_) * 0.5 + (w - (a_ + c_) * 0.5) * 0.35
-			lay(nm, "shell_skin", [[w + V(0, 0, 0.02)] * 2, [a_ + V(0, 0, -0.005), m_], [c_ + V(0, 0, -0.005), m_]] if False else [[w + V(0, 0, 0.02)] * 3, [a_, m_, c_]], [[(0.15, 0.115, 0.06)] * 3, [(0.22, 0.17, 0.085)] * 3], out=lambda q: V(0, 0, 1))
+			lay(nm, "shell_skin", [[w + V(0, 0, 0.02)] * 3, [a_, m_, c_]], [[(0.15, 0.115, 0.06)] * 3, [(0.22, 0.17, 0.085)] * 3], out=lambda q: V(0, 0, 1))
 		legs.append(nm)
 	# a fish's tail
 	part("tail", b, (0, 0.90, z + 0.10))
@@ -795,7 +795,7 @@ def pearpuffer():
 		f = Fin([r0 + V(-sx * 0.03, 0.0, 0.05), r0 + V(sx * 0.14, 0.0, 0.18), r0 + V(sx * 0.31, 0.03, 0.17)], [r0 + V(-sx * 0.03, 0.0, -0.05), r0 + V(sx * 0.14, 0.02, -0.12), r0 + V(sx * 0.33, 0.05, -0.02)], 0.028, up=(0, -1, 0.5), ragged=0.04, seed=1.0)
 		f.lay(nm, "flesh_skin", LF, 10, 9)
 		Fin([V(sx * 0.10, -0.06, z - 0.31), V(sx * 0.13, -0.05, z - 0.38), V(sx * 0.17, 0.0, z - 0.42)], [V(sx * 0.10, 0.05, z - 0.31), V(sx * 0.13, 0.08, z - 0.37), V(sx * 0.17, 0.04, z - 0.42)], 0.02, up=(sx, 0, 0.2)).lay(b, "flesh_skin", LF, 6, 5)
-	torus(b, "lips", 0.028, 0.017, c + V(0, -Ry - 0.004, -0.045), rot=(90, 0, 0), seg=14, segr=6, scale=None) if False else torus(b, "lips", 0.028, 0.017, c + V(0, -Ry - 0.004, -0.045), rot=(90, 0, 0), seg=14, segr=6)
+	torus(b, "lips", 0.028, 0.017, c + V(0, -Ry - 0.004, -0.045), rot=(90, 0, 0), seg=14, segr=6)
 	part("tail", b, (0, 0.36, z + 0.02))
 	for sg in (-1, 1):
 		f = Fin([(0, 0.35, z + 0.02 + sg * 0.05), (0.05, 0.50, z + 0.04 + sg * 0.24), (0.14, 0.68, z + 0.06 + sg * 0.34)], [(0, 0.36, z + 0.02), (0.07, 0.58, z + 0.04 + sg * 0.01), (0.18, 0.76, z + 0.05 + sg * 0.09)], 0.03, up=(1, -0.3, 0), ragged=0.06, seed=3.0 + sg)

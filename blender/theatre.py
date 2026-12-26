@@ -3,7 +3,7 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt
+from towers import beam
 
 RED, RED2, WINE = (0.360, 0.028, 0.050), (0.215, 0.012, 0.035), (0.110, 0.008, 0.022)
 GOLD, GOLD2 = (0.62, 0.42, 0.13), (0.40, 0.25, 0.07)

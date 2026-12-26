@@ -2,7 +2,8 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
-from critter import V, slab, bez, barn, rot_to, tusk, leaf
+from critter import V, slab, bez, barn, rot_to
+from mathutils import noise
 
 # Every defence stands on a pad: origin = centre of the pad top, front (towards the camera) = -Y, footprint inside 0.95 m.
 # The part called "turret" turns to aim; the game rotates it round its vertical axis.
@@ -10,33 +11,73 @@ from critter import V, slab, bez, barn, rot_to, tusk, leaf
 
 # ------------------------------------------------------------------ carpentry and brasswork
 def bolt(p, c, s=0.022, mat="brass_old"):
-	sphere(p, mat, s, c, seg=6, rings=4)
+	sphere(p, mat, s, c, seg=8, rings=5)
 
 
 def beam(p, a, b, w=0.12, h=0.12, mat="timber", up=(0, 0, 1), straps=(), bev=0.0):
-	"""a squared timber from a to b with brass straps at the given places along it (0 to 1)"""
-	a, b = V(a), V(b)
-	d = (b - a).normalized()
-	n = V(up) - d * V(up).dot(d)
-	n.normalize()
-	s = d.cross(n)
-	M = Matrix((s, d, n)).transposed()
-	L = (b - a).length
-	box(p, mat, (w, L, h), (a + b) / 2, M, bevel=0.016, tint=rnd(0.82, 1.15))
-	for t in straps:
-		c = a.lerp(b, t)
-		box(p, "brass_old", (w + 0.030, 0.07, h + 0.030), c, M, bevel=0.010)
-		for sx in (-1, 1):
-			bolt(p, c + s * sx * (w / 2 + 0.018))
-			bolt(p, c + s * sx * w * 0.25 + n * (h / 2 + 0.018))
+	"""a hewn timber from a to b, its corners worn round, with brass straps at the given places along it (0 to 1)"""
+	with aside(1 + 5 * len(straps)):
+		a, b = V(a), V(b)
+		d = (b - a).normalized()
+		n = V(up) - d * V(up).dot(d)
+		n.normalize()
+		s = d.cross(n)
+		M = Matrix((s, d, n)).transposed()
+		hewn(p, mat, a, b, s, n, w, h, rnd(0.82, 1.15))
+		L = (b - a).length
+		for t in straps:
+			c = a.lerp(b, t)
+			k = min(0.07, L * 0.12)
+			box(p, "brass_old", (w + 0.024, k, h + 0.024), c, M, bevel=0.007, tint=rnd(0.92, 1.06))
+			for y in (-1, 1):
+				box(p, "brass_old", (w + 0.036, k * 0.20, h + 0.036), c + d * y * k * 0.42, M, bevel=0.004, tint=rnd(0.98, 1.12))
+			for sx in (-1, 1):
+				for q in (c + s * sx * (w / 2 + 0.013), c + n * sx * (h / 2 + 0.013)):
+					sphere(p, "brass", min(0.018, k * 0.22), q, seg=8, rings=6, tint=1.05)
 	return M
 
 
+def hewn(p, mat, a, b, s, n, w, h, tint=1.0):
+	"""the timber itself: s across it, n up from its face. Its faces dip and swell a little along the grain, and its corners are worn (the shader shows those paler)"""
+	L = (b - a).length
+	k = min(w, h) * 0.13
+	ring = [(-w / 2 + k, h / 2), (0, h / 2), (w / 2 - k, h / 2), (w / 2, h / 2 - k), (w / 2, -h / 2 + k), (w / 2 - k, -h / 2), (-w / 2 + k, -h / 2), (-w / 2, -h / 2 + k), (-w / 2, h / 2 - k)]
+	m = max(1, min(6, int(L / 0.24)))
+	bm = bmesh.new()
+	el = bm.faces.layers.int.new("edge")
+	o = V(rnd(0, 40), rnd(0, 40), rnd(0, 40))
+	ts = [0.0] + ([min(0.3, k / L)] if L > k * 4 else []) + [i / m for i in range(1, m)] + ([max(0.7, 1 - k / L)] if L > k * 4 else []) + [1.0]
+	rows = []
+	for t in ts:
+		end = 0.0 if 0 < t < 1 else k * 0.8
+		row = []
+		for x, z in ring:
+			g = 1.0 + 0.055 * noise.noise(V(x * 6, z * 6, t * L * 2.2) + o)
+			row.append(bm.verts.new(a + (b - a) * t + s * x * g * (1 - end / w * 2) + n * z * g * (1 - end / h * 2)))
+		rows.append(row)
+	q = len(ring)
+	corner = {(2, 3), (4, 5), (6, 7), (8, 0)}
+	for i in range(len(rows) - 1):
+		for j in range(q):
+			f = bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % q], rows[i][(j + 1) % q]))
+			f[el] = 1 if (j, (j + 1) % q) in corner or (len(ts) > 2 and i in (0, len(rows) - 2)) else 0
+	bm.faces.new(rows[0])
+	bm.faces.new(rows[-1][::-1])
+	bm.normal_update()
+	if rows and sum(f.normal.dot(f.calc_center_median() - (a + b) / 2) for f in bm.faces) < 0:
+		bmesh.ops.reverse_faces(bm, faces=bm.faces)
+	return kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), tint, False)
+
+
 def lashing(p, c, d, r, n=4, th=0.024):
-	"""rope wound round something running along d"""
-	d = V(d).normalized()
-	for k in range(n):
-		torus(p, "rope", r, th, V(c) + d * (k - (n - 1) / 2) * th * 1.75, rot=rot_to(d), seg=14, segr=5)
+	"""rope wound n times round something running along d, its end tucked under"""
+	with aside(n):
+		c, d = V(c), V(d).normalized()
+		u = d.cross(V(0, 0, 1) if abs(d.z) < 0.9 else V(1, 0, 0)).normalized()
+		v = d.cross(u)
+		a0, w = rnd(0, 6), th * 1.85
+		m = 14
+		rope(p, [c + d * ((i / m) - n / 2) * w + (u * math.cos(a0 + i / m * math.tau) + v * math.sin(a0 + i / m * math.tau)) * r for i in range(int(n * m) + 1)], th)
 
 
 def cross_lash(p, c, u, v, s, out, th=0.022):
@@ -49,44 +90,75 @@ def cross_lash(p, c, u, v, s, out, th=0.022):
 
 
 def wave(p, c, u, v, s, mat="brass", r=0.016, out=None, curve=None):
-	"""the curling wave sign. curve(x) bends it round a surface: extra offset for a sideways distance x"""
-	c, u, v = V(c), V(u), V(v)
-	pts = [(-1.0 + i / 6 * 0.72, -0.34 + 0.10 * math.sin(i / 6 * 3.14)) for i in range(6)]
-	for i in range(20):
-		t = i / 19
-		th = -math.pi * 0.62 + t * 2 * math.pi * 1.28
-		q = 0.50 * (1 - t * 0.72)
-		pts.append((math.cos(th) * q * 0.95 + 0.02, math.sin(th) * q + 0.08))
-	def at(x, y):
-		return c + u * x * s + v * y * s + (curve(x * s) if curve else V(0, 0, 0))
-	tube(p, mat, [at(x, y) for x, y in pts], [r * (0.55 + 0.09 * min(i, 6)) for i in range(len(pts))], n=5)
-	tube(p, mat, [at(0.16, -0.40), at(0.55, -0.32), at(0.88, -0.12), at(1.05, 0.06)], [r * 1.1, r * 1.0, r * 0.8, r * 0.4], n=5)
+	"""the wave of the islands in relief: a swell that rises, breaks and curls in on itself, and a second one under it. curve(x) bends it round a surface: extra offset for a sideways distance x"""
+	import skin
+	with aside(2):
+		c, u, v = V(c), V(u), V(v)
+		def at(x, y):
+			return c + u * x * s + v * y * s + (curve(x * s) if curve else V(0, 0, 0))
+		curl_ = [(0.10 + (0.52 - 0.049 * k) * math.cos(math.radians(150 - 34 * k)), 0.06 + (0.50 - 0.048 * k) * math.sin(math.radians(150 - 34 * k))) for k in range(10)]
+		line = skin.curve([(-1.05, -0.40), (-0.78, -0.36), (-0.50, -0.14)] + curl_, 28)
+		tube(p, mat, [at(x, y) for x, y in line], [r * (0.35 + 0.95 * math.sin(math.pi * min(1.0, 0.08 + i / 28 * 0.98)) ** 0.8) for i in range(29)], n=6, tint=1.05)
+		line = skin.curve([(-0.66, -0.58), (-0.22, -0.50), (0.24, -0.44), (0.66, -0.34), (1.02, 0.02)], 12)
+		tube(p, mat, [at(x, y) for x, y in line], [r * (0.25 + 0.85 * math.sin(math.pi * (0.06 + i / 12 * 0.90))) for i in range(13)], n=6, tint=0.98)
 
 
 def hang(p, a, out, L=0.28, s=0.9, rise=0.10):
 	"""a lantern hanging from a curled bracket that starts at a and reaches along out"""
-	a, out = V(a), V(out).normalized()
-	e = a + out * L
-	tube(p, "brass_old", [a, a + out * L * 0.35 + V(0, 0, rise), a + out * L * 0.8 + V(0, 0, rise * 1.1), e + V(0, 0, rise * 0.4), e], [0.020, 0.018, 0.016, 0.014, 0.012], n=6)
-	c = e - V(0, 0, 0.40 * s)
-	cyl(p, "brass_old", 0.115 * s, 0.045 * s, c, n=8, smooth=False)
-	cyl(p, "glass", 0.094 * s, 0.19 * s, c + V(0, 0, 0.045 * s), n=8, smooth=False)
-	for k in range(4):
-		m = k * math.pi / 2 + math.pi / 4
-		box(p, "brass", (0.020 * s, 0.020 * s, 0.20 * s), c + V(math.cos(m) * 0.098 * s, math.sin(m) * 0.098 * s, 0.14 * s), (0, 0, 45), bevel=0)
-	torus(p, "brass", 0.092 * s, 0.009 * s, c + V(0, 0, 0.14 * s), seg=10, segr=4)
-	lathe(p, "brass_old", [(0.108 * s, 0.235 * s), (0.085 * s, 0.28 * s), (0.045 * s, 0.33 * s), (0.03 * s, 0.37 * s), (0.0, 0.38 * s)], c, n=8, smooth=False)
+	with aside(9):
+		a, out = V(a), V(out).normalized()
+		e = a + out * L
+		tube(p, "brass_old", [a, a + out * L * 0.35 + V(0, 0, rise), a + out * L * 0.8 + V(0, 0, rise * 1.1), e + V(0, 0, rise * 0.4), e], [0.022, 0.019, 0.017, 0.015, 0.012], n=8, tint=1.0)
+		curl_ = [a + out * (L * 0.30 + math.cos(t) * k) + V(0, 0, rise * 0.62 + math.sin(t) * k) for t, k in [(math.radians(100 + 40 * i), rise * (0.36 - 0.032 * i)) for i in range(9)]]
+		tube(p, "brass_old", curl_, [0.012 - 0.0008 * i for i in range(9)], n=6, tint=1.05)
+		torus(p, "brass", 0.030 * s, 0.0085 * s, e - V(0, 0, 0.012 * s), rot=(90, 0, math.degrees(math.atan2(out.y, out.x))), seg=12, segr=6, tint=1.0)
+		caged_lamp(p, e - V(0, 0, 0.40 * s), s, 1.0)
+
+
+def caged_lamp(p, c, s=1.0, tall=1.0):
+	"""a brass lantern standing at c: a turned foot, warm glass between six bowed bars with a hoop round them, a hat with a finial. 0.38 s high"""
+	c = V(c)
+	z = lambda q: q * s * tall
+	lathe(p, "brass_old", [(0.0, z(0.0)), (0.095 * s, z(0.0)), (0.112 * s, z(0.008)), (0.112 * s, z(0.026)), (0.100 * s, z(0.034)), (0.092 * s, z(0.048)), (0.0, z(0.050))], c, n=16, smooth=False, tint=1.0)
+	lathe(p, "glass", [(0.070 * s, z(0.046)), (0.088 * s, z(0.085)), (0.092 * s, z(0.140)), (0.086 * s, z(0.195)), (0.068 * s, z(0.236))], c, n=14, tint=1.0)
+	for k in range(6):
+		m = k * math.tau / 6 + 0.26
+		tube(p, "brass", [c + V(math.cos(m) * r_ * s, math.sin(m) * r_ * s, z(q)) for r_, q in ((0.084, 0.036), (0.097, 0.085), (0.101, 0.140), (0.095, 0.195), (0.080, 0.240))], 0.0082 * s, n=6, tint=1.0)
+	torus(p, "brass", 0.101 * s, 0.0085 * s, c + V(0, 0, z(0.140)), seg=20, segr=6, tint=1.0)
+	lathe(p, "brass_old", [(0.076 * s, z(0.228)), (0.110 * s, z(0.232)), (0.116 * s, z(0.244)), (0.092 * s, z(0.262)), (0.064 * s, z(0.292)), (0.044 * s, z(0.312)), (0.044 * s, z(0.328)), (0.052 * s, z(0.334)), (0.036 * s, z(0.350)), (0.014 * s, z(0.360)), (0.012 * s, z(0.376)), (0.0, z(0.384))], c, n=16, smooth=False, tint=1.05)
 
 
 def star(p, c, n, s=0.09, turn=0.0):
-	"""a starfish lying on a face"""
-	c, n = V(c), V(n).normalized()
-	t = n.cross(V(0, 0, 1) if abs(n.z) < 0.9 else V(1, 0, 0)).normalized()
-	b = n.cross(t)
-	for k in range(5):
-		a = turn + k * 2 * math.pi / 5
-		d = t * math.cos(a) + b * math.sin(a)
-		tube(p, "coral", [c + n * 0.01, c + d * s * 0.5 + n * 0.018, c + d * s + n * 0.004], [s * 0.26, s * 0.20, s * 0.06], n=5)
+	"""a starfish lying on a face: five plump arms, a ridge of bumps down each"""
+	import skin
+	with aside(5):
+		n = V(n).normalized()
+		c = V(c) + n * s * 0.16                                  # clear of the stone, which is not flat
+		t = n.cross(V(0, 0, 1) if abs(n.z) < 0.9 else V(1, 0, 0)).normalized()
+		b = n.cross(t)
+		base, m = kit.PAL["coral"][0], 40
+		low, high = tuple(x * 0.72 for x in base), tuple(min(1.0, x * 1.25) for x in base)
+		def wide(a):
+			k = abs(((a / math.tau * 5) % 1.0) - 0.5) * 2          # 1 along an arm, 0 between two
+			return 0.40 + 0.60 * k ** 1.8, k
+		rows, cs = [], []
+		for f in (0.05, 0.30, 0.55, 0.78, 0.94, 1.0):
+			row, dy = [], []
+			for j in range(m):
+				a = j / m * math.tau
+				w, k = wide(a)
+				r = s * w * f
+				up = s * 0.30 * math.sqrt(max(0.0, 1.0 - f ** 2.2)) * (0.45 + 0.55 * (1 - f * 0.8)) * (0.55 + 0.45 * k ** 0.7)
+				row.append(c + (t * math.cos(a + turn + math.pi / 5) + b * math.sin(a + turn + math.pi / 5)) * r + n * (up + 0.004 - (s * 0.20 if f == 1.0 else 0.0)))
+				dy.append(skin.mix(low, high, 0.25 + 0.75 * k ** 2 * (1 - 0.5 * f)))
+			rows.append(row)
+			cs.append(dy)
+		skin.lay(p, "coral", rows, cs, wrap=True, caps=True, out=lambda q: n)
+		for i in range(5):
+			a = turn + i * math.tau / 5 + math.pi / 5
+			d = t * math.cos(a) + b * math.sin(a)
+			for q in (0.26, 0.46, 0.64):
+				sphere(p, "coral", s * 0.052 * (1.2 - q), c + d * s * q + n * (s * 0.30 * math.sqrt(1 - (q / 1.0) ** 2.2) * (0.45 + 0.55 * (1 - q * 0.8)) + 0.004), seg=6, rings=4, tint=1.35)
 
 
 def shells(p, c, n, count=5, s=0.045, spread=0.10):
@@ -122,19 +194,21 @@ def around(r, a, z):
 
 
 def rail(p, r, z, n, h=0.20, posts=2, ball=0.03, th=0.016, gap=None):
-	"""brass rail round a deck with n sides"""
-	for i in range(n):
-		a0, a1 = [(i + k) * 2 * math.pi / n + math.pi / n for k in (0, 1)]
-		if gap and gap(i):
-			continue
-		A, B = around(r, a0, z), around(r, a1, z)
-		for zz in (h, h * 0.5):
-			tube(p, "brass", [A + V(0, 0, zz), B + V(0, 0, zz)], th if zz == h else th * 0.7, n=5)
-		for k in range(posts):
-			q = A.lerp(B, k / posts)
-			cyl(p, "brass_old", th * (1.5 if k == 0 else 0.9), h + (0.03 if k == 0 else 0), q, n=6)
-			if k == 0:
-				sphere(p, "brass", ball, q + V(0, 0, h + 0.05), seg=8, rings=6)
+	"""brass rail round a deck with n sides, on turned posts with a ball on each corner"""
+	with aside(sum(3 + posts for i in range(n) if not (gap and gap(i)))):
+		for i in range(n):
+			a0, a1 = [(i + k) * 2 * math.pi / n + math.pi / n for k in (0, 1)]
+			if gap and gap(i):
+				continue
+			A, B = around(r, a0, z), around(r, a1, z)
+			for zz in (h, h * 0.5):
+				tube(p, "brass", [A + V(0, 0, zz), B + V(0, 0, zz)], th if zz == h else th * 0.7, n=7, tint=1.0)
+			for k in range(posts):
+				q, w = A.lerp(B, k / posts), th * (1.45 if k == 0 else 0.85)
+				lathe(p, "brass_old", [(0.0, 0.0), (w * 1.5, 0.0), (w * 1.5, h * 0.07), (w * 0.95, h * 0.12), (w * 0.80, h * 0.42), (w * 1.35, h * 0.50), (w * 0.80, h * 0.58), (w * 0.85, h * 0.90), (w * 1.25, h * 1.0), (w * 0.9, h * 1.10), (0.0, h * 1.12)], q, n=10 if k == 0 else 7, tint=1.0)
+				if k == 0:
+					sphere(p, "brass", ball, q + V(0, 0, h + 0.05), seg=12, rings=8, tint=1.04)
+					torus(p, "brass", ball * 0.72, ball * 0.22, q + V(0, 0, h + 0.05 - ball * 0.72), seg=12, segr=5, tint=1.0)
 
 
 def deck(p, r, z, n, th=0.09, mat="timber"):
@@ -161,13 +235,33 @@ def deck(p, r, z, n, th=0.09, mat="timber"):
 
 # ------------------------------------------------------------------ harpoon
 def harpoon_head(p, tip, s=1.0, back=False):
-	"""a broad barbed point lying flat, so its shape shows from above"""
-	d = 1 if back else -1
-	y0 = tip[1]
-	sh = [(0, 0), (0.115, 0.30), (0.055, 0.235), (0.042, 0.34), (-0.042, 0.34), (-0.055, 0.235), (-0.115, 0.30)]
-	poly_prism(p, "steel", [(x * s, -y * s * d) for x, y in sh], 0.026 * s, (tip[0], y0, tip[2] - 0.013 * s), bevel=0.009, tint=1.15)
-	poly_prism(p, "steel", [(0, -0.05 * d * s), (0.02 * s, -0.33 * d * s), (-0.02 * s, -0.33 * d * s)], 0.052 * s, (tip[0], y0, tip[2] - 0.026 * s), tint=0.85)
-	cyl(p, "brass_old", 0.045 * s, 0.08 * s, (tip[0], y0 - 0.36 * s * d + (0 if d > 0 else 0), tip[2]), rot=(90 * d, 0, 0), n=8)
+	"""a broad barbed point lying flat, so its shape shows from above, ground to an edge on both sides of a ridge"""
+	with aside(1):
+		d = 1 if back else -1
+		c = V(tip)
+		sh = [(0.0, 0.0), (0.072, 0.17), (0.122, 0.315), (0.058, 0.255), (0.040, 0.36)]
+		out = [(x, y) for x, y in sh] + [(-x, y) for x, y in sh[:0:-1]]
+		mid = [(0.0, 0.012), (0.020, 0.17), (0.030, 0.275), (0.026, 0.262), (0.024, 0.355)]
+		inn = [(x, y) for x, y in mid] + [(-x, y) for x, y in mid[:0:-1]]
+		at = lambda x, y, z: c + V(x * s, -y * s * d, z * s)
+		for sz in (-1, 1):
+			bm = bmesh.new()
+			el = bm.faces.layers.int.new("edge")
+			A, Q = [bm.verts.new(at(x, y, 0)) for x, y in out], [bm.verts.new(at(x, y, sz * 0.026)) for x, y in inn]
+			m = len(A)
+			for j in range(m):
+				if j != 4:
+					f = bm.faces.new((A[j], A[(j + 1) % m], Q[(j + 1) % m], Q[j]))
+					f[el] = 1
+			for a, b, e, g in ((0, 1, 8, 8), (1, 2, 7, 8), (2, 3, 6, 7), (3, 4, 5, 6)):
+				vs = [Q[a], Q[b], Q[e], Q[g]] if a else [Q[0], Q[1], Q[8]]
+				bm.faces.new(vs)
+			bm.normal_update()
+			for f in bm.faces:
+				if f.normal.z * sz < 0:
+					f.normal_flip()
+			kit._put(p, bm, "steel", (0, 0, 0), (0, 0, 0), 1.12, False)
+		lathe(p, "brass_old", [(0.0, 0.0), (0.030 * s, 0.0), (0.050 * s, 0.018 * s), (0.050 * s, 0.050 * s), (0.036 * s, 0.062 * s), (0.036 * s, 0.10 * s), (0.044 * s, 0.108 * s), (0.044 * s, 0.13 * s), (0.0, 0.135 * s)], c + V(0, -0.33 * s * d, 0), n=14, rot=(90 * d, 0, 0), smooth=False, tint=1.0)
 
 
 def harpoon(lvl):
@@ -183,15 +277,15 @@ def harpoon(lvl):
 		ring_pull("base", (0, -r1 - 0.12, h * 0.52), 0.095)
 	else:
 		# teal plates with the wave sign bent round the drum
-		rr = (r0 + r1) / 2 + 0.05
+		rr = (r0 + r1) / 2 + 0.095
 		for c in ([-math.pi / 2] if lvl == 2 else [-math.pi / 2, math.pi / 6, math.pi * 5 / 6]):
-			pts = [around(rr, c - 0.52 + i * 1.04 / 8, h * 0.56) for i in range(9)]
-			slab("base", "plank_teal", pts, [around(1, c - 0.52 + i * 1.04 / 8, 0.1) for i in range(9)], h * 0.62, 0.035, 0, 1.05)
-			for zz in (h * 0.24, h * 0.88):
+			pts = [around(rr, c - 0.52 + i * 1.04 / 8, h * 0.68) for i in range(9)]
+			slab("base", "plank_teal", pts, [around(1, c - 0.52 + i * 1.04 / 8, 0.1) for i in range(9)], h * 0.50, 0.035, 0, 1.05)
+			for zz in (h * 0.42, h * 0.94):
 				tube("base", "brass", [V(q.x, q.y, zz) * 1.0 + V(q.x, q.y, 0).normalized() * 0.03 for q in pts], 0.022, n=5)
 			t = around(1, c + math.pi / 2, 0)
 			n = around(1, c, 0)
-			wave("base", n * (rr + 0.05) + V(0, 0, h * 0.55), t, V(0, 0, 1), 0.165, "gold_line" if False else "brass", 0.017,
+			wave("base", n * (rr + 0.042) + V(0, 0, h * 0.68), t, V(0, 0, 1), 0.150, "brass", 0.017,
 				curve=lambda x, n=n, rr=rr: n * (math.sqrt(max(0.01, rr * rr - x * x)) - rr))
 		if lvl == 3:
 			ring_pull("base", (0, -r0 - 0.03, 0.12), 0.075)
@@ -217,8 +311,7 @@ def harpoon(lvl):
 	ya, yb = -0.26, 0.26
 	cyl(t, "timber_dark", dr * 0.86, yb - ya, (0, yb, zc), n=14, rot=(90, 0, 0))
 	m = int((yb - ya - 0.06) / 0.040)
-	for k in range(m):
-		torus(t, "rope", dr, 0.023, (0, ya + 0.05 + k * 0.040, zc), rot=(90, 0, 0), seg=16, segr=5, tint=rnd(0.85, 1.12))
+	lashing(t, (0, 0, zc), (0, 1, 0), dr, m, 0.0225)
 	for y in (ya - 0.02, yb + 0.02):
 		q = dr + 0.055
 		for a, b in (((-q, -q), (q, -q)), ((q, -q), (q, q)), ((q, q), (-q, q)), ((-q, q), (-q, -q))):
@@ -273,43 +366,84 @@ def harpoon(lvl):
 
 
 def big_gear(p, c, r, teeth=12, w=0.07):
-	"""a cog facing sideways"""
-	c = V(c)
-	torus(p, "brass", r, w * 0.48, c, rot=(0, 90, 0), seg=24, segr=6)
-	for k in range(teeth):
-		a = 2 * math.pi * k / teeth
-		box(p, "brass", (w * 0.95, w * 1.05, w * 1.1), c + V(0, math.cos(a), math.sin(a)) * (r + w * 0.55), (math.degrees(a), 0, 0), bevel=0.010)
-	for k in range(6):
-		a = math.pi * k / 3 + 0.3
-		beam(p, c, c + V(0, math.cos(a), math.sin(a)) * r, 0.045, 0.04, "brass_old", up=(1, 0, 0))
-	cyl(p, "brass", 0.075, w * 1.6, c - V(w * 0.8, 0, 0), rot=(0, 90, 0), n=10, smooth=False)
+	"""a cog facing sideways: one casting, its teeth cut square, six tapering spokes, a hub"""
+	with aside(teeth + 8):
+		c = V(c)
+		out, inn = [], []
+		for k in range(teeth * 6):
+			f = (k / 6) % 1.0
+			a = k / (teeth * 6) * math.tau
+			q = r + w * (1.02 if 0.16 < f < 0.52 else 0.42)
+			out.append((math.cos(a) * q, math.sin(a) * q))
+			inn.append((math.cos(a) * (r - w * 0.46), math.sin(a) * (r - w * 0.46)))
+		m = len(out)
+		def sheet(rows, smooth=False):
+			bm = bmesh.new()
+			el = bm.faces.layers.int.new("edge")
+			vs = [[bm.verts.new(c + V(x, y, z_)) for x, y, z_ in row] for row in rows]
+			for i, (a_, b_) in enumerate(zip(vs, vs[1:])):
+				for j in range(m):
+					f = bm.faces.new((a_[j], a_[(j + 1) % m], b_[(j + 1) % m], b_[j]))
+					f[el] = 1 if i in (0, 2) else 0
+			bm.normal_update()
+			if sum(f.normal.dot(f.calc_center_median() - c) for f in bm.faces) < 0:
+				bmesh.ops.reverse_faces(bm, faces=bm.faces)
+			kit._put(p, bm, "brass", (0, 0, 0), (0, 0, 0), 1.0, smooth)
+		h, k = w * 0.46, w * 0.10
+		sheet([[(-h, y, z_) for y, z_ in [(y * (1 - k / r), z_ * (1 - k / r)) for y, z_ in out]], [(-h + k, y, z_) for y, z_ in out], [(h - k, y, z_) for y, z_ in out], [(h, y, z_) for y, z_ in [(y * (1 - k / r), z_ * (1 - k / r)) for y, z_ in out]]])
+		for sx in (-1, 1):
+			bm = bmesh.new()
+			A = [bm.verts.new(c + V(sx * h, y * (1 - k / r), z_ * (1 - k / r))) for y, z_ in out]
+			Q = [bm.verts.new(c + V(sx * h, y, z_)) for y, z_ in inn]
+			fs = [bm.faces.new((A[j], A[(j + 1) % m], Q[(j + 1) % m], Q[j])) for j in range(m)]
+			bm.normal_update()
+			if fs[0].normal.x * sx < 0:
+				bmesh.ops.reverse_faces(bm, faces=fs)
+			kit._put(p, bm, "brass", (0, 0, 0), (0, 0, 0), 0.96, False)
+		lathe(p, "brass_old", [(r - w * 0.46, -h), (r - w * 0.46, h)], c, n=28, rot=(0, 90, 0), tint=0.8)
+		bmesh.ops.reverse_faces(P(p).chunks[-1][0], faces=P(p).chunks[-1][0].faces)
+		for j in range(6):
+			a = math.pi * j / 3 + 0.3
+			d = V(0, math.cos(a), math.sin(a))
+			slab(p, "brass_old", [c + d * 0.045, c + d * r * 0.55, c + d * (r - w * 0.40)], (1, 0, 0), [0.062, 0.040, 0.054], w * 0.42, 0.0, 1.0)
+		lathe(p, "brass", [(0.0, -w * 0.86), (0.036, -w * 0.86), (0.044, -w * 0.72), (0.050, -w * 0.62), (0.076, -w * 0.52), (0.080, 0.0), (0.076, w * 0.52), (0.050, w * 0.62), (0.044, w * 0.72), (0.036, w * 0.86), (0.0, w * 0.86)], c, n=18, rot=(0, 90, 0), smooth=False, tint=1.0)
 
 
 def pennant(p, a, w, L, mat="teal_cloth", sway=0.03, sign=True, rot=0.0):
-	"""a swallow-tailed banner hanging from a brass bar"""
-	a = V(a)
-	u = V(math.cos(rot), math.sin(rot), 0)
-	n = V(math.sin(rot), -math.cos(rot), 0)
-	tube(p, "brass", [a - u * w * 0.62, a + u * w * 0.62], 0.016, n=5)
-	for sx in (-1, 1):
-		sphere(p, "brass", 0.026, a + u * sx * w * 0.64, seg=6, rings=5)
-	bm = bmesh.new()
-	rows = []
-	N = 6
-	for i in range(N + 1):
-		t_ = i / N
-		row = []
-		for j in range(5):
-			s = j / 4 - 0.5
-			z = -L * t_ - (0 if i < N else -0.24 * L * (1 - abs(s) * 2))
-			row.append(bm.verts.new(a + u * s * w * (1 - 0.06 * t_) + V(0, 0, z) + n * (math.sin(t_ * 4 + s * 3) * sway)))
-		rows.append(row)
-	fs = [bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1])) for i in range(N) for j in range(4)]
-	dup = bmesh.ops.duplicate(bm, geom=fs + list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}))
-	bmesh.ops.reverse_faces(bm, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
-	kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), 1.0, True)
-	if sign:
-		wave(p, a + V(0, 0, -L * 0.44) + n * (sway + 0.015), u, V(0, 0, 1), w * 0.38, "cream", 0.013)
+	"""a swallow-tailed banner in soft folds hanging from a brass bar, edged in gold, with the wave painted on it"""
+	import skin
+	with aside(5 if sign else 3):
+		a = V(a)
+		u, n = V(math.cos(rot), math.sin(rot), 0), V(math.sin(rot), -math.cos(rot), 0)
+		tube(p, "brass", [a - u * w * 0.62, a + u * w * 0.62], 0.016, n=8, tint=1.0)
+		for sx in (-1, 1):
+			sphere(p, "brass", 0.026, a + u * sx * w * 0.64, seg=10, rings=7, tint=1.05)
+		ph = rnd(0, 6)
+		def on(x, y, lift=0.0):
+			"""x across the banner -0.5 to 0.5, y down it 0 to 1 (more at its tails)"""
+			fold = math.sin(y * 4 + x * 3) * sway + math.sin(x * 15 + ph) * 0.010 * w / 0.2 * min(1.0, 0.25 + y)
+			return a + u * x * w * (1 - 0.06 * y) - V(0, 0, L * y) + n * (fold + lift)
+		cut = lambda x: 1.0 + 0.24 * (abs(x) * 2)
+		N, m = 12, 12
+		base = kit.PAL[mat][0]
+		low, high, gold = tuple(x * 0.62 for x in base), tuple(min(1.0, x * 1.35) for x in base), (0.620, 0.420, 0.130)
+		rows, cs = [], []
+		for i in range(N + 1):
+			row, dy = [], []
+			for j in range(m + 1):
+				x = j / m - 0.5
+				y = cut(x) * i / N * 0.985
+				row.append(on(x, y))
+				f = math.sin(x * 15 + ph + 0.8)
+				c = skin.mix(skin.mix(base, low, max(0.0, -f) * 0.55), high, max(0.0, f) * 0.40)
+				dy.append(gold if i == N or j in (0, m) else c)
+			rows.append(row)
+			cs.append(dy)
+		skin.lay(p, mat, rows, cs, out=lambda q: n)
+		skin.lay(p, mat, [[q - n * 0.005 for q in row] for row in rows], cs, out=lambda q: -n)
+		if sign:
+			import heroes
+			heroes.swirl(p, lambda x, y: on(x / w, 0.47 - y / L, 0.0045), w * 0.36, kit.PAL["cream"][0], mat, 1, 1.15)
 
 
 # ------------------------------------------------------------------ fog bell
@@ -325,13 +459,14 @@ def bell(lvl):
 		stone_base("base", 0.50, 0.78, fh, "stone", (sx * px, 0, 0), row=max(0.13, fh / 2), blen=0.27, taper=0.14, cap_mat="stone")
 		if lvl == 3:
 			arch_window("base", V(sx * px, -0.40, 0.09), 0.17, 0.24)
-	stone_base("base", px * 2 - 0.40, 0.62, 0.12, "stone", (0, 0, 0), row=0.12, blen=0.32)
+	stone_base("base", px * 2 - 0.40, 0.62, 0.12, "stone", (0, 0, 0), row=0.12, blen=0.32, cap_mat="stone")
 	for k in range(3):
 		box("base", "stone", ((px * 2 - 0.46) / 3 * 0.94, 0.52, 0.05), ((k - 1) * (px * 2 - 0.46) / 3, 0.02, 0.115), bevel=0.02)
 	if lvl == 3:
-		stone_base("base", px * 2 - 0.40, 0.40, 0.12, "stone", (0, 0.06, 0.12), row=0.12, blen=0.32)
-	star("base", (px - 0.02, -0.42, 0.09), (0, -1, 0.1), 0.105, 0.4)
-	shells("base", (-px - 0.02, -0.42, 0.08), (0, -1, 0.3), 6, 0.045, 0.11)
+		stone_base("base", px * 2 - 0.40, 0.40, 0.12, "stone", (0, 0.06, 0.12), row=0.12, blen=0.32, cap_mat="stone")
+	by = 0.185 if lvl == 3 else 0.0                          # beside the windows, not on them
+	star("base", (px - 0.02 + by, -0.425, 0.10), (0, -1, 0.1), 0.105 if lvl < 3 else 0.080, 0.4)
+	shells("base", (-px - 0.02 - by, -0.42, 0.08), (0, -1, 0.3), 6, 0.045, 0.11 if lvl < 3 else 0.07)
 	shells("base", (px + 0.25, 0.15, 0.08), (1, 0, 0.3), 4, 0.04, 0.08)
 	z0 = fh + 0.10
 	H = [1.20, 1.26, 1.16][lvl - 1] + (0.0 if lvl < 3 else 0.0)
@@ -415,7 +550,7 @@ def bell(lvl):
 		a = -math.pi / 2 + k * math.pi / 2
 		n_, t_ = around(1, a, 0), around(1, a + math.pi / 2, 0)
 		R0 = rad(-0.29) + 0.016
-		wave("bell", n_ * R0 + V(0, 0, zt - 0.285 * b), t_, V(0, 0, 1), 0.185 * b, "cream" if False else "brass", 0.017,
+		wave("bell", n_ * R0 + V(0, 0, zt - 0.285 * b), t_, V(0, 0, 1), 0.185 * b, "brass", 0.017,
 			curve=lambda x, n_=n_, R0=R0: n_ * (math.sqrt(max(0.001, R0 * R0 - min(abs(x), R0 * 0.97) ** 2)) - R0))
 	tube("bell", "iron", [(0, 0, zt - 0.08), (0, 0, zt - 0.62 * b)], 0.018, n=5)
 	sphere("bell", "brass", 0.080 * b, (0, 0, zt - 0.68 * b), seg=12, rings=8)
@@ -668,7 +803,13 @@ def watch(lvl):
 	for i in range(8):
 		a = i * math.pi / 4 + math.pi / 8
 		beam("base", around(ur + 0.02, a, z) + V(0, 0.04, 0), around(ur - 0.005, a, z + uh) + V(0, 0.04, 0), 0.05, 0.05, "timber", up=(math.cos(a), math.sin(a), 0))
-	box("base", "window", (0.13, 0.03, 0.18), (0, 0.04 - ur * 0.94, z + uh * 0.50), bevel=0.0)
+	wy, wz = 0.04 - ur * 0.94, z + uh * 0.50
+	box("base", "window", (0.13, 0.03, 0.18), (0, wy, wz), bevel=0.0)
+	for sg in (-1, 1):
+		box("base", "brass_old", (0.024, 0.050, 0.225), (sg * 0.074, wy - 0.004, wz), bevel=0.006)
+		box("base", "brass_old", (0.190, 0.056, 0.024), (0, wy - 0.006, wz + sg * 0.102), bevel=0.006)
+	box("base", "timber_dark", (0.012, 0.042, 0.18), (0, wy - 0.002, wz), bevel=0.0)
+	box("base", "timber_dark", (0.13, 0.042, 0.012), (0, wy - 0.002, wz + 0.012), bevel=0.0)
 	lathe("base", "brass_old", [(ur - 0.02, 0.0), (ur + 0.09, 0.0), (ur + 0.10, 0.04), (ur + 0.02, 0.06), (0.0, 0.06)], (0, 0.04, z + uh), n=16, smooth=False)
 	z2 = z + uh + 0.05
 	gr, gh = ur * 0.90, [0.31, 0.33, 0.37, 0.38][lvl - 1]
@@ -679,7 +820,7 @@ def watch(lvl):
 		tube("base", "brass", [around(gr + 0.008, a, z2) + V(0, 0.04, 0), around(gr + 0.008, a, z2 + gh) + V(0, 0.04, 0)], 0.018, n=5)
 	torus("base", "brass", gr + 0.012, 0.014, (0, 0.04, z2 + gh * 0.5), seg=16, segr=5)
 	dm = gr + 0.055
-	lathe("base", "copper" if False else "bronze", [(dm, 0.0), (dm + 0.015, 0.03), (dm * 0.90, 0.07), (dm * 0.72, 0.15), (dm * 0.42, 0.22), (0.05, 0.255)], (0, 0.04, z2 + gh), n=16, tint=1.25)
+	lathe("base", "bronze", [(dm, 0.0), (dm + 0.015, 0.03), (dm * 0.90, 0.07), (dm * 0.72, 0.15), (dm * 0.42, 0.22), (0.05, 0.255)], (0, 0.04, z2 + gh), n=16, tint=1.25)
 	for i in range(8):
 		a = i * math.pi / 4
 		tube("base", "brass_old", [around(dm * k, a, zz) + V(0, 0.04, z2 + gh) for k, zz in ((1.0, 0.035), (0.91, 0.08), (0.73, 0.16), (0.42, 0.23), (0.10, 0.265))], 0.013, n=4)
@@ -719,43 +860,48 @@ def watch(lvl):
 	spots = {1: [(0.0, -0.44)], 2: [(0.0, -0.46)], 3: [(-0.40, -0.26), (0.40, -0.26)], 4: [(-0.43, -0.28), (0.43, -0.28)]}[lvl]
 	for x, y in spots:
 		cannons("turret", (x, y, z + 0.17), 0.0, n, s)
-	torus("turret", "brass_old", ur + 0.11, 0.018, (0, 0.04 if False else 0.0, z + 0.03), seg=24, segr=5)
+	torus("turret", "brass_old", ur + 0.11, 0.018, (0, 0, z + 0.03), seg=28, segr=6)
 	export("watch_%d" % lvl)
 
 
 def foot_lantern(p, c, s=1.0):
-	c = V(c)
-	hang_c = c
-	cyl(p, "timber_dark", 0.07 * s, 0.05 * s, c, n=8, smooth=False)
-	cyl(p, "brass_old", 0.085 * s, 0.035 * s, c + V(0, 0, 0.05 * s), n=8, smooth=False)
-	cyl(p, "glass", 0.066 * s, 0.14 * s, c + V(0, 0, 0.085 * s), n=8, smooth=False)
-	for k in range(4):
-		m = k * math.pi / 2 + math.pi / 4
-		box(p, "brass", (0.016 * s, 0.016 * s, 0.15 * s), c + V(math.cos(m) * 0.07 * s, math.sin(m) * 0.07 * s, 0.155 * s), (0, 0, 45), bevel=0)
-	lathe(p, "brass_old", [(0.080 * s, 0.225 * s), (0.06 * s, 0.26 * s), (0.025 * s, 0.30 * s), (0.0, 0.31 * s)], c, n=8, smooth=False)
+	"""a lantern standing on a block of wood"""
+	with aside(8):
+		c = V(c)
+		lathe(p, "timber_dark", [(0.0, 0.0), (0.082 * s, 0.0), (0.078 * s, 0.05 * s), (0.0, 0.05 * s)], c, n=9, smooth=False, tint=1.0)
+		caged_lamp(p, c + V(0, 0, 0.045 * s), 0.74 * s, 0.95)
 
 
 def big_flag(p, c, h, w):
-	"""a teal flag with the wave sign, streaming"""
-	c = V(c)
-	cyl(p, "brass_old", 0.022, h, c, n=6)
-	sphere(p, "brass", 0.045, c + V(0, 0, h + 0.03), seg=8, rings=6)
-	top = c + V(0, 0, h - 0.03)
-	H_ = w * 0.66
-	bm = bmesh.new()
-	rows = []
-	N = 8
-	for i in range(N + 1):
-		t = i / N
-		y = -0.05 * math.sin(t * 6.0) * (0.3 + t)
-		cut = 0.0
-		rows.append([bm.verts.new(top + V(-t * w - (0.0 if i < N else -abs(j - 2) * 0.0 + (0.07 if j in (0, 4) else 0)), y, -H_ * j / 4 - 0.05 * t * math.sin(t * 3))) for j in range(5)])
-	fs = [bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j])) for i in range(N) for j in range(4)]
-	dup = bmesh.ops.duplicate(bm, geom=fs + list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}))
-	bmesh.ops.reverse_faces(bm, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
-	kit._put(p, bm, "teal_cloth", (0, 0, 0), (0, 0, 0), 1.0, True)
-	for sg in (-1, 1):
-		wave(p, top + V(-w * 0.50, 0.0 + sg * 0.05, -H_ * 0.50), (-sg if False else 1, 0, 0), (0, 0, 1), w * 0.25, "cream", 0.013)
+	"""a sea-green flag with the wave on it, streaming"""
+	import skin, heroes
+	with aside(6):
+		c = V(c)
+		lathe(p, "brass_old", [(0.0, 0.0), (0.040, 0.0), (0.040, 0.030), (0.026, 0.045), (0.022, 0.10), (0.020, h * 0.96), (0.030, h * 0.97), (0.030, h * 0.985), (0.018, h)], c, n=10, tint=1.0)
+		sphere(p, "brass", 0.045, c + V(0, 0, h + 0.03), seg=14, rings=10, tint=1.05)
+		top, H_ = c + V(0, 0, h - 0.03), w * 0.66
+		def on(t, y, lift=0.0):
+			"""t along the flag 0 to 1, y down it 0 to 1"""
+			sweep = -0.060 * math.sin(t * 6.4 + y * 0.7) * (0.25 + t)
+			return top + V(-t * w * (1 - 0.05 * math.sin(t * 5)), sweep + lift, -H_ * y - 0.055 * t * math.sin(t * 3 + 0.3))
+		base = kit.PAL["teal_cloth"][0]
+		low, high = tuple(x * 0.60 for x in base), tuple(min(1.0, x * 1.40) for x in base)
+		N, m = 18, 8
+		rows, cs = [], []
+		for i in range(N + 1):
+			t = i / N
+			ends = [t * (1.0 - 0.17 * (1 - abs(2 * j / m - 1)) * t ** 3) for j in range(m + 1)]
+			rows.append([on(ends[j], j / m) for j in range(m + 1)])
+			f = math.cos(t * 6.4)
+			cs.append([(0.620, 0.420, 0.130) if j in (0, m) or i == N else skin.mix(skin.mix(base, low, max(0, -f) * 0.6), high, max(0, f) * 0.4) for j in range(m + 1)])
+		for sg in (-1, 1):
+			skin.lay(p, "teal_cloth", [[q + V(0, sg * 0.003, 0) for q in row] for row in rows], cs, out=lambda q: V(0, sg, 0))
+			n0 = len(P(p).chunks)
+			heroes.swirl(p, lambda x, y: on(0.47 + x / w, 0.50 - y / H_, sg * 0.0085), w * 0.27, kit.PAL["cream"][0], "teal_cloth", -sg, 1.15)
+			for bm, _, _ in P(p).chunks[n0:]:
+				bm.normal_update()
+				if sum(f.normal.y for f in bm.faces) * sg < 0:
+					bmesh.ops.reverse_faces(bm, faces=bm.faces)
 
 
 if __name__ == "__main__":

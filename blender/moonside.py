@@ -3,7 +3,6 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt
 from deep import dead_lantern
 from storm import band
 
@@ -154,7 +153,7 @@ def moonammonite():
 	u = V(-d.z, 0, d.x)
 	tp = p0 + d * 1.0
 	for y in (-0.03, 0.03):
-		sheet("ring_c", "brass", [(0, 0), (0.05, 0.10), (-0.10, 0.20), (0.52, 0.0), (-0.10, -0.20), (0.05, -0.10)], (0, 0, 0), thick=0.05) if False else None
+		pass
 	hd_ = [tp + d * x + u * y for x, y in ((0.0, 0.05), (-0.10, 0.20), (0.55, 0.0), (-0.10, -0.20), (0.0, -0.05))]
 	bm = bmesh.new()
 	for off in (0.035, -0.035):

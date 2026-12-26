@@ -14,6 +14,20 @@ Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any
 Carrying on: if you finished an earlier chapter in an older copy, your last save now goes straight on into the next
 day. Copy nothing: the saves are kept outside the game folder.
 
+New: everybody looks like their drawing
+---------------------------------------
+  - The Keeper, the girl and the seal have been made again from nothing, after their drawings. The Keeper has a face you can read, a beard that is
+    combed, a cape worn gold at the hem, a coil of real rope and a bell on his belt. The girl has freckles, a wave on her sleeves and a great deal of
+    hair. The seal has a dappled coat and a plaited scarf, and shuts its eyes when it sleeps.
+  - So have the creatures of the first nights. The Driftwood Crab wears a roof of broken planks, the Sea Urchin is all cracked plates and banded horns,
+    the Bell Crab looks out from under a ship's bell with the clapper still in it (and pulls the bell right down when it hides), the Lantern Moth has
+    painted sailcloth wings, and the One-Clawed Wreck has got its teeth.
+  - Everybody on the islands has a face of their own now, with eyelids, eyebrows and, where they have earned them, wrinkles. So have the raiders.
+  - What everything is made of is finer: ropes are laid from three strands, brass is round, timber is hewn, lanterns hang in proper cages, flags and
+    banners have folds and the wave of the islands on them, barnacles are fluted, kelp is ruffled. You will see it on every defence, every island and every ship.
+  - The Heron and the Gull look the way they were drawn, and the animals at home no longer stand inside one another.
+  - Some creatures were hollow at the joints when they bent (the crocodile, the serpents, the walking tree). They are not any more.
+
 New: weather
 ------------
   - The days are not all the same any more. There are grey ones, wet ones, and mornings with mist on the water. Before a night with a storm it rains all

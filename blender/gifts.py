@@ -2,8 +2,8 @@
 Front = -Y. Metres as on the home island, where a grown-up is a little over two metres tall."""
 from kit import *
 import kit
-from critter import V, slab, bez, rot_to
-from skin import lay, hanging, turned, disc, mix
+from critter import V, slab, bez
+from skin import lay, hanging, turned, disc
 from people import lantern_big
 from towers import wave
 import folk

@@ -4,12 +4,11 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt, lashing, around, wave
-from towers2 import anchor
+from towers import beam, around
 from people import lantern_big
-from buildings import barrel_on, crate_on, coil
+from buildings import barrel_on, coil
 from storm import band
-from pieces5 import capped_post, rope_run, brass_corner, board_wall, sash, porthole, gable_roof, X_SLATE, leaves
+from pieces5 import capped_post, rope_run, brass_corner, board_wall, porthole, gable_roof, X_SLATE, leaves
 from pieces6 import ivy, IVY
 import pieces5
 
@@ -210,7 +209,7 @@ def greenhouse():
 		for i in range(6):
 			a, b = q[i], q[(i + 1) % 6]
 			slab(p, "timber_dark" if k % 2 else "timber", [a, (a + b) / 2, b], (a + b) / 2 - V(0, 0.1, (a.z)), 0.30, 0.10, 0.012, rnd(0.70, 0.95))
-	deck(p, out, zd, "x", rim="timber_red2" if False else "timber")
+	deck(p, out, zd, "x", rim="timber")
 	tops = []
 	for x, y in ((-2.95, -1.5), (-2.3, -2.2), (-0.95, -2.28), (0.95, -2.28), (2.3, -2.2), (3.1, -1.4), (3.1, 0.2), (3.1, 1.7)):
 		box(p, "paint_teal", (0.24, 0.24, 0.66), (x, y, zd + 0.26), bevel=0.03)
@@ -580,7 +579,6 @@ def bell_body(p, c, s=1.0):
 		for m in (-1, 0, 1):
 			tube(p, "brass_old", [q + n * 0.05 + s_ * 0.10 * m - u_ * 0.25, q + n * 0.09 + s_ * 0.10 * m, q + n * 0.05 + s_ * 0.10 * m + u_ * 0.25], 0.012, n=4)
 			tube(p, "brass_old", [q + n * 0.05 + u_ * 0.10 * m - s_ * 0.25, q + n * 0.09 + u_ * 0.10 * m, q + n * 0.05 + u_ * 0.10 * m + s_ * 0.25], 0.012, n=4)
-		sphere(p, "glint", 0.05, q + n * 0.030 + s_ * 0.09 + u_ * 0.11, scale=(1, 1, 1), seg=8, rings=5) if False else None
 	torus(p, "brass_old", 0.66, 0.030, (0, 0, -0.80), seg=30, segr=6, tint=1.1)
 	for k in range(10):
 		a = k * math.tau / 10
@@ -644,7 +642,7 @@ def divingrig():
 	cyl(p, "brass", 0.12, 0.26, tip + V(0, 0, 0.05) - s_ * 0.13, n=14, rot=rot_to(s_))
 	coil_at = cb + V(-0.02, -0.24, 1.10)
 	for k in range(5):
-		torus(p, "rope", 0.22 - 0.012 * k, 0.028, coil_at + V(0, -0.02 * k, -0.10), rot=(90 + 4 * k, 0, 10 * k), seg=18, segr=5, scale=None) if False else torus(p, "rope", 0.22 - 0.012 * k, 0.028, coil_at + V(0, -0.02 * k, -0.10), rot=(90 + 4 * k, 0, 10 * k), seg=18, segr=5)
+		torus(p, "rope", 0.22 - 0.012 * k, 0.028, coil_at + V(0, -0.02 * k, -0.10), rot=(90 + 4 * k, 0, 10 * k), seg=18, segr=5)
 	# the bell, hanging over the pool
 	part("bell", p, tip)
 	bc = V(hole[0], hole[1], zd + 1.70)
@@ -818,7 +816,7 @@ def lensworks():
 	gable = lambda t: z0 + hh + (rz - hh) * (1 - abs(t / (2 * hw) - 0.5) * 2)
 	board_wall(p, (hx0, hy1), (hx1, hy1), z0, 0, "timber", w=0.24, top=gable)
 	board_wall(p, (hx0, hy0 + 0.15), (hx0, hy1), z0, z0 + hh, "timber", w=0.24)
-	kit.stone_wall(p, (hx1, hy0 + 0.5), (hx1, hy1), z0, z0 + hh * 0.98, "stone", 0.27, 0.40, 0.24) if False else board_wall(p, (hx1, hy0 + 0.35), (hx1, hy1), z0, z0 + hh, "timber", w=0.24)
+	board_wall(p, (hx1, hy0 + 0.35), (hx1, hy1), z0, z0 + hh, "timber", w=0.24)
 	for w_ in (0.0,):
 		beam(p, (hx0 - 0.1, hy0, z0 + hh), (hx1 + 0.1, hy0, z0 + hh), 0.21, 0.22, "timber")
 		beam(p, (cx, hy0, z0 + hh), (cx, hy0, z0 + rz), 0.16, 0.16, "timber", up=(0, 1, 0))
@@ -926,7 +924,7 @@ def lensworks():
 	for k, r in enumerate((0.27, 0.20, 0.13)):
 		q = V(bx0 + 0.36 + 0.48 * k, 0.05, bt + 0.05 + r)
 		cyl(p, "glass_lens", r, 0.05, q, n=26, rot=(78, 0, 0), bevel=0.012)
-		dye(P(p).chunks[-1][0] if False else sphere(p, "glass_lens", 1.0, q - V(0, 0.03, 0), scale=(r * 0.92, 0.05, r * 0.92), seg=20, rings=10), ((0.34, 0.66, 0.60), (0.48, 0.76, 0.70), (0.62, 0.84, 0.78))[k])
+		dye(sphere(p, "glass_lens", 1.0, q - V(0, 0.03, 0), scale=(r * 0.92, 0.05, r * 0.92), seg=20, rings=10), ((0.34, 0.66, 0.60), (0.48, 0.76, 0.70), (0.62, 0.84, 0.78))[k])
 		box(p, "timber_gold", (r * 1.4, 0.16, 0.08), (q.x, q.y + 0.02, bt + 0.06), bevel=0.012)
 	for k in range(4):
 		x = bx0 + 0.25 + 0.36 * k

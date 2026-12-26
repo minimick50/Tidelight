@@ -5,6 +5,7 @@ import kit
 from critter import V, slab, bez, rot_to, leaf, barn_patch, chain, weed, Dome
 from towers import wave, around
 from people import cloth, lock, boots, fist, pouch, buckle, walk_spec, limbs
+from heroes import visage
 
 kit.PAL.update({
 	"coat_char":  ((0.115, 0.105, 0.105), 0.85, 0.0, None, 0, 0.15),
@@ -153,14 +154,7 @@ def person(name, captain=False, seed=360):
 	h = "head"
 	hc = V(0, -0.035, 1.450 + dz)
 	tube(h, "skin_wind", [V(0, 0, 1.18 + dz), hc], [0.095, 0.10], n=9)
-	sphere(h, "skin_wind", 0.198, hc, scale=(0.96, 0.96, 1.08), seg=18, rings=13)
-	sphere(h, "skin_wind", 0.045, hc + V(0, -0.205, -0.010), scale=(0.85, 1.05, 1.15), seg=9, rings=7, tint=0.9)
-	for sx in (-1, 1):
-		e = hc + V(sx * 0.076, -0.170, 0.040)
-		sphere(h, "white", 0.030, e, scale=(1.1, 0.5, 0.62), seg=9, rings=6)
-		sphere(h, "eye_dark", 0.017, e + V(-sx * 0.004, -0.013, 0.0), seg=7, rings=5)
-		slab(h, "hair_ash" if captain else "coat_char", [e + V(-sx * 0.052, -0.022, 0.016), e + V(sx * 0.012, -0.030, 0.046), e + V(sx * 0.066, 0.002, 0.050)], (0, -1, 0.3), [0.026, 0.034, 0.018], 0.022)
-		sphere(h, "skin_wind", 0.042, hc + V(sx * 0.192, 0.0, -0.010), scale=(0.5, 0.85, 1.1), seg=8, rings=6, tint=0.9)
+	visage(h, hc, 1.04, "skin_wind", 1.0, 1.15, 1.35, 0.9 if captain else 0.45, -0.4, 1.0, (0.060, 0.070, 0.060), "hair_ash" if captain else "coat_char", bushy=True)
 	if captain:
 		for k in range(9):
 			u = (k / 8 - 0.5) * 2

@@ -2,8 +2,8 @@
 Keepers' Stair. Built round their own origin, front = -y, like the rest."""
 from kit import *
 import kit
-from critter import V, slab, bez, barn, barn_patch, Dome, leaf, weed, coral_fan, chain, rot_to, tilt
-from towers import around, beam, bolt, star
+from critter import V, slab, bez, barn_patch, Dome, leaf, weed, coral_fan, chain, rot_to
+from towers import around, beam
 from north import cluster, crystal
 from north2 import CLEAR, course
 
@@ -128,7 +128,7 @@ def pc_town_house(pc):
 			torus(p, "brass", 0.058, 0.022, (dx + 0.62 + sx * 0.045, -hd - 0.78, 2.045), rot=(0, 90, 0), seg=12, segr=5, arc=0.78)
 	for k in range(4):
 		x = rnd(-hw, hw)
-		weed(p, (x, -hd - ov - 0.05 if False else -hd - 0.16, H + 0.02), rnd(0.5, 0.9), 3, (0, -0.1, 0), 0.13)
+		weed(p, (x, -hd - 0.16, H + 0.02), rnd(0.5, 0.9), 3, (0, -0.1, 0), 0.13)
 	barn_patch(p, Dome((hw * 0.7, -hd - 0.05, 0.6), (0.5, 0.12, 0.5)), (0.2, -1, 0), 9, 0.075, 0.5)
 	barn_patch(p, Dome((-hw - 0.02, 0.3, 0.8), (0.12, 0.7, 0.6)), (-1, 0, 0), 9, 0.075, 0.5)
 

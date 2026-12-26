@@ -5,11 +5,12 @@ import kit
 import critter
 from critter import *
 from creatures import crab_walk_spec
-from people import boots, fist, pouch, buckle, cloth, lock, walk_spec, limbs, lantern_big
+from people import boots, fist, lock, walk_spec, limbs
+from heroes import visage
 from pets import glow_eye
-from towers import beam, bolt, wave, lashing, around, star, plinth, rail, pennant, foot_lantern, arch_window, hang, shells
-from towers2 import anchor, wheel, swag
-from north import crystal, cluster, hewn, DARK
+from towers import beam, bolt, wave, around, star, plinth, rail, pennant, foot_lantern, arch_window
+from towers2 import anchor
+from north import crystal, cluster, DARK
 from skin import Skin, lay, mix, step, fbm, decal
 from mathutils import noise
 
@@ -304,22 +305,11 @@ def diver():
 	h = "head"
 	hc = V(0, -0.02, 1.575)
 	tube(h, "skin_brown", [V(0, 0, 1.33), V(0, -0.005, 1.44)], [0.120, 0.112], n=12)
-	sphere(h, "skin_brown", 0.195, hc, scale=(0.96, 0.98, 1.06), seg=22, rings=15)
-	sphere(h, "skin_brown", 0.125, hc + V(0, -0.055, -0.115), scale=(1.10, 1.0, 0.80), seg=14, rings=9)
-	sphere(h, "stubble", 0.128, hc + V(0, -0.050, -0.135), scale=(1.08, 0.98, 0.70), seg=14, rings=9, tint=0.72)
-	sphere(h, "skin_brown", 1.0, hc + V(0, -0.205, -0.015), scale=(0.040, 0.044, 0.038), seg=10, rings=7, tint=1.12)
+	visage(h, hc, 1.02, "skin_brown", 1.0, 1.18, 1.30, 0.6, 1.2, 0.0, (0.050, 0.024, 0.012), "stubble", bushy=True)
 	for sx in (-1, 1):
-		e = hc + V(sx * 0.068, -0.168, 0.035)
-		sphere(h, "white", 0.032, e, scale=(1.0, 0.45, 0.85), rot=(0, 0, sx * 18), seg=10, rings=7)
-		sphere(h, "eye_dark", 0.018, e + V(0, -0.012, 0), scale=(1, 0.6, 1.0), seg=8, rings=6)
-		sphere(h, "white", 0.006, e + V(0.007, -0.022, 0.009), seg=5, rings=4)
-		tube(h, "stubble", [e + V(-sx * 0.034, -0.010, 0.040), e + V(sx * 0.006, -0.016, 0.060), e + V(sx * 0.046, 0.008, 0.040)], [0.013, 0.019, 0.008], n=5)
-		sphere(h, "skin_brown", 0.042, hc + V(sx * 0.190, 0.008, -0.005), scale=(0.5, 0.85, 1.15), seg=8, rings=6, tint=0.95)
 		# a great white moustache
 		lock(h, "stubble", bez(hc + V(sx * 0.012, -0.215, -0.062), hc + V(sx * 0.085, -0.235, -0.080), hc + V(sx * 0.165, -0.165, -0.050), 6), 0.034, 6, 1.35)
 	torus(h, "brass", 0.020, 0.006, hc + V(-0.195, 0.0, -0.058), rot=(0, 20, 0), seg=10, segr=4)
-	tube(h, "mouth", [hc + V(-0.050, -0.182, -0.105), hc + V(0.0, -0.196, -0.122), hc + V(0.050, -0.182, -0.105)], [0.007, 0.013, 0.007], n=5)
-	lathe(h, "knit_cream", [(0.196, 0.085), (0.204, 0.110), (0.196, 0.150)], hc + V(0, 0.012, 0), n=22, smooth=True) if False else None
 	# arms: sleeves pushed up, an anchor inked on one of them. The helmet rides under the left
 	for sd, nm in ((-1, "L"), (1, "R")):
 		sh = V(sd * 0.335, 0.0, 1.225)
@@ -406,7 +396,7 @@ def bellguard():
 			out = leg(nm, "body", (sd * 0.19, -0.04 + i * 0.085, 0.30), sd, ang, reach, 0.050, 0.14, ("shell_rust", "shell_teal"), rim="brass")
 			legs.append((nm, sd, out))
 		cn = "claw_" + ("L" if sd < 0 else "R")
-		pincer(cn, "body", (sd * 0.18, -0.16, 0.30), (sd * 0.28, -0.38, 0.20), sd, 0.32, yaw=sd * -12, tilt=-6, mats=("shell_rust", "shell_teal"), rim="brass", teeth=3, armour=8)
+		pincer(cn, "body", (sd * 0.18, -0.16, 0.30), (sd * 0.28, -0.38, 0.20), sd, 0.32, yaw=sd * -12, tilt=-6, mats=("shell_rust", "shell_teal"), rim="brass")
 		claws.append((cn, sd))
 	build_objects()
 	sp = crab_walk_spec("bellguard", legs, claws, bob=0.020, step=18, lift=20)

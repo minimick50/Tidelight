@@ -5,10 +5,8 @@ import kit
 from critter import *
 from creatures import crab_walk_spec
 from skin import *
-from towers import beam, lashing, around
-from storm import band
+from towers import lashing, around
 from ice import rusty
-from people import lantern_big
 
 SEA, SEA2, SEA3 = (0.045, 0.250, 0.285), (0.090, 0.400, 0.410), (0.170, 0.540, 0.510)
 CREAMY, CREAMY2 = (0.62, 0.56, 0.44), (0.42, 0.36, 0.29)
@@ -118,7 +116,7 @@ def serpent():
 	AMB = ("crys_amber", ((0.72, 0.27, 0.030), (0.95, 0.55, 0.12)))
 	DRK = ("crys_night", ((0.075, 0.030, 0.125), (0.23, 0.10, 0.36)))
 	for nm, par, sk, us, s0, s1 in (("n", b, neck, [0.24 + 0.075 * i for i in range(9)], 0.85, 0.48), ("h", "hump1", hump, [0.24 + 0.075 * i for i in range(8)], 0.62, 0.55), ("k", "hump2", hump2, [0.27 + 0.09 * i for i in range(6)], 0.46, 0.40)):
-		part("amber_" + nm, par, (0, 0, 0) if False else sk.at(0.5, 0)[0])
+		part("amber_" + nm, par, sk.at(0.5, 0)[0])
 		part("night_" + nm, par, sk.at(0.5, 0)[0])
 		kit.R.seed(12)
 		spines("amber_" + nm, sk, us, s0, s1, AMB)
@@ -277,8 +275,8 @@ def falselight():
 	for sx in (-1, 1):
 		tusk(b, bez(V(sx * 0.62, -1.62, z - 0.10), V(sx * 0.75, -2.15, z - 0.15), V(sx * 0.35, -2.25, z - 0.45), 7), 0.13, "shell_rust", "shell_tip", 0.55, 7)
 	# claws and legs
-	pincer("clawL", b, (-1.15, -1.15, z), (-1.95, -2.05, z - 0.15), -1, 1.95, 8, -10, ("shell_reef", "shell_reef2"), None, 6, 12, 12, "vein_dim")
-	pincer("clawR", b, (1.15, -1.15, z), (1.90, -2.00, z - 0.10), 1, 1.65, -8, -8, ("shell_reef", "shell_reef2"), None, 6, 11, 12, "vein_dim")
+	pincer("clawL", b, (-1.15, -1.15, z), (-1.95, -2.05, z - 0.15), -1, 1.95, 8, -10, ("shell_reef", "shell_reef2"), None, "vein_dim")
+	pincer("clawR", b, (1.15, -1.15, z), (1.90, -2.00, z - 0.10), 1, 1.65, -8, -8, ("shell_reef", "shell_reef2"), None, "vein_dim")
 	barn_patch("clawL", Dome((-2.05, -2.55, z), (0.70, 0.80, 0.50)), (-0.6, 0.2, 1), 9, 0.12, 0.4)
 	st = V(1.98, -2.72, z + 0.42)
 	for k in range(5):

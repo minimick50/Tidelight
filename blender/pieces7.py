@@ -4,7 +4,7 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, around
+from towers import beam
 from people import lantern_big
 from buildings import crate_on, coil
 from pieces5 import *
@@ -94,7 +94,7 @@ def pc_giant_clam(pc):
 	def shell_out(i, j):
 		u = j / M
 		q = noise.noise(V(i * 0.35, j * 0.6, 3)) * 0.5 + 0.5
-		a = shade((0.44, 0.36, 0.33), 0.75 + 0.35 * u, 1.0) if False else tuple(x * (0.70 + 0.40 * u + 0.20 * q) for x in (0.44, 0.36, 0.34))
+		a = tuple(x * (0.70 + 0.40 * u + 0.20 * q) for x in (0.44, 0.36, 0.34))
 		return a if (j % 3) else tuple(x * 0.72 for x in a)
 	def shell_in(i, j):
 		u = j / M

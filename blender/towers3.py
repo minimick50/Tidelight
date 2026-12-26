@@ -3,10 +3,10 @@ Three levels each, and what they throw. Front = -Y. The part "turret" turns to t
 from towers import *
 import kit
 from kit import rnd
-from critter import barn_patch, weed, Dome, tilt, bez, chain
+from critter import barn_patch, weed, Dome, bez
 from creatures import feet
 from buildings import coil, barrel_on, tile_roof
-from towers2 import anchor, wheel, rope_rail, swag, hanging_flag
+from towers2 import anchor, rope_rail
 from north2 import cluster, crystal, CLEAR
 
 kit.PAL.update({
@@ -352,7 +352,7 @@ def kettle(lvl):
 	if lvl == 3:
 		lathe(b, "teal", [(0.512, 0.272), (0.516, 0.275), (0.470, 0.362), (0.462, 0.362)], (0, 0, 0), n=34)
 		for i in range(6):
-			a = -math.pi / 2 + (i - 2.5) * 0.52 + (0.26 if False else 0)
+			a = -math.pi / 2 + (i - 2.5) * 0.52
 			if abs(i - 2.5) > 0.6:
 				o = around(1, a, 0.45).normalized()
 				wave(b, around(0.500, a, 0.318), (-math.sin(a), math.cos(a), 0), (-math.cos(a) * 0.45, -math.sin(a) * 0.45, 0.9), 0.060, "brass", 0.010, out=o)
@@ -488,7 +488,6 @@ def crane(lvl):
 		# a little roof for whoever works it
 		for sx in (-1, 1):
 			tube(t, "timber", [(sx * 0.24, 0.50, 0.40), (sx * 0.24, 0.50, 0.98)], 0.024, n=6)
-			tile_roof(t, V(sx * 0.0, 0.62, 1.12), V(0, -1, 0) , V(sx * 0.32, 0, -0.17).normalized() * -1 if False else V(-sx * 0.32, 0, 0.17).normalized(), V(sx * 0.17, 0, 0.32).normalized(), 0.40, 0.36, "roof_tile", rows=4, w=0.12, th=0.022) if False else None
 		for sx in (-1, 1):
 			slab(t, "plank_teal", [V(0, 0.46, 1.13), V(sx * 0.18, 0.46, 1.06), V(sx * 0.35, 0.46, 0.95)], (sx * 0.45, 0, 1), 0.42, 0.030, 0.0)
 		tube(t, "brass", [(0, 0.24, 1.145), (0, 0.68, 1.145)], 0.020, n=6)
@@ -777,7 +776,7 @@ def fixer(lvl):
 	cyl(b, "steel", 0.014, 0.18, (-0.60, 0.36 * k, bz + 0.055), rot=(0, 90, 0), n=7)
 	for i in range(3):
 		c = V(0.30 + 0.105 * i, 0.50 * k, bz)
-		cyl(b, ["sea_glass_mid" if False else "lens", "glass", "lens"][i], 0.042, 0.11, c, n=12)
+		cyl(b, ["lens", "glass", "lens"][i], 0.042, 0.11, c, n=12)
 		cyl(b, "brass", 0.045, 0.022, c + V(0, 0, 0.11), n=12)
 	tube(b, "timber", [(0.12, 0.30 * k, bz + 0.02), (0.30, 0.36 * k, bz + 0.02)], 0.016, n=6)
 	box(b, "steel", (0.055, 0.12, 0.055), (0.31, 0.365 * k, bz + 0.028), (0, 0, 18), bevel=0.010)
@@ -943,7 +942,6 @@ def rod(lvl):
 			tube(b, "brass", [V(0, 0, z) + o * 0.05, V(0, 0, z + 0.02) + o * 0.30], 0.014, n=6)
 			sphere(b, "sea_glass_mid" if lvl == 3 else "glass", 0.040, V(0, 0, z + 0.03) + o * 0.32, seg=10, rings=7)
 	if lvl == 3:
-		cloth_banner(b, V(0.0, -0.70 * k, top + 0.02), (1, 0, 0), 0.0001, 0.0001) if False else None
 		for sx in (-1, 1):
 			a = -math.pi / 2 + sx * 0.80
 			arch_window(b, around(0.880 * k, a, 0.07), 0.15, 0.28, sx * 0.80)
@@ -1012,7 +1010,7 @@ def kites(lvl):
 	# the reels: a drum of line for every kite that is up
 	reels = lvl + 1
 	for i in range(reels):
-		a = -math.pi / 2 + (i - (reels - 1) / 2) * 0.95 + (math.pi if False else 0)
+		a = -math.pi / 2 + (i - (reels - 1) / 2) * 0.95
 		c = around(0.36 * k, a, z)
 		for sx in (-1, 1):
 			t_ = V(-math.sin(a), math.cos(a), 0) * sx * 0.085
@@ -1406,10 +1404,9 @@ def tin(lvl):
 	lathe(b, "copper_old", [(0.10, 0.05), (0.060, 0.11), (0.0, 0.13)], c + V(0, 0, 0.42), n=12, smooth=False)
 	# the mainspring: a great key in the side of the shed, turning
 	kx = sw / 2 + 0.02
-	part("key", "base", (kx, y0 - 0.02, top + sh * 0.62)) if False else part("key", "base", (0, y0 - sd / 2 - 0.02, rz + 0.12))
+	part("key", "base", (0, y0 - sd / 2 - 0.02, rz + 0.12))
 	q = "key"
 	kc = V(0, yf - 0.08, rz + 0.13)
-	big_gear(q, kc + V(0, 0, 0), [0.17, 0.20, 0.235][lvl - 1], 14, 0.05) if False else None
 	n1 = len(P(q).chunks)
 	gear(q, kc, [0.165, 0.190, 0.220][lvl - 1], 0.045, 12 + 2 * lvl, "brass", (90, 0, 0), 6)
 	cyl(q, "brass_old", 0.040, 0.12, kc + V(0, 0.04, 0), rot=(90, 0, 0), n=12)

@@ -1,6 +1,7 @@
 import bpy, bmesh, math, random, os, sys
 from mathutils import Vector, Matrix, Euler, noise
 from mathutils.bvhtree import BVHTree
+from contextlib import contextmanager
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build", "glb")
 os.makedirs(OUT, exist_ok=True)
@@ -217,10 +218,11 @@ def cyl(p, mat, r, h, loc=(0, 0, 0), r2=None, n=16, rot=(0, 0, 0), bevel=0.0, se
 		edges = [e for e in bm.edges if len(e.link_faces) == 2 and
 			abs(e.link_faces[0].normal.dot(e.link_faces[1].normal)) < 0.5]
 		bevel_edges(bm, edges, bevel, seg)
-	_put(p, bm, mat, loc, rot, tint, smooth, 0.0, 1, scale)
-	for f in bm.faces:
-		if abs(f.normal.z) > 0.9 and caps and len(f.verts) > 4:
-			f.smooth = False
+	bm.normal_update()
+	ends = [f for f in bm.faces if caps and len(f.verts) > 4 and abs(f.normal.z) > 0.9]      # flat, whichever way the thing is turned afterwards
+	_put(p, bm, mat, loc, rot, tint, smooth or n >= 14, 0.0, 1, scale)
+	for f in ends:
+		f.smooth = False
 	return bm
 
 
@@ -297,17 +299,50 @@ def tube(p, mat, pts, r, n=6, tint=None, smooth=True, caps=True):
 	return _put(p, bm, mat, (0, 0, 0), (0, 0, 0), tint, smooth)
 
 
+@contextmanager
+def aside(n):
+	"""work on one thing with random numbers of its own. Whatever is made afterwards finds the stream as if exactly n numbers had been taken from it,
+	so that a better barnacle does not move every stone on the island"""
+	seed = R.random() if n else 0.5
+	for _ in range(n - 1):
+		R.random()
+	was = R.getstate()
+	R.seed(seed)
+	yield
+	R.setstate(was)
+
+
 def rope(p, pts, r=0.035, mat="rope", n=6, twist=True):
-	"""a rope: a tube with a twisted bump"""
-	pts = [Vector(q) for q in pts]
-	fine = []
-	for i in range(len(pts) - 1):
-		seg = max(2, int((pts[i + 1] - pts[i]).length / (r * 1.2)))
-		for k in range(seg):
-			fine.append(pts[i].lerp(pts[i + 1], k / seg))
-	fine.append(pts[-1])
-	rs = [r * (1.0 + (0.18 * math.sin(i * 2.2) if twist else 0)) for i in range(len(fine))]
-	return tube(p, mat, fine, rs, n=n)
+	"""a rope: three strands laid round each other (twist=False: a plain line)"""
+	import skin
+	with aside(1):
+		pts = [Vector(q) for q in pts]
+		fine = []
+		for i in range(len(pts) - 1):
+			seg = max(2, int((pts[i + 1] - pts[i]).length / (r * 1.45)))
+			fine += [pts[i].lerp(pts[i + 1], k / seg) for k in range(seg)]
+		fine.append(pts[-1])
+		if not twist:
+			return tube(p, mat, fine, r, n=n, tint=rnd(0.92, 1.06))
+		m, n = len(fine) - 1, 9 if r > 0.032 else 6
+		col, k0 = PAL[mat][0], rnd(0.92, 1.06)
+		rows, cs, s_, run = [], [], None, 0.0
+		for i, q in enumerate(fine):
+			f = (fine[min(m, i + 1)] - fine[max(0, i - 1)]).normalized()
+			if s_ is None:
+				s_ = f.cross(Vector((0, 0, 1)) if abs(f.z) < 0.9 else Vector((0, 1, 0)))
+			s_ = (s_ - f * s_.dot(f)).normalized()
+			u_ = f.cross(s_).normalized()                 # this way round its faces look outwards of their own accord
+			run += (q - fine[i - 1]).length if i else 0.0
+			row, dy = [], []
+			for j in range(n):
+				a = j * math.tau / n
+				k = abs(math.cos(1.5 * a - run / (r * 5.4) * math.tau * 0.5))
+				row.append(q + (s_ * math.cos(a) + u_ * math.sin(a)) * r * (0.80 + 0.32 * k))
+				dy.append(tuple(x * k0 * (0.56 + 0.52 * k) for x in col))
+			rows.append(row)
+			cs.append(dy)
+		return skin.lay(p, mat, rows, cs, wrap=True, caps=True)
 
 
 def sag(a, b, drop, n=8):
@@ -345,8 +380,11 @@ def sheet(p, mat, pts, loc=(0, 0, 0), rot=(0, 0, 0), thick=0.02, tint=None, smoo
 
 
 def lathe(p, mat, prof, loc=(0, 0, 0), n=20, rot=(0, 0, 0), tint=None, smooth=True, scale=None):
-	"""revolve (r, z) profile points round Z"""
+	"""revolve (r, z) profile points round Z. smooth=False: turned work, round with a crisp edge wherever the profile bends (or, with fewer than 10 sides, plain flat sides)"""
 	bm = bmesh.new()
+	turned = not smooth and n >= 10
+	if turned:
+		n = max(n, 18)
 	rings = []
 	for r_, z in prof:
 		ring = []
@@ -363,7 +401,9 @@ def lathe(p, mat, prof, loc=(0, 0, 0), n=20, rot=(0, 0, 0), tint=None, smooth=Tr
 				pass
 	bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
 	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-	return _put(p, bm, mat, loc, rot, tint, smooth, scale=scale)
+	if turned:
+		bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6 and len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.45])
+	return _put(p, bm, mat, loc, rot, tint, smooth or turned, scale=scale)
 
 
 # ---------------------------------------------------------------- masonry
@@ -530,10 +570,28 @@ def starfish(p, loc, s=0.1, rot=0):
 
 
 def barnacles(p, loc, n=4, s=0.05, spread=0.12):
+	"""a few small ones on level ground"""
 	x, y, z = loc
 	for _ in range(n):
-		q = (x + rnd(-spread, spread), y + rnd(-spread, spread), z)
-		cyl(p, "barnacle", s * rnd(0.7, 1.1), s * 0.9, q, r2=s * 0.45, n=7, smooth=True)
+		with aside(4):
+			c = Vector((x + rnd(-spread, spread), y + rnd(-spread, spread), z))
+			r, h, a0, t = s * rnd(0.7, 1.1), s * 1.05, rnd(0, 6), rnd(0.90, 1.08)
+			fluted(p, "barnacle", c, (0, 0, 1), r, h, 6, a0, t, ((-0.05, 1.0, 0.09), (0.55, 0.80, 0.11), (1.0, 0.56, 0.09), (0.86, 0.40, 0.0)))
+			fluted(p, "barnacle", c, (0, 0, 1), r, h, 3, a0, 0.30, ((0.88, 0.41, 0.0), (0.45, 0.02, 0.0)))
+
+
+def fluted(p, mat, c, d, r, h, ribs, a0, tint, prof):
+	"""a ribbed cup standing at c along d: prof = [(how high 0..1, how wide 0..1, how deep its flutes)]"""
+	c, d = Vector(c), Vector(d).normalized()
+	s_ = d.cross(Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))).normalized()
+	u_ = d.cross(s_)
+	bm = bmesh.new()
+	rows = [[bm.verts.new(c + d * z * h + (s_ * math.cos(a) + u_ * math.sin(a)) * r * k * (1 + (fl if j % 2 else -fl))) for j, a in enumerate([a0 + i * math.pi / ribs for i in range(ribs * 2)])] for z, k, fl in prof]
+	m = ribs * 2
+	for a, b in zip(rows, rows[1:]):
+		for j in range(m):
+			bm.faces.new((a[j], a[(j + 1) % m], b[(j + 1) % m], b[j]))
+	return _put(p, bm, mat, (0, 0, 0), (0, 0, 0), tint, True)
 
 
 def gear(p, loc, r, w=0.05, teeth=12, mat="brass", rot=(90, 0, 0), spokes=6):
@@ -543,7 +601,7 @@ def gear(p, loc, r, w=0.05, teeth=12, mat="brass", rot=(90, 0, 0), spokes=6):
 	for k in range(teeth):
 		a = 2 * math.pi * k / teeth
 		d = M @ Vector((math.cos(a), math.sin(a), 0))
-		box(p, mat, (w * 1.1, w * 1.1, w * 0.9), Vector(loc) + d * (r + w * 0.5), M.to_euler() if False else (0, 0, 0), bevel=0.005)
+		box(p, mat, (w * 1.1, w * 1.1, w * 0.9), Vector(loc) + d * (r + w * 0.5), (0, 0, 0), bevel=0.005)
 	for k in range(spokes):
 		a = 2 * math.pi * k / spokes
 		d = M @ Vector((math.cos(a), math.sin(a), 0))

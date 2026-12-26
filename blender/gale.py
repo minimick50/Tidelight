@@ -3,7 +3,7 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt, lashing, wave
+from towers import beam, lashing, wave
 from deep import dead_lantern
 from storm import band, shard
 
@@ -49,7 +49,7 @@ def galebird():
 	bk = Skin([(0, 1.30, z + 0.10, 0.16, 0.15, 0.15), (0, 0.95, z + 0.08, 0.30, 0.27, 0.26), (0, 0.45, z + 0.02, 0.42, 0.36, 0.38), (0, -0.15, z, 0.46, 0.40, 0.44), (0, -0.65, z + 0.05, 0.36, 0.33, 0.36), (0, -1.00, z + 0.13, 0.27, 0.27, 0.27)], fine=100)
 	bk.lay(b, "flesh_skin", lambda q, u, a, n: mix(SOOT, SOOT2, 0.5 + fbm(q, 3)), 24, 24, caps=True)
 	kit.R.seed(5)
-	U = lambda y: 1 - bk.where(-1e9) if False else next((i / 100 for i in range(101) if bk.r[i][1] <= y), 1.0)
+	U = lambda y: next((i / 100 for i in range(101) if bk.r[i][1] <= y), 1.0)
 	def coat(p, at, nu, na, u0, u1, a0, a1, L, w, col, back, tilt=0.22):
 		for i in range(nu):
 			u = u0 + (u1 - u0) * i / max(1, nu - 1)

@@ -101,7 +101,7 @@ def lay(p, mat, grid, colours=None, wrap=False, caps=False, smooth=True, tint=1.
 				l[uv].uv = (down[a] + o1, over[n if (wrap and j == n - 1 and b == 0) else b] + o2)
 	if caps and wrap:
 		for row, r in ((0, 1), (-1, 0)):
-			f = bm.faces.new(vs[row] if r else vs[row][::-1])
+			f = bm.faces.new(vs[row][::-1] if r else vs[row])      # against its neighbours, so that it faces the same way out
 			faces.append(f)
 			for l in f.loops:
 				a, b = who[l.vert]

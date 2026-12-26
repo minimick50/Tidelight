@@ -1,6 +1,6 @@
 # Work log
 
-State: finished 26 Dec 05:34 UTC, nothing half done. Next: the seal, the Keeper and the girl against their drawings (list, first line, 2), then the Driftwood Crab and the others of the first night
+State: session under way since 26 Dec 06:01 UTC: the seal, the Keeper and the girl against their drawings; then the creatures of the first nights
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -62,6 +62,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 26 Dec 06:59: the Keeper, the girl, the seal and the five first creatures rebuilt after their drawings; see-through ends on jointed models closed
 - 26 Dec 05:34: The Heron and the Gull after their drawings; the animals no longer stand inside one another
 - 26 Dec 05:24: Six of the first animals built again after their drawings; all 159 tests pass, 45 pictures hold their detail
 - 26 Dec 04:29: Weather by day: grey, wet and misty days at home and on the islands; the snow at home stays after a trip

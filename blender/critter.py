@@ -82,18 +82,6 @@ def slab(p, mat, pts, nrm, w, th, jag=0.0, tint=None):
 	return kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), tint, False)
 
 
-def dome_plank(p, dome, mat, x0, y0, ang, L, w, th, lift=0.0, jag=0.04, n=5, tint=None):
-	"""a plank laid over the dome through (x0, y0)"""
-	a = math.radians(ang)
-	pts, nr = [], []
-	for i in range(n + 1):
-		t = (i / n - 0.5) * L
-		q, nn = dome.top(x0 + math.cos(a) * t, y0 + math.sin(a) * t, lift)
-		pts.append(q)
-		nr.append(nn)
-	return slab(p, mat, pts, nr, w, th, jag, rnd(0.72, 1.2) if tint is None else tint)
-
-
 def cracked(p, dome, seeds, mats, thick=0.1, gap=0.025, sub=3, keep=None, rough=0.03, warp=0.25, smooth=True):
 	"""armour: the dome broken into uneven plates with worn edges. seeds = a number or a list of directions;
 	mats = [(material, share)]; keep(dir) says which part of the ball to cover. Returns the plates' middles."""
@@ -406,29 +394,6 @@ def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("she
 		r_ = r2[int(k)] * s
 		cone(fn, tip, r_ * 0.72, r_ * 0.9, q - inn * r_ * 0.65, n=5, rot=rot_to(-inn + M @ V(0, 0.25, 0)), smooth=False)
 	return hc
-
-
-def big_eye(p, c, r, look, lid="shell_rust", mat="eye", slit=False, lids=True):
-	"""a glassy eye set in heavy lids"""
-	c, d = V(c), V(look).normalized()
-	rt = rot_to(d)
-	sphere(p, "flesh_red", r * 1.12, c - d * r * 0.25, seg=14, rings=8, tint=0.55)
-	sphere(p, mat, r, c, seg=18, rings=12)
-	side = d.cross(V(0, 0, 1)).normalized()
-	up = side.cross(d)
-	if slit:
-		sphere(p, "eye_dark", 1.0, c + d * r * 0.80, scale=(r * 0.10, r * 0.62, r * 0.26), rot=(0, 0, 0) if abs(d.y) < 0.5 else rot_to(d), seg=8, rings=6)
-	else:
-		sphere(p, "eye_dark", r * 0.17, c + d * r * 0.88, scale=(1, 1, 0.6), rot=rt, seg=8, rings=5)
-	if lids:
-		for sg, a0, a1, wd in ((1, -12, 192, 0.62), (-1, 8, 172, 0.42)):
-			pts, nr = [], []
-			for i in range(9):
-				a = math.radians(a0 + (a1 - a0) * i / 8)
-				o = side * math.cos(a) + up * math.sin(a) * sg
-				pts.append(c + o * r * 1.02 + d * r * 0.30)
-				nr.append((o + d * 0.35).normalized())
-			slab(p, lid, pts, nr, [r * wd * (0.45 + 0.75 * math.sin(math.pi * i / 8)) for i in range(9)], r * 0.30, tint=rnd(0.9, 1.1))
 
 
 def chain(p, pts, r=0.06, th=0.018, mat="bronze"):

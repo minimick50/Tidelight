@@ -1,6 +1,6 @@
 # Work log
 
-State: finished 26 Dec 11:53 UTC, nothing half done. Next: the game as it is played, with the new models: a day and a night of every chapter, close by and from afar
+State: session under way since 26 Dec 11:56 UTC: the game as it is played, with the new models: a day and a night of every chapter, close by and from afar
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
@@ -65,6 +65,7 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 
 ## Done
 <!-- log -->
+- 26 Dec 12:21: Everything she finds ashore made anew: lanterns, the day-mark, carved stones, chests, doors, bottles, charts, keys (blender/finds.py); old Pell in a jersey; a lamp where the girl waits at night; kelp round what washes up
 - 26 Dec 11:34: Linux: tested on two versions of Ubuntu; what Godot prints when a tooltip goes away is not a fault
 - 26 Dec 09:24: Coats with creases, knitted scarves and round shoulders for Rook, the Navigator, the Engineer, the raiders and all islanders; from afar and on Low nobody loses their eyes and no flag its colour; moss lies in patches; the models in three packs
 - 26 Dec 07:42: faces for everybody; finer ropes, timber, brass, lanterns, flags, barnacles and kelp on every model

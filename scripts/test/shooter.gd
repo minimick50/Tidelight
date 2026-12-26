@@ -21,6 +21,7 @@ extends Node
 #   bars=off             no health bars
 #   weather=fair|grey|rain|mist|own      from the next home=, isle= or night= on (without it every day is fair)
 #   near=kind,dist       the camera over the first creature of that kind
+#   find=model,dist      the camera on anybody, by the name of the model: keeper, girl, seal, trader, osk, wild_otter...
 #   follow=girl|enemy|boss|none     great=dist   look at the great one that is out, from so far away
 #   tday=0..1            time of day on a trip    tide=low|high
 #   lit=all              light every lantern on the island
@@ -204,6 +205,16 @@ func _step(key: String, val: String) -> void:
 					cn.follow = null
 					cn.focus(e.position + Vector3(0, 1.0 + e.pup.alt, 0), float(a[1]))
 					cn.snap()
+					break
+		"find":
+			# the camera on whoever or whatever is played by a model: find=keeper,8
+			for p in main.find_children("*", "Puppet", true, false) + main.find_children("*", "Node3D", true, false).filter(func(n): return n is Puppet):
+				if p.model_name == a[0] and p.is_visible_in_tree():
+					var cf := _cam()
+					cf.follow = null
+					cf.focus(p.global_position + Vector3(0, 0.5, 0), float(a[1]))
+					cf.snap()
+					print("found ", a[0], " at ", p.global_position.snapped(Vector3.ONE * 0.1))
 					break
 		"who":
 			var there = _ex() if _ex() else game.world

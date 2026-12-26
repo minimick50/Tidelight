@@ -114,6 +114,11 @@ def directions(turned):
 	return np.array(out) @ rot("y", -turned).T
 
 
+def under():
+	# a lid is seen from below too, once it is open
+	return np.array([[np.cos(np.radians(e)) * np.sin(a), np.sin(np.radians(e)), np.cos(np.radians(e)) * np.cos(a)] for e, n in ((-90, 1), (-66, 6), (-42, 9), (-24, 11)) for a in [2 * np.pi * i / n for i in range(n)]])
+
+
 def ring(tri, vis, whole=False):
 	# the faces beside the seen ones: sharing an edge with one, or (whole) just a corner
 	_u, pid = np.unique(np.round(tri.reshape(-1, 3) * 2000).astype(np.int64), axis=0, return_inverse=True)
@@ -267,7 +272,8 @@ def slim(name, pal):
 			continue
 		tri = np.concatenate([at["POSITION"][ix] for _m, at, ix in parts])
 		sc = scene_of([tri])
-		vis = remembered(tri, dirs, lambda: seen(tri, sc, dirs) | sweep(tri, sc, dirs, 0.04 if big else max(0.006, float(np.ptp(tri.reshape(-1, 3), axis=0).max()) / 500)))
+		look_from = np.concatenate([dirs, under()]) if [mn for mn, _ps in group] == ["lid"] else dirs
+		vis = remembered(tri, look_from, lambda: seen(tri, sc, look_from) | sweep(tri, sc, look_from, 0.04 if big else max(0.006, float(np.ptp(tri.reshape(-1, 3), axis=0).max()) / 500)))
 		# keep the faces beside every seen one too, and whatever the model's size is measured by
 		lo, hi = tri.reshape(-1, 3).min(0), tri.reshape(-1, 3).max(0)
 		vis |= ring(tri, vis) | _first(tri, lo, hi)

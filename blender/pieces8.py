@@ -644,11 +644,15 @@ def it_xmark():
 			t = (k - 3) / 3
 			if k == 3 and sg > 0:
 				continue
-			sphere(p, "stone", rnd(0.12, 0.17), (t * 0.62, sg * t * 0.62, 0.05), scale=(1.15, 0.95, 0.55), rot=(0, 0, rnd(0, 90)), seg=9, rings=6, smooth=False, bump=0.2, tint=rnd(1.2, 1.5))
-	tube(p, "wood", [V(0.02, 0.05, 0.0), V(0.05, 0.05, 1.05)], [0.030, 0.022], n=7)
-	for sg in (-1, 1):
-		g = [[V(0.05 + 0.44 * u, 0.05 + 0.05 * math.sin(u * 7) + 0.006 * sg, 1.02 - 0.30 * v * (1 - 0.5 * u) - 0.05 * u) for v in (0, 0.5, 1)] for u in [i / 8 for i in range(9)]]
-		lay(p, "cloth_skin", g, crisp=lambda i, j: (0.56, 0.08, 0.06), out=lambda q, sg=sg: V(0, sg, 0))
+			sphere(p, "stone_pale", rnd(0.12, 0.17), (t * 0.62, sg * t * 0.62, 0.05), scale=(1.15, 0.95, 0.58), rot=(0, 0, rnd(0, 90)), seg=14, rings=9, bump=0.24, tint=rnd(1.0, 1.25))
+	tube(p, "timber", [V(0.02, 0.05, -0.05), V(0.035, 0.055, 0.35), V(0.03, 0.045, 0.75), V(0.05, 0.05, 1.10)], [0.030, 0.027, 0.024, 0.018], n=9)
+	red, low, high = (0.500, 0.060, 0.050), (0.240, 0.022, 0.024), (0.720, 0.130, 0.095)
+	for sg in (-1, 1):                          # a rag of red sailcloth, frayed at its end
+		us = [i / 14 for i in range(15)]
+		g = [[V(0.045 + 0.46 * u * (1 - 0.10 * (j % 2) * u ** 3), 0.05 + 0.055 * math.sin(u * 7 + v * 0.8) * (0.3 + u) + 0.003 * sg, 1.055 - 0.32 * v * (1 - 0.42 * u) - 0.06 * u * u) for j, v in enumerate([k / 8 for k in range(9)])] for u in us]
+		lay(p, "cloth_skin", g, [[mix(mix(red, low, max(0.0, -math.cos(u * 7 + k / 10)) * 0.8), high, max(0.0, math.cos(u * 7 + k / 10)) * 0.45) for k in range(9)] for u in us], out=lambda q, sg=sg: V(0, sg, 0))
+	for z in (0.76, 1.03):
+		torus(p, "rope", 0.027, 0.008, (0.044, 0.05, z), seg=12, segr=5)
 	out("it_xmark")
 
 

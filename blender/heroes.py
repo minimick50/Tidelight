@@ -425,10 +425,11 @@ def upper_arm(p, col, sh, el, r, sd, mat="cloth_skin", n=18):
 
 
 def trunk(p, col, prof, sy, mat="cloth_skin", deep=0.007, nu=48, seam=True, sx=1.0):
-	"""the body of a coat or a shirt, prof = [(radius, height)] from the hem up: drawn in by the belt and the arms into creases, with a seam down each side and down the back"""
+	"""the body of a coat or a shirt, prof = [(radius, height)] from the hem up: drawn in by the belt and the arms into creases, with a seam down each side and down the back.
+	col is a colour, or gives one for a point (a striped jersey)"""
 	fine = curve(prof, (len(prof) - 1) * 5)
 	z0, z1 = min(z for _, z in prof), max(z for _, z in prof)
-	low, high = tuple(x * 0.62 for x in col), tuple(min(1.0, x * 1.26 + 0.01) for x in col)
+	dyed = col if callable(col) else lambda q: col
 	rows, cs = [], []
 	for r, z in fine:
 		h = (z - z0) / (z1 - z0)
@@ -442,12 +443,35 @@ def trunk(p, col, prof, sy, mat="cloth_skin", deep=0.007, nu=48, seam=True, sx=1
 			pull = min(1.0, 0.35 + 0.75 * side * step(0.35, 0.80, h) + 0.55 * step(0.45, 0.10, h)) * step(0.0, 0.06, r)
 			cut = min(abs(a - math.pi * k) for k in (0.0, 0.5, 1.0, 2.0)) * r if seam else 1.0
 			row.append(q + V(ca * sx, sa * sy, 0) * (deep * (w - 1.0) * 0.5 * pull - 0.004 * step(0.010, 0.0, cut)))
-			c = mix(col, low, 0.55 * step(0.1, -1.0, w) * pull + 0.28 * fbm(q, 9.0, 3.0) + 0.55 * step(0.012, 0.002, cut))
+			own = dyed(q)
+			low, high = tuple(x * 0.62 for x in own), tuple(min(1.0, x * 1.26 + 0.01) for x in own)
+			c = mix(own, low, 0.55 * step(0.1, -1.0, w) * pull + 0.28 * fbm(q, 9.0, 3.0) + 0.55 * step(0.012, 0.002, cut))
 			dy.append(mix(c, high, 0.42 * step(0.1, 1.0, w) * pull + 0.10 * h))
 		rows.append(row)
 		cs.append(dy)
 	mid = lambda q: V(q.x, q.y, 0.0)
 	skin.lay(p, mat, rows, cs, wrap=True, out=mid)
+
+
+def rolled(p, col, rx, ry, z, r, mat="cloth_skin", folds=17, nu=72, nv=12):
+	"""cloth rolled down round the waist: a thick ring of it, squeezed into folds that run round slantwise"""
+	low, high = tuple(x * 0.55 for x in col), tuple(min(1.0, x * 1.26 + 0.01) for x in col)
+	rows, cs = [], []
+	for i in range(nu):
+		a = i * math.tau / nu
+		o = V(math.cos(a), math.sin(a) * ry / rx, 0)
+		row, dy = [], []
+		for j in range(nv):
+			b = j * math.tau / nv
+			w = math.sin(folds * a + 1.6 * math.sin(b + 0.5) + 2.4 * noise.noise(V(math.cos(a) * 2, math.sin(a) * 2, z)))
+			q = r * (0.94 + 0.13 * w) * (1.0 + 0.16 * noise.noise(V(math.cos(a) * 3, math.sin(a) * 3, 7)))
+			row.append(o * (rx + math.cos(b) * q) + V(0, 0, z + math.sin(b) * q * 1.05))
+			dy.append(mix(mix(col, low, max(0.0, -w) * 0.75 + 0.25 * fbm(row[-1], 9.0, 5.0)), high, max(0.0, w) * 0.5))
+		rows.append(row)
+		cs.append(dy)
+	ring = lambda q: V(q.x, q.y * rx / ry, 0).normalized()
+	near = lambda q: V(ring(q).x * rx, ring(q).y * ry, z)
+	skin.lay(p, mat, [r_ + [r_[0]] for r_ in rows + rows[:1]], [c_ + [c_[0]] for c_ in cs + cs[:1]], out=lambda q: q - near(q))
 
 
 def curly(p, shades, a, d, L, r, hook=1.0, droop=0.5, seed=0.0, m=15, axis=None):

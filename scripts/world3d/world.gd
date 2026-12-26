@@ -518,6 +518,12 @@ func _dock() -> void:
 			b.position = Vector3(x, y + 0.05, zz)
 			root.add_child(b)
 	_lantern(Vector3(15.9, y + 0.05, z - 1.15), 0, false)
+	# where the girl and the seal wait out the night: a lamp of their own. It is not one of the road's, so nothing comes to put it out
+	var post := Models.lantern_post(false)
+	var at := MapData.GIRL_HOME + Vector3(-0.95, 0, 0.55)
+	post.node.position = Vector3(at.x, ground_y(at.x, at.z), at.z)
+	root.add_child(post.node)
+	set_light("tw_girl", post.node.position + Vector3(0.25, float(post.light_y) + 0.45, 0.35), 4.6, 2.4, Color(1.0, 0.76, 0.47))
 
 func _west_platform() -> void:
 	var p := MapData.WEST_PLATFORM

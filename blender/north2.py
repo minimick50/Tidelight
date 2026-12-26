@@ -6,7 +6,7 @@ import critter
 from critter import *
 from creatures import crab_walk_spec
 from people import boots, fist, lock, walk_spec, limbs
-from heroes import visage
+from heroes import visage, creased, hanging_end, ribbed, rolled, trunk, upper_arm
 from pets import glow_eye
 from towers import beam, bolt, wave, around, star, plinth, rail, pennant, foot_lantern, arch_window
 from towers2 import anchor
@@ -264,27 +264,28 @@ def diver():
 	reset(660)
 	part("root")
 	hip = 0.66
+	canvas, wool, dark = kit.PAL["canvas_dress"][0], (0.470, 0.075, 0.060), (0.215, 0.030, 0.032)
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * 0.170
 		part("leg_" + nm, "root", (x, 0, hip))
-		tube("leg_" + nm, "canvas_dress", [(x, 0, hip + 0.06), (x * 1.06, -0.012, hip - 0.12), (x * 1.02, 0, 0.36)], [0.158, 0.160, 0.132], n=12)
+		creased("leg_" + nm, [(x, 0, hip + 0.06), (x * 1.06, -0.012, hip - 0.12), (x * 1.02, 0, 0.36)], [0.162, 0.160, 0.134], canvas, None, "canvas_dress", 20)
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.38))
-		tube("shin_" + nm, "canvas_dress", [(x, 0, 0.41), (x, 0.004, 0.30), (x, 0.012, 0.19)], [0.132, 0.138, 0.118], n=12, tint=0.94)
+		creased("shin_" + nm, [(x, 0, 0.41), (x, 0.004, 0.30), (x, 0.012, 0.19)], [0.136, 0.138, 0.118], canvas, None, "canvas_dress", 20)
 		for kk in range(3):
 			torus("shin_" + nm, "leather", 0.128, 0.014, (x, 0.010, 0.215 + 0.055 * kk), seg=16, segr=4)
 		boots("shin_" + nm, x, 1.42, 0.0, "leather")
 		sphere("shin_" + nm, "brass", 1.0, (x, -0.205, 0.095), scale=(0.135, 0.095, 0.090), seg=12, rings=8)
 	part("body", "root", (0, 0, hip))
 	b = "body"
-	lathe(b, "canvas_dress", [(0.0, 0.58), (0.29, 0.58), (0.345, 0.68), (0.350, 0.82), (0.325, 0.92), (0.0, 0.94)], n=24, scale=(1.0, 0.82, 1.0))
-	lathe(b, "wool_red", [(0.315, 0.86), (0.335, 0.96), (0.355, 1.10), (0.340, 1.22), (0.235, 1.33), (0.140, 1.365), (0.0, 1.37)], n=24, scale=(1.0, 0.80, 1.0))
-	for z_ in (0.98, 1.06, 1.14, 1.22):
-		torus(b, "wool_red", 0.338 - 0.02 * max(0, (z_ - 1.12) * 6), 0.012, (0, 0, z_), seg=26, segr=4, tint=0.80, )
-	# the dress rolled down to the waist, arms tied in front
-	torus(b, "canvas_dress", 0.320, 0.062, (0, 0, 0.900), seg=26, segr=7, tint=1.08)
+	trunk(b, canvas, [(0.0, 0.58), (0.29, 0.58), (0.345, 0.68), (0.350, 0.82), (0.325, 0.92), (0.0, 0.94)], 0.82, "canvas_dress", 0.010, 56)
+	# a jersey with dark bands knitted into it, ribbed at the neck
+	trunk(b, lambda q: mix(wool, dark, step(0.62, 0.86, math.cos((q.z - 0.99) / 0.078 * math.tau))), [(0.315, 0.86), (0.338, 0.93), (0.350, 1.01), (0.355, 1.10), (0.340, 1.22), (0.235, 1.33), (0.140, 1.365), (0.0, 1.37)], 0.80, "cloth_skin", 0.007, 64)
+	ribbed(b, (0, -0.004, 1.350), (0, 0, 1), [(-0.020, 0.142), (0.000, 0.156), (0.030, 0.158), (0.052, 0.146), (0.056, 0.128)], 30, 0.008, (wool, dark), 0.92)
+	# the dress rolled down to the waist, its arms tied out of the way
+	rolled(b, canvas, 0.322, 0.268, 0.900, 0.060, "canvas_dress")
 	# (knotted at the hip, out of the way)
 	for d in ((0.36, -0.16, 0.70), (0.42, -0.02, 0.66)):
-		tube(b, "canvas_dress", [V(0.30, -0.14, 0.90), V(0.36, -0.12, 0.84), V(d)], [0.058, 0.050, 0.058], n=8, tint=0.92)
+		creased(b, [V(0.30, -0.14, 0.90), V(0.36, -0.12, 0.84), V(d)], [0.058, 0.050, 0.058], canvas, None, "canvas_dress", 14)
 	sphere(b, "canvas_dress", 0.072, (0.315, -0.135, 0.895), seg=10, rings=7)
 	torus(b, "leather", 0.330, 0.028, (0, 0, 0.78), seg=26, segr=6)
 	for kk in range(5):
@@ -292,14 +293,15 @@ def diver():
 		box(b, "lead", (0.12, 0.07, 0.11), (math.cos(a) * 0.345, math.sin(a) * 0.285, 0.775), (0, 0, math.degrees(a) + 90), bevel=0.016)
 	# braces, a knife, a towel round his neck
 	for sx in (-1, 1):
-		slab(b, "leather", [V(sx * 0.17, -0.268, 0.92), V(sx * 0.18, -0.285, 1.08), V(sx * 0.17, -0.225, 1.26), V(sx * 0.15, -0.04, 1.365), V(sx * 0.13, 0.20, 1.24), V(sx * 0.10, 0.275, 0.95)],
-			[(0, -1, 0), (0, -1, 0.1), (0, -0.7, 0.7), (0, 0, 1), (0, 0.8, 0.5), (0, 1, 0)], 0.050, 0.014, 0.0)
+		slab(b, "leather", [V(sx * 0.17, -0.268, 0.92), V(sx * 0.18, -0.285, 1.08), V(sx * 0.17, -0.225, 1.26), V(sx * 0.15, -0.04, 1.365), V(sx * 0.150, 0.14, 1.345), V(sx * 0.135, 0.246, 1.24), V(sx * 0.115, 0.290, 1.10), V(sx * 0.095, 0.292, 0.94)],
+			[(0, -1, 0), (0, -1, 0.1), (0, -0.7, 0.7), (0, 0, 1), (0, 0.5, 0.8), (0, 0.85, 0.5), (0, 1, 0.1), (0, 1, 0)], 0.050, 0.014, 0.0)
 		box(b, "brass", (0.055, 0.018, 0.040), (sx * 0.175, -0.290, 1.02), bevel=0.006)
 	tube(b, "steel", [V(0.335, -0.10, 0.74), V(0.345, -0.12, 0.60)], [0.022, 0.006], n=5)
 	tube(b, "wood_dark", [V(0.332, -0.09, 0.84), V(0.335, -0.10, 0.74)], 0.020, n=6)
+	linen = (0.700, 0.640, 0.520)
+	creased(b, [V(0.150, -0.150, 1.318), V(0.196, -0.030, 1.368), V(0.150, 0.110, 1.372), V(0, 0.165, 1.372), V(-0.150, 0.110, 1.372), V(-0.196, -0.030, 1.368), V(-0.150, -0.150, 1.318)], [0.044, 0.048, 0.046, 0.044, 0.046, 0.048, 0.044], linen, None, "cloth_skin", 14)
 	for sx in (-1, 1):
-		pts = [V(sx * 0.10, 0.10, 1.375), V(sx * 0.165, -0.02, 1.375), V(sx * 0.150, -0.180, 1.285), V(sx * 0.115, -0.275, 1.150), V(sx * 0.105, -0.300, 1.010 + 0.05 * (sx > 0))]
-		slab(b, "cloth_shirt" if "cloth_shirt" in kit.PAL else "cream", pts, [(sx * 0.3, 0.2, 1), (sx * 0.4, 0, 1), (sx * 0.2, -0.7, 0.8), (0, -1, 0.3), (0, -1, 0.1)], [0.10, 0.115, 0.120, 0.120, 0.115], 0.026, 0.0)
+		hanging_end(b, [V(sx * 0.150, -0.150, 1.322), V(sx * 0.140, -0.268, 1.215), V(sx * 0.122, -0.312, 1.100), V(sx * 0.118, -0.320, 0.985 + 0.045 * (sx > 0))], (sx * 0.12, -1, 0.15), [0.090, 0.112, 0.122, 0.128], 0.026, linen, "cloth_skin", 1.6, 0, 0.03)
 	# head: bald, brown and pleased with itself
 	part("head", "body", (0, 0, 1.37))
 	h = "head"
@@ -307,21 +309,22 @@ def diver():
 	tube(h, "skin_brown", [V(0, 0, 1.33), V(0, -0.005, 1.44)], [0.120, 0.112], n=12)
 	visage(h, hc, 1.02, "skin_brown", 1.0, 1.18, 1.30, 0.6, 1.2, 0.0, (0.050, 0.024, 0.012), "stubble", bushy=True)
 	for sx in (-1, 1):
-		# a great white moustache
-		lock(h, "stubble", bez(hc + V(sx * 0.012, -0.215, -0.062), hc + V(sx * 0.085, -0.235, -0.080), hc + V(sx * 0.165, -0.165, -0.050), 6), 0.034, 6, 1.35)
+		# a great white moustache, combed out to both sides and up at the ends
+		for k in range(6):
+			a = hc + V(sx * (0.008 + 0.006 * k), -0.212 - 0.004 * (k % 3), -0.044 - 0.0085 * k)
+			lock(h, "stubble", bez(a, a + V(sx * (0.070 - 0.004 * k), -0.026, -0.022 - 0.004 * k), a + V(sx * (0.176 - 0.017 * k), 0.056 - 0.006 * k, 0.026 - 0.010 * k), 9), 0.021, 7, (1.35, 1.12, 1.45)[k % 3])
 	torus(h, "brass", 0.020, 0.006, hc + V(-0.195, 0.0, -0.058), rot=(0, 20, 0), seg=10, segr=4)
 	# arms: sleeves pushed up, an anchor inked on one of them. The helmet rides under the left
 	for sd, nm in ((-1, "L"), (1, "R")):
 		sh = V(sd * 0.335, 0.0, 1.225)
 		part("arm_" + nm, "body", sh)
-		sphere("arm_" + nm, "wool_red", 0.118, sh + V(-sd * 0.01, 0, 0.0), seg=12, rings=8)
 		el = sh + V(sd * (0.105 if sd > 0 else 0.170), 0.010, -0.255)
-		tube("arm_" + nm, "wool_red", [sh, sh.lerp(el, 0.55)], [0.112, 0.102], n=11)
-		torus("arm_" + nm, "wool_red", 0.096, 0.024, sh.lerp(el, 0.60), rot=(4, sd * 20, 0), seg=14, segr=6, tint=0.9)
-		tube("arm_" + nm, "skin_brown", [sh.lerp(el, 0.55), el], [0.086, 0.076], n=10)
+		upper_arm("arm_" + nm, wool, sh + V(0, 0, 0.010), sh.lerp(el, 0.62), (0.124, 0.116, 0.104), sd, "cloth_skin", 20)
+		ribbed("arm_" + nm, sh.lerp(el, 0.60), el - sh, [(-0.034, 0.096), (-0.024, 0.106), (0.014, 0.106), (0.026, 0.092)], 20, 0.007, (wool, dark))
+		tube("arm_" + nm, "skin_brown", [sh.lerp(el, 0.55), sh.lerp(el, 0.8), el], [0.084, 0.082, 0.076], n=18)
 		part("fore_" + nm, "arm_" + nm, el)
 		hd = el + (V(sd * 0.030, -0.040, -0.265) if sd > 0 else V(0.10, -0.210, -0.030))
-		tube("fore_" + nm, "skin_brown", [el + V(0, 0, 0.02), el.lerp(hd, 0.40), el.lerp(hd, 0.9)], [0.078, 0.082, 0.056], n=11)
+		tube("fore_" + nm, "skin_brown", [el + V(0, 0, 0.02), el.lerp(hd, 0.20), el.lerp(hd, 0.40), el.lerp(hd, 0.68), el.lerp(hd, 0.9)], [0.077, 0.083, 0.082, 0.066, 0.056], n=18)
 		fist("fore_" + nm, hd + V(0, -0.004, -0.012), 1.18, "skin_brown", None, sd)
 		if sd > 0:
 			anchor("fore_" + nm, el.lerp(hd, 0.42) + V(0.012, -0.082, 0), (1, 0, 0), (0, 0, 1), 0.085, "navy", 0.10)
@@ -330,7 +333,7 @@ def diver():
 	n0 = len(P("fore_L").chunks)
 	f = "fore_L"
 	sphere(f, "copper", 1.0, (0, 0, 0.02), scale=(0.205, 0.205, 0.215), seg=22, rings=14)
-	lathe(f, "brass", [(0.160, -0.20), (0.215, -0.195), (0.225, -0.165), (0.185, -0.135)], n=22, smooth=False)
+	lathe(f, "brass", [(0.120, -0.198), (0.215, -0.195), (0.225, -0.165), (0.190, -0.138), (0.130, -0.122)], n=28, smooth=False)
 	for yaw, r in ((0, 0.100), (78, 0.070), (-78, 0.070)):
 		a = math.radians(-90 + yaw)
 		d = V(math.cos(a), math.sin(a), 0.05).normalized()

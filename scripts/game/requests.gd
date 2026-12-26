@@ -1138,7 +1138,7 @@ func _stamp(show_it: bool) -> void:
 		for q in [[SIDE_LEFT, -58.0], [SIDE_TOP, -36.0], [SIDE_RIGHT, 4.0], [SIDE_BOTTOM, 26.0]]:
 			seal.set_offset(q[0], q[1])
 	else:
-		seal.position = Vector2(WIDE - 74.0, -26.0)
+		seal.position = Vector2(WIDE - 40.0, -30.0)
 	seal.tree_exiting.connect(hold.queue_free)
 	if show_it:
 		seal.scale = Vector2(2.4, 2.4)

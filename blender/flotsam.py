@@ -1,7 +1,7 @@
 """What the tide brings to Lantern Rock in the night: small things lying on the shore, each worth a walk. Built to be seen from high up."""
 from kit import *
 import kit
-from critter import V, slab, bez, leaf, barn, weed
+from critter import V, slab, bez, barn, frond, weed
 from towers import beam, star, around
 from buildings import barrel_on, crate_on
 from people import lantern_big
@@ -12,11 +12,15 @@ import trader as T
 
 def wrack(p, r, n=7):
 	"""the ring of weed and foam a thing lies in when the sea has let go of it"""
-	for k in range(n):
-		a = k * 6.283 / n + rnd(-0.3, 0.3)
-		c = around(r * rnd(0.85, 1.15), a, 0.03)
-		t = V(-math.sin(a), math.cos(a), 0)
-		leaf(p, "kelp", [c - t * 0.20, c + V(0, 0, 0.05), c + t * 0.24 + around(rnd(-0.1, 0.15), a, 0)], 0.10, V(math.cos(a), math.sin(a), 0.2), 0.3, rnd(0.8, 1.2))
+	olive = kit.PAL["kelp"][0]
+	for k in range(n * 2):
+		a, r0, L, way = k * math.pi / n + rnd(-0.25, 0.25), r * rnd(0.80, 1.05), rnd(0.75, 1.25), 1 if rnd(0, 1) < 0.7 else -1
+		pts = [around(r0 + 0.24 * r * (j / 4) ** 2 * (1 if k % 3 else -0.4) + 0.03 * math.sin(j * 1.9 + k), a + way * L * j / 4, 0.022 + 0.030 * math.sin(math.pi * j / 4) * (k % 2) + 0.010 * (k % 4)) for j in range(5)]
+		dark = rnd(0.55, 1.10)
+		frond(p, pts, rnd(0.065, 0.120), (0, 0, 1), k * 1.7, tuple(x * dark for x in olive))
+		if k % 3 == 0:
+			for j in (1, 2):
+				sphere(p, "kelp", rnd(0.014, 0.021), pts[j] + V(0.02, 0.02, 0.022), scale=(1.2, 1, 0.9), seg=8, rings=6, tint=1.7)
 	for k in range(3):
 		sphere(p, "stone_pale", rnd(0.03, 0.055), around(r * rnd(1.0, 1.3), rnd(0, 6.28), 0.02), scale=(1.2, 1, 0.6), seg=7, rings=5)
 

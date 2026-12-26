@@ -12,11 +12,11 @@ export -f job; export S P
 L=$S/logs/rb_jobs.txt; : > $L
 for g in $G; do case $g in
   home) printf 'world.py road west gale north\nworld.py plaza\nworld.py pads\nworld.py dock\nworld.py island %s\n' "$FAST" >> $L;;
-  things) printf 'buildings.py\ntowers.py\ntowers2.py\ntowers3.py\npieces3.py\npieces8.py\nrooms.py\nlandmarks.py\nplants.py\nlife.py\ntrader.py\nflotsam.py\nwest.py\nnorth2.py\npieces4.py\npieces5.py\npieces6.py\nharbour.py\n' >> $L;;
+  things) printf 'buildings.py\ntowers.py\ntowers2.py\ntowers3.py\npieces3.py\npieces8.py\nrooms.py\nfinds.py\nlandmarks.py\nplants.py\nlife.py\ntrader.py\nflotsam.py\nwest.py\nnorth2.py\npieces4.py\npieces5.py\npieces6.py\nharbour.py\n' >> $L;;
   creatures) printf 'firsts.py\ndeep.py\nraiders.py\nfleet.py\nstorm.py\nnorth.py\nice.py\ntheatre.py\nmangrove.py\nbones.py\nmoonside.py\ngale.py\nraiders2.py\nstrays.py\nlast.py\n' >> $L;;
   people) printf "heroes.py\npets.py\ncrew.py\nfolk.py\ngifts.py\n" >> $L;;
   nights) printf 'nights.py\n' >> $L;;
-  isles) for l in reef wreck gulls garden drowned heron cove kites stormhead town stair winter theatre mangrove bones pear moonwell abbey yard; do echo "explore.py $l $FAST" >> $L; done; echo "explore.py items" >> $L;;
+  isles) for l in reef wreck gulls garden drowned heron cove kites stormhead town stair winter theatre mangrove bones pear moonwell abbey yard; do echo "explore.py $l $FAST" >> $L; done;;
   *) echo "$g" >> $L;;
 esac; done
 touch $S/logs/rb_start

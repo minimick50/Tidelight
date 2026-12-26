@@ -275,6 +275,30 @@ def leaf(p, mat, pts, w, side, twist=0.0, tint=None):
 	return kit._put(p, bm, mat, (0, 0, 0), (0, 0, 0), tint, True)
 
 
+def frond(p, pts, w, up=(0, 0, 1), seed=0.0, col=None, gold=(0.520, 0.400, 0.070)):
+	"""one blade of kelp lying along pts: ruffled at both edges, a pale rib down the middle, going gold towards its end"""
+	import skin
+	col = col or kit.PAL["kelp"][0]
+	m = 14
+	line = [V(q) for q in skin.curve([tuple(q) for q in pts], m)]
+	rows, cs = [], []
+	for i, q in enumerate(line):
+		t = i / m
+		f = (line[min(m, i + 1)] - line[max(0, i - 1)]).normalized()
+		u_ = (V(up) - f * V(up).dot(f)).normalized()
+		s_ = f.cross(u_)
+		h = w * 0.5 * (0.22 + 0.78 * math.sin(math.pi * min(1.0, 0.10 + 0.88 * t ** 0.8)) ** 0.7) * (1.0 - 0.35 * t) if i < m else w * 0.02
+		row, dy = [], []
+		for v in (-1.0, -0.55, 0.0, 0.55, 1.0):
+			row.append(q + s_ * h * v * (1 + 0.15 * math.sin(i * 2.3 + seed + v * 2)) + u_ * (h * 0.42 * abs(v) ** 1.6 * math.sin(t * 24 + seed + v * 1.5) + h * 0.22 * (1 - abs(v))))
+			c = skin.mix(col, gold, skin.step(0.30, 1.05, t + 0.12 * math.sin(seed + v * 3)))
+			dy.append(tuple(x * (1.32 if v == 0 else 1.05 - 0.22 * abs(v)) for x in c))
+		rows.append(row)
+		cs.append(dy)
+	for sg in (1, -1):
+		skin.lay(p, "kelp", rows if sg > 0 else [[q - V(up) * 0.003 for q in r] for r in rows], cs if sg > 0 else [[tuple(x * 0.6 for x in c) for c in r] for r in cs], out=lambda q, sg=sg: V(up) * sg)
+
+
 def weed(p, a, L=0.45, n=3, out=(0, 0, 0), w=0.1):
 	"""a bunch of kelp hanging from a: long blades, ruffled at the edges, going gold towards the end"""
 	import skin

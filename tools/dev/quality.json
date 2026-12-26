@@ -5,7 +5,9 @@
  "model lvl_heron: the same as lvl_abbey: better trees, as plants",
  "model lvl_moonwell: the same as lvl_abbey: better trees, as plants",
  "model lvl_stair: the same as lvl_abbey: better trees, as plants",
- "model lvl_theatre: the same as lvl_abbey: better trees, as plants"
+ "model lvl_theatre: the same as lvl_abbey: better trees, as plants",
+ "picture sprites/rowboat_main.webp: stored without loss, more empty space round it",
+ "picture sprites/tern_main.webp: stored without loss, more empty space round it"
 ],
 "least": {
 "model anchor_shot": {"bones": 0, "corners": 416, "from afar": [395, 254, 45, 45, 45], "movements": {}, "triangles": 565},
@@ -754,7 +756,7 @@
 "picture sprites/rod_1.webp": {"wide": 186, "high": 300, "bytes a dot": 1.0332},
 "picture sprites/rod_2.webp": {"wide": 170, "high": 300, "bytes a dot": 1.077},
 "picture sprites/rod_3.webp": {"wide": 160, "high": 300, "bytes a dot": 1.0851},
-"picture sprites/rowboat_main.webp": {"wide": 300, "high": 217, "bytes a dot": 0.9095},
+"picture sprites/rowboat_main.webp": {"wide": 300, "high": 217, "bytes a dot": 0.7874},
 "picture sprites/saltback_main.webp": {"wide": 300, "high": 296, "bytes a dot": 1.15},
 "picture sprites/seal_34.webp": {"wide": 199, "high": 167, "bytes a dot": 1.2122},
 "picture sprites/sealserpent_main.webp": {"wide": 300, "high": 135, "bytes a dot": 0.9819},
@@ -777,7 +779,7 @@
 "picture sprites/suit_main.webp": {"wide": 170, "high": 300, "bytes a dot": 1.3376},
 "picture sprites/tackleshop.webp": {"wide": 266, "high": 300, "bytes a dot": 1.0939},
 "picture sprites/tentfish.webp": {"wide": 300, "high": 217, "bytes a dot": 0.7453},
-"picture sprites/tern_main.webp": {"wide": 300, "high": 102, "bytes a dot": 0.8113},
+"picture sprites/tern_main.webp": {"wide": 300, "high": 122, "bytes a dot": 0.4604},
 "picture sprites/thunder_1.webp": {"wide": 300, "high": 236, "bytes a dot": 1.2258},
 "picture sprites/thunder_2.webp": {"wide": 300, "high": 293, "bytes a dot": 1.1123},
 "picture sprites/thunder_3.webp": {"wide": 297, "high": 300, "bytes a dot": 1.1007},

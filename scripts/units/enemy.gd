@@ -1512,6 +1512,7 @@ func _sail(sp: float, delta: float) -> void:
 		volley += 1
 		gun_t = 7.0 if kind == "brig" else 6.5
 		dir.broadside(self, volley)
+		pup.play_once("fire")
 		if kind == "brig" and volley >= VOLLEYS:
 			leaving = true
 	if kind == "flagship":

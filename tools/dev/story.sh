@@ -34,7 +34,7 @@ declare -A Q=(
 [tackle_shop]="home=94;$H;harbour=all;wait=3;eye=14.6,3.6,19.0,12.4,2.6,11.0,46;sky=day,-20,30,0.7"
 [diving_platform]="home=94;$H;harbour=all;eye=22.4,3.6,4.4,20.2,2.5,-4.6,46;sky=day,-20,30,0.7"
 [lens_works]="home=94;$H;harbour=all;eye=27.6,4.0,-3.0,25.2,3.0,-12.6,46;sky=day,-20,30,0.7"
-[skerries]="night=30;$H;spawn=brig,channel,23;spawn=brig,channel,14;spawn=rowboat,landing,20;spawn=rowboat,landing,25;spawn=rowboat,landing,15;wait=1.2;cam=21.5,20.0,36"
+[skerries]="night=30;$H;spawn=brig,channel,25;spawn=brig,channel,10;spawn=rowboat,landing,20;spawn=rowboat,landing,25;spawn=rowboat,landing,15;wait=1.2;cam=24.0,20.0,38"
 [cinder_queen]="night=40;$H;spawn=flagship,channel,30;wait=3.0;great=26;wait=0.4;great=26"
 )
 w=$1; shift; [ $# = 0 ] && set -- "${!Q[@]}"

@@ -1145,8 +1145,8 @@ def skull_sign(col=(0.74, 0.65, 0.50), dark=(0.20, 0.025, 0.03)):
 	return out
 
 
-def mate(p, at, yaw, s=0.62, hands=((0.30, -0.24, 0.98), (-0.30, -0.24, 0.98)), look=0.0, kind=0, lean=0.0, stride=0.10, hold=None, sash="scarf_blood"):
-	"""one of a crew, small: at = where the feet are, hands = where the two hands go (right, left), hold = {hand: what}. kind: 0 bandana, 1 bald, 2 three-cornered hat, 3 the captain, 4 the engineer"""
+def mate(p, at, yaw, s=0.62, hands=((0.30, -0.24, 0.98), (-0.30, -0.24, 0.98)), look=0.0, kind=0, lean=0.0, stride=0.10, hold=None, sash="scarf_blood", sit=False):
+	"""one of a crew, small: at = where the feet are, hands = where the two hands go (right, left), hold = {hand: what}. kind: 0 bandana, 1 bald, 2 three-cornered hat, 3 the captain, 4 the engineer. sit: legs out in front of them (what they sit on is 0.64 up)"""
 	from people import fist
 	M = Matrix.Translation(V(at)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((s, s, s, 1.0))
 	skin = "skin_pale" if kind == 3 else "skin_wind"
@@ -1155,6 +1155,11 @@ def mate(p, at, yaw, s=0.62, hands=((0.30, -0.24, 0.98), (-0.30, -0.24, 0.98)), 
 		wide = 1.18 if kind == 4 else 1.0
 		for sx in (-1, 1):
 			f = stride * sx
+			if sit:
+				tube(p, "coat_ash", [(sx * 0.12, 0.0, 0.70), (sx * 0.15, -0.36, 0.74), (sx * 0.15, -0.40, 0.48)], [0.125, 0.112, 0.095], n=8)
+				tube(p, "boot", [(sx * 0.15, -0.40, 0.56), (sx * 0.15, -0.41, 0.36)], [0.100, 0.090], n=8)
+				sphere(p, "boot", 1.0, (sx * 0.15, -0.47, 0.36), scale=(0.085, 0.15, 0.060), seg=9, rings=6)
+				continue
 			tube(p, "trouser_blue" if kind in (2, 4) else "coat_ash", [(sx * 0.11 * wide, 0, 0.72), (sx * 0.14 * wide, -f * 0.6 - 0.03, 0.44), (sx * 0.14 * wide, -f, 0.20)], [0.125, 0.115, 0.090], n=8)
 			tube(p, "boot", [(sx * 0.14 * wide, -f, 0.28), (sx * 0.14 * wide, -f, 0.05)], [0.100, 0.090], n=8)
 			sphere(p, "boot", 1.0, (sx * 0.14 * wide, -f - 0.06, 0.055), scale=(0.085, 0.15, 0.060), seg=9, rings=6)

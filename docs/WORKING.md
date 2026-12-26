@@ -211,7 +211,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
 - Ships, fire, nets and buoys: the "chapter 2" part of director.gd, `_sail`, `_torch` and `net` in enemy.gd, `ignite` and `douse` in tower.gd. The Keeper puts
   fires out as a job in Game._run_jobs, and rows to the Skerries for anything there.
 - Masterworks: G.MASTER, G.MASTER_COST; `master` on Tower and in the saved towers.
-- Models: blender/deep.py (creatures), raiders.py (people and ships), towers2.py (Anchor Mortar, Net Caster, what they throw), crew.py (the Navigator, her hut,
+- Models: blender/deep.py (creatures), raiders.py (people, fire), fleet.py (the landing boat, the brig and the Cinder Queen: built bow at -Y like the later ships and turned at the end, because the game has them along X; everybody of the crew is a part `man_N` that moves; `fire` is the kick when the guns go off), towers2.py (Anchor Mortar, Net Caster, what they throw), crew.py (the Navigator, her hut,
   the otter, the eel), pieces2.py and isle_heron.py, isle_cove.py (the islands). Materials called fire and fire_core use shaders/fire3d.gdshader.
 - Portraits: `res://scripts/test/wares.tscn -- --chapter2`. Pictures for cards and cutscenes (skerries, cinder_queen, heron_point, raiders_cove) were taken in the game.
 - Lights: clean amber = good. Fire = the raiders. No light or violet = corruption.

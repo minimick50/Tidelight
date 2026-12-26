@@ -11,8 +11,11 @@ from towers2 import anchor
 from deep import dead_lantern, ribbons, stalk
 from storm import membrane, shard, band, wisps, billow, bone
 from people import boots, cloth, walk_spec, limbs
+from skin import Skin, mix, step, dye
 
 kit.PAL.update({
+	"cloth_skin": ((0.40, 0.40, 0.42), 0.90, 0.0, None, 0, 0.0),
+	"scarf_blood": ((0.42, 0.055, 0.045), 0.85, 0.0, None, 0, 0.0),
 	"crystal_dark": ((0.070, 0.055, 0.150), 0.12, 0.30, (0.16, 0.06, 0.44), 0.22, 0.0),
 	"crystal_mid": ((0.160, 0.115, 0.330), 0.12, 0.25, (0.28, 0.11, 0.74), 0.40, 0.0),
 	"crystal_edge": ((0.370, 0.270, 0.640), 0.14, 0.15, (0.46, 0.22, 1.00), 0.80, 0.0),
@@ -466,42 +469,77 @@ def suit():
 
 # ------------------------------------------------------------------ Shard Tern
 def tern():
-	"""a scrap of a bird: splinters, sailcloth and one cold eye. They come in flocks"""
+	"""a sea bird with splinters of the dark crystal grown through its back: a black cap, a red bill, one eye gone cold. They come in flocks"""
 	reset(604)
 	part("root")
 	part("body", "root", (0, 0, 0.5))
-	b = "body"
-	z = 0.5
-	shard(b, (0, 0.34, z), (0, -0.34, z + 0.03), 0.17, 0.10, "driftwood_grey", (0, 0, 1), 0.03, 0.35)
-	shard(b, (0.03, 0.30, z - 0.05), (0.0, -0.28, z - 0.05), 0.13, 0.08, "plank_teal", (0, 0, -1), 0.03, 0.3)
-	billow(b, (0, 0.02, z - 0.02), (0.10, 0.20, 0.085), 0.05, 0.10, seed=1.0, sub=2)
-	h = V(0, -0.40, z + 0.07)
-	sphere(b, "driftwood_grey", 1.0, h, scale=(0.085, 0.12, 0.080), seg=10, rings=7)
-	tusk(b, [h + V(0, -0.08, 0.0), h + V(0, -0.24, -0.015), h + V(0, -0.36, -0.06)], 0.038, "bone_grey", "coral", 0.35, 6)
+	b, z = "body", 0.5
+	pale, grey, cap = (0.66, 0.65, 0.62), (0.30, 0.33, 0.37), (0.028, 0.026, 0.036)
+	line = Skin([(0, 0.50, z + 0.045, 0.020, 0.020, 0.020), (0, 0.34, z + 0.035, 0.070, 0.052, 0.060), (0, 0.12, z + 0.015, 0.118, 0.092, 0.104), (0, -0.12, z + 0.010, 0.122, 0.096, 0.110),
+		(0, -0.30, z + 0.045, 0.088, 0.076, 0.086), (0, -0.40, z + 0.075, 0.084, 0.078, 0.078), (0, -0.50, z + 0.075, 0.068, 0.060, 0.058), (0, -0.575, z + 0.062, 0.026, 0.024, 0.024)], fine=80)
+	def coat(q, u, a, n):
+		c = mix(pale, grey, step(-0.15, 0.55, n.z) * 0.95)
+		if q.y < -0.28:
+			c = mix(c, cap, step(z + 0.060, z + 0.080, q.z + 0.10 * min(0.0, q.y + 0.42)))
+		return tuple(x * (1.0 + 0.45 * noise.noise(V(q.x * 22, q.y * 12, q.z * 22))) for x in c)
+	line.lay(b, "cloth_skin", coat, 22, 16, caps=True)
+	h = V(0, -0.555, z + 0.062)
+	tusk(b, [h, h + V(0, -0.13, -0.006), h + V(0, -0.27, -0.055)], 0.032, "scarf_blood", "coal", 0.72, 7)
+	slab(b, "scarf_blood", [h + V(0, 0.02, -0.022), h + V(0, -0.10, -0.034), h + V(0, -0.20, -0.052)], (0, 0, -1), [0.038, 0.030, 0.008], 0.014)
 	for sx in (-1, 1):
-		sphere(b, "eye", 0.026, h + V(sx * 0.070, -0.055, 0.025), seg=7, rings=5)
-		shard(b, h + V(sx * 0.03, 0.02, 0.06), h + V(sx * 0.07, 0.24, 0.13), 0.05, 0.02, "driftwood_grey", (0, 0, 1), 0.02, 0.1)
-		# a forked tail
-		shard(b, (sx * 0.04, 0.28, z), (sx * 0.20, 0.78, z - 0.02), 0.075, 0.025, "wing", (0, 0, 1), 0.03, 0.06)
-	torus(b, "brass_dull", 0.085, 0.014, (0, -0.25, z + 0.02), rot=(80, 0, 0), seg=12, segr=4)
-	wisps(b, (0, 0.30, z), 2, 0.45, (0, 1, 0.05), 0.030, spread=0.06)
+		sphere(b, "eye", 0.025, (sx * 0.066, -0.475, z + 0.088), seg=9, rings=6)
+		torus(b, "crystal_dark", 0.027, 0.007, (sx * 0.068, -0.475, z + 0.088), rot=(0, 90, 0), seg=10, segr=4)
+		# feet tucked up under the tail
+		tube(b, "scarf_blood", [(sx * 0.045, 0.14, z - 0.08), (sx * 0.05, 0.28, z - 0.075), (sx * 0.05, 0.38, z - 0.05)], [0.014, 0.011, 0.005], n=5)
+		# a long forked tail, one side of it broken short
+		for k, (x, L) in enumerate(((0.035, 0.34), (0.075, 0.50), (0.115, 0.74 if sx > 0 else 0.44))):
+			q = V(sx * x * 0.5, 0.42, z + 0.045 - 0.004 * k)
+			e = q + V(sx * (x * 1.3 + 0.03), L, 0.015)
+			dye(slab(b, "cloth_skin", [q, q.lerp(e, 0.45), q.lerp(e, 0.8), e], (0, 0, 1), [0.050, 0.060, 0.042, 0.006], 0.010, 0.0), mix(pale, grey, 0.25 + 0.3 * k))
+	# what has grown through it
+	for q, d, L, r in (((0.0, 0.06, 0.085), (0.10, 0.55, 1.0), 0.40, 0.056), ((0.060, -0.05, 0.075), (0.85, 0.35, 0.95), 0.24, 0.038), ((-0.055, 0.12, 0.080), (-0.75, 0.80, 0.90), 0.28, 0.040), ((-0.03, -0.14, 0.085), (-0.25, 0.10, 1.0), 0.20, 0.032), ((0.02, 0.26, 0.070), (0.20, 1.0, 0.60), 0.22, 0.032)):
+		crystal(b, V(*q) + V(0, 0, z), V(*d), L, r, core=False)
+	for pts in (((0.02, 0.02, 0.105), (0.075, -0.10, 0.085), (0.105, -0.16, 0.030)), ((-0.03, 0.10, 0.100), (-0.095, 0.02, 0.060), (-0.115, -0.08, 0.010)), ((0.0, 0.16, 0.100), (0.065, 0.24, 0.055), (0.060, 0.33, 0.025))):
+		tube(b, "fissure", [V(*q) + V(0, 0, z) for q in pts], [0.012, 0.009, 0.003], n=5)
+	wisps(b, (0, 0.40, z + 0.05), 2, 0.55, (0, 1, 0.05), 0.030, spread=0.06)
 	for side in (-1, 1):
-		wn = "wing_L" if side < 0 else "wing_R"
-		sh = V(side * 0.07, -0.12, z + 0.05)
+		wn, hn = ("wing_L", "hand_L") if side < 0 else ("wing_R", "hand_R")
+		sh = V(side * 0.085, -0.13, z + 0.065)
+		el, tip = sh + V(side * 0.44, -0.13, 0.05), sh + V(side * 1.10, 0.20, 0.02)
 		part(wn, "body", sh)
-		el, tip = sh + V(side * 0.42, -0.12, 0.10), sh + V(side * 1.02, 0.12, 0.02)
-		shard(wn, sh, el, 0.065, 0.035, "driftwood_grey", (0, 0, 1), 0.02, 0.8)
-		shard(wn, el - V(side * 0.03, 0, 0), tip, 0.060, 0.03, "driftwood_grey", (0, 0, 1), 0.02, 0.08)
-		membrane(wn, el, tip, el + V(0, 0.05, 0), el + V(side * 0.28, 0.42, -0.04), ("wing", "wing_mark"), (), 0.03, 0.22, 0.04, 6, 4, seed=side * 2)
-		membrane(wn, el, el + V(side * 0.28, 0.42, -0.04), sh, sh + V(side * 0.05, 0.36, -0.02), ("wing", "wing_mark"), ((0.6, 0.5),), 0.03, 0.24, 0.04, 6, 4, seed=side * 5)
-		for k in range(3):
-			q = el.lerp(tip, 0.25 + 0.28 * k)
-			shard(wn, q, q + V(side * 0.12, 0.30 - 0.05 * k, -0.02), 0.045, 0.016, "driftwood_grey" if k % 2 else "plank_teal", (0, 0, 1), 0.02, 0.05)
+		part(hn, wn, el)
+		tube(wn, "bone_grey", [sh, sh.lerp(el, 0.5) + V(0, -0.02, 0.015), el], [0.034, 0.028, 0.024], n=7)
+		tube(hn, "bone_grey", [el, el.lerp(tip, 0.35) + V(0, -0.05, 0.01), el.lerp(tip, 0.7)], [0.024, 0.018, 0.008], n=6)
+		def feather(p, a, e, w, k, dark):
+			"""lying back from the arm, the outer ones dark at the end"""
+			f_ = rnd(0.84, 1.16)
+			c = tuple(x * f_ for x in mix(pale, grey, k))
+			m = a.lerp(e, 0.62)
+			dye(slab(p, "cloth_skin", [a, a.lerp(e, 0.32), m], (0, 0, 1), [w * 0.6, w, w * 0.92], 0.011, 0.0), c)
+			dye(slab(p, "cloth_skin", [m, a.lerp(e, 0.84), e], (0, 0, 1), [w * 0.92, w * 0.66, w * 0.10], 0.010, 0.0), mix(c, cap, dark))
+		for k in range(7):
+			a = sh.lerp(el, (k + 0.3) / 7)
+			feather(wn, a, a + V(side * 0.05, 0.36 - 0.012 * k, -0.02 - 0.004 * (k % 2)), 0.092, 0.30, 0.15)
+			feather(wn, a + V(0, -0.015, 0.014), a + V(side * 0.03, 0.17, 0.008), 0.086, 0.62, 0.0)
+		for k in range(8):
+			t = (k + 0.2) / 8
+			a = el.lerp(tip, t * 0.62) + V(0, -0.045 * math.sin(math.pi * min(1, t * 1.4)), 0)
+			d = V(side * (0.10 + 0.52 * t), 0.36 - 0.17 * t, -0.012 * (k % 2))
+			if (side, k) == (-1, 4):
+				d = d * 0.55
+			feather(hn, a, a + d, 0.078 - 0.003 * k, 0.24, 0.55 + 0.05 * k)
+			if k < 6:
+				feather(hn, a + V(0, -0.012, 0.013), a + d * 0.45 + V(0, 0, 0.012), 0.074, 0.60, 0.1)
+		# splinters through the joint
+		crystal(wn, el + V(-side * 0.02, 0.0, 0.01), V(side * 0.25, 0.5, 1.0), 0.17, 0.026, core=False)
+		crystal(hn, el + V(side * 0.10, -0.02, 0.01), V(side * 0.6, 0.3, 0.9), 0.12, 0.020, core=False)
 	build_objects()
-	fly = {"wing_L": lambda ph: (None, (S(ph, 5, 0.2), S(ph, 34) - 4, 0), None), "wing_R": lambda ph: (None, (S(ph, 5, 0.2), -S(ph, 34) + 4, 0), None),
-		"body": lambda ph: ((0, 0, C(ph, 0.05)), (S(ph, 5), 0, 0), None)}
-	anims({"fly": (12, fly), "walk": (12, fly), "idle": (16, fly)}, n=8)
-	export("tern", ao_dist=0.15)
+	fly = {"body": lambda ph: ((0, 0, C(ph, 0.05)), (S(ph, 5), 0, 0), None)}
+	for wn, hn, s_ in (("wing_L", "hand_L", 1), ("wing_R", "hand_R", -1)):
+		fly[wn] = lambda ph, s_=s_: (None, (S(ph, 5, 0.2), s_ * (S(ph, 30) - 6), 0), None)
+		fly[hn] = lambda ph, s_=s_: (None, (0, s_ * (S(ph, 26, -0.16) + 4), -s_ * (4 + S(ph, 8, 0.1))), None)
+	anims({"fly": (12, fly), "walk": (12, fly), "idle": (16, fly)}, n=12)
+	export("tern", ao_dist=0.12)
 
 
 # ------------------------------------------------------------------ Kelpwife

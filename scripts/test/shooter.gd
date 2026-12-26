@@ -19,6 +19,7 @@ extends Node
 #   heights=x0,x1,z0,z1   write the heights of the ground there, every half metre
 #   slay=1               everything out there drops, no more waves come, and the night is won
 #   bars=off             no health bars
+#   near=kind,dist       the camera over the first creature of that kind
 #   follow=girl|enemy|boss|none     great=dist   look at the great one that is out, from so far away
 #   tday=0..1            time of day on a trip    tide=low|high
 #   lit=all              light every lantern on the island
@@ -190,6 +191,15 @@ func _step(key: String, val: String) -> void:
 			gl.light_energy = float(a[5]) if a.size() > 5 else 4.0
 			gl.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
 			(_ex() if _ex() else game.world).add_child(gl)
+		"near":
+			# the camera over the first one of a kind that is out: near=brig,16
+			for e in game.dir.enemies:
+				if is_instance_valid(e) and e.kind == a[0]:
+					var cn := _cam()
+					cn.follow = null
+					cn.focus(e.position + Vector3(0, 1.0 + e.pup.alt, 0), float(a[1]))
+					cn.snap()
+					break
 		"who":
 			var there = _ex() if _ex() else game.world
 			var p := Puppet.new()

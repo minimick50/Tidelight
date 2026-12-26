@@ -49,11 +49,13 @@ Polishing goes on in stretches until 1 January 2027, one after each time there i
 - [x] **All the writing** (25 December): nights, sayings, islands, rooms, letters, requests, folk, trader and cutscenes read from beginning to end, and every word in the game through a British spelling list: four slips. The pages of the Journal were read that evening: none.
 - [x] **Random input** (25 December, evening): twelve more seeds from day 1 to 126, half of them with nothing but a controller (`--test-monkey=…,pad`): no faults. The cross of a controller goes from button to button.
 - [x] **The story pictures** (25 December): 30 of them still had the old grainy mist under an empty black sky. Taken again with the new clouds, a moon and stars (tools/dev/story.sh).
+- [x] **The models, side by side** (26 December: `tools/look.sh "a,b,c;fit;corrupt;bg=stone;out=x"`, all creatures, people, pets and the first defences). The ships of chapter 2 were far behind the rest: rowers like skittles, nobody aboard, a gap in the deck with the sea in it. They are new (blender/fleet.py), and so is the Shard Tern. What is plainest now: the ray, the angler and the puffer of the pool, the Splinter.
 - [ ] **Size**: since the evening of 25 December the paintings and the sketchbook are in a pack of their own (Tidelight_pictures.pck); the main one had come to 100 MB, and GitHub takes no file over that. Otherwise only what is stored twice or used by nothing. Not one model, picture or sound gets less detail for it.
 - [ ] **Unused things and tidying**: dead code, warnings, old notes in docs/WORKING.md that are no longer true (what a frame costs, the size of the download).
 
 ## Done
 <!-- log -->
+- 26 Dec 03:20: The raiders' first fleet built again: crews, rigging, two decks, the Queen on her own bow; a new Shard Tern; fresh portraits and story pictures
 - 26 Dec 02:57: Not one creature jumps any more: stoops start from the height they are at, waves put things back on the ground
 - 26 Dec 02:26: On the islands: what can be done with a thing stands on a plate that can be read on sand; the clues in the Whale House; the key as it is set
 - 26 Dec 02:15: The great ones come back hurt and go by how the last of them went; nobody is stuck at the Puppeteer; eight nights evened out

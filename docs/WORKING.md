@@ -321,6 +321,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
   `ship_lamp` the old lantern, `mound`, `coins`, `paper_roll`, `big_key`. A lid is looked at from below too when slim.py takes away what nobody sees: name the part "lid".
 - A material gets its grain by the start of its name (SURFACES in scripts/units/modellib.gd). One that is not on the list is as smooth as plastic: sandstone was, on every island, until 26 December.
   A new name on that list only counts for models that go through finish.sh again. data/palette.json has room for 200 kinds. Never delete it or put it in another order: scripts/game/paint.gd knows the roofs and the sails by their numbers.
+- The sea (shaders/sea3d.gdshader) fades into the ground over its last few centimetres on beaches and marsh, by ALPHA. What floats on the wind over an island: DRIFT and SHAPES in scripts/explore/looks.gd.
 - Cloth (`hanging` in skin.py): stripes and borders are sharp where they fall on the edge of two of its squares, and smeared where they do not.
 - What models are made of. Better to improve one of these than one model: all of them get it with `tools/rebuild.sh` (12 minutes). blender/kit.py: rope, barnacles, lathe (`smooth=False` = turned brass, round
   with crisp shoulders); critter.py: barn, weed, coral_fan, cuff, tusk; people.py: boots, fist, lock, pouch, buckle; towers.py: beam (`hewn`), lashing, wave, hang and foot_lantern (`caged_lamp`), pennant,

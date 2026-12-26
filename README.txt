@@ -23,6 +23,8 @@ New: things worth finding
     an old script cut into them, sea chests bound in brass (and full of coins), stone coffers, bottles with a letter in them, charts, keys, pots, doors.
   - Sandstone is stone now, with grain and moss, columns have proper hollows, and the stripes on tents and awnings are sharp.
   - The girl and the seal have a lamp of their own by the steps at night. Old Pell has put on a jersey. What washes up lies in real kelp.
+  - Where the sea is only a finger deep it runs out into the sand (the marsh at Heron Point had a hard white edge). Down, leaves and petals on the wind are
+    drawn properly, and the sketchbook and the boat's page show the islands as they look now.
   - There is a Linux version beside the Windows one: the same folder, Tidelight.x86_64.
 
 New: everybody looks like their drawing

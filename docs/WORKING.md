@@ -29,6 +29,8 @@ What slim.py does, so that nothing it relies on is broken by accident:
 - All ordinary materials become one (`all`); a point's material number is in UV2.y, and data/palette.json with ModelLib.SURFACES and WEAR says how each looks.
   A new kind of material needs a new shader only if it moves or is see-through.
 - Islands are cut into 12 m squares. Every piece has simpler versions for far away; `lod` in Gfx.LEVELS is how many pixels they may be off by.
+  On Low that is soon, so look at them: `tools/look.sh "keeper,crab;ppm=160;lod=6;out=x"` shows them six times sooner. blender/slim.py `simpler`: paint counts as much as shape (a green flag stays green),
+  heads (parts called "head") stay twice as close as the rest, so that nobody loses their eyes.
 
 Run `res://scripts/test/levelcheck.tscn` before building an island whose layout has changed; it must end ALL REACHABLE. Beaches and ramps between about 0.3 and 0.6 m
 high lie exactly at high water: keep them under 0.2 or over 0.62. (The sea shader now fades its foam where the map says land but water lies over it,
@@ -312,7 +314,7 @@ Brass has to be worth something to the end: by day 97 every defence of a careful
 - Islands with rooms (`door` items; the moon library, the whale house, the pear cave): the shooter goes in with `door=1`.
 - What models are made of. Better to improve one of these than one model: all of them get it with `tools/rebuild.sh` (12 minutes). blender/kit.py: rope, barnacles, lathe (`smooth=False` = turned brass, round
   with crisp shoulders); critter.py: barn, weed, coral_fan, cuff, tusk; people.py: boots, fist, lock, pouch, buckle; towers.py: beam (`hewn`), lashing, wave, hang and foot_lantern (`caged_lamp`), pennant,
-  big_flag, big_gear, rail, star. heroes.py: `visage` (any face: age, nose, jaw, mood, stern, grin, lash, specs), `eye`, `hand`, `boot`, `satchel`, `limb` (a creased sleeve), `Drape` (a coat or cape),
+  big_flag, big_gear, rail, star. heroes.py: `visage` (any face: age, nose, jaw, mood, stern, grin, lash, specs), `eye`, `hand`, `boot`, `satchel`, `limb` and `creased` (a sleeve), `upper_arm` (one over a round shoulder), `trunk` (the body of a coat), `hanging_end` (of a scarf or a sash), `Drape` (a coat or cape),
   `ribbed` (knitting), `laid` (rope), `strip` and `swirl` (paint in one piece: loose scraps vanish when a model is drawn simpler from afar), `Blob` (one skin over several eggs). wreckage.py: plank, barnacle, plate,
   talon, scuttler (a leg), nipper (a claw), orb (an eye), slate, hoop.
   Everything is laid out by one stream of random numbers (`rnd`). A shared part must take exactly as many from it as it did before, or every stone after it moves: do the work inside `with aside(n)`, n = how many the old one took.

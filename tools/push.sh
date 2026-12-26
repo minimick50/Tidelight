@@ -2,7 +2,7 @@
 # push.sh "<message>"   commit the clone and push it to main.
 # The history on GitHub is for changes to the game's code, words and settings. Everything heavy (the build in PLAY/, pictures, sound,
 # fonts, the numbers in data/) is never part of it: that sits in one commit of its own at the very end, and every push replaces it, so
-# there is one copy of each, the newest, and the repository does not grow. Models are only in PLAY/Tidelight_models.pck and Tidelight_islands.pck (setup.sh takes them out); the paintings and drawings are in Tidelight_pictures.pck and in art/.
+# there is one copy of each, the newest, and the repository does not grow. Models are only in PLAY/Tidelight_models.pck, Tidelight_islands.pck and Tidelight_shores.pck (setup.sh takes them out); the paintings and drawings are in Tidelight_pictures.pck and in art/.
 R=${TL_REPO:-/home/user/tidelight-repo}; TITLE="The newest build of the game"; set -e
 HEAVY=(PLAY testpack art design audio fonts data blender/world.json blender/levels.json)
 cd $R; git fetch -q origin main; WAS=$(git rev-parse origin/main)

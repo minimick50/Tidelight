@@ -6,7 +6,7 @@ from mathutils import noise
 from critter import V, slab, bez, rot_to
 from skin import lay, shade, turned, disc
 from people import boots, fist, lock, curl, walk_spec, limbs, buckle, pouch
-from heroes import visage, limb
+from heroes import visage, creased, upper_arm
 from skin import curve, mix, step, fbm
 import crew
 
@@ -54,19 +54,6 @@ def robe(p, prof, paint, folds=7, deep=0.0, sx=1.0, sy=0.84, a0=0.0, a1=360.0, n
 	return F[::sub]
 
 
-def sleeve(p, pts, rs, col, cuff=None, mat="cloth_skin", n=16):
-	"""a sleeve or a trouser leg along pts, creased, darker in its folds, with the end of it in another colour where there is a cuff"""
-	k0 = len(P(p).chunks) * 1.7 + pts[0][0] * 9
-	low, high = tuple(x * 0.66 for x in col), tuple(min(1.0, x * 1.24 + 0.01) for x in col)
-	def paint(q, nn, t):
-		w = math.sin(t * 17 + k0 + 2.2 * math.atan2(nn.y, nn.x) + 3 * noise.noise(q * 14))
-		c = mix(col, low, 0.55 * step(0.1, -1.0, w) + 0.30 * fbm(q, 9.0, k0))
-		c = mix(c, high, 0.50 * step(0.1, 1.0, w) + 0.22 * nn.z)
-		return mix(c, cuff, step(0.80, 0.84, t)) if cuff else c
-	r0, r1 = rs[0], rs[-1]
-	limb(p, pts, [r0 * 0.94] + list(rs[1:]), paint, n, 0.0045, k0, mat)
-
-
 def face(h, hc, tint=1.0, brow="hair_nut", age=0.0, smile=1.0, specs=False, nose=1.0, **more):
 	return visage(h, hc, 1.0, "skin", tint, nose=nose, age=min(1.0, age), mood=smile, brow=brow, specs=specs, **more)
 
@@ -103,13 +90,13 @@ def legs(col, stance=0.115, boot="boot", s=1.0, tall=0.66, bare=None):
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * stance
 		part("leg_" + nm, "root", (x, 0, tall))
-		sleeve("leg_" + nm, [(x, 0, tall + 0.05), (x * 1.05, -0.004, tall - 0.15), (x * 1.02, 0, 0.36)], [0.108 * s, 0.106 * s, 0.092 * s], col)
+		creased("leg_" + nm, [(x, 0, tall + 0.05), (x * 1.05, -0.004, tall - 0.15), (x * 1.02, 0, 0.36)], [0.108 * s, 0.106 * s, 0.092 * s], col)
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.38))
 		if bare:
 			tube("shin_" + nm, "skin", [(x, 0, 0.42), (x, 0.004, 0.30), (x, 0.012, 0.20)], [0.066, 0.070, 0.056], n=9, tint=bare)
-			sleeve("shin_" + nm, [(x, 0.008, 0.31), (x, 0.012, 0.18)], [0.074, 0.072], (0.42, 0.44, 0.36))
+			creased("shin_" + nm, [(x, 0.008, 0.31), (x, 0.012, 0.18)], [0.074, 0.072], (0.42, 0.44, 0.36))
 		else:
-			sleeve("shin_" + nm, [(x, 0, 0.43), (x, 0.004, 0.31), (x, 0.012, 0.19)], [0.092 * s, 0.094 * s, 0.092 * s], tuple(q * 0.94 for q in col))
+			creased("shin_" + nm, [(x, 0, 0.43), (x, 0.004, 0.31), (x, 0.012, 0.19)], [0.092 * s, 0.094 * s, 0.092 * s], tuple(q * 0.94 for q in col))
 		boots("shin_" + nm, x, 1.02, mat=boot)
 
 
@@ -121,9 +108,9 @@ def arms(col, cuff, shoulder=0.255, z=1.140, hand="skin", tint=1.0, s=1.0, bend=
 		part("arm_" + nm, "body", sh)
 		el = sh + V(sd * 0.070, 0.008, -0.225)
 		hd = el + V(sd * 0.020, -0.040, -0.225)
-		sleeve("arm_" + nm, [sh + V(-sd * 0.03, 0, 0.040), sh.lerp(el, 0.5) + V(sd * 0.012, 0, 0), el], [0.088 * s, 0.092 * s, 0.084 * s], col)
+		upper_arm("arm_" + nm, col, sh + V(0, 0, 0.012), el, (0.090 * s, 0.092 * s, 0.084 * s), sd)
 		part("fore_" + nm, "arm_" + nm, el)
-		sleeve("fore_" + nm, [el + V(0, 0, 0.020), el.lerp(hd, 0.40), el.lerp(hd, 0.66), el.lerp(hd, 0.80)], [0.082 * s, 0.084 * s, 0.092 * s, 0.090 * s], col, cuff)
+		creased("fore_" + nm, [el + V(0, 0, 0.020), el.lerp(hd, 0.40), el.lerp(hd, 0.66), el.lerp(hd, 0.80)], [0.082 * s, 0.084 * s, 0.092 * s, 0.090 * s], col, cuff)
 		fist("fore_" + nm, hd + V(0, -0.004, -0.012), 0.92, hand, hand, sd)
 		out[nm] = hd
 	return out
@@ -405,7 +392,7 @@ def astronomer():
 	robe(h, [(0.206, 0.075), (0.214, 0.085), (0.214, 0.130), (0.202, 0.140)], lambda u, v: CREAMY, 1, 0, 1, 1, c=hc + V(0, 0.012, 0))
 	# the cap: a long cone that falls over to one side, with a bobble
 	pts = bez(hc + V(0, 0.015, 0.125), hc + V(0.02, 0.06, 0.46), hc + V(0.34, 0.12, 0.20), 12)
-	sleeve(h, pts, [0.200 * (1 - (i / 12) ** 1.15) + 0.012 for i in range(13)], NIGHT_, n=18)
+	creased(h, pts, [0.200 * (1 - (i / 12) ** 1.15) + 0.012 for i in range(13)], NIGHT_, n=18)
 	for i in range(2, 11, 2):
 		q, d = pts[i], (pts[i + 1] - pts[i - 1]).normalized()
 		torus(h, "yellow", 0.200 * (1 - (i / 12) ** 1.15) + 0.014, 0.006, q, rot=rot_to(d), seg=20, segr=4)

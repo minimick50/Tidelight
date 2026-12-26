@@ -97,13 +97,14 @@ else:
     now = json.load(open(sys.argv[2]))
     kept = json.load(open(KEPT)) if os.path.exists(KEPT) else {'accepted': [], 'least': {}}
     if what == 'accept':
-        name, why = sys.argv[3], sys.argv[4]
-        assert name in kept['least'] and len(why) > 15, 'which one, and why?'
-        kept['accepted'].append('%s: %s' % (name, why))
-        del kept['least'][name]
-        if name in now: kept['least'][name] = now[name]
+        names, why = [n.strip() for n in sys.argv[3].split(',')], sys.argv[4]
+        assert all(n in kept['least'] for n in names) and len(why) > 15, 'which one, and why?'
+        kept['accepted'].append('%s: %s' % (', '.join(names), why))
+        for name in names:
+            del kept['least'][name]
+            if name in now: kept['least'][name] = now[name]
         save(kept)
-        print('noted:', name)
+        print('noted:', len(names))
         sys.exit()
     bad = check(now, kept)
     for name, l in bad.items(): print('WORSE THAN IT WAS  %s: %s' % (name, '; '.join(l)))

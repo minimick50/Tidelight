@@ -326,6 +326,12 @@ def coral_fan(p, a, d, s, mat="coral", n=5):
 				stem(q0, q0 + (d * rnd(0.6, 0.8) + t * sg * rnd(0.45, 0.65) + V(rnd(-0.2, 0.2), rnd(-0.2, 0.2), 0)) * s * 0.36, s * 0.060, d * s * 0.03)
 
 
+def rubbed(col, k=0.5):
+	"""the colour a shell has where it is worn: rust goes to cream, violet and blue only paler"""
+	import skin
+	return skin.mix(col, (0.800, 0.600, 0.400), k) if col[0] > col[2] * 1.25 else skin.mix(tuple(min(1.0, x * 1.9 + 0.03) for x in col), (0.62, 0.60, 0.66), 0.16)
+
+
 def cuff(p, mat, a, b, r0, r1, n=9, tint=None):
 	"""one flared piece of leg armour with a rolled rim, worn pale where it rubs"""
 	import skin
@@ -336,7 +342,7 @@ def cuff(p, mat, a, b, r0, r1, n=9, tint=None):
 		u_ = s_.cross(f)
 		n = max(n, 12)
 		col = tuple(x * k for x in kit.PAL[mat][0])
-		pale = skin.mix(col, (0.800, 0.560, 0.330), 0.45) if mat.startswith(("shell", "flesh")) else tuple(min(1.0, x * 1.2) for x in col)
+		pale = rubbed(col, 0.45) if mat.startswith(("shell", "flesh")) else tuple(min(1.0, x * 1.2) for x in col)
 		rm = (r0 + r1) * 0.53
 		rows, cs = [], []
 		for t, r, c in ((0.0, r0 * 0.72, 0), (0.02, r0 * 0.98, 0), (0.07, r0 * 1.04, 1), (0.13, r0 * 1.0, 0), (0.50, rm * 1.02, 0), (0.80, r1 * 1.06, 0), (0.87, r1 * 1.17, 1), (0.95, r1 * 1.15, 1), (1.0, r1 * 0.96, 0)):
@@ -397,7 +403,7 @@ def leg(name, parent, hip, side, ang, reach, r, lift=0.3, mats=("shell_rust", "s
 	of = lambda m, k: tones(*[tuple(min(1.0, x * q) for x in kit.PAL[m][0]) for q in (0.55, 0.95, 1.35)], k, 0.45 / r)
 	k0 = ang * 0.3 + side
 	base, over = of(mats[0], k0), of(mats[1], k0 + 4)
-	pale = lambda m: skin.mix(kit.PAL[m][0], (0.800, 0.600, 0.400), 0.50)
+	pale = lambda m: rubbed(kit.PAL[m][0])
 	dark = tuple(x * 0.40 for x in kit.PAL[mats[0]][0])
 	skin.dye(sphere(name, mats[0], r * 0.84, hip, seg=10, rings=7), dark)
 	shell(name, [hip + out * r * 0.15, mid, knee], [r * 0.78, r * 0.98, r * 1.08], base, 12, pale(mats[0]), rows=4, mat=mats[0])
@@ -434,11 +440,10 @@ def pincer(name, parent, shoulder, wrist, side, s, yaw=0.0, tilt=0.0, mats=("she
 	"""an arm and a real pincer that opens sideways, so its jaws show from above. name+'_f' is the jaw that moves. mats = the arm and the hand, tip = the jaws,
 	rim = what its armour is bound in, core = what glows in its cracks; side = which way the big outer jaw curves; s = size of the hand"""
 	from wreckage import nipper, tones
-	import skin
 	of = lambda m, k, f: tones(*[tuple(min(1.0, x * q) for x in kit.PAL[m][0]) for q in (0.55, 0.95, 1.35)], k, f)
 	bone = kit.PAL[tip][0]
 	nipper(name, parent, shoulder, wrist, side, s, of(mats[0], side + s, 2.2 / s), yaw, tilt, side + s * 3, 18 if s > 0.7 else 14, of(mats[1], side + 5, 1.9 / s), mats[1], rim, of(mats[0], side + 9, 2.2 / s),
-		mats[0], tip, (tuple(x * 0.62 for x in bone), bone), core, skin.mix(kit.PAL[mats[1]][0], (0.800, 0.600, 0.400), 0.50))
+		mats[0], tip, (tuple(x * 0.62 for x in bone), bone), core, rubbed(kit.PAL[mats[1]][0]))
 
 
 def chain(p, pts, r=0.06, th=0.018, mat="bronze"):

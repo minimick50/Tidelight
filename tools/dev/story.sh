@@ -27,7 +27,7 @@ declare -A Q=(
 [false_far]="night=118,none;$H;put=falselight,-41,-1.2,21,1.25,55;glow=-40,7.4,23,24,#ffc887,12;eye=-18.0,4.6,7.6,-41,3.0,20.6,36;sky=night,12,10.4,0.5,0.028"
 [false_light]="night=120,none;$H;put=falselight,2.6,1.1,34.6,0.92,8;glow=2.6,6.6,38.0,15,#ffc887,7;glow=-2.4,3.4,41.0,13,#9fb8ff,4;eye=-3.2,3.4,48.4,0.6,4.6,30,46;sky=night,-14,17"
 [false_broken]="night=120,none;$H;put=falselight,2.6,1.1,34.6,0.92,8;parts=-coat1,-coat2,-coat3;glow=2.6,5.0,38.0,13,#ffc887,5;glow=-2.4,3.4,41.0,13,#9fb8ff,4;eye=-3.2,3.4,48.4,0.6,4.6,30,46;sky=night,14,17"
-[home_lights]="night=119;$H;enemies=1;put=serpent,16.6,-0.1,17.4,1.0,-50;$FREE;glow=14.6,6.4,20.4,15,#ffc070,7;glow=-12.6,2.6,21.6,8,#ffb060,4;glow=12.0,2.4,13.6,7,#ffb060,4;glow=25,3.0,-10.6,8,#ffb060,4;eye=6.0,11.0,45.0,1.6,3.4,0,46;sky=night,-17,8.6,0.5,0.034"
+[home_lights]="night=117;$H;enemies=1;put=serpent,16.6,-0.1,17.4,1.0,-50;$FREE;glow=14.6,6.4,20.4,15,#ffc070,7;glow=-12.6,2.6,21.6,8,#ffb060,4;glow=12.0,2.4,13.6,7,#ffb060,4;glow=25,3.0,-10.6,8,#ffb060,4;eye=6.0,11.0,45.0,1.6,3.4,0,46;sky=night,-17,8.6,0.5,0.034"
 [long_table]="$TABLE;eye=-1.3,6.7,8.2,0.15,4.1,0.4,42;sky=dusk,10,4"
 [long_table_near]="$TABLE;eye=-3.2,5.5,4.9,1.4,4.3,0.2,40;sky=dusk,10,8"
 [glasshouse]="home=94;$H;harbour=all;eye=-9.2,3.1,25.2,-12.9,2.6,18.0,58;sky=day,-20,30,0.7"

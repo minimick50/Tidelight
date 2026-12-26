@@ -1,6 +1,6 @@
 extends SceneTree
-# Writes the models into build/split: the islands that can be visited in Tidelight_islands.pck, everything else and a few of the islands in
-# Tidelight_models.pck, so that the two come out about the same size. The paintings and the drawings of the sketchbook go in Tidelight_pictures.pck.
+# Writes the models into build/split, in three packs of about the same size: what comes and goes everywhere first (Tidelight_models.pck), then the islands
+# and their rooms (Tidelight_islands.pck, Tidelight_shores.pck). The paintings and the drawings of the sketchbook go in Tidelight_pictures.pck.
 # GitHub refuses files over 100 MB, so none of them is in the main pack (export_presets.cfg leaves them out).
 # The tests go in build/Tidelight_tests.pck, which is only for trying out a build and is never given to players.
 #   godot --headless --path . -s res://scripts/test/packmodels.gd
@@ -13,15 +13,14 @@ func _init() -> void:
 	var all := 0
 	for f in size:
 		all += size[f]
-	var first: Array = size.keys().filter(func(f): return not f.begins_with("lvl_"))
-	var second: Array = size.keys().filter(func(f): return f.begins_with("lvl_"))
+	var far := func(f: String) -> bool: return f.begins_with("lvl_") or f.begins_with("room_")
+	var files: Array = size.keys().filter(func(f): return not far.call(f)) + size.keys().filter(far)
+	var packs := [["Tidelight_models", []], ["Tidelight_islands", []], ["Tidelight_shores", []]]
 	var so_far := 0
-	for f in first:
+	for f in files:
+		packs[mini(2, so_far * 3 / all)][1].append(f)
 		so_far += size[f]
-	while not second.is_empty() and so_far + size[second[0]] < all / 2:
-		so_far += size[second[0]]
-		first.append(second.pop_front())
-	for q in [["Tidelight_models", first], ["Tidelight_islands", second]]:
+	for q in packs:
 		var p := PCKPacker.new()
 		p.pck_start("res://build/split/%s.pck" % q[0])
 		for f in q[1]:

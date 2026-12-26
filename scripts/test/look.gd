@@ -5,12 +5,13 @@ extends Node3D
 # fit = all in one row, as big as the picture allows
 # n=5 copies of each, turned at random; cluster = scatter them all together; bg=moss|rock|sand|water|stone
 # unit = people and creatures as the game lights them (with their rim of light); corrupt = an enemy at night
-# night, dusk, anim=walk;t=0.3, pitch=-46, yaw=30 (turn the models), gap=0.4, up=0 (lift them), aim=0.35 (how far up them to look)
+# night, dusk, anim=walk;t=0.3, pitch=-46, yaw=30 (turn the models), gap=0.4, up=0 (lift them), aim=0.35 (how far up them to look),
+# lod=6 (the simpler versions for a distance, six times sooner than in the game, to see close up what they look like)
 # The picture goes to $SHOT_DIR/<out>.png, or res://shots when that is not set.
 
 const BG := {"moss": Color(0.33, 0.31, 0.11), "rock": Color(0.24, 0.26, 0.29), "sand": Color(0.62, 0.51, 0.36),
 	"water": Color(0.03, 0.27, 0.32), "stone": Color(0.52, 0.41, 0.31)}
-var o := {"ppm": 60.0, "bg": "moss", "out": "look", "n": 1, "t": 0.3, "pitch": -46.0, "yaw": 0.0, "gap": 0.4, "up": 0.0, "aim": 0.35, "anim": ""}
+var o := {"ppm": 60.0, "bg": "moss", "out": "look", "n": 1, "t": 0.3, "pitch": -46.0, "yaw": 0.0, "gap": 0.4, "up": 0.0, "aim": 0.35, "lod": 0.0, "anim": ""}
 var names: PackedStringArray = []
 var flags: Array = []
 var frame := 0
@@ -116,6 +117,8 @@ func _ready() -> void:
 		top = maxf(top, e[1].size.y)
 	cam.position = Vector3(0, float(o.up) + top * float(o.aim), 0) + cam.basis.z * dist
 	cam.make_current()
+	if o.lod > 0.0:
+		get_viewport().mesh_lod_threshold = o.lod
 
 func _aabb(n: Node) -> AABB:
 	var bb := AABB()

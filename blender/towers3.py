@@ -1,6 +1,7 @@
 """The defences that came after the design sheets, in the same hand as the ones on them: stone below, oak and brass above, teal cloth, amber lamps.
 Three levels each, and what they throw. Front = -Y. The part "turret" turns to the enemy; "fire" is played when it goes off."""
 from towers import *
+from critter import leaf, tusk
 import kit
 from kit import rnd
 from critter import barn_patch, weed, Dome, bez

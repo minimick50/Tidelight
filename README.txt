@@ -6,7 +6,7 @@ Chapter 5: Four Tides (days 81-100)            Chapter 6: The False Light (days 
 
 How to run
 ----------
-Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the four .pck files beside it.
+Unzip the whole folder (not on top of an older copy), then double-click Tidelight.exe. Keep the five .pck files beside it.
 Day 1 starts with a short story cutscene (click or press Space to skip).
 Windows may warn about an unknown publisher the first time: click "More info" then "Run anyway".
 Needs a graphics card that supports Vulkan, DirectX 12 or OpenGL 3.3 (almost any PC from the last 10 years).
@@ -23,6 +23,8 @@ New: everybody looks like their drawing
     the Bell Crab looks out from under a ship's bell with the clapper still in it (and pulls the bell right down when it hides), the Lantern Moth has
     painted sailcloth wings, and the One-Clawed Wreck has got its teeth.
   - Everybody on the islands has a face of their own now, with eyelids, eyebrows and, where they have earned them, wrinkles. So have the raiders.
+    Their coats have creases and seams, their scarves are knitted and their sashes tied.
+  - From far away, and on the Low and Medium settings, people keep their faces and flags keep their colours. Moss grows in patches on stone again.
   - What everything is made of is finer: ropes are laid from three strands, brass is round, timber is hewn, lanterns hang in proper cages, flags and
     banners have folds and the wave of the islands on them, barnacles are fluted, kelp is ruffled. You will see it on every defence, every island and every ship.
   - The Heron and the Gull look the way they were drawn, and the animals at home no longer stand inside one another.

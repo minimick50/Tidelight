@@ -6,7 +6,7 @@ from kit import *
 import kit
 from critter import *
 from people import cloth, lock, curl, boots, fist, goggles, lantern_big, pouch, buckle, walk_spec, limbs
-from heroes import visage
+from heroes import visage, creased, trunk, upper_arm
 from creatures import feet
 from towers import wave, star, around, beam, hang, arch_window
 from buildings import ashlar, door_arch, barrel_on, crate_on, coil
@@ -34,7 +34,7 @@ def navigator():
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * 0.120
 		part("leg_" + nm, "root", (x, 0, hip))
-		tube("leg_" + nm, "grey_cloth", [(x, 0, hip + 0.04), (x * 1.06, -0.004, hip - 0.14), (x * 1.02, 0, 0.36)], [0.112, 0.112, 0.088], n=10, tint=0.7)
+		creased("leg_" + nm, [(x, 0, hip + 0.04), (x * 1.06, -0.004, hip - 0.14), (x * 1.02, 0, 0.36)], [0.114, 0.112, 0.088], tuple(q * 0.7 for q in kit.PAL["grey_cloth"][0]), None, "grey_cloth")
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.38))
 		tube("shin_" + nm, "leather", [(x, 0, 0.42), (x, 0.004, 0.32), (x, 0.012, 0.18)], [0.086, 0.094, 0.082], n=10, tint=0.75)
 		for z in (0.38, 0.28):
@@ -43,7 +43,8 @@ def navigator():
 		boots("shin_" + nm, x, 1.02)
 	part("body", "root", (0, 0, hip))
 	b = "body"
-	lathe(b, "coat_teal", [(0.0, 0.64), (0.235, 0.64), (0.262, 0.76), (0.245, 0.88), (0.262, 1.00), (0.275, 1.11), (0.215, 1.215), (0.12, 1.255), (0.0, 1.26)], n=24, scale=(1.0, 0.80, 1.0))
+	teal = kit.PAL["coat_teal"][0]
+	trunk(b, teal, [(0.0, 0.64), (0.235, 0.64), (0.262, 0.76), (0.245, 0.88), (0.262, 1.00), (0.275, 1.11), (0.215, 1.215), (0.12, 1.255), (0.0, 1.26)], 0.80, "coat_teal")
 	cloth(b, "coat_teal", [(0.262, 0.86), (0.305, 0.72), (0.365, 0.56), (0.425, 0.40)], -74, 254, 8, 0.032, 1.0, 0.88, nu=56, trim="cream", trim_r=0.013, back="lining", ragged=0.008)
 	# the wave worked round the hem and on the breast
 	for a in (-62, -20, 28, 90, 152, 200, 242):
@@ -116,10 +117,10 @@ def navigator():
 		part("arm_" + nm, "body", sh)
 		el = sh + V(sd * 0.085, 0.010, -0.225)
 		hd = el + V(sd * 0.030, -0.035, -0.235)
-		tube("arm_" + nm, "coat_teal", [sh + V(-sd * 0.02, 0, 0.035), sh.lerp(el, 0.5) + V(sd * 0.012, 0, 0), el], [0.090, 0.092, 0.084], n=10)
+		upper_arm("arm_" + nm, teal, sh + V(0, 0, 0.008), el, (0.092, 0.092, 0.084), sd, "coat_teal")
 		wave("arm_" + nm, sh.lerp(el, 0.45) + V(sd * 0.100, -0.015, 0), (0, sd * 1.0, 0), (0, 0, 1), 0.060, "cream", 0.011)
 		part("fore_" + nm, "arm_" + nm, el)
-		tube("fore_" + nm, "coat_teal", [el + V(0, 0, 0.012), el.lerp(hd, 0.45)], [0.084, 0.088], n=10, tint=0.96)
+		creased("fore_" + nm, [el + V(0, 0, 0.012), el.lerp(hd, 0.24), el.lerp(hd, 0.45)], [0.088, 0.085, 0.088], teal, None, "coat_teal")
 		tube("fore_" + nm, "knit_cream", [el.lerp(hd, 0.40), el.lerp(hd, 0.48), el.lerp(hd, 0.66), el.lerp(hd, 0.72)], [0.085, 0.104, 0.106, 0.084], n=12)
 		tube("fore_" + nm, "leather", [el.lerp(hd, 0.66), el.lerp(hd, 0.96)], [0.052, 0.048], n=8, tint=0.8)
 		fist("fore_" + nm, hd + V(0, -0.004, -0.012), 0.92, "leather", "skin", sd)

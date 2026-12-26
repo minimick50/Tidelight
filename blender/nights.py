@@ -164,50 +164,7 @@ def flare():
 	export("flare", ao=False)
 
 
-def trader_boat():
-	"""Old Wen's barge: broad and slow, stacked with crates and oil barrels under a canopy,
-	strung with clean lanterns so every boat on the water can see her coming"""
-	reset(903)
-	p = "boat"
-	part(p)
-	L = 6.0
-	secs = _hull(p, L, 1.35, 0.8, 0.75, "teal")
-	for side in (-1, 1):
-		tube(p, "brass_old", [(x, side * half, sh + 0.04) for x, half, dp, sh in secs], 0.05, n=5)
-		tube(p, "wood_dark", [(x, side * (half + 0.02), sh - dp * 0.4) for x, half, dp, sh in secs[1:-1]], 0.03, n=4)
-	box(p, "wood", (L * 0.84, 2.2, 0.06), (0, 0, 0.7), bevel=0.02)
-	# canopy on four posts
-	for x in (-1.6, 0.6):
-		for y in (-0.85, 0.85):
-			cyl(p, "wood_dark", 0.05, 1.7, (x, y, 0.72), n=6)
-	box(p, "teal_cloth", (2.9, 2.0, 0.06), (-0.5, 0, 2.44), bevel=0.02)
-	for k in range(4):
-		box(p, "cream", (2.9, 0.12, 0.065), (-0.5, -0.75 + k * 0.5, 2.445), bevel=0.0)
-	for x in (-1.9, 0.9):
-		for k in range(5):
-			box(p, "cream", (0.08, 0.3, 0.12), (x, -0.8 + k * 0.4, 2.36), bevel=0.01)
-	# cargo
-	for (x, y, s_) in ((-1.2, -0.4, 0.55), (-1.2, 0.4, 0.5), (-0.5, 0.45, 0.45), (-1.2, 0.0, 0.4)):
-		box(p, "wood", (s_, s_, s_), (x, y, 0.73 + s_ / 2 + (0.5 if s_ == 0.4 else 0.0)), bevel=0.02)
-		box(p, "brass_old", (s_ + 0.02, 0.04, s_ * 0.2), (x, y - s_ / 2, 0.73 + s_ / 2 + (0.5 if s_ == 0.4 else 0.0)), bevel=0.005)
-	for (x, y) in ((0.2, -0.5), (0.2, 0.0), (0.7, -0.5)):
-		lathe(p, "wood", [(0.0, 0.0), (0.22, 0.0), (0.27, 0.25), (0.22, 0.5), (0.0, 0.5)], loc=(x, y, 0.73), n=14)
-		for z in (0.08, 0.42):
-			torus(p, "iron", 0.235, 0.015, (x, y, 0.73 + z), seg=14, segr=4)
-	# a string of lanterns along the canopy edges and one on a bow pole
-	for side in (-1, 1):
-		for k in range(4):
-			lantern(p, (-1.7 + k * 0.85, side * 0.98, 2.12), 0.7)
-	tube(p, "wood_dark", [(L / 2 - 0.7, 0, 0.9), (L / 2 + 0.3, 0, 1.9)], 0.04, n=5)
-	lantern(p, (L / 2 + 0.3, 0, 1.55), 1.1)
-	# oars shipped along the sides
-	for side in (-1, 1):
-		tube(p, "wood", [(-2.2, side * 1.25, 0.85), (1.8, side * 1.3, 0.95)], 0.035, n=5)
-	build_objects()
-	export("trader_boat", ao_dist=0.5)
-
-
-ALL = {"raider_ship": raider_ship, "flare": flare, "trader_boat": trader_boat}
+ALL = {"raider_ship": raider_ship, "flare": flare}
 
 if __name__ == "__main__":
 	which = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["all"]

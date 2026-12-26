@@ -220,6 +220,11 @@ def cyl(p, mat, r, h, loc=(0, 0, 0), r2=None, n=16, rot=(0, 0, 0), bevel=0.0, se
 		bevel_edges(bm, edges, bevel, seg)
 	bm.normal_update()
 	ends = [f for f in bm.faces if caps and len(f.verts) > 4 and abs(f.normal.z) > 0.9]      # flat, whichever way the thing is turned afterwards
+	for f in list(ends):
+		wide = min(v.co.xy.length for v in f.verts)
+		rings = int(wide / 0.11) if wide > 0.25 and PAL[mat][5] > 0 and f.normal.z > 0 else 0      # moss and shade need points to lie on
+		for _ in range(rings):
+			ends += bmesh.ops.inset_region(bm, faces=[f], thickness=wide / (rings + 1), use_even_offset=True)["faces"]
 	_put(p, bm, mat, loc, rot, tint, smooth or n >= 14, 0.0, 1, scale)
 	for f in ends:
 		f.smooth = False
@@ -386,6 +391,12 @@ def lathe(p, mat, prof, loc=(0, 0, 0), n=20, rot=(0, 0, 0), tint=None, smooth=Tr
 	if turned:
 		n = max(n, 18)
 	rings = []
+	if PAL[mat][5] > 0:
+		full = [prof[0]]
+		for (a, za), (b, zb) in zip(prof, prof[1:]):
+			m = max(1, int(abs(b - a) / 0.12)) if abs(b - a) > 0.24 and abs(zb - za) < 0.3 * abs(b - a) else 1
+			full += [(a + (b - a) * k / m, za + (zb - za) * k / m) for k in range(1, m + 1)]
+		prof = full
 	for r_, z in prof:
 		ring = []
 		for j in range(n):

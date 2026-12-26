@@ -457,8 +457,8 @@ func note_loss(day: int, left := 1.0) -> void:
 			f.store_string(JSON.stringify(data))
 			f.close()
 
-# The models are in two files of their own beside the exe, and the paintings and drawings in a third: GitHub takes no file over 100 MB.
-const PACKS := ["Tidelight_models.pck", "Tidelight_islands.pck", "Tidelight_pictures.pck"]
+# The models are in three files of their own beside the exe, and the paintings and drawings in a fourth: GitHub takes no file over 100 MB.
+const PACKS := ["Tidelight_models.pck", "Tidelight_islands.pck", "Tidelight_shores.pck", "Tidelight_pictures.pck"]
 var packs_missing: Array = []
 func _init() -> void:
 	for f: String in PACKS:

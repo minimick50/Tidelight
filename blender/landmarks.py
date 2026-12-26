@@ -3,6 +3,7 @@ One small model each, all of one piece, so that many can be drawn together; wild
   python landmarks.py -- lm_beacon lm_boat ...     then tools/finish.sh lm_beacon ..."""
 from kit import *
 import kit
+import pieces3                                  # for its colours
 from critter import V, slab, leaf
 from towers import lashing, around, star
 from buildings import ashlar, coil, crate_on

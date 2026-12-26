@@ -5,7 +5,7 @@ from critter import V, slab, bez, rot_to, leaf
 from towers import beam, bolt, wave, lashing, star, around, pennant
 from buildings import barrel_on, crate_on, coil
 from people import cloth, lock, boots, fist, lantern_big, pouch, buckle, walk_spec, limbs
-from heroes import visage
+from heroes import visage, creased, hanging_end, trunk, upper_arm
 import explore as X
 import pieces as PC
 
@@ -34,13 +34,14 @@ def trader():
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * 0.165
 		part("leg_" + nm, "root", (x, 0, hip))
-		tube("leg_" + nm, "grey_cloth", [(x, 0, hip + 0.04), (x, -0.010, hip - 0.10), (x, 0, 0.27)], [0.150, 0.150, 0.125], n=10)
+		creased("leg_" + nm, [(x, 0, hip + 0.04), (x, -0.010, hip - 0.10), (x, 0, 0.27)], [0.155, 0.150, 0.125], kit.PAL["grey_cloth"][0], None, "grey_cloth")
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.30))
-		tube("shin_" + nm, "grey_cloth", [(x, 0, 0.32), (x, 0.01, 0.20)], [0.125, 0.110], n=10)
+		creased("shin_" + nm, [(x, 0, 0.32), (x, 0.01, 0.20)], [0.128, 0.110], kit.PAL["grey_cloth"][0], None, "grey_cloth")
 		boots("shin_" + nm, x, 1.24)
 	b = "body"
 	part(b, "root", (0, 0, hip))
-	lathe(b, "coat_green", [(0.0, 0.46), (0.38, 0.46), (0.46, 0.58), (0.485, 0.72), (0.465, 0.88), (0.43, 1.02), (0.35, 1.13), (0.22, 1.20), (0.0, 1.21)], n=28, scale=(1.0, 0.84, 1.0))
+	green = kit.PAL["coat_green"][0]
+	trunk(b, green, [(0.0, 0.46), (0.38, 0.46), (0.46, 0.58), (0.485, 0.72), (0.465, 0.88), (0.43, 1.02), (0.35, 1.13), (0.22, 1.20), (0.0, 1.21)], 0.84, "coat_green", 0.010, 64)
 	cloth(b, "coat_green", [(0.475, 0.74), (0.51, 0.60), (0.56, 0.44), (0.62, 0.29)], -80, 260, 10, 0.034, 1.0, 0.86, nu=66, trim="cloth_trim", trim_r=0.016, back="lining", ragged=0.012)
 	for sx in (-1, 1):
 		tube(b, "cloth_trim", [V(sx * 0.055, -0.418, 1.00 - 0.10 * k) + V(0, -0.012 * k, 0) for k in range(4)], 0.012, n=5)
@@ -64,7 +65,7 @@ def trader():
 	for k, (r_, z, th) in enumerate(((0.185, 1.170, 0.062), (0.195, 1.220, 0.060), (0.165, 1.262, 0.052))):
 		pts = [V(math.cos(a) * r_, math.sin(a) * r_ * 0.92 - 0.015, z + 0.016 * math.sin(a * 2 + k * 2)) for a in [i / 20 * 2 * math.pi for i in range(21)]]
 		tube(b, "knit_red" if k != 1 else "knit_cream", pts, [th * (1 + 0.10 * math.sin(i * 2.6 + k)) for i in range(21)], n=8)
-	slab(b, "knit_red", [(0.10, -0.235, 1.15), (0.135, -0.385, 1.02), (0.130, -0.430, 0.84)], (0.1, -1, 0.1), [0.10, 0.125, 0.13], 0.032, 0, 0.95)
+	hanging_end(b, [(0.10, -0.250, 1.15), (0.135, -0.395, 1.02), (0.130, -0.440, 0.84)], (0.1, -1, 0.1), [0.10, 0.125, 0.13], 0.034, kit.PAL["knit_red"][0], "knit_red", 2.0, 6)
 	for k in range(5):
 		tube(b, "knit_cream", [(0.080 + 0.025 * k, -0.438, 0.845), (0.078 + 0.026 * k, -0.445, 0.785)], [0.010, 0.007], n=4)
 	# the pack: an ash frame, a canvas roll, lanterns and a kettle hung all over it
@@ -139,9 +140,9 @@ def trader():
 		part("arm_" + nm, "body", sh)
 		el = sh + V(sd * 0.105, 0.010, -0.235)
 		hd = el + V(sd * 0.030, -0.050, -0.245)
-		tube("arm_" + nm, "coat_green", [sh + V(-sd * 0.03, 0, 0.05), sh.lerp(el, 0.5) + V(sd * 0.02, 0, 0), el], [0.135, 0.138, 0.125], n=10)
+		upper_arm("arm_" + nm, green, sh + V(0, 0, 0.012), el, (0.136, 0.139, 0.125), sd, "coat_green", 20)
 		part("fore_" + nm, "arm_" + nm, el)
-		tube("fore_" + nm, "coat_green", [el + V(0, 0, 0.02), el.lerp(hd, 0.45), el.lerp(hd, 0.60)], [0.125, 0.125, 0.132], n=10, tint=0.95)
+		creased("fore_" + nm, [el + V(0, 0, 0.02), el.lerp(hd, 0.45), el.lerp(hd, 0.60)], [0.128, 0.125, 0.132], green, None, "coat_green", 20)
 		torus("fore_" + nm, "cloth_trim", 0.124, 0.018, el.lerp(hd, 0.60), rot=rot_to(hd - el), seg=16, segr=5)
 		tube("fore_" + nm, "knit_cream", [el.lerp(hd, 0.58), el.lerp(hd, 0.84)], [0.092, 0.075], n=10)
 		fist("fore_" + nm, hd, 1.20, "leather", "skin", sd)

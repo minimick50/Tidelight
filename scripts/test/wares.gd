@@ -56,6 +56,7 @@ func _ready() -> void:
 	sv.transparent_bg = true
 	sv.own_world_3d = true
 	sv.msaa_3d = Viewport.MSAA_8X
+	sv.mesh_lod_threshold = 0.0
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
 	var we := WorldEnvironment.new()

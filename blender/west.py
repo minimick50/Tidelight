@@ -6,7 +6,7 @@ import critter
 from critter import *
 from creatures import crab_walk_spec
 from people import boots, fist, goggles, lantern_big, pouch, buckle, cloth, curl, walk_spec, limbs
-from heroes import visage
+from heroes import visage, creased, trunk, upper_arm
 from pets import glow_eye
 from towers import beam, bolt, wave, around, star, big_flag, arch_window, shells
 from pieces import foliage
@@ -173,19 +173,19 @@ def engineer():
 	reset(510)
 	part("root")
 	hip = 0.70
+	blue = tuple(x * 1.2 for x in kit.PAL["navy"][0])
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * 0.105
 		part("leg_" + nm, "root", (x, 0, hip))
-		tube("leg_" + nm, "navy", [(x, 0, hip + 0.04), (x * 1.06, -0.004, hip - 0.15), (x * 1.02, 0, 0.37)], [0.100, 0.098, 0.080], n=10, tint=1.25)
+		creased("leg_" + nm, [(x, 0, hip + 0.04), (x * 1.06, -0.004, hip - 0.15), (x * 1.02, 0, 0.37)], [0.100, 0.098, 0.084], blue, None, "navy")
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.39))
-		tube("shin_" + nm, "navy", [(x, 0, 0.43), (x, 0.004, 0.32), (x, 0.012, 0.20)], [0.080, 0.086, 0.090], n=10, tint=1.15)
-		for a in range(5):
-			m = a * 1.256
-			torus("shin_" + nm, "cloth_shirt", 0.090, 0.012, (x, 0.012, 0.205), seg=12, segr=4) if a == 0 else None
+		creased("shin_" + nm, [(x, 0, 0.43), (x, 0.004, 0.32), (x, 0.012, 0.20)], [0.084, 0.086, 0.090], blue, None, "navy")
+		torus("shin_" + nm, "cloth_shirt", 0.090, 0.012, (x, 0.012, 0.205), seg=20, segr=6)
 		boots("shin_" + nm, x, 1.0)
 	part("body", "root", (0, 0, hip))
 	b = "body"
-	lathe(b, "cloth_shirt", [(0.0, 0.68), (0.195, 0.68), (0.215, 0.80), (0.205, 0.94), (0.230, 1.06), (0.240, 1.15), (0.185, 1.245), (0.105, 1.285), (0.0, 1.29)], n=22, scale=(1.0, 0.78, 1.0))
+	linen = kit.PAL["cloth_shirt"][0]
+	trunk(b, linen, [(0.0, 0.68), (0.195, 0.68), (0.215, 0.80), (0.205, 0.94), (0.230, 1.06), (0.240, 1.15), (0.185, 1.245), (0.105, 1.285), (0.0, 1.29)], 0.78, "cloth_shirt")
 	# the apron: bib, skirt, straps crossed behind, burn marks and pockets full of tools
 	cloth(b, "apron", [(0.225, 0.90), (0.255, 0.76), (0.300, 0.60), (0.330, 0.46)], -160, -20, 4, 0.018, 1.0, 0.86, nu=26, trim="lining", trim_r=0.010, back="lining")
 	slab(b, "apron", [V(0, -0.182, 0.86), V(0, -0.192, 1.00), V(0, -0.198, 1.14)], (0, -1, 0), [0.30, 0.27, 0.22], 0.018, 0, 1.05)
@@ -240,8 +240,8 @@ def engineer():
 		part("arm_" + nm, "body", sh)
 		el = sh + V(sd * 0.075, 0.010, -0.225)
 		hd = el + V(sd * 0.026, -0.035, -0.240)
-		tube("arm_" + nm, "cloth_shirt", [sh + V(-sd * 0.02, 0, 0.035), sh.lerp(el, 0.5) + V(sd * 0.012, 0, 0), el.lerp(sh, 0.12)], [0.080, 0.084, 0.080], n=10)
-		torus("arm_" + nm, "cloth_shirt", 0.072, 0.022, el.lerp(sh, 0.10), rot=(4, sd * 16, 0), seg=14, segr=6, tint=1.1)
+		upper_arm("arm_" + nm, linen, sh + V(0, 0, 0.008), el.lerp(sh, 0.12), (0.082, 0.084, 0.080), sd, "cloth_shirt")
+		torus("arm_" + nm, "cloth_shirt", 0.072, 0.022, el.lerp(sh, 0.10), rot=(4, sd * 16, 0), seg=18, segr=7, tint=1.1)
 		part("fore_" + nm, "arm_" + nm, el)
 		tube("fore_" + nm, "skin_tan", [el + V(0, 0, 0.020), el.lerp(hd, 0.5)], [0.052, 0.046], n=9)
 		tube("fore_" + nm, "leather", [el.lerp(hd, 0.36), el.lerp(hd, 0.44), el.lerp(hd, 0.92)], [0.080, 0.078, 0.050], n=10, tint=0.85)

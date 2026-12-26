@@ -371,6 +371,85 @@ def limb(p, pts, rr, paint, n=20, deep=0.0055, k0=0.0, mat="flesh_skin"):
 	return pts, rows
 
 
+def creased(p, pts, rs, col, cuff=None, mat="cloth_skin", n=16):
+	"""a sleeve or a trouser leg along pts, creased, darker in its folds, with the end of it in another colour where there is a cuff"""
+	k0 = len(P(p).chunks) * 1.7 + pts[0][0] * 9
+	low, high = tuple(x * 0.66 for x in col), tuple(min(1.0, x * 1.24 + 0.01) for x in col)
+	def paint(q, nn, t):
+		w = math.sin(t * 17 + k0 + 2.2 * math.atan2(nn.y, nn.x) + 3 * noise.noise(q * 14))
+		c = mix(col, low, 0.55 * step(0.1, -1.0, w) + 0.30 * fbm(q, 9.0, k0))
+		c = mix(c, high, 0.50 * step(0.1, 1.0, w) + 0.22 * nn.z)
+		return mix(c, cuff, step(0.80, 0.84, t)) if cuff else c
+	limb(p, pts, [rs[0] * 0.94] + list(rs[1:]), paint, n, 0.0045, k0, mat)
+
+
+def hanging_end(p, pts, nrm, ws, th, col, mat="cloth_skin", folds=2.0, ribs=0, ragged=0.0):
+	"""the loose end of a scarf or a sash along pts, facing nrm, ws wide: gathered in soft folds, or knitted in ribs"""
+	m, n = 22, 26 if not ribs else ribs * 6 + 2
+	line = [V(q) for q in curve([tuple(q) for q in pts], m)]
+	wide = curve([(w,) for w in ws], m)
+	low, high = tuple(x * 0.52 for x in col), tuple(min(1.0, x * 1.30 + 0.012) for x in col)
+	torn = [ragged * noise.noise(V(j * 0.9, 3.1, ws[0] * 40)) for j in range(n + 1)]
+	F, B, cs = [], [], []
+	for i, q in enumerate(line):
+		f = (line[min(m, i + 1)] - line[max(0, i - 1)]).normalized()
+		o = (V(nrm) - f * V(nrm).dot(f)).normalized()
+		s_ = f.cross(o).normalized()
+		t = i / m
+		fr, bk, dy = [], [], []
+		for j in range(n + 1):
+			u = j / n * 2 - 1
+			w = math.sin((j / n) * ribs * math.tau) if ribs else math.sin(u * folds * math.pi + 1.1 + 0.8 * math.sin(t * 3.0)) * (0.45 + 0.75 * t)
+			c = q + s_ * (u * wide[i][0] / 2) + f * (torn[j] * t ** 6) + o * (th * (0.10 if ribs else 0.75) * w - th * 0.9 * u * u)
+			fr.append(c + o * th * 0.5)
+			bk.append(c - o * th * 0.5)
+			g = mix(col, low, max(0.0, -w) * 0.80 + 0.30 * fbm(c, 10.0, 2.0) + 0.5 * step(0.90, 1.0, abs(u)))
+			dy.append(mix(g, high, max(0.0, w) * 0.45))
+		F.append(fr)
+		B.append(bk)
+		cs.append(dy)
+	d0, d1 = V(nrm), -V(nrm)
+	skin.lay(p, mat, F, cs, out=lambda c: d0)
+	skin.lay(p, mat, B, [[low] * (n + 1) for _ in B], out=lambda c: d1)
+	mid = lambda c: c - min(line, key=lambda q: (q - c).length)
+	skin.lay(p, mat, [[r[0] for r in F], [r[0] for r in B]], [[r[0] for r in cs]] * 2, out=mid)
+	skin.lay(p, mat, [[r[-1] for r in F], [r[-1] for r in B]], [[r[-1] for r in cs]] * 2, out=mid)
+	skin.lay(p, mat, [F[-1], B[-1]], [cs[-1], cs[-1]], out=lambda c, z=(line[-1] - line[-2]): z)
+
+
+def upper_arm(p, col, sh, el, r, sd, mat="cloth_skin", n=18):
+	"""a sleeve from inside the coat, over a round shoulder and down to the elbow. r = how wide at the shoulder, half way, at the elbow"""
+	a, b, c = r
+	sh, el = V(sh), V(el)
+	creased(p, [sh + V(-sd * a * 0.62, 0, 0.010), sh + V(sd * a * 0.10, 0, -0.012), sh.lerp(el, 0.42) + V(sd * 0.014, 0, 0), sh.lerp(el, 0.75) + V(sd * 0.004, 0, 0), el], [a * 0.86, a, b, (b + c) / 2, c], col, None, mat, n)
+
+
+def trunk(p, col, prof, sy, mat="cloth_skin", deep=0.007, nu=48, seam=True, sx=1.0):
+	"""the body of a coat or a shirt, prof = [(radius, height)] from the hem up: drawn in by the belt and the arms into creases, with a seam down each side and down the back"""
+	fine = curve(prof, (len(prof) - 1) * 5)
+	z0, z1 = min(z for _, z in prof), max(z for _, z in prof)
+	low, high = tuple(x * 0.62 for x in col), tuple(min(1.0, x * 1.26 + 0.01) for x in col)
+	rows, cs = [], []
+	for r, z in fine:
+		h = (z - z0) / (z1 - z0)
+		row, dy = [], []
+		for i in range(nu):
+			a = i * math.tau / nu
+			ca, sa = math.cos(a), math.sin(a)
+			q = V(ca * r * sx, sa * r * sy, z)
+			side = abs(ca)
+			w = math.sin(z * 58 - side * 7.0 * (1.2 - h) + 3.2 * noise.noise(q * 6.0) + 1.2 * math.copysign(1, ca))
+			pull = min(1.0, 0.35 + 0.75 * side * step(0.35, 0.80, h) + 0.55 * step(0.45, 0.10, h)) * step(0.0, 0.06, r)
+			cut = min(abs(a - math.pi * k) for k in (0.0, 0.5, 1.0, 2.0)) * r if seam else 1.0
+			row.append(q + V(ca * sx, sa * sy, 0) * (deep * (w - 1.0) * 0.5 * pull - 0.004 * step(0.010, 0.0, cut)))
+			c = mix(col, low, 0.55 * step(0.1, -1.0, w) * pull + 0.28 * fbm(q, 9.0, 3.0) + 0.55 * step(0.012, 0.002, cut))
+			dy.append(mix(c, high, 0.42 * step(0.1, 1.0, w) * pull + 0.10 * h))
+		rows.append(row)
+		cs.append(dy)
+	mid = lambda q: V(q.x, q.y, 0.0)
+	skin.lay(p, mat, rows, cs, wrap=True, out=mid)
+
+
 def curly(p, shades, a, d, L, r, hook=1.0, droop=0.5, seed=0.0, m=15, axis=None):
 	"""a lock that sets off along d, sinks, and ends in a curl"""
 	q, d = V(a), V(d).normalized()

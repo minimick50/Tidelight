@@ -5,7 +5,7 @@ import kit
 from critter import V, slab, bez, rot_to, leaf, barn_patch, chain, weed, Dome
 from towers import wave, around
 from people import cloth, lock, boots, fist, pouch, buckle, walk_spec, limbs
-from heroes import visage
+from heroes import visage, creased, hanging_end, trunk, upper_arm
 
 kit.PAL.update({
 	"coat_char":  ((0.115, 0.105, 0.105), 0.85, 0.0, None, 0, 0.15),
@@ -113,7 +113,7 @@ def person(name, captain=False, seed=360):
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * (0.165 if captain else 0.145)
 		part("leg_" + nm, "root", (x, 0, hip))
-		tube("leg_" + nm, "coat_ash", [(x, 0, hip + 0.04), (x * 1.08, -0.012, hip - 0.12), (x, 0, 0.32)], [0.135, 0.150, 0.110], n=10)
+		creased("leg_" + nm, [(x, 0, hip + 0.04), (x * 1.08, -0.012, hip - 0.12), (x, 0, 0.32)], [0.140, 0.150, 0.110], kit.PAL["coat_ash"][0], None, "coat_ash")
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.33))
 		tube("shin_" + nm, "leather", [(x, 0, 0.35), (x, 0.01, 0.20)], [0.108, 0.098], n=10, tint=0.7)
 		torus("shin_" + nm, "leather", 0.112, 0.026, (x, 0.0, 0.345), rot=(8, 0, 0), seg=14, segr=5, tint=0.85)
@@ -124,13 +124,14 @@ def person(name, captain=False, seed=360):
 	part(b, "root", (0, 0, hip))
 	dz = hip - 0.54
 	coat = "coat_char"
-	lathe(b, "coat_ash" if not captain else "leather", [(0.0, 0.50 + dz), (0.31, 0.50 + dz), (0.335, 0.62 + dz), (0.345, 0.78 + dz), (0.37, 0.94 + dz), (0.375, 1.04 + dz), (0.32, 1.15 + dz), (0.20, 1.22 + dz), (0.0, 1.23 + dz)], n=24, scale=(1.0, 0.76, 1.0))
+	vest = "coat_ash" if not captain else "leather"
+	trunk(b, kit.PAL[vest][0], [(0.0, 0.50 + dz), (0.31, 0.50 + dz), (0.335, 0.62 + dz), (0.345, 0.78 + dz), (0.37, 0.94 + dz), (0.375, 1.04 + dz), (0.32, 1.15 + dz), (0.20, 1.22 + dz), (0.0, 1.23 + dz)], 0.76, vest)
 	# the coat, open in front and torn along the hem
 	cloth(b, coat, [(0.355, 1.13 + dz), (0.40, 1.00 + dz), (0.385, 0.82 + dz), (0.40, 0.68 + dz), (0.47, 0.50 + dz), (0.55, 0.30 + dz)], -52, 232, 8, 0.036, 1.0, 0.80, nu=52, trim="brass_dull" if captain else None, trim_r=0.013, back="lining", ragged=0.055)
 	if captain:
 		cloth(b, "cloth_teal_old", [(0.215, 1.24 + dz), (0.34, 1.20 + dz), (0.47, 1.10 + dz), (0.555, 0.99 + dz)], -58, 238, 5, 0.022, 1.0, 0.80, nu=46, trim="brass_dull", trim_r=0.017, back="lining", ragged=0.02)
 		cloth(b, "cloth_teal_old", [(0.20, 1.20 + dz), (0.25, 1.27 + dz), (0.29, 1.35 + dz)], -22, 202, 3, 0.010, 1.0, 0.86, nu=34, trim="brass_dull", trim_r=0.014, back="coat_char")
-		slab(b, "cloth_teal_old", [V(0.05, -0.345, 0.70 + dz), V(0.06, -0.41, 0.52 + dz), V(0.05, -0.45, 0.30 + dz)], (0, -1, 0.1), [0.20, 0.22, 0.20], 0.022, 0.02)
+		hanging_end(b, [V(0.05, -0.345, 0.70 + dz), V(0.06, -0.41, 0.52 + dz), V(0.05, -0.45, 0.30 + dz)], (0, -1, 0.1), [0.17, 0.215, 0.235], 0.022, kit.PAL["cloth_teal_old"][0], "cloth_teal_old", 1.5, 0, 0.05)
 		wave(b, (0.05, -0.455, 0.42 + dz), (1, 0, 0), (0, 0.15, 1), 0.16, "brass_dull", 0.016)
 	# belt, sash and what hangs from them
 	lathe(b, "leather", [(0.352, 0.665 + dz), (0.372, 0.67 + dz), (0.372, 0.745 + dz), (0.352, 0.75 + dz)], n=28, scale=(1.0, 0.80, 1.0))
@@ -138,7 +139,7 @@ def person(name, captain=False, seed=360):
 	lathe(b, "scarf_blood", [(0.345, 0.76 + dz), (0.368, 0.775 + dz), (0.366, 0.83 + dz), (0.345, 0.845 + dz)], n=28, scale=(1.0, 0.80, 1.0))
 	for dx, L in ((0.30, 0.42), (0.36, 0.34)):
 		pts = [V(dx, -0.16, 0.80 + dz), V(dx + 0.09, -0.24, 0.80 + dz - L * 0.5), V(dx + 0.15, -0.20, 0.80 + dz - L)]
-		slab(b, "scarf_blood", pts, (0.6, -0.8, 0.1), [0.09, 0.11, 0.08], 0.018, 0.03)
+		hanging_end(b, pts, (0.6, -0.8, 0.1), [0.075, 0.115, 0.125], 0.020, kit.PAL["scarf_blood"][0], "scarf_blood", 1.7, 0, 0.05)
 	pouch(b, (-0.27, -0.24, 0.62 + dz), 0.13, 0.14, 0.08, 40)
 	tube(b, "leather", [(-0.34, -0.05, 1.12 + dz), (-0.16, -0.29, 0.98 + dz), (0.10, -0.31, 0.84 + dz), (0.30, -0.18, 0.74 + dz)], [0.028] * 4, n=6)
 	if captain:
@@ -212,13 +213,13 @@ def person(name, captain=False, seed=360):
 		part("arm_" + nm, "body", sh)
 		el = sh + V(sd * 0.090, 0.015, -0.255)
 		hd = el + V(sd * 0.030, -0.045, -0.255)
-		tube("arm_" + nm, coat, [sh + V(-sd * 0.03, 0, 0.05), sh.lerp(el, 0.5), el], [0.115, 0.112, 0.105], n=9)
+		upper_arm("arm_" + nm, kit.PAL[coat][0], sh + V(0, 0, 0.010), el, (0.116, 0.113, 0.105), sd, coat)
 		part("fore_" + nm, "arm_" + nm, el)
 		if captain:
 			cloth("fore_" + nm, coat, [(0.10, 0.02), (0.125, -0.07), (0.165, -0.13)], 0, 360, 4, 0.012, 1.0, 1.0, el, nu=22, ragged=0.03, trim="brass_dull", trim_r=0.010)
 			cloth("fore_" + nm, "sail", [(0.085, -0.10), (0.115, -0.155), (0.135, -0.19)], 0, 360, 5, 0.012, 1.0, 1.0, el, nu=22, ragged=0.03)
 		else:
-			tube("fore_" + nm, coat, [el + V(0, 0, 0.02), el.lerp(hd, 0.45)], [0.100, 0.108], n=9)
+			creased("fore_" + nm, [el + V(0, 0, 0.02), el.lerp(hd, 0.24), el.lerp(hd, 0.45)], [0.108, 0.102, 0.110], kit.PAL[coat][0], None, coat)
 		tube("fore_" + nm, "skin_wind", [el.lerp(hd, 0.3), el.lerp(hd, 0.92)], [0.066, 0.056], n=8)
 		tube("fore_" + nm, "leather", [el.lerp(hd, 0.62), el.lerp(hd, 0.84)], [0.070, 0.066], n=9)
 		fist("fore_" + nm, hd, 1.10, "skin_wind", None, sd)

@@ -13,6 +13,8 @@ from heroes import Blob, sleeve, laid
 from pets import kelp_ribbon, coral_branch
 from wreckage import *
 
+kit.PAL["shell_red"] = ((0.46, 0.175, 0.075), 0.50, 0.0, None, 0, 0.0)
+
 
 def claws_open(spec, claws, wide=24):
 	"""these claws open sideways"""

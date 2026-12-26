@@ -11,8 +11,8 @@ job() { # script args...
 export -f job; export S P
 L=$S/logs/rb_jobs.txt; : > $L
 for g in $G; do case $g in
-  home) printf 'world.py road\nworld.py plaza\nworld.py west\nworld.py pads\nworld.py dock\nworld.py island %s\n' "$FAST" >> $L;;
-  things) printf 'buildings.py\ntowers.py\ntowers2.py\ntrader.py\nflotsam.py\nwest.py\nnorth2.py\npieces4.py\npieces5.py\npieces6.py\nharbour.py\n' >> $L;;
+  home) printf 'world.py road west gale north\nworld.py plaza\nworld.py pads\nworld.py dock\nworld.py island %s\n' "$FAST" >> $L;;
+  things) printf 'buildings.py\ntowers.py\ntowers2.py\ntowers3.py\npieces3.py\npieces8.py\nrooms.py\nlandmarks.py\nplants.py\nlife.py\ntrader.py\nflotsam.py\nwest.py\nnorth2.py\npieces4.py\npieces5.py\npieces6.py\nharbour.py\n' >> $L;;
   creatures) printf 'firsts.py\ndeep.py\nraiders.py\nfleet.py\nstorm.py\nnorth.py\nice.py\ntheatre.py\nmangrove.py\nbones.py\nmoonside.py\ngale.py\nraiders2.py\nstrays.py\nlast.py\n' >> $L;;
   people) printf "heroes.py\npets.py\ncrew.py\nfolk.py\ngifts.py\n" >> $L;;
   nights) printf 'nights.py\n' >> $L;;
@@ -21,4 +21,6 @@ for g in $G; do case $g in
 esac; done
 touch $S/logs/rb_start
 xargs -P ${JOBS:-3} -I{} bash -c 'job {}' < $L
+twice=$(tr '/' '_' < $L | sed 's/^ *//;s/ *$//;s/ /_/g' | sed "s#^#$S/logs/rb_#;s#\$#.log#" | xargs grep -h "^EXPORTED" 2>/dev/null | awk '{print $2}' | sort | uniq -d)
+[ -n "$twice" ] && { echo "MADE BY TWO SCRIPTS (the later one wins, take one out):" $twice; exit 1; }
 cd ..; tools/finish.sh $(find build/glb -name '*.glb' -newer $S/logs/rb_start | xargs -rn1 basename | sed 's/\.glb$//')

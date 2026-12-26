@@ -11,7 +11,8 @@ from mathutils import Matrix, noise
 from heroes import sleeve, laid
 
 # (finishes that data/palette.json has already)
-kit.PAL.update({"wood_skin": ((0.40, 0.26, 0.14), 0.95, 0.0, None, 0, 0.0), "crust_skin": ((0.40, 0.20, 0.10), 0.60, 0.0, None, 0, 0.0), "shell_red": ((0.46, 0.175, 0.075), 0.50, 0.0, None, 0, 0.0), "chalk_skin": ((0.70, 0.60, 0.45), 0.90, 0.0, None, 0, 0.0)})
+for k, v in {"wood_skin": ((0.40, 0.26, 0.14), 0.95, 0.0, None, 0, 0.0), "crust_skin": ((0.40, 0.20, 0.10), 0.60, 0.0, None, 0, 0.0), "shell_red": ((0.46, 0.175, 0.075), 0.50, 0.0, None, 0, 0.0), "chalk_skin": ((0.70, 0.60, 0.45), 0.90, 0.0, None, 0, 0.0)}.items():
+	kit.PAL.setdefault(k, v)
 
 RUST, EMBER, WINE = (0.500, 0.200, 0.080), (0.690, 0.330, 0.130), (0.250, 0.085, 0.045)
 TEAL, DEEP, PALE = (0.170, 0.350, 0.330), (0.080, 0.190, 0.195), (0.350, 0.530, 0.470)

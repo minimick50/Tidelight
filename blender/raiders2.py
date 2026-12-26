@@ -7,7 +7,7 @@ from raiders import flame, brazier
 from skin import *
 from towers import beam, around
 from people import boots, fist, pouch, buckle, walk_spec, limbs
-from heroes import visage
+from heroes import visage, creased, upper_arm
 from storm import band
 from buildings import barrel_on, crate_on, coil
 
@@ -326,7 +326,7 @@ def cook():
 	for sd, nm in ((-1, "L"), (1, "R")):
 		x = sd * 0.150
 		part("leg_" + nm, "hips", (x, 0, 0.60))
-		tube("leg_" + nm, "trouser_wine", [(x * 0.9, 0, 0.70), (x * 1.1, -0.015, 0.54), (x * 1.08, -0.01, 0.38), (x, 0, 0.30)], [0.150, 0.185, 0.175, 0.130], n=12)
+		creased("leg_" + nm, [(x * 0.9, 0, 0.70), (x * 1.1, -0.015, 0.54), (x * 1.08, -0.01, 0.38), (x, 0, 0.30)], [0.155, 0.185, 0.175, 0.130], kit.PAL["trouser_wine"][0], None, "trouser_wine", 22)
 		part("shin_" + nm, "leg_" + nm, (x, 0, 0.36))
 		torus("shin_" + nm, "trouser_wine", 0.118, 0.042, (x, 0, 0.32), rot=(6, 0, 0), seg=16, segr=6, tint=1.15)
 		tube("shin_" + nm, "skin_wind", [(x, 0, 0.36), (x, 0.01, 0.16)], [0.072, 0.066], n=9)
@@ -381,8 +381,8 @@ def cook():
 		part("arm_" + nm, b, sh)
 		el = sh + V(sd * 0.085, 0.01, -0.235)
 		hd = el + V(sd * 0.02, -0.035, -0.235)
-		tube("arm_" + nm, "sail", [sh + V(-sd * 0.05, 0, 0.03), sh.lerp(el, 0.45) + V(sd * 0.02, 0, 0), el], [0.110, 0.130, 0.105], n=10, tint=0.72)
-		torus("arm_" + nm, "sail", 0.090, 0.036, el + V(0, 0, 0.01), seg=14, segr=6, tint=0.80)
+		upper_arm("arm_" + nm, (0.58, 0.53, 0.43), sh + V(0, 0, 0.004), el, (0.120, 0.130, 0.105), sd, "cloth_skin", 20)
+		torus("arm_" + nm, "sail", 0.090, 0.036, el + V(0, 0, 0.01), seg=20, segr=8, tint=0.80)
 		part("fore_" + nm, "arm_" + nm, el)
 		tube("fore_" + nm, "skin_wind", [el, el.lerp(hd, 0.4), el.lerp(hd, 0.92)], [0.075, 0.078, 0.052], n=9)
 		tube("fore_" + nm, "leather", [el.lerp(hd, 0.60), el.lerp(hd, 0.88)], [0.070, 0.062], n=10, tint=0.7)

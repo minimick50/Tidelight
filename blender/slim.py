@@ -208,16 +208,16 @@ def scene_of(tris):
 
 
 # ---------- simpler versions ----------
-FINER = {"folk_pim": 0.85}          # models whose simpler versions are to stay closer to the real one than the rest
+FINER = {"head": 0.5}               # parts whose simpler versions stay that much closer to the real one: a face must never lose its eyes
 
 
-def simpler(kind, ix, at, close=1.0):
+def simpler(kind, ix, at, close=1.0, big=False):
 	if kind in ("fall", "still", "fire", "fire_core") or len(ix) < 90:
 		return []
 	soft = kind == "leaf"
 	# what must not drift as faces are dropped, and what a full step of each is worth in metres: baked shade most of all, because one
-	# dark corner stretched over a wide patch of ground shows from any distance
-	look, worth = [at["NORMAL"], at["COLOR_0"]], [0.08] * 3 + [0.15] * 4
+	# dark corner stretched over a wide patch of ground shows from any distance; and on what is painted by hand, the paint: a flag stays green, a face keeps its eyes
+	look, worth = [at["NORMAL"], at["COLOR_0"]], [0.08] * 3 + [0.15 if kind != "all" else 0.4 if big else 1.0] * 3 + [0.15]
 	if kind.startswith("land_"):
 		look += [at["TEXCOORD_0"], np.minimum(at["TEXCOORD_1"], [1.0, 4.0])]
 		worth += [0.30, 0.06, 0.06, 0.03]
@@ -229,19 +229,19 @@ def simpler(kind, ix, at, close=1.0):
 	out = []
 	last = len(ix)
 	for e in (0.012, 0.025) if soft else (0.01, 0.02, 0.04, 0.08):
-		e *= close
-		# little loose parts are left out once they are smaller than this; but not from the simplest one, or small things would vanish
-		x, got = meshopt.simplify(ix, at["POSITION"], look, worth, e, meshopt.ERROR_ABSOLUTE | meshopt.PERMISSIVE | (meshopt.PRUNE if e < 0.05 else 0))
+		# loose parts much smaller than this are left out; but not from the simplest one, or small things would vanish
+		y = meshopt.without_crumbs(ix, at["POSITION"], e * close * 0.35) if e < 0.05 else ix
+		x, got = meshopt.simplify(y, at["POSITION"], look, worth, e * close)
 		if len(x) < 24 or len(x) > last * 0.8:
 			continue
-		out.append((max(got, e * 0.5), meshopt.cache_order(x, len(at["POSITION"]))))
+		out.append((max(got / close, e * 0.5), meshopt.cache_order(x, len(at["POSITION"]))))
 		last = len(x)
 	return out
 
 
 # ---------- one model ----------
 def slim(name, pal):
-	t0, model = time.time(), name
+	t0 = time.time()
 	path = os.path.join(OUT, name + ".glb")
 	j, acc = read(path)
 	if j["asset"].get("extras", {}).get("slim"):
@@ -285,7 +285,7 @@ def slim(name, pal):
 	w = Writer(j)
 	mats = []
 
-	def put(group, name):
+	def put(group, name, part=""):
 		# one piece from several with the same material
 		keys = sorted({k for at, _i in group for k in at})
 		cols, ixs, n = {k: [] for k in keys}, [], 0
@@ -308,7 +308,7 @@ def slim(name, pal):
 		for k in keys:
 			out["attributes"][k] = w.add(np.floor(np.clip(at[k], 0, 1) * 255 + 1e-3).astype(np.uint8), 34962, True) if k.startswith("COLOR") else w.add(at[k].astype(np.float32), 34962)
 		out["indices"] = w.add(ix.astype(np.uint32), 34963)
-		lods = [[round(e, 5), w.add(x.astype(np.uint32), 34963)] for e, x in simpler(name, ix, at, FINER.get(model, 1.0))]
+		lods = [[round(e, 5), w.add(x.astype(np.uint32), 34963)] for e, x in simpler(name, ix, at, FINER.get(part, 1.0), big)]
 		if lods:
 			out["extras"] = {"lods": lods}
 		return out
@@ -354,7 +354,7 @@ def slim(name, pal):
 				kinds.setdefault(k, []).append((at, ix))
 			if kinds:
 				keep[mi] = len(good)
-				good.append({"name": mn, "primitives": [put(kinds[k], k) for k in sorted(kinds)]})
+				good.append({"name": mn, "primitives": [put(kinds[k], k, mn) for k in sorted(kinds)]})
 		for n in j["nodes"]:
 			if n.get("mesh") in keep:
 				n["mesh"] = keep[n["mesh"]]

@@ -5,7 +5,7 @@ from kit import *
 import kit
 from critter import *
 from skin import *
-from towers import beam, bolt, around, star, whale, crate
+from towers import beam, crate
 from people import lantern_big
 from buildings import barrel_on, coil, mooring
 import pieces5

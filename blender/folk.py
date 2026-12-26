@@ -7,7 +7,7 @@ from critter import V, slab, bez, rot_to
 from skin import lay, shade, turned, disc
 from people import boots, fist, lock, curl, walk_spec, limbs, buckle, pouch
 from heroes import visage, creased, upper_arm
-from skin import curve, mix, step, fbm
+from skin import curve, fbm
 import crew
 
 kit.PAL.update({

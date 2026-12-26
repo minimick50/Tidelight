@@ -21,6 +21,8 @@ New: the great ones, once more
   - They go by how you did against the last of them, not only by how the nights went, so they are a fight for a strong fort and a fair one for a small one.
   - The Puppeteer cannot beat on the door while his crabs are dancing. He has both hands full.
   - Four nights that were far harder than the ones before and after them are not any more, and four that never troubled anybody may do so now.
+  - On the islands, what you can do with the thing beside you stands on a small plate with the key on it, and can be read on sand and snow. The
+    stands in the Whale House say what they are waiting for: they always should have.
 
 New: the first weeks, and how the great ones end
 ------------------------------------------------

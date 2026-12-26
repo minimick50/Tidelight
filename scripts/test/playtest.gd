@@ -816,6 +816,13 @@ func riddles_of(m, arg: String) -> void:
 		var had := riddles
 		var t0: float = ex.t
 		ex.tday = minf(ex.tday, 0.3)
+		# somebody looks at what is missing something first, with nothing in her hands: there is a clue to be read
+		if ex.puzzle.q.k == "bring":
+			for i in ex.puzzle.keys.size():
+				ex.puzzle.use(ex.puzzle.keys[i])
+				var clue := str(ex.puzzle.q["keys"][i].get("label", ex.puzzle.q.empty))
+				if ex.ui.msg.text != clue or "<" in clue:
+					problem("on %s it says \"%s\" and not \"%s\"" % [lid, ex.ui.msg.text, clue])
 		await _riddle(ex)
 		if riddles == had + 1:
 			# and the chest it was for

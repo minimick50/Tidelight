@@ -20,6 +20,9 @@ var msg: Label
 var msg_t := 0.0
 var home_btn: Button
 var kl: Label                    # which key does what
+var tag: PanelContainer
+var tag_key: Label
+var tag_lbl: Label
 var swim_btn: Button
 
 func _ready() -> void:
@@ -116,14 +119,38 @@ func _ready() -> void:
 	home_btn = UI.button("Sail Home" if not ex.under else "Go Up", func(): ex.ask_home(), true, 180)
 	home_btn.custom_minimum_size.y = 50
 	bottom.add_child(home_btn)
+	# what can be done with the thing beside her: the key on its cap, and a word. On the screen and not on the ground, so that it can be read on
+	# sand and snow as well
+	tag = PanelContainer.new()
+	var ts := StyleBoxFlat.new()
+	ts.bg_color = Color(0.03, 0.09, 0.12, 0.90)
+	ts.border_color = Color(0.72, 0.54, 0.26, 0.95)
+	ts.set_border_width_all(2)
+	ts.set_corner_radius_all(9)
+	ts.content_margin_left = 7
+	ts.content_margin_right = 12
+	ts.content_margin_top = 3
+	ts.content_margin_bottom = 4
+	tag.add_theme_stylebox_override("panel", ts)
+	var tr := HBoxContainer.new()
+	tr.add_theme_constant_override("separation", 9)
+	tag.add_child(tr)
+	var tc := HowTo.cap("E", 0.0)
+	tr.add_child(tc)
+	tag_key = tc.find_children("*", "Label", true, false)[0]
+	tag_lbl = UI.label("", 20, UI.GOLD, "AlegreyaSans-Bold")
+	tr.add_child(tag_lbl)
+	tag.visible = false
+	UI.see_through(tag)
+	root.add_child(tag)
 	# messages
 	msg = UI.label("", 22, Color(1.0, 0.95, 0.85), "AlegreyaSans-Bold")
 	msg.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	msg.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	msg.position.y = 132
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	msg.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	msg.add_theme_constant_override("outline_size", 8)
+	msg.add_theme_stylebox_override("normal", Hud.plate())
+	msg.visible = false
 	msg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(msg)
 	refresh()
@@ -148,6 +175,8 @@ func _bar(c: Color) -> ProgressBar:
 
 func say(text: String, hold := 3.0) -> void:
 	msg.text = text
+	msg.visible = text != ""
+	msg.reset_size()
 	msg_t = hold
 	msg.modulate.a = 1.0
 
@@ -166,7 +195,20 @@ func refresh() -> void:
 	for k in bag_lbls:
 		bag_lbls[k].text = str(int(ex.bag.get(k, 0)))
 
+func _tag() -> void:
+	var what: String = ex.verb() if ex.live else ""
+	tag.visible = what != ""
+	if what == "":
+		return
+	var it: Dictionary = ex.prompt_item
+	tag_lbl.text = what
+	tag_key.text = "A" if Pad.last else Keys.called("use")
+	tag.reset_size()
+	var at: Vector2 = ex.cam.unproject_position((it.node as Node3D).global_position + Vector3(0, float(it.tag_y), 0))
+	tag.position = (at - tag.size * Vector2(0.5, 0.5)).clamp(Vector2(8, 84), root.size - tag.size - Vector2(8, 90)).round()
+
 func _process(delta: float) -> void:
+	_tag()
 	if ex == null:
 		return
 	place_box.reset_size()
@@ -183,3 +225,4 @@ func _process(delta: float) -> void:
 		msg_t -= delta
 		if msg_t < 0.6:
 			msg.modulate.a = maxf(0.0, msg_t / 0.6)
+			msg.visible = msg_t > 0.0

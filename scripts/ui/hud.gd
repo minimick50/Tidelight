@@ -216,14 +216,7 @@ func _bottom() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	hint.visible = false
-	var plate := StyleBoxFlat.new()
-	plate.bg_color = Color(0.03, 0.09, 0.12, 0.82)
-	plate.set_corner_radius_all(9)
-	plate.content_margin_left = 18
-	plate.content_margin_right = 18
-	plate.content_margin_top = 4
-	plate.content_margin_bottom = 6
-	hint.add_theme_stylebox_override("normal", plate)
+	hint.add_theme_stylebox_override("normal", plate())
 	wrap.add_child(hint)
 	next_btn = UI.button("", func(): game.call_wave(), false, 330)
 	next_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -276,6 +269,17 @@ func _bottom() -> void:
 	main_btn.add_theme_font_size_override("font_size", 24)
 	main_btn.add_theme_font_override("font", UI.font("Cinzel"))
 	h.add_child(main_btn)
+
+# what is behind a line of writing that stands over the island, so that it can be read on sand and snow as well
+static func plate() -> StyleBoxFlat:
+	var p := StyleBoxFlat.new()
+	p.bg_color = Color(0.03, 0.09, 0.12, 0.82)
+	p.set_corner_radius_all(9)
+	p.content_margin_left = 18
+	p.content_margin_right = 18
+	p.content_margin_top = 4
+	p.content_margin_bottom = 6
+	return p
 
 func set_actions(list: Array) -> void:
 	for c in actions.get_children():

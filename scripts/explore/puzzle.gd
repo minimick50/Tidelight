@@ -399,7 +399,6 @@ func _lift(it: Dictionary) -> void:
 		put_down()
 	ex.carrying = it
 	it["held"] = true
-	(it.label as Label3D).visible = false
 	Audio.sfx("gather", 0.6)
 	if q.has("take"):
 		ex.ui.say(str(q.take) % int(it.w) if str(q.take).contains("%d") else str(q.take), 3.0)
@@ -600,8 +599,6 @@ func _leave_be() -> void:
 		return
 	for e in keys + things:
 		ex.items.erase(e)
-		if e.has("label"):
-			(e.label as Label3D).visible = false
 		if ex.prompt_item != null and is_same(ex.prompt_item, e):
 			ex.prompt_item = null
 

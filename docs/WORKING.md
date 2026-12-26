@@ -148,6 +148,7 @@ last letter is read. Where there is no room for one, `_instead` starts another. 
   A controller has only been imitated here (`--test-helps=keys`; with a window it moves the pointer as well), never held.
 - A controller (scripts/pad.gd): the left stick moves the pointer, the cross takes it from one thing that can be clicked to the next (`_things`: buttons, bars, whatever has the pointing hand, and on the map the pads). Something new to click that is no Button needs `mouse_default_cursor_shape = CURSOR_POINTING_HAND` to be found.
   `--test-monkey=<seed>,<day>,<seconds>,pad` plays with nothing else.
+- Writing that stands over an island goes on the screen with something dark behind it (`Hud.plate()`, the plate in ExpUI), not on the ground: sand and snow are as pale as the letters. Anything put into the dictionary of a thing on an island (`e["…"]` in Expedition._spawn) must not have a name that places.gd or levels.gd use for it.
 - Esc presses the first button on the page whose words are in `WAYS_OUT` (main.gd). A new page needs one of those words on the button that does nothing but close it.
 - `Director.call_wave()`: a wave called early pays 3 brass in chapter 1 and one more with each chapter.
 - "Size of the writing" makes the whole interface bigger. The row at the bottom (`Hud.fit_row`) and the panels on the left (`Requests._process`) give up words when there is no room.

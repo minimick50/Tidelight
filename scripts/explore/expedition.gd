@@ -701,20 +701,8 @@ func _spawn(e: Dictionary) -> void:
 		spark.position = Vector3(0, 0.7 if not e.get("way", false) else 1.1, 0)
 		n.add_child(spark)
 		e["spark"] = spark
-	var lb := Label3D.new()
-	lb.font = UI.font("AlegreyaSans-Bold")
-	lb.font_size = 54
-	lb.pixel_size = 0.006
-	lb.outline_size = 14
-	lb.outline_modulate = Color(0.03, 0.03, 0.05, 0.9)
-	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lb.no_depth_test = true
-	lb.shaded = false
-	lb.modulate = UI.GOLD
-	lb.position.y = (2.0 if e.t != "part" else 1.75) if e.t != "lantern" else (3.6 if e.get("big", false) or e.get("statue", false) else 2.3)
-	lb.visible = false
-	n.add_child(lb)
-	e["label"] = lb
+	# how far over it the plate with the key on it hangs (ExpUI)
+	e["tag_y"] = (2.0 if e.t != "part" else 1.75) if e.t != "lantern" else (3.6 if e.get("big", false) or e.get("statue", false) else 2.3)
 	items.append(e)
 
 func _set_lit(e: Dictionary, on: bool, instant := false) -> void:
@@ -1408,7 +1396,6 @@ func _open(it: Dictionary) -> void:
 	if not (m is Node3D):
 		_remove(it, false)
 	else:
-		it.label.visible = false
 		items.erase(it)
 		if prompt_item == it:
 			prompt_item = null
@@ -1430,8 +1417,6 @@ func _remove(it: Dictionary, shrink := true) -> void:
 	if not shrink:
 		n.queue_free()
 		return
-	var lb: Label3D = it.label
-	lb.visible = false
 	var tw := create_tween()
 	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
 	tw.tween_callback(n.queue_free)
@@ -1544,7 +1529,6 @@ func _send_seal(it: Dictionary) -> void:
 		ui.say("He is busy.", 1.6)
 		return
 	seal_job = {"it": it, "step": "out", "t": 0.0}
-	it.label.visible = false
 	girl.set_sprite("girl_point")
 	get_tree().create_timer(0.9).timeout.connect(func(): if is_instance_valid(girl) and action.is_empty(): girl.set_sprite("girl"))
 	Audio.sfx("seal", 0.8)
@@ -2036,17 +2020,13 @@ func _prompts() -> void:
 		if d < bd:
 			bd = d
 			best = it
-	if best != prompt_item:
-		if prompt_item != null and items.has(prompt_item):
-			(prompt_item.label as Label3D).visible = false
-		prompt_item = best
-		if best != null:
-			var lb: Label3D = best.label
-			var verb: String = best.get("verb", VERBS.get(best.t, "Use"))
-			if best.t == "pet":
-				verb = "Befriend the " + str(G.PETS[best.pet].name)
-			lb.text = "E  " + verb
-			lb.visible = true
+	prompt_item = best
+
+# what it says on the plate over the thing beside her: "" for nothing
+func verb() -> String:
+	if prompt_item == null or paused() or not is_instance_valid(prompt_item.node) or is_same(seal_job.get("it"), prompt_item):
+		return ""
+	return "Befriend the " + str(G.PETS[prompt_item.pet].name) if prompt_item.t == "pet" else str(prompt_item.get("verb", VERBS.get(prompt_item.t, "Use")))
 
 func _warnings() -> void:
 	if warned == 0 and tday > 0.75:

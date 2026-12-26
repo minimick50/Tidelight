@@ -263,7 +263,6 @@ func _coffer(it: Dictionary) -> void:
 	ex.got.append("The seal's nose found a buried coffer")
 	ex.ui.say("Somebody hid this well. Not well enough for the seal.", 4.0)
 	ex.items.erase(it)
-	it.label.visible = false
 	if ex.prompt_item == it:
 		ex.prompt_item = null
 	if it.model is Node3D:
@@ -451,7 +450,6 @@ func _near(p: Vector3) -> Vector3:
 func _lit(it: Dictionary) -> void:
 	it.left = hold
 	ex.items.erase(it)
-	it.label.visible = false
 	if ex.prompt_item == it:
 		ex.prompt_item = null
 	it.lamp.light_energy = 2.2
@@ -599,7 +597,6 @@ func _said(_it: Dictionary, i: int) -> void:
 	over = true
 	for s in singers:
 		ex.items.erase(s[0])
-		s[0].label.visible = false
 		if ex.prompt_item == s[0]:
 			ex.prompt_item = null
 		s[2].queue_free()
@@ -911,7 +908,6 @@ func _osk() -> void:
 func _talk(it: Dictionary) -> void:
 	over = true
 	ex.items.erase(it)
-	it.label.visible = false
 	if ex.prompt_item == it:
 		ex.prompt_item = null
 	if not "gulls_osk" in ex.st.done:

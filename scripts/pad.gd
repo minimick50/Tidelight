@@ -4,6 +4,7 @@ extends Node
 # reached; ashore it walks. The cross takes the pointer from one button to the next, and from pad to pad. The other buttons press the keys that do the same thing (Keys), so there is only one way that anything happens.
 
 const DEAD := 0.20              # a stick at rest is never quite still
+const OURS := 77                 # the keys and clicks it makes itself carry this
 const SPEED := 950.0            # how far the pointer goes in a second, with the stick right over
 # what is on the Keys page
 const SAYS := [["Left stick", "The pointer; ashore, walk"], ["Right stick", "The view; on a page, up and down"], ["A", "Click; ashore, use"], ["B", "Close, or never mind"], ["Start", "The menu"], ["Back", "The Journal"],
@@ -11,6 +12,7 @@ const SAYS := [["Left stick", "The pointer; ashore, walk"], ["Right stick", "The
 
 static var walk := Vector2.ZERO  # the way the girl is to go, or the view
 static var lantern := false      # held up
+static var last := false         # it was a controller that was used last, and not the mouse or a key
 
 var main
 var axis := {}
@@ -44,6 +46,10 @@ func _stick(x: JoyAxis, y: JoyAxis) -> Vector2:
 	return Vector2.ZERO if v.length() < DEAD else v.normalized() * pow(minf((v.length() - DEAD) / (1.0 - DEAD), 1.0), 1.5)
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.6):
+		last = true
+	elif (e is InputEventKey or e is InputEventMouseButton) and e.device != OURS:
+		last = false
 	if e is InputEventJoypadMotion:
 		axis[e.axis] = e.axis_value
 		if absf(e.axis_value) > 0.6:
@@ -190,6 +196,7 @@ func _go_to(q: Array) -> void:
 
 func _key(k: Key, down: bool) -> void:
 	var e := InputEventKey.new()
+	e.device = OURS
 	e.keycode = k
 	e.pressed = down
 	Input.parse_input_event(e)
@@ -198,6 +205,7 @@ func _pointer() -> Vector2:
 	return get_viewport().get_mouse_position()
 
 func _mouse(e: InputEventMouse) -> void:
+	e.device = OURS
 	e.position = get_viewport().get_final_transform() * _pointer()
 	e.global_position = e.position
 	Input.parse_input_event(e)

@@ -106,7 +106,7 @@ func _days(days: Array) -> void:
 						_bad("not built", "keeper", n / 60.0, "day %s, second %d: %s, strolling %s, jobs %s" % [d, t0, game.keeper.position, game.keeper.strolling, game.jobs])
 					was.clear()
 		for k in far:
-			if far[k] < 1.0 and not k in ["bellguard", "heron"]:
+			if far[k] < 1.0 and not k in ["bellguard", "heron"] and int(d) >= load("res://scripts/game/day_life.gd").FROM_DAY:
 				_bad("never moves", k, far[k], "day %s" % d)
 		# the lamps are lit while everybody is out
 		game.girl.stroll(game.road_route(game.girl.position, game.DOCK + Vector3(2.2, 0, 0.1)), 6.0)
@@ -137,7 +137,7 @@ func _say() -> void:
 	print("WALK ", "ALL GOOD" if found.is_empty() else "%d KINDS OF TROUBLE" % found.size())
 	get_tree().quit()
 
-# every single step, after everything has moved
+# every single step, after everything has moved. With TL_WHY=1 it says what was going on with whatever jumped
 func _physics_process(delta: float) -> void:
 	if watching and game.dir.phase == "night":
 		secs += delta
@@ -177,6 +177,10 @@ func _note(what: String, e: Enemy, much: float, at: String) -> void:
 	if much > f.worst:
 		f.worst = much
 		f.at = "%s, %s at %.1f" % [at, e.lane, e.dist]
+	if what.begins_with("jump") and OS.has_environment("TL_WHY"):
+		# what was going on with it
+		var was: Dictionary = seen[e].was
+		print("LEAP %s, %s: %.2f across, height %.2f to %.2f, %s at %.1f, held %.1f stun %.1f iced %.1f fallen %.1f scared %.1f hiding %.1f shown %.1f sunk %s diving %.2f low %s flown %.2f water %.2f y %.2f to %.2f" % [at, e.kind, much, was.alt, e.pup.alt, e.lane, e.dist, e.held, e.stun, e.iced, e.fallen, e.scared, e.hide_t, e.shown, e.sunk, e.diving, e.low, e.fly_t, e.in_water, was.p.y, e.position.y])
 
 func _look(dir: Director, dt: float, at: String) -> void:
 	var walkers: Array = []
@@ -190,6 +194,7 @@ func _look(dir: Director, dt: float, at: String) -> void:
 		seen[e] = now
 		if was.is_empty():
 			continue
+		now["was"] = {"alt": was.alt, "p": was.p}
 		var v: Vector3 = e.position - was.p
 		var far := Vector2(v.x, v.z).length()
 		# a jump: much further in one step than anything can go, by itself or carried by a wave

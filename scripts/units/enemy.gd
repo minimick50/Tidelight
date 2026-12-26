@@ -79,6 +79,7 @@ var dive_cd := 1.2
 var dives := 0
 var prey = null              # what a Stormwing or an Anchor Squid has picked
 var dive_from := Vector3.ZERO
+var dive_alt := 0.0           # how high it was when it folded its wings
 var struck := false
 var shade_t := 0.0
 var hold_t := 0.0            # how long an Anchor Squid goes on holding
@@ -340,6 +341,8 @@ func start_on_lane(l: String, d0 := 0.0) -> void:
 		if kind in AFLOAT:
 			lateral = 0.0
 		ways.begin()
+	if kind == "whale":
+		pup.alt = -0.95
 	_place()
 	last_pos = position
 
@@ -584,7 +587,8 @@ func _flees(sp: float, delta: float) -> void:
 		_place()
 		in_water = world.tide - position.y
 		if not over_lane:
-			pup.alt = absf(sin(t * 14.0)) * 0.14 if alt_was > -0.3 else alt_was      # (what is under the water or the ground runs there)
+			# (what is under the water or the ground runs there, and an eel does not come down to run)
+			pup.alt = alt_was if alt_was < -0.3 or kind == "graveeel" else absf(sin(t * 14.0)) * 0.14
 	if randf() < delta * 1.6:
 		dir.fx.text(hit_point() + Vector3(0, 0.6, 0), "!", Color(1.0, 0.92, 0.6), 26)
 	_face()
@@ -593,7 +597,7 @@ func _glide() -> void:
 	var p := fly_from.lerp(fly_to, fly_t)
 	var v := fly_to - fly_from
 	# (it weaves, but it starts from where it is and ends where it means to)
-	position = p + Vector3(-v.z, 0, v.x).normalized() * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t) * minf(1.0, fly_t * 5.0)
+	position = p + Vector3(-v.z, 0, v.x).normalized() * sin(fly_t * 6.0 + fly_wave * 3.0) * 2.0 * (1.0 - fly_t) * minf(1.0, fly_t * 5.0) * minf(1.0, fly_len / 10.0)
 
 func lane_len() -> float:
 	return float(world.lanes[lane].len)
@@ -875,6 +879,7 @@ func _physics_process(delta: float) -> void:
 			lane = "road"
 			dist = 0.0
 			alt_was = 0.0
+			pup.alt = 0.0
 			trail.clear()
 			visible = true
 			_place()
@@ -1131,7 +1136,7 @@ func _stoop(delta: float) -> bool:
 			position = dive_from.lerp(over, k) if down else over.lerp(dive_from, 1.0 - k)
 			position.y = MapData.PLATEAU
 			var land: float = prey.position.y + 1.3 - MapData.PLATEAU
-			pup.alt = lerpf(FLY_ALT + 0.6, land, k)
+			pup.alt = lerpf(dive_alt if down else FLY_ALT + 0.6, land, k)
 		if diving <= DIVE and not struck:
 			struck = true
 			if is_instance_valid(prey) and prey.disabled <= 0.0:
@@ -1140,9 +1145,12 @@ func _stoop(delta: float) -> bool:
 			dir.fx.puff(global_position + Vector3(0, pup.alt, 0), Color(0.45, 0.35, 0.6, 0.8), 12, 0.9)
 			Audio.at(position).sfx("throw", 0.8)
 		if diving <= 0.0:
+			var up := pup.alt
 			prey = null
 			pup.hold_pose = ""
 			start_flying(position, fly_to)
+			pup.alt = up
+			lift = maxf(lift, minf(1.0, (up - 0.6) / FLY_ALT))
 			dive_cd = 5.5 if kind == "stormwing" else 2.6
 		_face()
 		return true
@@ -1166,6 +1174,7 @@ func _stoop(delta: float) -> bool:
 	diving = DIVE * 2.0
 	struck = false
 	dive_from = position
+	dive_alt = pup.alt
 	Audio.at(position).sfx("screech", 0.7)
 	return true
 

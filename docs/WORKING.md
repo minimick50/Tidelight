@@ -112,7 +112,8 @@ A sphere, a ring or a cylinder made in code has thousands of triangles unless it
 - Give a piece its own settings only through `ModelLib.set_one` or `set_all`, never `set_instance_shader_parameter`: OpenGL has room for 256 pieces that have any.
 
 ### On real Windows, and on Linux
-PLAY holds two programs, Tidelight.exe and Tidelight.x86_64 (Godot's own one for Linux, which runs from glibc 2.28 on), and one set of .pck files for both.
+PLAY holds two programs, Tidelight.exe and Tidelight.x86_64 (Godot's own one for Linux, which runs from glibc 2.28 on), and one set of .pck files for both. The tests run on Ubuntu 22.04, the window on 24.04: 22.04 draws
+without a graphics card through an old LLVM that takes minutes over the shaders (looked into on 26 December: slow, not stuck, and no graphics card goes that way).
 Every new build on GitHub is tried out on Windows and Linux computers that GitHub lends out (.github/workflows/windows.yml): all of tools/windows/tests.txt in eight parts
 (tools/windows/run.sh), and the game in a real window (window.sh), which says whether a picture is drawn. What failed stands beside the commit and under Actions.
 A new test goes into tests.txt: name|test|seconds (it gets twice as long there). Those computers have no graphics card and no sound: nothing they say is about speed.

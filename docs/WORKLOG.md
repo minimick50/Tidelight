@@ -1,6 +1,6 @@
 # Work log
 
-State: session under way since 26 Dec 11:00 UTC: a Linux version beside the Windows one, and the games page
+State: finished 26 Dec 11:53 UTC, nothing half done. Next: the game as it is played, with the new models: a day and a night of every chapter, close by and from afar
 
 Polishing goes on in stretches until 1 January 2027, one after each time there is room to work. Any of them can be cut off in the middle, so:
 
